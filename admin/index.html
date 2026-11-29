@@ -4,951 +4,369 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#08111f">
-<title>Salary Pro Admin</title>
-
+<meta name="theme-color" content="#081321">
+<title>Salary Pro · Admin</title>
 <style>
-:root {
-  --bg:#08111f;
-  --panel:#111e31;
-  --panel2:#172941;
-  --line:#293d58;
-  --text:#edf4ff;
-  --muted:#9aacc5;
-  --blue:#4f8cff;
-  --cyan:#43cce0;
-  --green:#36d99a;
-  --red:#ff737d;
+:root{
+ --bg:#081321;--surface:#101f32;--surface2:#152941;--surface3:#0b192a;
+ --line:#263c56;--text:#edf5ff;--muted:#91a6c1;
+ --blue:#4b91ff;--cyan:#42c9df;--green:#35d6a0;
+ --red:#ff7785;--amber:#f5bd62;--radius:20px;
 }
-* {box-sizing:border-box}
-body {
-  margin:0;
-  background:linear-gradient(145deg,#142642,var(--bg) 55%);
-  color:var(--text);
-  font-family:system-ui,"Noto Sans Sinhala",sans-serif;
-  min-height:100vh;
+*{box-sizing:border-box}
+body{
+ margin:0;background:radial-gradient(ellipse at 15% 0%,#183657 0,transparent 40%),var(--bg);
+ color:var(--text);font-family:system-ui,"Noto Sans Sinhala",sans-serif;min-height:100vh
 }
-button,input,select {font:inherit}
-button {
-  min-height:44px;
-  padding:10px 14px;
-  border-radius:11px;
-  border:1px solid var(--line);
-  background:var(--panel2);
-  color:var(--text);
-  cursor:pointer;
+button,input,select{font:inherit}
+button{cursor:pointer;color:var(--text);border:1px solid var(--line);background:var(--surface2);border-radius:13px;padding:11px 15px;min-height:44px}
+button:hover{border-color:var(--blue)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.primary{background:linear-gradient(120deg,#3478ed,#35b9d4);border:0;font-weight:700}
+.danger{color:var(--red)}
+input,select{
+ width:100%;min-height:46px;background:var(--surface3);border:1px solid var(--line);
+ border-radius:13px;color:var(--text);padding:12px;outline:none
 }
-button:hover {border-color:var(--blue)}
-.primary {
-  background:linear-gradient(120deg,#3479ee,#35b9d2);
-  border:0;
-  font-weight:700;
-}
-input,select {
-  width:100%;
-  min-height:44px;
-  padding:11px;
-  border:1px solid var(--line);
-  border-radius:10px;
-  background:#091525;
-  color:var(--text);
-}
-label {
-  display:block;
-  color:var(--muted);
-  margin:13px 0 6px;
-  font-size:13px;
-}
-.hidden {display:none!important}
-.wrap {max-width:1400px;margin:auto;padding:22px}
-.header {
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:12px;
-  margin-bottom:22px;
-}
-.brand {display:flex;align-items:center;gap:12px}
-.logo {
-  width:45px;height:45px;
-  display:grid;place-items:center;
-  border-radius:14px;
-  background:linear-gradient(135deg,#367cf3,#3ed0dc);
-  color:#061323;font-weight:900;
-}
-.brand h1 {font-size:20px;margin:0}
-.brand p {font-size:12px;color:var(--muted);margin:3px 0}
-.panel {
-  background:rgba(17,30,49,.96);
-  border:1px solid var(--line);
-  border-radius:17px;
-  padding:18px;
-  box-shadow:0 12px 35px #0003;
-}
-.login {max-width:450px;margin:8vh auto}
-.login h2 {margin-top:0}
-.login button {width:100%;margin-top:12px}
-.muted {color:var(--muted)}
-.status {font-size:13px;margin-top:12px;overflow-wrap:anywhere}
-.error {color:var(--red)}
-.success {color:var(--green)}
-.stats {
-  display:grid;
-  grid-template-columns:repeat(4,1fr);
-  gap:13px;
-  margin-bottom:15px;
-}
-.stat small {color:var(--muted)}
-.stat strong {display:block;font-size:27px;margin-top:8px}
-.layout {
-  display:grid;
-  grid-template-columns:340px minmax(0,1fr);
-  gap:15px;
-}
-.headrow {
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:10px;
-  flex-wrap:wrap;
-}
-h2.section {font-size:17px;margin:0}
-.filters {
-  display:grid;
-  grid-template-columns:1fr;
-  gap:9px;
-  margin:14px 0;
-}
-.userlist {max-height:65vh;overflow:auto}
-.user {
-  background:#0b192b;
-  border:1px solid transparent;
-  padding:13px;
-  border-radius:12px;
-  margin:7px 0;
-  cursor:pointer;
-  overflow-wrap:anywhere;
-}
-.user:hover,.user.active {
-  border-color:var(--blue);
-  background:#142b47;
-}
-.user strong {display:block}
-.user small {color:var(--muted);font-size:12px}
-.tabs {
-  display:flex;gap:7px;flex-wrap:wrap;
-  margin:16px 0;
-}
-.tabs button.active {
-  background:#2866bd;
-  border-color:var(--blue);
-}
-.grid {
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:10px;
-}
-.kv {
-  background:#0b192b;
-  border:1px solid var(--line);
-  border-radius:10px;
-  padding:12px;
-  overflow-wrap:anywhere;
-}
-.kv small {display:block;color:var(--muted);margin-bottom:5px}
-.kv b {font-size:13px}
-.tablewrap {
-  overflow:auto;
-  border:1px solid var(--line);
-  border-radius:12px;
-  margin-top:12px;
-}
-table {width:100%;border-collapse:collapse;min-width:550px}
-th,td {
-  padding:11px;
-  border-bottom:1px solid var(--line);
-  text-align:left;
-  font-size:13px;
-  vertical-align:top;
-  overflow-wrap:anywhere;
-}
-th {background:#0b192b;color:#b9cbe3}
-pre {
-  background:#071321;
-  border:1px solid var(--line);
-  border-radius:12px;
-  padding:14px;
-  white-space:pre-wrap;
-  overflow-wrap:anywhere;
-  overflow:auto;
-  max-height:60vh;
-  font-size:12px;
-}
-.empty {padding:35px;text-align:center;color:var(--muted)}
-.badge {
-  display:inline-block;
-  border:1px solid var(--line);
-  padding:5px 9px;
-  border-radius:20px;
-  font-size:11px;
-  color:var(--cyan);
-}
-.footer {text-align:center;color:var(--muted);font-size:11px;margin:22px 0}
-@media(max-width:900px) {
-  .layout {grid-template-columns:1fr}
-  .userlist {max-height:300px}
-}
-@media(max-width:600px) {
-  .wrap {padding:12px}
-  .stats {grid-template-columns:repeat(2,1fr);gap:8px}
-  .stat {padding:12px}
-  .stat strong {font-size:22px}
-  .grid {grid-template-columns:1fr}
-  .brand h1 {font-size:17px}
+input:focus,select:focus{border-color:var(--blue)}
+label{display:block;color:var(--muted);font-size:12px;margin:13px 0 6px}
+.hidden{display:none!important}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.wrap{max-width:1450px;margin:auto;padding:22px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:22px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(135deg,#3985ff,#43d0dc);color:#061426;font-weight:950;font-size:19px;box-shadow:0 8px 25px #2679ed44}
+.brand h1{font-size:20px;margin:0}.brand p{font-size:12px;color:var(--muted);margin:3px 0}
+.topright{display:flex;align-items:center;gap:9px;flex-wrap:wrap;justify-content:flex-end}
+.panel{background:linear-gradient(145deg,#14263b,#101e30);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:0 12px 32px #0002}
+.login{max-width:440px;margin:9vh auto}
+.login h2{margin-top:0}.login button{width:100%;margin-top:12px}
+.status{font-size:13px;margin-top:12px;overflow-wrap:anywhere}
+.error{color:var(--red)}.success{color:var(--green)}
+.badge{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:30px;padding:7px 11px;color:var(--cyan);font-size:11px;overflow-wrap:anywhere}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-bottom:16px}
+.stat{position:relative;overflow:hidden;min-height:116px}
+.stat:after{content:"";position:absolute;width:95px;height:95px;border-radius:50%;right:-25px;bottom:-45px;background:#428bff14}
+.stat small{color:var(--muted)}.stat strong{display:block;font-size:29px;margin-top:9px;letter-spacing:-1px}
+.stat .sub{font-size:11px;color:var(--muted);margin-top:5px}
+.section-title{font-size:17px;margin:0}
+.layout{display:grid;grid-template-columns:330px minmax(0,1fr);gap:16px;align-items:start}
+.headrow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.filters{display:grid;gap:9px;margin:15px 0}
+.userlist{max-height:70vh;overflow:auto}
+.user{padding:13px;border:1px solid transparent;background:var(--surface3);border-radius:14px;margin:8px 0;cursor:pointer;overflow-wrap:anywhere}
+.user:hover,.user.active{border-color:var(--blue);background:#173453}
+.user strong{display:block;font-size:14px}.user small{font-size:11px;color:var(--muted)}
+.tabs{display:flex;gap:7px;flex-wrap:wrap;margin:17px 0}
+.tabs button{font-size:12px;padding:10px 13px}
+.tabs button.active{background:#2464b7;border-color:var(--blue)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kv{background:var(--surface3);border:1px solid var(--line);border-radius:14px;padding:13px;min-width:0;overflow-wrap:anywhere}
+.kv small{display:block;color:var(--muted);margin-bottom:7px;font-size:12px}
+.kv b{font-size:13px;word-break:break-word}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:14px;margin-top:12px}
+table{width:100%;border-collapse:collapse;min-width:570px}
+th,td{padding:12px;border-bottom:1px solid var(--line);text-align:left;font-size:12px;vertical-align:top;overflow-wrap:anywhere}
+th{background:var(--surface3);color:#b9cbe3;position:sticky;top:0}
+tr:last-child td{border-bottom:0}
+.empty{padding:32px;text-align:center;color:var(--muted)}
+pre{background:#071321;border:1px solid var(--line);border-radius:14px;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;max-height:65vh;font-size:11px}
+.barlist{display:grid;gap:12px;margin-top:15px}
+.barrow{display:grid;grid-template-columns:100px 1fr 45px;gap:10px;align-items:center;font-size:12px}
+.track{height:9px;background:#263b52;border-radius:20px;overflow:hidden}
+.fill{height:100%;border-radius:20px;background:linear-gradient(90deg,#397cf3,#43cce0)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.footer{text-align:center;color:var(--muted);font-size:11px;padding:24px}
+.notice{padding:13px;border:1px solid #42648c;background:#142b45;border-radius:14px;color:#c7dcf6;font-size:12px;line-height:1.6;margin-top:14px}
+.section-gap{margin-top:22px}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.userlist{max-height:320px}}
+@media(max-width:650px){
+ .wrap{padding:12px}.topbar{align-items:flex-start}.brand h1{font-size:17px}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .stat{padding:13px;min-height:102px}.stat strong{font-size:24px}
+ .grid{grid-template-columns:1fr}.panel{padding:14px}
+ .topright{max-width:52%}.topright .badge{max-width:100%;font-size:10px}
+ .barrow{grid-template-columns:78px 1fr 35px}
 }
 </style>
 </head>
-
 <body>
 <div class="wrap">
 
-<header class="header">
-  <div class="brand">
-    <div class="logo">SP</div>
-    <div>
-      <h1>Salary Pro Admin</h1>
-      <p>පරිපාලක පාලක පුවරුව</p>
-    </div>
-  </div>
-
-  <div id="topActions" class="hidden">
-    <span class="badge" id="adminEmail"></span>
-    <button id="logoutBtn">Logout</button>
-  </div>
+<header class="topbar">
+ <div class="brand">
+  <div class="logo">SP</div>
+  <div><h1>Salary Pro Admin</h1><p>පරිපාලක පාලක පුවරුව</p></div>
+ </div>
+ <div id="topActions" class="topright hidden">
+  <span class="badge" id="adminEmail"></span>
+  <button id="logoutBtn">Logout</button>
+ </div>
 </header>
 
-<!-- LOGIN -->
 <section id="loginPanel" class="panel login">
-  <h2>පරිපාලක පිවිසුම</h2>
-  <p class="muted">Admin ගිණුමෙන් පමණක් පිවිසෙන්න.</p>
-
-  <label for="email">Email ලිපිනය</label>
-  <input id="email" type="email" autocomplete="username">
-
-  <label for="password">මුරපදය</label>
-  <input id="password" type="password" autocomplete="current-password">
-
-  <button class="primary" id="emailLogin">Email මගින් පිවිසෙන්න</button>
-  <button id="googleLogin">Google මගින් පිවිසෙන්න</button>
-
-  <div id="loginStatus" class="status"></div>
-
-  <p class="muted" style="font-size:12px;line-height:1.6">
-    මෙම Dashboard එක Read-only වේ. පරිශීලක දත්ත බැලීමට
-    ඔවුන්ට පැහැදිලිව දැනුම්දී අවසර ලබාගෙන තිබිය යුතුය.
-  </p>
+ <h2>පරිපාලක පිවිසුම</h2>
+ <p class="muted small">අවසර ලත් Admin ගිණුමෙන් පමණක් පිවිසෙන්න.</p>
+ <label for="email">Email ලිපිනය</label>
+ <input id="email" type="email" autocomplete="username">
+ <label for="password">මුරපදය</label>
+ <input id="password" type="password" autocomplete="current-password">
+ <button class="primary" id="emailLogin">Email මගින් පිවිසෙන්න</button>
+ <button id="googleLogin">Google මගින් පිවිසෙන්න</button>
+ <div id="loginStatus" class="status"></div>
+ <div class="notice">මෙම Dashboard එක Read-only වේ. පරිශීලක දත්ත බැලීම සඳහා ඔවුන්ගේ දැනුවත් කිරීම සහ අවසරය තිබිය යුතුය.</div>
 </section>
 
-<!-- DASHBOARD -->
 <main id="appPanel" class="hidden">
+ <section class="stats">
+  <div class="panel stat"><small>Cloud Users</small><strong id="userCount">0</strong><div class="sub">Cloud ගිණුම්</div></div>
+  <div class="panel stat"><small>Attendance Records</small><strong id="entryCount">0</strong><div class="sub">පැමිණීමේ වාර්තා</div></div>
+  <div class="panel stat"><small>OT Hours</small><strong id="otHours">0</strong><div class="sub">මුළු OT පැය</div></div>
+  <div class="panel stat"><small>Payslips</small><strong id="slipCount">0</strong><div class="sub">වැටුප් පත්‍රිකා</div></div>
+ </section>
 
-  <section class="stats">
-    <div class="panel stat">
-      <small>Cloud Users</small>
-      <strong id="userCount">0</strong>
+ <section class="stats">
+  <div class="panel stat"><small>Latest Sync</small><strong id="latestSync" style="font-size:16px">—</strong><div class="sub">අවසන් Cloud Sync</div></div>
+  <div class="panel stat"><small>Consent Accepted</small><strong id="consentCount">0</strong><div class="sub">අවසර තහවුරු කළ ගිණුම්</div></div>
+  <div class="panel stat"><small>Salary History</small><strong id="historyCount">0</strong><div class="sub">වැටුප් ඉතිහාස වාර්තා</div></div>
+  <div class="panel stat"><small>Last Refreshed</small><strong id="refreshTime" style="font-size:16px">—</strong><div class="sub">Dashboard යාවත්කාලීන කිරීම</div></div>
+ </section>
+
+ <section class="panel section-gap">
+  <div class="headrow"><h2 class="section-title">Cloud Analytics</h2><span class="badge">LIVE DATA · READ ONLY</span></div>
+  <div id="syncChart" class="barlist"></div>
+ </section>
+
+ <div class="layout section-gap">
+  <aside class="panel">
+   <div class="headrow"><h2 class="section-title">පරිශීලකයන්</h2><button id="refreshBtn">↻ Refresh</button></div>
+   <div class="filters">
+    <input id="searchInput" placeholder="නම / Email / UID / Employee ID">
+    <select id="dateFilter">
+     <option value="all">සියලු දිනයන්</option>
+     <option value="today">අද Sync කළ අය</option>
+     <option value="7">දින 7 තුළ</option>
+     <option value="30">දින 30 තුළ</option>
+     <option value="never">Sync දිනය නොමැති අය</option>
+    </select>
+    <select id="consentFilter">
+     <option value="all">සියලු Consent තත්ත්ව</option>
+     <option value="yes">Consent Accepted</option>
+     <option value="no">Consent තහවුරු නැත</option>
+    </select>
+   </div>
+   <div id="userList" class="userlist"><div class="empty">දත්ත ලබාගනිමින්…</div></div>
+   <div id="loadStatus" class="status"></div>
+   <div class="actions"><button id="exportUsers">Users CSV ↓</button></div>
+  </aside>
+
+  <section class="panel">
+   <div id="detailEmpty" class="empty">විස්තර බැලීමට පරිශීලකයෙකු තෝරන්න.</div>
+   <div id="detail" class="hidden">
+    <div class="headrow">
+     <div><h2 class="section-title" id="detailName"></h2><p class="muted small" id="detailMeta"></p></div>
+     <button id="downloadUser">JSON ↓</button>
     </div>
-    <div class="panel stat">
-      <small>Attendance / OT</small>
-      <strong id="entryCount">0</strong>
+    <div class="tabs">
+     <button data-tab="overview" class="active">සාරාංශය</button>
+     <button data-tab="profile">Profile</button>
+     <button data-tab="records">Attendance / OT</button>
+     <button data-tab="history">Salary History</button>
+     <button data-tab="payslips">Payslips</button>
+     <button data-tab="salary">Salary Settings</button>
+     <button data-tab="consent">Consent</button>
+     <button data-tab="raw">Raw Data</button>
     </div>
-    <div class="panel stat">
-      <small>Payslips</small>
-      <strong id="slipCount">0</strong>
-    </div>
-    <div class="panel stat">
-      <small>Latest Sync</small>
-      <strong id="latestSync" style="font-size:15px">—</strong>
-    </div>
+    <div id="tabContent"></div>
+   </div>
   </section>
-
-  <div class="layout">
-
-    <!-- USER LIST -->
-    <aside class="panel">
-      <div class="headrow">
-        <h2 class="section">පරිශීලකයන්</h2>
-        <button id="refreshBtn">↻ Refresh</button>
-      </div>
-
-      <div class="filters">
-        <input id="searchInput" placeholder="නම / Email / UID සොයන්න">
-        <select id="dateFilter">
-          <option value="all">සියලු දිනයන්</option>
-          <option value="today">අද Sync කළ අය</option>
-          <option value="7">දින 7 තුළ</option>
-          <option value="30">දින 30 තුළ</option>
-        </select>
-      </div>
-
-      <div id="userList" class="userlist">
-        <div class="empty">දත්ත ලබාගනිමින්…</div>
-      </div>
-
-      <div id="loadStatus" class="status"></div>
-    </aside>
-
-    <!-- USER DETAILS -->
-    <section class="panel">
-
-      <div id="detailEmpty" class="empty">
-        විස්තර බැලීමට පරිශීලකයෙකු තෝරන්න.
-      </div>
-
-      <div id="detail" class="hidden">
-
-        <div class="headrow">
-          <div>
-            <h2 class="section" id="detailName"></h2>
-            <p class="muted" id="detailMeta" style="font-size:12px"></p>
-          </div>
-          <button id="downloadUser">JSON Download ↓</button>
-        </div>
-
-        <div class="tabs">
-          <button data-tab="overview" class="active">සාරාංශය</button>
-          <button data-tab="records">Attendance / OT</button>
-          <button data-tab="payslips">Payslips</button>
-          <button data-tab="salary">වැටුප් සැකසුම්</button>
-          <button data-tab="raw">සම්පූර්ණ දත්ත</button>
-        </div>
-
-        <div id="tabContent"></div>
-      </div>
-    </section>
-  </div>
-
-  <div class="footer">
-    Salary Pro Ultimate · Admin Dashboard · Read Only
-  </div>
+ </div>
+ <div class="footer">Salary Pro Ultimate · Admin Dashboard · Read-only · Private Admin Access</div>
 </main>
 </div>
 
 <script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/11.2.0/firebase-app.js";
+import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,signOut}from"https://www.gstatic.com/firebasejs/11.2.0/firebase-auth.js";
+import{getFirestore,collection,getDocs}from"https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
 
-import { initializeApp }
-from "https://www.gstatic.com/firebasejs/11.2.0/firebase-app.js";
-
-import {
-  getAuth,
-  onAuthStateChanged,
-  signInWithEmailAndPassword,
-  GoogleAuthProvider,
-  signInWithPopup,
-  signOut
-} from "https://www.gstatic.com/firebasejs/11.2.0/firebase-auth.js";
-
-import {
-  getFirestore,
-  collection,
-  getDocs
-} from "https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
-
-
-/* =====================================
-   FIREBASE CONFIG
-   www/index.html ගොනුවේ ඇති අගයන් දාන්න
-===================================== */
-
-const firebaseConfig = {
-  apiKey: "AIzaSyBSH3lIizj6C-nvhabq_vnZ_ZvcunOvhbc",
-  authDomain: "railway-salary-calculato-1fd86.firebaseapp.com",
-  projectId: "railway-salary-calculato-1fd86",
-  storageBucket: "railway-salary-calculato-1fd86.firebasestorage.app",
-  messagingSenderId: "991198165482",
-  appId: "1:991198165482:web:60a20d85414c8702679a93"
+const firebaseConfig={
+ apiKey:"AIzaSyBSH3lIizj6C-nvhabq_vnZ_ZvcunOvhbc",
+ authDomain:"railway-salary-calculato-1fd86.firebaseapp.com",
+ projectId:"railway-salary-calculato-1fd86",
+ storageBucket:"railway-salary-calculato-1fd86.firebasestorage.app",
+ messagingSenderId:"991198165482",
+ appId:"1:991198165482:web:60a20d85414c8702679a93"
 };
+const ADMIN_UID="1X8eXTwV5Aa1JX8EzgOYdbF7Gpr2";
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+const $=id=>document.getElementById(id);
+let users=[],selectedUser=null,activeTab="overview";
 
-/* =====================================
-   ADMIN UID
-===================================== */
-
-const ADMIN_UID = "1X8eXTwV5Aa1JX8EzgOYdbF7Gpr2";
-
-const firebaseApp = initializeApp(firebaseConfig);
-const auth = getAuth(firebaseApp);
-const db = getFirestore(firebaseApp);
-
-let users = [];
-let selectedUser = null;
-let activeTab = "overview";
-
-
-/* =====================================
-   HELPERS
-===================================== */
-
-const $ = id => document.getElementById(id);
-
-function escapeHTML(value) {
-  return String(value ?? "").replace(/[&<>"']/g, c => ({
-    "&":"&amp;",
-    "<":"&lt;",
-    ">":"&gt;",
-    '"':"&quot;",
-    "'":"&#39;"
-  })[c]);
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function arr(v){return Array.isArray(v)?v:(v&&typeof v==="object"?Object.values(v):[])}
+function obj(v){return v&&typeof v==="object"&&!Array.isArray(v)?v:{}}
+function val(o,keys){for(const k of keys)if(o&&o[k]!==undefined&&o[k]!==null&&o[k]!=="")return o[k];return null}
+function stateOf(u){return obj(u.state)}
+function profileOf(u){return obj(stateOf(u).profile)}
+function settingsOf(u){return obj(stateOf(u).settings)}
+function entriesOf(u){return arr(stateOf(u).entries)}
+function historyOf(u){return arr(stateOf(u).history)}
+function slipsOf(u){return arr(stateOf(u).paysheets)}
+function nameOf(u){return val(profileOf(u),["name","fullName","displayName"])||"නම සඳහන් නැත"}
+function emailOf(u){return val(profileOf(u),["email"])||u.email||"—"}
+function employeeOf(u){return val(profileOf(u),["employeeId"])||"—"}
+function consentOf(u){return obj(u.privacyConsent)}
+function consentYes(u){return consentOf(u).accepted===true&&consentOf(u).version==="salarypro-cloud-consent-v1"&&consentOf(u).userUid===u.__uid}
+function dateOf(v){
+ if(!v)return null;if(v.toDate)return v.toDate();
+ if(typeof v==="number")return new Date(v<1e12?v*1000:v);
+ const d=new Date(v);return isNaN(d.getTime())?null:d;
 }
-
-function arrayValue(value) {
-  if (Array.isArray(value)) return value;
-  if (value && typeof value === "object") return Object.values(value);
-  return [];
+function syncOf(u){return u.updatedAt||u.lastUpdated||u.lastSync||u.syncedAt||null}
+function dateText(v){const d=dateOf(v);return d?d.toLocaleString():"—"}
+function number(v){const n=Number(v);return Number.isFinite(n)?n:0}
+function totalOT(u){return entriesOf(u).filter(e=>e.type==="ot").reduce((n,e)=>n+number(e.hours),0)}
+function status(id,msg,type=""){const el=$(id);el.textContent=msg;el.className="status "+type}
+function kv(label,value){return `<div class="kv"><small>${esc(label)}</small><b>${esc(value??"—")}</b></div>`}
+function objectHTML(o){
+ const entries=Object.entries(obj(o));
+ if(!entries.length)return'<div class="empty">දත්ත නොමැත</div>';
+ return `<div class="grid">${entries.map(([k,v])=>kv(k,typeof v==="object"?JSON.stringify(v):v)).join("")}</div>`;
 }
-
-function getValue(obj, keys) {
-  for (const key of keys) {
-    if (obj && obj[key] !== undefined && obj[key] !== null) {
-      return obj[key];
-    }
-  }
-  return null;
+function tableHTML(items){
+ if(!items.length)return'<div class="empty">මෙම කොටසේ දත්ත හමු නොවීය.</div>';
+ const keys=[...new Set(items.flatMap(x=>Object.keys(obj(x))))].filter(k=>!k.startsWith("__")).slice(0,18);
+ if(!keys.length)return'<div class="empty">පෙන්විය හැකි දත්ත නොමැත.</div>';
+ return `<div class="tablewrap"><table><thead><tr>${keys.map(k=>`<th>${esc(k)}</th>`).join("")}</tr></thead><tbody>${items.map(item=>`<tr>${keys.map(k=>`<td>${esc(typeof item[k]==="object"?JSON.stringify(item[k]):item[k])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 }
-
-function profileOf(u) {
-  return u.profile || {};
+function filtered(){
+ const q=$("searchInput").value.toLowerCase().trim(),f=$("dateFilter").value,c=$("consentFilter").value,now=new Date();
+ return users.filter(u=>{
+  const hay=[nameOf(u),emailOf(u),u.__uid,employeeOf(u)].join(" ").toLowerCase();
+  if(q&&!hay.includes(q))return false;
+  if(c==="yes"&&!consentYes(u))return false;
+  if(c==="no"&&consentYes(u))return false;
+  const d=dateOf(syncOf(u));
+  if(f==="never"&&d)return false;
+  if(f==="today"&&(!d||d.toDateString()!==now.toDateString()))return false;
+  if((f==="7"||f==="30")&&(!d||now-d>Number(f)*86400000))return false;
+  return true;
+ }).sort((a,b)=>(dateOf(syncOf(b))?.getTime()||0)-(dateOf(syncOf(a))?.getTime()||0));
 }
-
-function userName(u) {
-  return getValue(profileOf(u), ["name","fullName","displayName"])
-    || getValue(u, ["name","displayName","email"])
-    || "නම සඳහන් නැත";
+function renderList(){
+ const list=filtered();
+ $("userList").innerHTML=list.length?list.map(u=>`
+ <div class="user ${selectedUser?.__uid===u.__uid?"active":""}" data-uid="${esc(u.__uid)}">
+ <strong>${esc(nameOf(u))}</strong><small>${esc(emailOf(u))}</small><br>
+ <small>ID: ${esc(employeeOf(u))} · Sync: ${esc(dateText(syncOf(u)))}</small><br>
+ <small>${consentYes(u)?"● Consent Accepted":"● Consent unverified"}</small></div>`).join(""):'<div class="empty">පරිශීලකයන් හමු නොවීය.</div>';
+ document.querySelectorAll(".user").forEach(el=>el.addEventListener("click",()=>selectUser(el.dataset.uid)));
 }
-
-function userEmail(u) {
-  return getValue(profileOf(u), ["email","googleEmail"])
-    || u.email || "";
+function renderStats(){
+ $("userCount").textContent=users.length;
+ $("entryCount").textContent=users.reduce((n,u)=>n+entriesOf(u).length,0);
+ $("otHours").textContent=users.reduce((n,u)=>n+totalOT(u),0).toFixed(1);
+ $("slipCount").textContent=users.reduce((n,u)=>n+slipsOf(u).length,0);
+ $("historyCount").textContent=users.reduce((n,u)=>n+historyOf(u).length,0);
+ $("consentCount").textContent=users.filter(consentYes).length;
+ const ds=users.map(u=>dateOf(syncOf(u))).filter(Boolean).sort((a,b)=>b-a);
+ $("latestSync").textContent=ds[0]?ds[0].toLocaleDateString():"—";
+ $("refreshTime").textContent=new Date().toLocaleTimeString();
+ const counts=Array.from({length:7},(_,i)=>{
+  const d=new Date();d.setDate(d.getDate()-(6-i));
+  return{label:d.toLocaleDateString(undefined,{weekday:"short"}),n:users.filter(u=>{const x=dateOf(syncOf(u));return x&&x.toDateString()===d.toDateString()}).length};
+ });
+ const max=Math.max(1,...counts.map(x=>x.n));
+ $("syncChart").innerHTML=counts.map(x=>`<div class="barrow"><span>${esc(x.label)}</span><div class="track"><div class="fill" style="width:${x.n/max*100}%"></div></div><b>${x.n}</b></div>`).join("");
 }
-
-function dateOf(value) {
-  if (!value) return null;
-  if (value.toDate) return value.toDate();
-
-  if (typeof value === "number") {
-    return new Date(value < 1e12 ? value * 1000 : value);
-  }
-
-  const d = new Date(value);
-  return isNaN(d.getTime()) ? null : d;
+function selectUser(uid){selectedUser=users.find(u=>u.__uid===uid)||null;activeTab="overview";renderList();renderDetails()}
+function renderDetails(){
+ if(!selectedUser){$("detail").classList.add("hidden");$("detailEmpty").classList.remove("hidden");return}
+ $("detailEmpty").classList.add("hidden");$("detail").classList.remove("hidden");
+ $("detailName").textContent=nameOf(selectedUser);
+ $("detailMeta").textContent="UID: "+selectedUser.__uid+" · "+emailOf(selectedUser)+" · Sync: "+dateText(syncOf(selectedUser));
+ $("tabContent").innerHTML=tabHTML();
+ document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===activeTab));
 }
-
-function dateText(value) {
-  const d = dateOf(value);
-  return d ? d.toLocaleString("si-LK") : "—";
+function tabHTML(){
+ const u=selectedUser,s=stateOf(u),p=profileOf(u),entries=entriesOf(u),hist=historyOf(u),slips=slipsOf(u),settings=settingsOf(u);
+ if(activeTab==="profile")return`<h3>Profile Data</h3>${objectHTML(p)}`;
+ if(activeTab==="records")return`<h3>Attendance / OT (${entries.length})</h3><div class="grid">${kv("මුළු OT පැය",totalOT(u))}${kv("මුළු Records",entries.length)}</div>${tableHTML(entries)}`;
+ if(activeTab==="history")return`<h3>Salary History (${hist.length})</h3>${tableHTML(hist)}`;
+ if(activeTab==="payslips")return`<h3>Payslips (${slips.length})</h3>${tableHTML(slips)}`;
+ if(activeTab==="salary")return`<h3>Salary Settings</h3><div class="grid">${kv("Basic Salary",settings.basic)}${kv("COLA",settings.cola)}${kv("Incentive",settings.inc)}${kv("OT Rate",settings.otRate)}${kv("Bata Rate",settings.bataRate)}${kv("Employee EPF %",settings.epfPct)}${kv("Employer EPF %",settings.employerEpfPct)}${kv("ETF %",settings.etfPct)}${kv("Advance",settings.advance)}${kv("OT Delay",settings.otDelay)}</div><h3>සියලු Settings</h3>${objectHTML(settings)}`;
+ if(activeTab==="consent"){
+  const c=consentOf(u);
+  return`<h3>Cloud Privacy Consent</h3><div class="grid">${kv("Consent Status",consentYes(u)?"Accepted":"Not verified")}${kv("Consent Version",c.version||"—")}${kv("Consent UID",c.userUid||"—")}${kv("Accepted At",dateText(c.acceptedAt))}${kv("Document Updated",dateText(syncOf(u)))}</div><div class="notice">මෙය Firestore Document එකේ තිබෙන Consent තොරතුරු මත පදනම් වේ. Dashboard එකෙන් Consent එක වෙනස් කළ නොහැක.</div>`;
+ }
+ if(activeTab==="raw")return`<h3>Complete Firestore Document</h3><pre>${esc(JSON.stringify(s?u:u,null,2))}</pre>`;
+ return`<h3>පරිශීලක සාරාංශය</h3><div class="grid">
+ ${kv("නම",nameOf(u))}${kv("Email",emailOf(u))}${kv("Employee ID",employeeOf(u))}
+ ${kv("දුරකථන අංකය",p.phone||"—")}${kv("NIC",p.nic||"—")}${kv("Workplace",p.workplace||"—")}
+ ${kv("Attendance Records",entries.length)}${kv("OT Hours",totalOT(u))}
+ ${kv("Payslips",slips.length)}${kv("Salary History",hist.length)}
+ ${kv("Last Sync",dateText(syncOf(u)))}${kv("Cloud Consent",consentYes(u)?"Accepted":"Not verified")}
+ </div><h3 class="section-gap">Profile Preview</h3>${objectHTML(p)}`;
 }
-
-function updatedAt(u) {
-  return getValue(u, [
-    "updatedAt",
-    "lastUpdated",
-    "lastSync",
-    "syncedAt",
-    "updated_at"
-  ]) || getValue(u.sync || {}, [
-    "updatedAt",
-    "lastSync",
-    "lastSuccessfulSync"
-  ]);
+function download(name,content,type){
+ const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-
-/* App එකේ data structure වෙනස් වුණත්
-   පොදු key කිහිපයක් හඳුනාගැනීමට උත්සාහ කරයි. */
-
-function attendanceOf(u) {
-  return arrayValue(
-    getValue(u, [
-      "entries",
-      "attendance",
-      "attendanceRecords",
-      "records",
-      "attendanceData"
-    ]) ||
-    getValue(u.data || {}, [
-      "entries",
-      "attendance",
-      "records"
-    ])
-  );
-}
-
-function payslipsOf(u) {
-  return arrayValue(
-    getValue(u, [
-      "paysheets",
-      "payslips",
-      "salarySlips",
-      "salaryHistory"
-    ]) ||
-    getValue(u.data || {}, [
-      "paysheets",
-      "payslips",
-      "salaryHistory"
-    ])
-  );
-}
-
-function showStatus(id, message, type="") {
-  const el = $(id);
-  el.textContent = message;
-  el.className = "status " + type;
-}
-
-
-/* =====================================
-   RENDER DATA
-===================================== */
-
-function objectHTML(obj) {
-  if (!obj || typeof obj !== "object") {
-    return '<div class="empty">දත්ත නොමැත</div>';
-  }
-
-  const entries = Object.entries(obj)
-    .filter(([key]) => !key.startsWith("__"));
-
-  if (!entries.length) {
-    return '<div class="empty">දත්ත නොමැත</div>';
-  }
-
-  return `<div class="grid">${
-    entries.map(([key,value]) => `
-      <div class="kv">
-        <small>${escapeHTML(key)}</small>
-        <b>${escapeHTML(
-          typeof value === "object"
-            ? JSON.stringify(value)
-            : value
-        )}</b>
-      </div>
-    `).join("")
-  }</div>`;
-}
-
-function tableHTML(items) {
-  if (!items.length) {
-    return '<div class="empty">මෙම කොටසේ දත්ත හමු නොවීය.</div>';
-  }
-
-  const keys = [...new Set(
-    items.flatMap(item =>
-      item && typeof item === "object"
-        ? Object.keys(item)
-        : []
-    )
-  )].filter(k => !k.startsWith("__")).slice(0,15);
-
-  if (!keys.length) {
-    return '<div class="empty">පෙන්විය හැකි දත්ත නොමැත.</div>';
-  }
-
-  return `
-    <div class="tablewrap">
-      <table>
-        <thead>
-          <tr>${keys.map(k =>
-            `<th>${escapeHTML(k)}</th>`
-          ).join("")}</tr>
-        </thead>
-        <tbody>
-          ${items.map(item => `
-            <tr>${keys.map(k => `
-              <td>${escapeHTML(
-                typeof item[k] === "object"
-                  ? JSON.stringify(item[k])
-                  : item[k]
-              )}</td>
-            `).join("")}</tr>
-          `).join("")}
-        </tbody>
-      </table>
-    </div>
-  `;
-}
-
-
-/* =====================================
-   USER LIST
-===================================== */
-
-function filteredUsers() {
-  const query = $("searchInput").value.toLowerCase().trim();
-  const filter = $("dateFilter").value;
-  const now = new Date();
-
-  return users.filter(u => {
-    const searchable = [
-      userName(u),
-      userEmail(u),
-      u.__uid
-    ].join(" ").toLowerCase();
-
-    if (query && !searchable.includes(query)) return false;
-
-    if (filter !== "all") {
-      const d = dateOf(updatedAt(u));
-      if (!d) return false;
-
-      if (filter === "today") {
-        if (d.toDateString() !== now.toDateString()) return false;
-      } else if (now - d > Number(filter) * 86400000) {
-        return false;
-      }
-    }
-
-    return true;
-  }).sort((a,b) =>
-    (dateOf(updatedAt(b))?.getTime() || 0) -
-    (dateOf(updatedAt(a))?.getTime() || 0)
-  );
-}
-
-function renderList() {
-  const list = filteredUsers();
-
-  $("userList").innerHTML = list.length
-    ? list.map(u => `
-      <div class="user ${
-        selectedUser?.__uid === u.__uid ? "active" : ""
-      }" data-uid="${escapeHTML(u.__uid)}">
-        <strong>${escapeHTML(userName(u))}</strong>
-        <small>${escapeHTML(userEmail(u) || u.__uid)}</small>
-        <br>
-        <small>අවසන් Sync: ${escapeHTML(dateText(updatedAt(u)))}</small>
-      </div>
-    `).join("")
-    : '<div class="empty">පරිශීලකයන් හමු නොවීය.</div>';
-
-  document.querySelectorAll(".user").forEach(el => {
-    el.addEventListener("click", () => {
-      selectUser(el.dataset.uid);
-    });
-  });
-}
-
-function renderStats() {
-  $("userCount").textContent = users.length;
-
-  $("entryCount").textContent =
-    users.reduce((n,u) => n + attendanceOf(u).length, 0);
-
-  $("slipCount").textContent =
-    users.reduce((n,u) => n + payslipsOf(u).length, 0);
-
-  const dates = users
-    .map(u => dateOf(updatedAt(u)))
-    .filter(Boolean)
-    .sort((a,b) => b-a);
-
-  $("latestSync").textContent =
-    dates.length ? dates[0].toLocaleDateString("si-LK") : "—";
-}
-
-
-/* =====================================
-   USER DETAILS
-===================================== */
-
-function selectUser(uid) {
-  selectedUser = users.find(u => u.__uid === uid) || null;
-  activeTab = "overview";
-  renderList();
-  renderDetails();
-}
-
-function renderDetails() {
-  if (!selectedUser) {
-    $("detail").classList.add("hidden");
-    $("detailEmpty").classList.remove("hidden");
-    return;
-  }
-
-  $("detailEmpty").classList.add("hidden");
-  $("detail").classList.remove("hidden");
-
-  $("detailName").textContent = userName(selectedUser);
-
-  $("detailMeta").textContent =
-    "UID: " + selectedUser.__uid +
-    " | " + userEmail(selectedUser) +
-    " | Sync: " + dateText(updatedAt(selectedUser));
-
-  $("tabContent").innerHTML = tabContentHTML();
-
-  document.querySelectorAll("[data-tab]").forEach(btn => {
-    btn.classList.toggle(
-      "active",
-      btn.dataset.tab === activeTab
-    );
-  });
-}
-
-function tabContentHTML() {
-  const u = selectedUser;
-  const profile = profileOf(u);
-  const attendance = attendanceOf(u);
-  const slips = payslipsOf(u);
-
-  if (activeTab === "records") {
-    return `
-      <h3>Attendance / OT (${attendance.length})</h3>
-      ${tableHTML(attendance)}
-    `;
-  }
-
-  if (activeTab === "payslips") {
-    return `
-      <h3>Payslips (${slips.length})</h3>
-      ${tableHTML(slips)}
-    `;
-  }
-
-  if (activeTab === "salary") {
-    return `
-      <h3>වැටුප් සැකසුම්</h3>
-      ${objectHTML(
-        u.settings ||
-        u.salarySettings ||
-        u.config ||
-        u.salary ||
-        {}
-      )}
-    `;
-  }
-
-  if (activeTab === "raw") {
-    return `
-      <h3>Firestore Document</h3>
-      <pre>${escapeHTML(JSON.stringify(u,null,2))}</pre>
-    `;
-  }
-
-  return `
-    <h3>පරිශීලක සාරාංශය</h3>
-
-    <div class="grid">
-      <div class="kv">
-        <small>නම</small>
-        <b>${escapeHTML(userName(u))}</b>
-      </div>
-
-      <div class="kv">
-        <small>Email</small>
-        <b>${escapeHTML(userEmail(u) || "—")}</b>
-      </div>
-
-      <div class="kv">
-        <small>Employee ID</small>
-        <b>${escapeHTML(
-          getValue(profile,["employeeId","empId","id"]) || "—"
-        )}</b>
-      </div>
-
-      <div class="kv">
-        <small>දුරකථන අංකය</small>
-        <b>${escapeHTML(
-          getValue(profile,["phone","mobile"]) || "—"
-        )}</b>
-      </div>
-
-      <div class="kv">
-        <small>Attendance / OT</small>
-        <b>${attendance.length}</b>
-      </div>
-
-      <div class="kv">
-        <small>Payslips</small>
-        <b>${slips.length}</b>
-      </div>
-
-      <div class="kv">
-        <small>අවසන් Sync</small>
-        <b>${escapeHTML(dateText(updatedAt(u)))}</b>
-      </div>
-
-      <div class="kv">
-        <small>Privacy Consent</small>
-        <b>${
-          u.privacyConsent?.accepted === true
-            ? "අනුමත කර ඇත"
-            : "තහවුරු කළ නොහැක"
-        }</b>
-      </div>
-    </div>
-
-    <h3>Profile Data</h3>
-    ${objectHTML(profile)}
-  `;
-}
-
-
-/* =====================================
-   FIRESTORE LOAD
-===================================== */
-
-async function loadUsers() {
-  showStatus("loadStatus","Cloud දත්ත ලබාගනිමින්…");
-
-  try {
-    const snapshot = await getDocs(
-      collection(db,"users")
-    );
-
-    users = snapshot.docs.map(doc => ({
-      ...doc.data(),
-      __uid: doc.id
-    }));
-
-    if (selectedUser) {
-      selectedUser =
-        users.find(u => u.__uid === selectedUser.__uid) || null;
-    }
-
-    renderStats();
-    renderList();
-    renderDetails();
-
-    showStatus(
-      "loadStatus",
-      users.length + " දෙනෙකුගේ දත්ත ලබාගත්තා.",
-      "success"
-    );
-
-  } catch(error) {
-    console.error(error);
-
-    showStatus(
-      "loadStatus",
-      "දත්ත ලබාගැනීමට නොහැකි වුණා: " + error.message,
-      "error"
-    );
-  }
-}
-
-
-/* =====================================
-   DOWNLOAD
-===================================== */
-
-function downloadFile(filename, content, type) {
-  const blob = new Blob([content], {type});
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-
-  a.href = url;
-  a.download = filename;
-  a.click();
-
-  URL.revokeObjectURL(url);
-}
-
-$("downloadUser").addEventListener("click", () => {
-  if (!selectedUser) return;
-
-  downloadFile(
-    "salary-pro-user-" + selectedUser.__uid + ".json",
-    JSON.stringify(selectedUser,null,2),
-    "application/json"
-  );
+$("downloadUser").addEventListener("click",()=>{
+ if(!selectedUser)return;
+ download("salary-pro-user-"+selectedUser.__uid+".json",JSON.stringify(selectedUser,null,2),"application/json");
 });
-
-
-/* =====================================
-   AUTHENTICATION
-===================================== */
-
-$("emailLogin").addEventListener("click", async () => {
-  showStatus("loginStatus","පිවිසෙමින්…");
-
-  try {
-    await signInWithEmailAndPassword(
-      auth,
-      $("email").value.trim(),
-      $("password").value
-    );
-  } catch(error) {
-    showStatus("loginStatus",error.message,"error");
-  }
+function csvCell(v){return'"'+String(v??"").replace(/"/g,'""')+'"'}
+$("exportUsers").addEventListener("click",()=>{
+ const rows=[["UID","Name","Email","Employee ID","Phone","Attendance","OT Hours","Payslips","History","Last Sync","Consent"]];
+ users.forEach(u=>rows.push([u.__uid,nameOf(u),emailOf(u),employeeOf(u),profileOf(u).phone||"",entriesOf(u).length,totalOT(u),slipsOf(u).length,historyOf(u).length,dateText(syncOf(u)),consentYes(u)?"Accepted":"Not verified"]));
+ download("salary-pro-users.csv","\uFEFF"+rows.map(r=>r.map(csvCell).join(",")).join("\r\n"),"text/csv;charset=utf-8");
 });
-
-$("googleLogin").addEventListener("click", async () => {
-  showStatus("loginStatus","Google පිවිසුම විවෘත කරමින්…");
-
-  try {
-    await signInWithPopup(
-      auth,
-      new GoogleAuthProvider()
-    );
-  } catch(error) {
-    showStatus("loginStatus",error.message,"error");
-  }
+async function loadUsers(){
+ $("refreshBtn").disabled=true;status("loadStatus","Cloud දත්ත ලබාගනිමින්…");
+ try{
+  const snap=await getDocs(collection(db,"users"));
+  users=snap.docs.map(d=>({...d.data(),__uid:d.id}));
+  if(selectedUser)selectedUser=users.find(u=>u.__uid===selectedUser.__uid)||null;
+  renderStats();renderList();renderDetails();
+  status("loadStatus",users.length+" දෙනෙකුගේ Cloud දත්ත ලබාගත්තා.","success");
+ }catch(e){console.error(e);status("loadStatus","දත්ත ලබාගැනීමට නොහැකි වුණා: "+e.message,"error")}
+ finally{$("refreshBtn").disabled=false}
+}
+$("emailLogin").addEventListener("click",async()=>{
+ status("loginStatus","පිවිසෙමින්…");
+ try{await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value)}
+ catch(e){status("loginStatus",e.message,"error")}
 });
-
-$("logoutBtn").addEventListener("click", () => {
-  signOut(auth);
+$("googleLogin").addEventListener("click",async()=>{
+ status("loginStatus","Google පිවිසුම විවෘත කරමින්…");
+ try{await signInWithPopup(auth,new GoogleAuthProvider())}
+ catch(e){status("loginStatus",e.message,"error")}
 });
-
-
-/* =====================================
-   EVENTS
-===================================== */
-
+$("logoutBtn").addEventListener("click",()=>signOut(auth));
 $("refreshBtn").addEventListener("click",loadUsers);
-
 $("searchInput").addEventListener("input",renderList);
-
 $("dateFilter").addEventListener("change",renderList);
+$("consentFilter").addEventListener("change",renderList);
+document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{activeTab=b.dataset.tab;renderDetails()}));
 
-document.querySelectorAll("[data-tab]").forEach(btn => {
-  btn.addEventListener("click",() => {
-    activeTab = btn.dataset.tab;
-    renderDetails();
-  });
+onAuthStateChanged(auth,async user=>{
+ if(!user){
+  users=[];selectedUser=null;
+  $("loginPanel").classList.remove("hidden");$("appPanel").classList.add("hidden");$("topActions").classList.add("hidden");
+  return;
+ }
+ if(user.uid!==ADMIN_UID){
+  await signOut(auth);
+  status("loginStatus","මෙම ගිණුමට Admin අවසර නැහැ.","error");
+  return;
+ }
+ $("loginPanel").classList.add("hidden");$("appPanel").classList.remove("hidden");$("topActions").classList.remove("hidden");
+ $("adminEmail").textContent=user.email||"Admin";
+ await loadUsers();
 });
-
-
-/* =====================================
-   AUTH STATE + ADMIN CHECK
-===================================== */
-
-onAuthStateChanged(auth, async user => {
-
-  if (!user) {
-    $("loginPanel").classList.remove("hidden");
-    $("appPanel").classList.add("hidden");
-    $("topActions").classList.add("hidden");
-    return;
-  }
-
-  if (user.uid !== ADMIN_UID) {
-    await signOut(auth);
-
-    showStatus(
-      "loginStatus",
-      "මෙම ගිණුමට Admin අවසර නැහැ.",
-      "error"
-    );
-
-    return;
-  }
-
-  $("loginPanel").classList.add("hidden");
-  $("appPanel").classList.remove("hidden");
-  $("topActions").classList.remove("hidden");
-
-  $("adminEmail").textContent = user.email || "Admin";
-
-  await loadUsers();
-});
-
 </script>
 </body>
 </html>
