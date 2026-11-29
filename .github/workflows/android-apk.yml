@@ -38,6 +38,18 @@ jobs:
             npx cap add android
           fi
           
+      - name: Configure Google Sign-In dependencies
+        run: |
+          if ! grep -q "rgcfaIncludeGoogle" android/variables.gradle; then
+            cat >> android/variables.gradle <<'EOF'
+
+          ext {
+              rgcfaIncludeGoogle = true
+              androidxCredentialsVersion = '1.3.0'
+          }
+          EOF
+          fi
+
       - name: Generate Android app icons
         run: |
           mkdir -p assets
