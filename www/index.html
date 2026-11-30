@@ -1890,7 +1890,7 @@ function sallyEntryType(q){
  if(/casual|අනියම්|සාමාන්‍ය නිවාඩු/i.test(q))return 'cas';
  if(/half.?day|අර්ධ|හාෆ්/i.test(q))return 'half';
  if(/short.?leave|කෙටි නිවාඩු/i.test(q))return 'short';
- if(/duty.?leave|ඩියුටි නිවාඩු|සේවා නිවාඩු/i.test(q))return 'duty';
+ if(/duty.?leave|\\bduty\\b|attendance|පැමිණීම|ඩියුටි|සේවයට|සේවා නිවාඩු/i.test(q))return 'duty';
  if(/\bbata\b|බටා/i.test(q))return 'bata';return '';
 }
 function sallyDateFromText(q){
@@ -1965,6 +1965,7 @@ function sallyNavigate(q){
 }
 function sallyHandleMessage(q){
  const query=String(q||'').trim();if(!query)return;
+ if(sallyPendingAction&&/cancel|අවලංගු|එපා/i.test(query)){sallyPendingAction=null;document.querySelectorAll('#sallyChatLog .sally-action-card').forEach(x=>x.remove());sallyReply(query,'හරි, pending ක්‍රියාව අවලංගු කළා.','Okay, the pending action has been cancelled.');return;}
  if(sallyAwaitingOTDate){
   const rawHours=Number(query.replace(',','.')),h=sallyHoursFromText(query)||(Number.isFinite(rawHours)?rawHours:0);if(h>0){const date=sallyAwaitingOTDate;sallyAwaitingOTDate=null;sallyShowActionPreview({kind:'entry',type:'ot',date,hours:h,source:query});return}
   if(/cancel|අවලංගු|එපා/i.test(query)){sallyAwaitingOTDate=null;sallyReply(query,'හරි, OT සටහන අවලංගු කළා.','Okay, cancelled the OT entry.');return}
