@@ -30,7 +30,27 @@ if not app_gradle.exists():
 app_text = app_gradle.read_text()
 if 'com.google.gms.google-services' not in app_text:
     app_text += "\n\napply plugin: 'com.google.gms.google-services'\n"
-    app_gradle.write_text(app_text)
+
+# Pin the debug APK to the keystore prepared and cached by the GitHub Actions workflow.
+# Without this explicit path, ephemeral runners can silently create a new signing key
+# and the APK SHA-1 will no longer match the Android OAuth client in google-services.json.
+stable_signing_marker = '// salaryProStableDebugSigning'
+if stable_signing_marker not in app_text:
+    app_text += """
+\n
+// salaryProStableDebugSigning
+android {
+    signingConfigs {
+        debug {
+            storeFile file(System.getProperty('user.home') + '/.android/debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+    }
+}
+"""
+app_gradle.write_text(app_text)
 # Required by the Firebase Authentication plugin's Google Credential Manager integration.
 variables = android / 'variables.gradle'
 if not variables.exists():
