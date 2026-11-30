@@ -58,11 +58,10 @@ jobs:
           python3 scripts/patch-android-manifest.py
 
       - name: Restore stable debug signing key
-        uses: actions/cache@v6
+        uses: actions/cache/restore@v6
         with:
           path: ~/.android/debug.keystore
           key: salary-pro-debug-keystore-v3
-          save-always: true
 
       - name: Ensure stable debug signing key
         shell: bash
@@ -92,6 +91,12 @@ jobs:
           fi
           echo "Salary Pro stable APK signing SHA-1: $KEY_SHA1"
           echo "SALARY_PRO_DEBUG_SHA1=$KEY_SHA1" >> "$GITHUB_ENV"
+
+      - name: Save stable debug signing key
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.android/debug.keystore
+          key: salary-pro-debug-keystore-v3
 
       - name: Check Firebase OAuth signing fingerprint
         shell: bash
