@@ -22,6 +22,14 @@
           }
         },
         {
+          "client_id": "991198165482-d5pe127fsfgu8uhi1ak2eh068q6c4e6v.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "lk.salarypro.ultimate",
+            "certificate_hash": "290d7c7d2b6ea974fb4bf8f0dbf9413bde537966"
+          }
+        },
+        {
           "client_id": "991198165482-35lm14qubv7o4tq3uqoj22kik3egcfdj.apps.googleusercontent.com",
           "client_type": 3
         }
