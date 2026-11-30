@@ -1809,5 +1809,237 @@ document.addEventListener('visibilitychange', () => {
   if (isAutoLockEnabled()) {
     scheduleAutoLock();
   }
-});startApp();
+});
+// ===== Sally V1 · on-device salary intelligence and safe actions =====
+let sallyPendingAction=null,sallyAwaitingOTDate=null,sallyRecognition=null,sallyVoiceEnabled=false,sallyMicActive=false;
+function sallyIsSinhala(q){return lang==='si'||/[\u0D80-\u0DFF]/.test(String(q||''))}
+function sallyReply(q,si,en){const out=sallyIsSinhala(q)?si:en;sallyAddMessage('assistant',out);sallySpeak(out);return out}
+function sallyAddMessage(role,message){
+ const log=document.getElementById('sallyChatLog');if(!log)return;
+ const wrap=document.createElement('div');wrap.className='sally-msg '+(role==='user'?'user':'assistant');
+ const bubble=document.createElement('div');bubble.className='sally-bubble';bubble.textContent=String(message||'');
+ const meta=document.createElement('div');meta.className='sally-meta';meta.textContent=role==='user'?'You':'Sally · සැලි';
+ wrap.append(bubble,meta);log.appendChild(wrap);log.scrollTop=log.scrollHeight;
+}
+function sallySpeak(message){
+ if(!sallyVoiceEnabled||!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;
+ try{
+  const synth=window.speechSynthesis;synth.cancel();const utter=new SpeechSynthesisUtterance(String(message||''));
+  const voices=synth.getVoices?synth.getVoices():[],isSi=/[\u0D80-\u0DFF]/.test(String(message||''));
+  const matching=voices.filter(v=>isSi?/^si([-_]|$)/i.test(v.lang||''):/^en([-_]|$)/i.test(v.lang||''));
+  const preferred=matching.find(v=>/female|woman|samantha|google.*(si|sinhala)|nayana/i.test(v.name||''))||matching[0];
+  if(preferred){utter.voice=preferred;utter.lang=preferred.lang||(isSi?'si-LK':'en-US')}else utter.lang=isSi?'si-LK':'en-US';
+  utter.rate=.94;utter.pitch=1.04;synth.speak(utter);
+ }catch(e){console.warn('Sally speech output unavailable:',e)}
+}
+function sallySetStatus(t){const el=document.getElementById('sallyStatus');if(el)el.textContent=t}
+function sallyMonthFromText(q){
+ const m=String(q||'').match(/\b(20\d{2})[-/](0?[1-9]|1[0-2])\b/);if(m)return m[1]+'-'+String(Number(m[2])).padStart(2,'0');
+ const base=month().split('-').map(Number),d=new Date(base[0],base[1]-1,1);
+ if(/last month|previous month|පසුගිය මාස|ගිය මාස|කලින් මාස/i.test(q))d.setMonth(d.getMonth()-1);
+ else if(/next month|ඊළඟ මාස/i.test(q))d.setMonth(d.getMonth()+1);
+ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+}
+function sallySalaryData(m){
+ const snap=(state.history||[]).find(x=>x.month===m);
+ if(snap)return {month:m,net:Number(snap.net)||0,otPay:Number(snap.ot)||0,inc:Number(snap.inc)||0,leave:Number(snap.leave)||0,calc:snap.breakdown||null,saved:true};
+ const c=calc(m);return {month:m,net:c.net,otPay:c.otPay,inc:c.inc,leave:c.leave,calc:c,saved:false};
+}
+function sallyPreviousMonth(m){const a=m.split('-').map(Number),d=new Date(a[0],a[1]-2,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+function sallyBuildSalaryAnswer(q,m){
+ const d=sallySalaryData(m),c=d.calc||calc(m),records=(state.entries||[]).filter(e=>String(e.date||'').startsWith(m));
+ const totalOT=records.filter(e=>e.type==='ot').reduce((n,e)=>n+(Number(e.hours)||0),0),status=d.saved?'Saved snapshot':'Current estimate';
+ return sallyReply(q,
+  m+' වැටුප් සාරාංශය ('+status+')\nඅතට ලැබෙන ඇස්තමේන්තුව: '+money(d.net)+'\nමුළු වැටුප: '+money(c.gross||0)+'\nOT: '+totalOT.toFixed(2)+' පැය · '+money(d.otPay)+'\nIncentive: '+money(d.inc)+'\nනිවාඩු/අඩු කිරීම් සඳහා ගණනය කළ දින: '+Number(d.leave||0).toFixed(2)+'\nEPF: '+money(c.epf||0)+' · Advance: '+money(c.advance||0)+'\n\nමෙය Salary Pro settings සහ සුරැකි records මත පදනම් වූ '+(d.saved?'සුරැකි':'දැනට ඇති')+' ගණනයකි. Paysheet එක සමඟ සසඳා තහවුරු කරන්න.',
+  'Salary summary for '+m+' ('+status+')\nEstimated take-home: '+money(d.net)+'\nGross pay: '+money(c.gross||0)+'\nOT: '+totalOT.toFixed(2)+' hours · '+money(d.otPay)+'\nIncentive: '+money(d.inc)+'\nWeighted leave days: '+Number(d.leave||0).toFixed(2)+'\nEPF: '+money(c.epf||0)+' · Advance: '+money(c.advance||0)+'\n\nThis is calculated from your saved Salary Pro settings and records. Compare it with your paysheet before treating it as final.');
+}
+function sallyAnalyze(q,m){
+ const d=sallySalaryData(m),c=d.calc||calc(m),r=(state.entries||[]).filter(e=>String(e.date||'').startsWith(m));
+ const otHours=r.filter(e=>e.type==='ot').reduce((n,e)=>n+(Number(e.hours)||0),0),casual=r.filter(e=>e.type==='cas').length,medical=r.filter(e=>e.type==='med').length,half=r.filter(e=>e.type==='half').length,short=r.filter(e=>e.type==='short').length;
+ const prevMonth=sallyPreviousMonth(m),prev=sallySalaryData(prevMonth);let delta='';
+ if(prev.saved||(state.entries||[]).some(e=>String(e.date||'').startsWith(prevMonth))){const diff=d.net-prev.net;delta='\nපසුගිය මාසයට සාපේක්ෂ වෙනස: '+(diff>=0?'+':'-')+money(Math.abs(diff))+(prev.net?' ('+(diff/Math.abs(prev.net)*100).toFixed(1)+'%)':'')}
+ const tips=[];if(c.casualExcess>0||c.medicalExcess>0)tips.push('වාර්ෂික paid leave සීමාව ඉක්මවූ කොටසක් තිබේ. Leave balance පරීක්ෂා කරන්න.');
+ if(otHours>0)tips.push('OT පැය '+otHours.toFixed(2)+' සඳහා payout ledger එකේ ගෙවීම් තත්ත්වය පරීක්ෂා කරන්න.');
+ if(r.length===0)tips.push('මෙම මාසයට records නැහැ. Attendance/OT සටහන් නිවැරදිද පරීක්ෂා කරන්න.');
+ const advice=tips.length?tips.join('\n'):'දැනට විශේෂ අනතුරු ඇඟවීමක් නැහැ. Paysheet එක සමඟ net salary සසඳන්න.';
+ return sallyReply(q,m+' සඳහා Sally විශ්ලේෂණය\nNet salary: '+money(d.net)+'\nRecords: '+r.length+' · OT: '+otHours.toFixed(2)+' h\nCasual: '+casual+' · Medical: '+medical+' · Half-day: '+half+' · Short: '+short+delta+'\n\nයෝජනා:\n• '+advice.replace(/\n/g,'\n• '),
+ 'Sally analysis for '+m+'\nNet salary: '+money(d.net)+'\nRecords: '+r.length+' · OT: '+otHours.toFixed(2)+' h\nCasual: '+casual+' · Medical: '+medical+' · Half-day: '+half+' · Short: '+short+delta+'\n\nSuggestions:\n• '+advice.replace(/\n/g,'\n• '));
+}
+function sallyEntryType(q){
+ if(/\b(?:ot|overtime)\b|අතිකාල|ඕටී/i.test(q))return 'ot';
+ if(/medical|sick|වෛද්‍ය|අසනීප/i.test(q))return 'med';
+ if(/casual|අනියම්|සාමාන්‍ය නිවාඩු/i.test(q))return 'cas';
+ if(/half.?day|අර්ධ|හාෆ්/i.test(q))return 'half';
+ if(/short.?leave|කෙටි නිවාඩු/i.test(q))return 'short';
+ if(/duty.?leave|ඩියුටි නිවාඩු|සේවා නිවාඩු/i.test(q))return 'duty';
+ if(/\bbata\b|බටා/i.test(q))return 'bata';return '';
+}
+function sallyDateFromText(q){
+ const iso=String(q||'').match(/\b(20\d{2}-\d{2}-\d{2})\b/);if(iso&&validDateString(iso[1]))return iso[1];
+ const d=new Date();if(/yesterday|ඊයේ/i.test(q))d.setDate(d.getDate()-1);else if(/tomorrow|හෙට/i.test(q))d.setDate(d.getDate()+1);return localDateString(d);
+}
+function sallyHoursFromText(q){
+ let m=String(q||'').match(/(\d+(?:[.,]\d+)?)\s*(?:hours?|hrs?|h\b|පැය(?:ක්|යි)?)/i);
+ if(!m)m=String(q||'').match(/(?:පැය|hours?|hrs?)\s*(\d+(?:[.,]\d+)?)/i);
+ if(!m)m=String(q||'').match(/\bot\s*(\d+(?:[.,]\d+)?)/i);
+ return m?Number(String(m[1]).replace(',','.')):0;
+}
+function sallyParseReminder(q){
+ const text=String(q||'');let d=new Date(),iso=text.match(/\b(20\d{2}-\d{2}-\d{2})\b/),timeText=iso?text.replace(iso[1],' '):text;
+ if(iso&&validDateString(iso[1])){const p=iso[1].split('-').map(Number);d=new Date(p[0],p[1]-1,p[2])}
+ else if(/tomorrow|හෙට/i.test(text))d.setDate(d.getDate()+1);else if(!/today|අද/i.test(text))return {error:'date'};
+ const tm=timeText.match(/(?:at\s*)?(\d{1,2})(?::([0-5]\d))?\s*(am|pm|ට)?/i);if(!tm)return {error:'time'};
+ let h=Number(tm[1]),min=Number(tm[2]||0),suffix=(tm[3]||'').toLowerCase();if(h>23||min>59)return {error:'time'};
+ if(suffix==='pm'||/හවස|දවල්|රාත්‍රී|evening|night/i.test(text)){if(h<12)h+=12}
+ else if((suffix==='am'||/උදේ|morning/i.test(text))&&h===12)h=0;
+ d.setHours(h,min,0,0);if(d<=new Date())return {error:'future'};
+ let title=text.replace(/remind(?:er)?\s*(?:me)?|මතක්\s*කරන්න|මතක්\s*කිරීම|සිහිපත්\s*කරන්න/ig,'').replace(/\b20\d{2}-\d{2}-\d{2}\b/g,'').replace(/\b(?:today|tomorrow|at|am|pm)\b/ig,'').replace(/\b\d{1,2}(?::[0-5]\d)?\s*(?:am|pm|ට)?\b/ig,'').replace(/හෙට|අද|උදේ|හවස|දවල්|රාත්‍රී/g,'').replace(/[,:;.!?]/g,' ').trim();
+ if(!title)title='Salary Pro task';return {date:d,title:title.slice(0,100)};
+}
+function sallyShowActionPreview(action){
+ sallyPendingAction=action;const log=document.getElementById('sallyChatLog');if(!log)return;
+ const card=document.createElement('div');card.className='sally-action-card';
+ const title=document.createElement('b');title.textContent=sallyIsSinhala(action.source)?'තහවුරු කිරීම අවශ්‍යයි':'Please confirm this action';
+ const details=document.createElement('p');details.className='mt-2 subtle';
+ if(action.kind==='entry'){
+  const names={ot:'Overtime',med:'Medical leave',cas:'Casual leave',half:'Half-day',short:'Short leave',duty:'Duty leave',bata:'Bata'};
+  details.textContent=(sallyIsSinhala(action.source)?'සටහන් වර්ගය: ':'Entry: ')+(names[action.type]||action.type)+'\nDate: '+action.date+(action.type==='ot'?'\nHours: '+action.hours:'')+'\nNote: Added by Sally after your confirmation';
+ }else if(action.kind==='snapshot')details.textContent='Save an immutable salary snapshot for '+action.month+' using the current calculation and records.';
+ else details.textContent='Reminder: '+action.title+'\nWhen: '+action.date.toLocaleString()+'\nThis will be scheduled on this device. Android notification permission is required.';
+ const row=document.createElement('div');row.className='flex gap-2 mt-3';
+ const yes=document.createElement('button');yes.type='button';yes.className='btn primary flex-1';yes.textContent=sallyIsSinhala(action.source)?'තහවුරු කර ක්‍රියාත්මක කරන්න':'Confirm';
+ const no=document.createElement('button');no.type='button';no.className='btn';no.textContent=sallyIsSinhala(action.source)?'අවලංගු කරන්න':'Cancel';
+ yes.addEventListener('click',sallyConfirmAction);no.addEventListener('click',()=>{sallyPendingAction=null;card.remove();sallyReply(action.source,'හරි, ඒ ක්‍රියාව අවලංගු කළා.','Okay, I cancelled that action.')});
+ card.append(title,details,row);row.append(yes,no);log.appendChild(card);log.scrollTop=log.scrollHeight;
+}
+async function sallyConfirmAction(){
+ const action=sallyPendingAction;if(!action)return;sallyPendingAction=null;
+ if(action.kind==='entry'){
+  const item={id:(crypto&&crypto.randomUUID)?crypto.randomUUID():'sally-'+Date.now(),date:action.date,type:action.type,hours:action.type==='ot'?action.hours:0,note:'Added via Sally assistant'};
+  if(!validDateString(item.date)||!ENTRY_TYPES.has(item.type)||(item.type==='ot'&&(!Number.isFinite(item.hours)||item.hours<=0))){sallyReply(action.source,'ඇතුළත් කිරීමේ තොරතුරු වල දෝෂයක් තිබෙනවා. නැවත උත්සාහ කරන්න.','The entry details are invalid. Please try again.');return}
+  state.entries.push(item);if(!persist()){state.entries.pop();sallyReply(action.source,'දත්ත සුරැකීමට නොහැකි වුණා. Vault එක unlock කරලා නැවත උත්සාහ කරන්න.','The entry could not be saved. Unlock the vault and try again.');return}
+  render();sallyReply(action.source,'සාර්ථකයි! '+item.date+' දිනට '+item.type.toUpperCase()+(item.type==='ot'?' · '+item.hours+' පැය':'')+' සටහන සුරැකුවා.','Done. Saved '+item.type.toUpperCase()+' for '+item.date+(item.type==='ot'?' · '+item.hours+' hours':'')+'.');
+ }else if(action.kind==='snapshot'){
+  if(action.month!==month()){document.getElementById('monthPick').value=action.month;render()}
+  if((state.history||[]).some(x=>x.month===action.month)){sallyReply(action.source,'මෙම මාසයට snapshot එකක් දැනටමත් තිබෙනවා. එය overwrite කළේ නැහැ.','A snapshot already exists for this month. I did not overwrite it.');return}
+  saveMonth();if((state.history||[]).some(x=>x.month===action.month))sallyReply(action.source,action.month+' සඳහා salary snapshot එක save කළා.','Saved the salary snapshot for '+action.month+'.');
+  else sallyReply(action.source,'Snapshot එක සුරැකුණේ නැහැ. Storage/Vault තත්ත්වය පරීක්ෂා කරන්න.','The snapshot was not saved. Please check storage / vault status.');
+ }else if(action.kind==='reminder'){
+  try{
+   const plugin=window.SalaryProLocalNotifications||window.Capacitor?.Plugins?.LocalNotifications;if(!plugin?.schedule)throw new Error('Native scheduled notifications are unavailable in this build.');
+   const allowed=await requestSalaryProNotificationPermission();if(!allowed)throw new Error('Notification permission was not granted.');
+   let seq=Number(localStorage.getItem('salaryProSallyReminderSeq')||0),id=5400+(seq%500);
+   await plugin.schedule({notifications:[{id,title:'Sally reminder',body:'Sally reminder: '+action.title,schedule:{at:action.date,allowWhileIdle:true},sound:null}]});
+   localStorage.setItem('salaryProSallyReminderSeq',String(seq+1));
+   let list=[];try{list=JSON.parse(localStorage.getItem('salaryProSallyReminders')||'[]')}catch{}
+   list.push({id,title:action.title,at:action.date.toISOString()});localStorage.setItem('salaryProSallyReminders',JSON.stringify(list.slice(-50)));
+   sallyReply(action.source,'මතක් කිරීම සුරැකුවා: '+action.title+' · '+action.date.toLocaleString(),'Reminder scheduled: '+action.title+' · '+action.date.toLocaleString());
+  }catch(e){sallyReply(action.source,'Reminder එක සකස් කළේ නැහැ: '+e.message,'I could not schedule the reminder: '+e.message)}
+ }
+}
+function sallyNavigate(q){
+ if(!/\b(open|go to|show|navigate|take me|switch)\b|විවෘත|යන්න|ගෙන යන්න|පෙන්වන්න/i.test(q))return false;
+ const routes=[['dashboard',/dashboard|home|මුල් පිටුව|ඩෑෂ්බෝඩ්|salary page/i],['entries',/attendance|entries|ot page|පැමිණීම|සටහන්|අතිකාල පිටුව/i],['history',/history|salary history|ඉතිහාසය/i],['paysheet',/paysheet|pay sheet|වැටුප් පත්‍රිකා/i],['profile',/profile|පැතිකඩ/i],['settings',/settings|සැකසුම්/i],['syncCenter',/sync|cloud|සමමුහුර්ත|ක්ලවුඩ්/i],['about',/about|අපි ගැන/i]];
+ const m=routes.find(x=>x[1].test(q));if(!m)return false;tab(m[0],document.querySelector('[data-tab='+m[0]+']'));
+ sallyReply(q,'හරි, '+m[0]+' පිටුවට ගියා.','Done. Opened '+m[0]+'.');return true;
+}
+function sallyHandleMessage(q){
+ const query=String(q||'').trim();if(!query)return;
+ if(sallyAwaitingOTDate){
+  const h=sallyHoursFromText(query);if(h>0){const date=sallyAwaitingOTDate;sallyAwaitingOTDate=null;sallyShowActionPreview({kind:'entry',type:'ot',date,hours:h,source:query});return}
+  if(/cancel|අවලංගු|එපා/i.test(query)){sallyAwaitingOTDate=null;sallyReply(query,'හරි, OT සටහන අවලංගු කළා.','Okay, cancelled the OT entry.');return}
+  sallyReply(query,'OT පැය ගණන කියන්න. උදාහරණය: පැය 2.5','Please tell me the OT hours, e.g. 2.5 hours.');return;
+ }
+ if(sallyNavigate(query))return;
+ if(/(?:reminders?|reminder list|මතක් කිරීම්|මතක් කිරීම් බලන්න)/i.test(query)&&!/remind me|මතක් කරන්න/i.test(query)){
+  let list=[];try{list=JSON.parse(localStorage.getItem('salaryProSallyReminders')||'[]')}catch{}
+  list=list.filter(x=>new Date(x.at).getTime()>Date.now());
+  sallyReply(query,list.length?'සැලි මතක් කිරීම්:\n'+list.map(x=>new Date(x.at).toLocaleString()+' · '+x.title).join('\n'):'දැනට Sally විසින් සකස් කළ ඉදිරි මතක් කිරීම් නැහැ.','Sally reminders:\n'+(list.length?list.map(x=>new Date(x.at).toLocaleString()+' · '+x.title).join('\n'):'No upcoming Sally reminders.'));return;
+ }
+ if(/remind me|set reminder|reminder for|මතක් කරන්න|සිහිපත් කරන්න/i.test(query)){
+  const p=sallyParseReminder(query);if(p.error){sallyReply(query,'මතක් කිරීමක් සකස් කරන්න දිනය සහ වේලාව පැහැදිලිව කියන්න. උදා: හෙට උදේ 7ට paysheet බලන්න මතක් කරන්න.','Please include a clear future date and time, e.g. “remind me tomorrow at 7:30 pm to review OT”.');return}
+  sallyShowActionPreview({kind:'reminder',title:p.title,date:p.date,source:query});return;
+ }
+ if(/save (?:this |current )?month|save snapshot|මාසෙ.*save|මාසය.*සුරකි|snapshot.*save/i.test(query)){sallyShowActionPreview({kind:'snapshot',month:sallyMonthFromText(query),source:query});return}
+ const type=sallyEntryType(query),hasAction=/\b(?:add|record|log|enter|save|mark)\b|එකතු|දමන්න|දාන්න|සටහන් කරන්න|ඇතුළත් කරන්න|ලියාගන්න/i.test(query);
+ if(type&&(hasAction||(type==='ot'&&sallyHoursFromText(query)>0&&!/\?|how many|කීයද/i.test(query)))){
+  const date=sallyDateFromText(query);if(type==='ot'){const h=sallyHoursFromText(query);if(!(h>0)){sallyAwaitingOTDate=date;sallyReply(query,'OT පැය ගණන කීයද? උදාහරණයක් ලෙස 2.5 පැය කියන්න.','How many OT hours? For example, 2.5 hours.');return}sallyShowActionPreview({kind:'entry',type,date,hours:h,source:query})}
+  else sallyShowActionPreview({kind:'entry',type,date,hours:0,source:query});return;
+ }
+ if(/analy[sz]e|insight|විශ්ලේෂණ|සාරාංශයක්|summary|report/i.test(query)){sallyAnalyze(query,sallyMonthFromText(query));return}
+ if(/compare|difference|vs|වෙනස|සසඳ|පසුගිය මාස|ගිය මාස/i.test(query)){
+  const m=sallyMonthFromText(query),p=sallyPreviousMonth(m),a=sallySalaryData(m),b=sallySalaryData(p),diff=a.net-b.net;
+  sallyReply(query,m+' vs '+p+'\n'+m+': '+money(a.net)+'\n'+p+': '+money(b.net)+'\nවෙනස: '+(diff>=0?'+':'-')+money(Math.abs(diff)),'Salary comparison\n'+m+': '+money(a.net)+'\n'+p+': '+money(b.net)+'\nDifference: '+(diff>=0?'+':'-')+money(Math.abs(diff)));return;
+ }
+ if(/target|what if|කීය.*ot|කීයක්.*අතිකාල|අමතර ot|වැටුප.*ලබාගන්න|ලබාගන්න.*ot/i.test(query)){
+  const t=query.match(/(?:rs\.?|රු\.?|lkr)?\s*([0-9][0-9,]*(?:\.\d+)?)/i);
+  if(t){const target=Number(t[1].replace(/,/g,'')),c=calc(),gap=target-c.net,rate=Number(state.settings.otRate)||0;
+   if(gap<=0)sallyReply(query,'දැනට ඇති net salary '+money(c.net)+' ඉලක්කයට සමාන හෝ වැඩියි.','Your current estimated net salary '+money(c.net)+' already meets that target.');
+   else if(rate<=0)sallyReply(query,'OT rate එක 0 නිසා අවශ්‍ය OT පැය ගණනය කළ නොහැක.','The OT hourly rate is zero, so I cannot calculate the required hours.');
+   else sallyReply(query,'ඉලක්කය: '+money(target)+'\nදැනට: '+money(c.net)+'\nඅවශ්‍ය අමතර මුදල: '+money(gap)+'\nආසන්න OT පැය: '+(gap/rate).toFixed(2)+'\n\nමෙය OT rate එක පමණක් භාවිත කරන සරල simulation එකක්. වෙනත් deductions වෙනස් නොවන බව උපකල්පනය කරයි.','Target: '+money(target)+'\nCurrent estimate: '+money(c.net)+'\nAdditional amount needed: '+money(gap)+'\nApproximate extra OT hours: '+(gap/rate).toFixed(2)+'\n\nThis is a simple simulation using only the OT rate. It assumes other deductions do not change.');return;
+  }
+ }
+ if(/salary|pay|net|gross|වැටුප|අතට ලැබෙන|ගෙවීම/i.test(query)){sallyBuildSalaryAnswer(query,sallyMonthFromText(query));return}
+ if(/overtime|\bot\b|අතිකාල|ඕටී|ot rate/i.test(query)){
+  const m=sallyMonthFromText(query),r=(state.entries||[]).filter(e=>String(e.date||'').startsWith(m)&&e.type==='ot'),h=r.reduce((n,e)=>n+(Number(e.hours)||0),0),rate=Number(state.settings.otRate)||0;
+  sallyReply(query,m+' OT විස්තර\nසුරැකි OT records: '+r.length+'\nඑකතුව: '+h.toFixed(2)+' පැය\nHourly rate: '+money(rate)+'\nඇස්තමේන්තු OT pay: '+money(h*rate)+'\nPayout delay: '+Number(state.settings.otDelay||0)+' මාස','OT details for '+m+'\nSaved OT records: '+r.length+'\nTotal: '+h.toFixed(2)+' hours\nHourly rate: '+money(rate)+'\nEstimated OT pay: '+money(h*rate)+'\nPayout delay: '+Number(state.settings.otDelay||0)+' month(s)');return;
+ }
+ if(/leave|නිවාඩු|casual|medical/i.test(query)){
+  const m=sallyMonthFromText(query),c=calc(m),r=(state.entries||[]).filter(e=>String(e.date||'').startsWith(m));
+  sallyReply(query,m+' නිවාඩු තොරතුරු\nCasual: '+r.filter(e=>e.type==='cas').length+' · වාර්ෂික ඉතිරි: '+c.casualRemaining.toFixed(1)+'/'+c.casualQuota+'\nMedical: '+r.filter(e=>e.type==='med').length+' · වාර්ෂික ඉතිරි: '+c.medicalRemaining.toFixed(1)+'/'+c.medicalQuota+'\nHalf-day: '+r.filter(e=>e.type==='half').length+'\nShort leave: '+r.filter(e=>e.type==='short').length+'\nඅතිරික්ත Casual/Medical: '+c.casualExcess+' / '+c.medicalExcess,
+  'Leave details for '+m+'\nCasual: '+r.filter(e=>e.type==='cas').length+' · annual remaining: '+c.casualRemaining.toFixed(1)+'/'+c.casualQuota+'\nMedical: '+r.filter(e=>e.type==='med').length+' · annual remaining: '+c.medicalRemaining.toFixed(1)+'/'+c.medicalQuota+'\nHalf-days: '+r.filter(e=>e.type==='half').length+'\nShort leave: '+r.filter(e=>e.type==='short').length+'\nCasual/medical excess this month: '+c.casualExcess+' / '+c.medicalExcess);return;
+ }
+ if(/attendance|records|පැමිණීම|සටහන්|දත්ත/i.test(query)){
+  const m=sallyMonthFromText(query),r=(state.entries||[]).filter(e=>String(e.date||'').startsWith(m)),groups={};r.forEach(e=>groups[e.type]=(groups[e.type]||0)+1);
+  const label={med:'Medical',cas:'Casual',half:'Half-day',short:'Short',duty:'Duty',ot:'OT',bata:'Bata'};
+  const summary=Object.keys(groups).length?Object.keys(groups).map(k=>(label[k]||k)+': '+groups[k]).join('\n'):'No entries saved.';
+  sallyReply(query,m+' records ('+r.length+')\n'+summary,'Records for '+m+' ('+r.length+')\n'+summary);return;
+ }
+ if(/basic|salary setting|ot rate|epf|cola|මූලික|අනුපාත|rate/i.test(query)){
+  const s=state.settings;sallyReply(query,'වැටුප් settings\nBasic: '+money(s.basic)+'\nCOLA: '+money(s.cola)+'\nOT rate: '+money(s.otRate)+' / පැය\nBata: '+money(s.bataRate)+' / record\nEPF: '+s.epfPct+'% · ETF: '+s.etfPct+'%',
+  'Salary settings\nBasic: '+money(s.basic)+'\nCOLA: '+money(s.cola)+'\nOT rate: '+money(s.otRate)+' / hour\nBata: '+money(s.bataRate)+' / record\nEPF: '+s.epfPct+'% · ETF: '+s.etfPct+'%');return;
+ }
+ if(/help|what can you do|උදව්|මොනවද කරන්න|කළ හැකි/i.test(query)){
+  sallyReply(query,'මට මේ දේවල් කරන්න පුළුවන්:\n• මේ මාසේ/පසුගිය මාසවල salary, OT සහ leave විශ්ලේෂණය\n• වැටුප් මාස දෙකක් සසඳා බලන්න\n• OT target simulation කරන්න\n• Dashboard, Attendance, History, Settings වැනි පිටු විවෘත කරන්න\n• ඔබ තහවුරු කළ පසු OT/leave/bata සටහන් කරන්න\n• ඔබ තහවුරු කළ පසු salary snapshot save කරන්න\n• Android notification මඟින් මතක් කිරීම් සකස් කරන්න\n• මයික්‍රෆෝනයෙන් කතා කරන්න (උපාංගය සහ අවසරය මත)\n\nඋදා: “අද OT පැය 2ක් දාන්න”',
+  'I can analyze salary, OT and leave; compare months; run simple OT simulations; open app sections; add OT/leave/Bata entries after confirmation; save salary snapshots after confirmation; schedule Android reminders; and accept voice input where supported.\n\nTry: “Add 2 hours OT today”.');return;
+ }
+ sallyReply(query,'මට ඒ ප්‍රශ්නය තව ටිකක් පැහැදිලි කරන්න. ඔබට වැටුප, OT, නිවාඩු, records, මාසික විශ්ලේෂණය හෝ app එකේ පිටුවක් ගැන අහන්න පුළුවන්.','I am not sure I understood that. Ask about salary, OT, leave, records, monthly analysis, or say “open settings”. You can also say “help”.');
+}
+function sallySend(){
+ const box=document.getElementById('sallyInput');if(!box)return;const q=box.value.trim();if(!q)return;if(q.length>1000){sallySetStatus('Message is too long.');return}
+ box.value='';sallyAddMessage('user',q);sallySetStatus('Sally is checking your saved records…');
+ try{sallyHandleMessage(q)}catch(e){console.error('Sally assistant error:',e);sallyReply(q,'සමාවෙන්න, මේ ප්‍රශ්නය සැකසීමේදී ගැටලුවක් ඇති වුණා. නැවත කෙටියෙන් අහන්න.','Sorry, I ran into a problem processing that. Please try again.')}
+ sallySetStatus('Ready · ඔබේ ප්‍රශ්නය අහන්න.');
+}
+function sallyQuick(q){const input=document.getElementById('sallyInput');if(input)input.value=q;sallySend()}
+function sallyStartMic(){
+ const API=window.SpeechRecognition||window.webkitSpeechRecognition;if(!API){sallySetStatus('Speech recognition is not supported in this Android WebView. You can still type to Sally.');return}
+ if(localStorage.getItem('salaryProSallyVoiceConsent')!=='1'){if(!confirm('Voice input may use Android / browser speech-recognition services and may require internet. Sally does not send your salary records for local answers. Continue?'))return;localStorage.setItem('salaryProSallyVoiceConsent','1')}
+ try{
+  if(sallyRecognition){sallyRecognition.stop();sallyRecognition=null}const rec=new API();sallyRecognition=rec;rec.lang='si-LK';rec.interimResults=false;rec.maxAlternatives=1;rec.continuous=false;
+  rec.onstart=()=>{sallyMicActive=true;sallySetStatus('Listening… දැන් කතා කරන්න.');const b=document.getElementById('sallyMicBtn');if(b)b.textContent='⏹️'};
+  rec.onresult=ev=>{const spoken=ev.results?.[0]?.[0]?.transcript||'',input=document.getElementById('sallyInput');if(input)input.value=spoken;sallySetStatus(spoken?'Voice captured. Review and press Send.':'No speech was recognized.')};
+  rec.onerror=ev=>sallySetStatus('Microphone: '+(ev.error||'unavailable')+'. You can type instead.');
+  rec.onend=()=>{sallyMicActive=false;const b=document.getElementById('sallyMicBtn');if(b)b.textContent='🎙️';sallyRecognition=null};rec.start();
+ }catch(e){sallySetStatus('Could not start voice input: '+e.message)}
+}
+function sallyToggleVoice(){
+ sallyVoiceEnabled=!sallyVoiceEnabled;try{localStorage.setItem('salaryProSallyVoiceEnabled',sallyVoiceEnabled?'1':'0')}catch{}
+ const b=document.getElementById('sallyVoiceBtn');if(b){b.textContent=sallyVoiceEnabled?'🔊 Voice on':'🔇 Voice off';b.setAttribute('aria-pressed',String(sallyVoiceEnabled))}
+ if(!sallyVoiceEnabled&&window.speechSynthesis)window.speechSynthesis.cancel();
+ if(sallyVoiceEnabled){const vs=window.speechSynthesis?.getVoices?.()||[],has=vs.some(v=>/^si([-_]|$)/i.test(v.lang||''));sallySetStatus(has?'Voice output enabled. Sinhala device voice found.':'Voice output enabled. Sinhala voice availability depends on your Android text-to-speech engine.')}
+ else sallySetStatus('Voice output is off.');
+}
+function initSally(){
+ const send=document.getElementById('sallySendBtn'),input=document.getElementById('sallyInput'),mic=document.getElementById('sallyMicBtn'),voice=document.getElementById('sallyVoiceBtn');if(!send||!input)return;
+ send.addEventListener('click',sallySend);input.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.shiftKey){ev.preventDefault();sallySend()}});
+ mic?.addEventListener('click',()=>{if(sallyMicActive){try{sallyRecognition?.stop()}catch{}}else sallyStartMic()});
+ sallyVoiceEnabled=localStorage.getItem('salaryProSallyVoiceEnabled')==='1';
+ if(voice){voice.textContent=sallyVoiceEnabled?'🔊 Voice on':'🔇 Voice off';voice.setAttribute('aria-pressed',String(sallyVoiceEnabled));voice.addEventListener('click',sallyToggleVoice)}
+ const log=document.getElementById('sallyChatLog');
+ if(log&&!log.childElementCount)sallyAddMessage('assistant','ආයුබෝවන්! මම සැලි. ඔබේ Salary Pro දත්ත භාවිත කර වැටුප්, OT සහ නිවාඩු ගැන උදව් කරන්නම්. “මේ මාසේ වැටුප කියන්න” කියලා පටන් ගන්න. ඔබට සටහනක් එකතු කිරීමට හෝ reminder එකක් තැබීමට පෙර මම තහවුරු කිරීමක් ඉල්ලනවා.');
+}
+
+initSally();
+startApp();
 </script></body></html>
