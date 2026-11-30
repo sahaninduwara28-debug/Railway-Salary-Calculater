@@ -460,6 +460,7 @@ function renderChart(){
  if(!hist.length){ctx.fillStyle=muted;ctx.textAlign='center';ctx.fillText('No salary data available',width/2,height/2);return;}
  const points=hist.map((item,i)=>({x:hist.length===1?left+plotW/2:left+plotW*i/(hist.length-1),y:top+plotH-(Math.max(0,item[1])/maxValue)*plotH,label:item[0],value:item[1]}));
  if(points.length>1){ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.strokeStyle=accent;ctx.lineWidth=2.5;ctx.lineJoin='round';ctx.stroke();}
+ if(points.length===1){const p=points[0],barW=Math.min(54,Math.max(28,plotW*.22)),barTop=Math.max(top,p.y);ctx.fillStyle=accent;ctx.globalAlpha=.82;ctx.fillRect(p.x-barW/2,barTop,barW,top+plotH-barTop);ctx.globalAlpha=1;ctx.fillStyle=txt;ctx.font='bold 12px Inter, sans-serif';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillText('Rs. '+Math.round(p.value).toLocaleString('en-US'),p.x,Math.max(top+14,barTop-7));}
  points.forEach(p=>{ctx.beginPath();ctx.arc(p.x,p.y,4,0,Math.PI*2);ctx.fillStyle=accent;ctx.fill();ctx.strokeStyle=txt;ctx.lineWidth=1.5;ctx.stroke();});
  ctx.fillStyle=muted;ctx.textAlign='center';ctx.textBaseline='top';points.forEach(p=>ctx.fillText(p.label,p.x,height-bottom+10));
 }
