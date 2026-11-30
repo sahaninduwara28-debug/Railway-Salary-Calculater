@@ -2013,16 +2013,45 @@ function sallySend(){
  sallySetStatus('Ready · ඔබේ ප්‍රශ්නය අහන්න.');
 }
 function sallyQuick(q){const input=document.getElementById('sallyInput');if(input)input.value=q;sallySend()}
-function sallyStartMic(){
- const API=window.SpeechRecognition||window.webkitSpeechRecognition;if(!API){sallySetStatus('Speech recognition is not supported in this Android WebView. You can still type to Sally.');return}
- if(localStorage.getItem('salaryProSallyVoiceConsent')!=='1'){if(!confirm('Voice input may use Android / browser speech-recognition services and may require internet. Sally does not send your salary records for local answers. Continue?'))return;localStorage.setItem('salaryProSallyVoiceConsent','1')}
+async function sallyStartMic(){
+ const native=window.SalaryProSpeechRecognition;
+ if(native&&window.Capacitor?.isNativePlatform?.()){
+  if(localStorage.getItem('salaryProSallyVoiceConsent')!=='1'){
+   if(!confirm('Voice input uses your Android speech-recognition service. Spoken audio may be processed by that service and may require internet. Salary records are not sent with your voice request. Continue?'))return;
+   localStorage.setItem('salaryProSallyVoiceConsent','1');
+  }
+  try{
+   sallySetStatus('Checking Android speech recognition…');
+   const available=await native.available();
+   if(!available?.available){sallySetStatus('Android speech recognition is unavailable on this device. You can type to Sally.');return;}
+   let permission=await native.checkPermissions();
+   if(permission?.speechRecognition!=='granted')permission=await native.requestPermissions();
+   if(permission?.speechRecognition!=='granted'){sallySetStatus('Microphone permission was not granted. You can type to Sally.');return;}
+   sallyMicActive=true;const mic=document.getElementById('sallyMicBtn');if(mic)mic.textContent='⏹️';
+   sallySetStatus('Listening in Android… දැන් කතා කරන්න.');
+   const result=await native.start({language:'si-LK',maxResults:1,prompt:'සැලිට කතා කරන්න',popup:true,partialResults:false});
+   const spoken=Array.isArray(result?.matches)?String(result.matches[0]||''):'';
+   const input=document.getElementById('sallyInput');if(input&&spoken)input.value=spoken;
+   sallySetStatus(spoken?'Voice captured. Review and press Send.':'Speech not recognized. Try again or type your question.');
+  }catch(e){console.warn('Sally native speech recognition:',e);sallySetStatus('Android voice input failed: '+(e.message||'unknown error')+'. You can type to Sally.');}
+  finally{sallyMicActive=false;const mic=document.getElementById('sallyMicBtn');if(mic)mic.textContent='🎙️';}
+  return;
+ }
+ const API=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!API){sallySetStatus('Speech recognition is not supported in this Android WebView. You can still type to Sally.');return;}
+ if(localStorage.getItem('salaryProSallyVoiceConsent')!=='1'){
+  if(!confirm('Voice input may use Android / browser speech-recognition services and may require internet. Sally does not send your salary records for local answers. Continue?'))return;
+  localStorage.setItem('salaryProSallyVoiceConsent','1');
+ }
  try{
-  if(sallyRecognition){sallyRecognition.stop();sallyRecognition=null}const rec=new API();sallyRecognition=rec;rec.lang='si-LK';rec.interimResults=false;rec.maxAlternatives=1;rec.continuous=false;
-  rec.onstart=()=>{sallyMicActive=true;sallySetStatus('Listening… දැන් කතා කරන්න.');const b=document.getElementById('sallyMicBtn');if(b)b.textContent='⏹️'};
-  rec.onresult=ev=>{const spoken=ev.results?.[0]?.[0]?.transcript||'',input=document.getElementById('sallyInput');if(input)input.value=spoken;sallySetStatus(spoken?'Voice captured. Review and press Send.':'No speech was recognized.')};
-  rec.onerror=ev=>sallySetStatus('Microphone: '+(ev.error||'unavailable')+'. You can type instead.');
-  rec.onend=()=>{sallyMicActive=false;const b=document.getElementById('sallyMicBtn');if(b)b.textContent='🎙️';sallyRecognition=null};rec.start();
- }catch(e){sallySetStatus('Could not start voice input: '+e.message)}
+  if(sallyRecognition){sallyRecognition.stop();sallyRecognition=null;}
+  const rec=new API();sallyRecognition=rec;rec.lang='si-LK';rec.interimResults=false;rec.maxAlternatives=1;rec.continuous=false;
+  rec.onstart=()=>{sallyMicActive=true;sallySetStatus('Listening… දැන් කතා කරන්න.');const b=document.getElementById('sallyMicBtn');if(b)b.textContent='⏹️';};
+  rec.onresult=ev=>{const spoken=ev.results?.[0]?.[0]?.transcript||'',input=document.getElementById('sallyInput');if(input)input.value=spoken;sallySetStatus(spoken?'Voice captured. Review and press Send.':'No speech was recognized.');};
+  rec.onerror=ev=>{sallySetStatus('Microphone: '+(ev.error||'unavailable')+'. You can type instead.');};
+  rec.onend=()=>{sallyMicActive=false;const b=document.getElementById('sallyMicBtn');if(b)b.textContent='🎙️';sallyRecognition=null;};
+  rec.start();
+ }catch(e){sallySetStatus('Could not start voice input: '+e.message);}
 }
 function sallyToggleVoice(){
  sallyVoiceEnabled=!sallyVoiceEnabled;try{localStorage.setItem('salaryProSallyVoiceEnabled',sallyVoiceEnabled?'1':'0')}catch{}
