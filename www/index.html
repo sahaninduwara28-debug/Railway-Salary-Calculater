@@ -448,7 +448,7 @@ function renderChart(){
  const canvas=document.getElementById('salaryChart');if(!canvas)return;
  const currentMonth=month(),byMonth=new Map((state.history||[]).map(x=>[x.month,Number(x.net)||0]));
  const currentCalc=calc(currentMonth);byMonth.set(currentMonth,Number(currentCalc.net)||0);
- const hist=[...byMonth.entries()].filter(x=>/^\\d{4}-\\d{2}$/.test(x[0])).sort((a,b)=>a[0].localeCompare(b[0])).slice(-8);
+ const hist=[...byMonth.entries()].filter(x=>/^\d{4}-\d{2}$/.test(x[0])).sort((a,b)=>a[0].localeCompare(b[0])).slice(-8);
  const width=Math.max(280,Math.floor(canvas.clientWidth||canvas.parentElement?.clientWidth||320)),height=245,dpr=Math.max(1,window.devicePixelRatio||1);
  canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);canvas.style.width='100%';canvas.style.height=height+'px';
  const ctx=canvas.getContext('2d');if(!ctx)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
