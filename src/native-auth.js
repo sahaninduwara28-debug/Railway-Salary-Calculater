@@ -22,3 +22,7 @@ window.SalaryProCalendarAuth = registerPlugin('SalaryProCalendarAuth');
 // Bundle native Android/iOS speech recognition for Sally voice input.
 import { SpeechRecognition } from '@capacitor-community/speech-recognition';
 window.SalaryProSpeechRecognition = SpeechRecognition;
+
+// Bundle native Android/iOS text-to-speech for Sally's spoken replies.
+import { TextToSpeech } from '@capacitor-community/text-to-speech';
+window.SalaryProTextToSpeech = TextToSpeech;
