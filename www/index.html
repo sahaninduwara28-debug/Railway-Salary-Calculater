@@ -1134,6 +1134,7 @@ async function importCalendar(silent=false){
  const native=isNativeCapacitor();
  try{
   if(native&&localStorage.getItem('salaryProNativeCalendarConnected')!=='1')throw new Error('Connect Google Calendar first.');
+  if(native&&localStorage.getItem('salaryProCalendarUserUid')!==user.uid)throw new Error('Connect Google Calendar again for the current Salary Pro account.');
   if(native&&window.Capacitor?.getPlatform?.()==='ios')throw new Error('Native Calendar authorization is currently configured for Android.');
   await acquireCalendarAccessToken();
 
@@ -1199,7 +1200,15 @@ async function importCalendar(silent=false){
   if(!silent)alert('Calendar import failed: '+e.message);
  }
 }
-async function autoCalendarSync(force=false){if(!user||(!calToken&&localStorage.getItem('salaryProNativeCalendarConnected')!=='1')||localStorage.getItem('salaryProCalendarAuto')!=='1')return;const last=localStorage.getItem('salaryProCalendarLastSync');if(!force&&last===localDateString())return;await importCalendar(true)}
+async function autoCalendarSync(force=false){
+ if(!user||localStorage.getItem('salaryProCalendarAuto')!=='1')return;
+ if(isNativeCapacitor()){
+  if(localStorage.getItem('salaryProNativeCalendarConnected')!=='1'||localStorage.getItem('salaryProCalendarUserUid')!==user.uid)return;
+ }else if(!calToken)return;
+ const last=localStorage.getItem('salaryProCalendarLastSync');
+ if(!force&&last===localDateString())return;
+ await importCalendar(true);
+}
 async function logoutGoogle(){if(auth)await window._authMod.signOut(auth);if(isNativeCapacitor()){const plugin=getNativeFirebaseAuth();if(plugin&&typeof plugin.signOut==='function'){try{await plugin.signOut()}catch(e){console.warn('Native sign-out:',e)}}}user=null;calToken=null;const ab=document.getElementById('authBtn');if(ab)ab.textContent='Google Login';setEmailAuthStatus('Signed out.')}
 async function cloudSync(){
  if(!user||!auth){alert('Please configure Firebase and sign in first.');return;}
@@ -1655,9 +1664,10 @@ async function connectGoogleCalendar(){
   if(isNativeCapacitor()&&window.Capacitor?.getPlatform?.()==='ios')throw new Error('Native Calendar authorization is currently configured for Android. Use the web app on iOS.');
   await acquireCalendarAccessToken();
   localStorage.setItem('salaryProCalendarAuto','1');
+  localStorage.setItem('salaryProCalendarUserUid',user.uid);
   if(isNativeCapacitor()){
    localStorage.setItem('salaryProNativeCalendarConnected','1');
-   if(status)status.textContent='Google Calendar connected on this device. Choose the same Google account that contains your duty and OT events.';
+   if(status)status.textContent='Google Calendar connected on this device. Use the Google account that contains your duty and OT events.';
   }else{
    if(status)status.textContent='Google Calendar connected for this browser session.';
   }
@@ -1671,6 +1681,7 @@ async function disconnectGoogleCalendar(){
   }
   localStorage.removeItem('salaryProNativeCalendarConnected');
   localStorage.removeItem('salaryProCalendarAuto');
+  localStorage.removeItem('salaryProCalendarUserUid');
   calToken=null;
   if(status)status.textContent='Google Calendar disconnected from Salary Pro on this device.';
  }catch(e){if(status)status.textContent='Could not disconnect Calendar: '+e.message;}
