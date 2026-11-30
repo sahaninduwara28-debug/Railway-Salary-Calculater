@@ -184,12 +184,30 @@ button:disabled{opacity:.48;cursor:not-allowed;transform:none!important}
 .security-action{min-height:48px;padding:10px 5px}
 .input{min-height:44px}
 @media(max-width:640px){.btn{min-height:44px;padding:9px 11px;font-size:12px}.navbtn{min-height:44px;padding:9px 11px}.compact-action-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.compact-action-grid .btn{min-height:44px;font-size:11.5px}}
+
+/* Sally assistant */
+.sally-head{background:linear-gradient(135deg,rgba(52,117,230,.18),rgba(55,194,166,.09))}
+.sally-avatar{width:54px;height:54px;display:grid;place-items:center;flex:none;border-radius:19px;font-size:30px;color:#fff;background:linear-gradient(145deg,#438bff,#35c9a8);box-shadow:0 8px 24px rgba(60,130,240,.28)}
+.sally-chat-log{height:min(48vh,470px);min-height:250px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:4px;scroll-behavior:smooth}
+.sally-msg{display:flex;flex-direction:column;max-width:92%;gap:3px}
+.sally-msg.user{align-self:flex-end;align-items:flex-end}
+.sally-msg.assistant{align-self:flex-start;align-items:flex-start}
+.sally-bubble{padding:11px 13px;border:1px solid var(--glass-edge);border-radius:17px;background:rgba(255,255,255,.075);font-size:13px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.sally-msg.user .sally-bubble{background:rgba(63,132,245,.20);border-color:rgba(90,150,255,.32)}
+.sally-meta{font-size:10px;color:var(--muted);padding:0 5px}
+.sally-compose{border-top:1px solid var(--glass-edge);padding-top:12px}
+.sally-quick{display:flex;overflow-x:auto;padding-bottom:2px}
+.sally-quick .btn{white-space:nowrap;flex:none;font-size:11px}
+.sally-action-card{width:min(96%,430px);padding:13px;border:1px solid rgba(86,153,255,.38);border-radius:18px;background:rgba(65,130,225,.12)}
+.sally-action-card p{font-size:12px;line-height:1.5;white-space:pre-wrap}
+.sally-action-card button{min-height:44px}
+@media(max-width:640px){.sally-chat-log{height:45vh;min-height:230px}.sally-msg{max-width:96%}.sally-bubble{font-size:13px}}
 </style></head><body>
 <div class="max-w-6xl mx-auto px-4 py-5 md:px-7">
 <header class="flex flex-wrap items-center justify-between gap-3 mb-5">
 <div class="flex items-center gap-3"><div class="w-11 h-11 rounded-2xl overflow-hidden flex-none"><img src="data:image/webp;base64,UklGRsYpAABXRUJQVlA4ILopAADQpwCdASoAAQABPm0uk0YkIqGhLPLdAIANiUgEfZRq1f4YKcMsGFXOa1fr77AI4+WfI36dpoYN3YP9bzbOmv+h92nzG9MX+P9RjoC+Zr9xPVp/5v7Ue+H0Cf7d6WnrB/0r/pexz/If9p6z3/u9pv+8f870pNPkl8Nd9cn5XmzZg/kv8rzT+52dz+88If2L+P9BHFPuAd48ym///O84vtV0geGb+K/7/sKf03zqNMv7Hv2kOj5YlhjE81/HVL86b4UkexWcjnIEXeKnDFEmnmGQWqvjvN9klxPNMi82rcUxdHXNWWHe1WYpqxfQLhbQANZf2y8aRopB5AXPXw946p7mOhzvrA8mcDrPb65KQjr9f5aC4KJoZGe5sL++pjhvLUG6sWgEnuE/cmv4dv++w8wOyTV32xqwDbAgFepjaYgZoYwUlC22uCXrDoaiTwsuTa5LYp3OumSXANDX69a9OZa5Jt9LqeBs5+CVdgTlmVRZJD7iGrv0hHGwfoF0C8rXgeQn6f7nhwHZJ9I15zbcxARQu/WcU2V00PXFOQ+nhq5GcciJMGJfFr1bif8Y9HonLNmueA6qqCoNsVlYDG2XfmNG4gILzVNp4levBkPHxoucMUJtVlZXzD3YU21EEriQKGlQpJimKa6PBZy7Nnb5FyG7pP0J387e28w53UbOOZR34dE8P7Fm/eGwC13IAf1U5b4rwkK9tn6stoF1mGeU/b7vKEE9ZKDnd2fdWFE3v4uT+iHULJL/9HPMcXGeyAqU/3ZayF1iq/KL+CF0PqbbpQkus5Pawg6ZR+ZIGcE1uzKGRfOUjFr6EWNA2YxEa++y9e2FYYthGHchXZaOoBMFcpPv6mtiy9Z77LndK/DArxP3LukejlYHVe64k7wkRSg5qpaf6mZIvZglaMxLlP8IYoHZJuZBZ/vBO4uL5gJTQ0r5fUPbAaANzsZ41rbFqhja1wK6loUHqzmLqo35u8GsjLj63vZaik/qiJlTYCQJZfKUzA2xBaxkS25Ate8jGTNNkQt0zPi1tuMtn4WnLQ7psNpc7JjykjGjar7btQzr1RsOzzD+gV8X+/m6jO9PB3kFvadMouTQqfl94gUXku0R15UinZ9OpJCeS1lScSkOnErOMB724/NPOASB10BvvEJX/EQCk8uTVYFtpuD9p6uyp+KfA7ObMaP/lRSugjj9ZcUlOLeFhloamMDcUtyD0aPrUxeIHiLTdFYqfemkbdfjQZ/dhjVc5Aoc4MwZ74+tNqkYuLF36yvpufqhDl22IdUGjw9aJ2EX9mZ1MnhgLV2CyHV6OnoRJOql+W73oWDp/2dLJW4I+NU3cDeBLrRnqAL8dFY7PPnBjZ9HNkFo/bZdwF+ag2zkQXekJJiuGYZ0clfkOl8oqZUeX/73HSfVnOkQvh2sB+/nZB7iX2CdltCHZ3xAztX1ZWQW1QLfNCG/0GOHo1vYkBlBgjzjhrqhFQlUXDLEriaZHdaICKkNBa8jwbNmgyNbERtyOW4Lb9trxDyJ678QXV3Xx7/762aIQui2clFyM6n/p6CzzsbroODZsfht8Ewun5TTs+qB8mhZ7843mbu1YXcpgy7T6nQJ9VnHMF7nESzTwNDUQDuch1HaHI/6BX5rW4pq6NXtfNg9RtVpq8kTlCnnDxYODm8TCqM7649zb0I49QaSpJTDrFLM2bkZMNXX66pqreQT+gS6jHElodpj149cA3sq66uGQvZITbPVmRFfbWj1+JgN9Lkxj/6kCEOqhGlv66MLRBMjg00PJgMsrlB4yF3w3VnbPpSchOQNZ38XS3zIAP75LMMYxWQ5vAcS16EI9YehQ41cMn+nLM/qxzFOfhJrNZr2t0kPhQQUulyyz0euSUtw/YYCvynlDcgNVrmGZpBMnYXAokc1KEK10NlinZ0aYwLBvBsjoRVoKrsbGdE3PPaxiZdM1KKhe/e/Kk9afdo0VDkLznPGbwORWCGK+kZ0CPokCbuSfLw7aEndM04flztP+8TzoK25TT1uveXo1fPN5bHISBpUZiDuK3cIsHz7OQSP9EOJ5l7KAdFocWrYE5XlEfizoWp6d6mQUYG/jqwsDFdD9Ad7ifMyejH8NtRFbmdLFnVS8En+rW8m+VUxUMvzjoCCh62ua+XRazzP8y4+xXpuXn2ll8ylTj1GHgHiCDABc4e4ysI8w/I1DXz4iO/tw2A2JxwHNfskLUmkAMNjBg7pObafhP0s4A6DuS6JNu/HQZugmIV00FXMZJAYC2pl+NCJmY5Gh7H2uxs2+kIg6udZ0TDCppHg+39zrQXF96CKfYM37SDzSlpFLKAHmyiVXpQ3+3bUhlYZq4Ykvq0OBKUzdzVglBnge8FpkUoXdsuzKvQMtaxoLkcZO6n1U/EcgjOs3/dg1HIE6bl13aBl+QNfZKGegUTkxHZtYHejTQO/ZWeQee5ygUYGmrEXQo+tma6Op5Y64gU7U9PWev4NY22wHuuCKBMKHhqRFuVKuSGASvDhB+0JIyyLI4JESvsTsguhZCEFUGyX7aHfiYem5vZJXnn50wWDH0H8tJWjFKKIkuttrICqvQVOYB2PLi19eEo4Lh7D88g1iV5Iqxvric7jFKfO2A+DLRZ6MtVQ+EeA6ISP1yYGnKSy/POMRLpeeOGj+ndwh+S8l24g1rYtOYCzPQHppQZkBXqEGTmPRVHKsPH46E8+qkvukw5JCFgNNbnCLwm6L6B0C+tY2/1xBvLU2C1S9vaMt67vDrlfJh0kjAHIrSOqoUMt37AbEL3fO7Wwo+4lfQSuqKLg8wLjXRxP8IPafJFI+PKQDmkuxRIe+Vg+OgYhN3ieWTziJ5VmQnxSc73ogv7X2JoaAVdg1YC0tloE9UMmetlDvANyLN80UXfRPSNEuOu0Xbm2Dg/LPHJQXDzEFC+4xUyjdJMOQsLFw1KUZKLZ59Ym71WFGxr5ZfZ+YK7iXJSL4yikvxaSgHcMNzcTv0qiimF2WktgbcM6slJp5bER4WWW5MDGocHgQaRyGxzOsVxwRP9OhZngBuUqoRuf/6KngRZ4SHQiqxx5MmAD+1xzxoHjLTCH6GR9NGbh+bGCNNG4jLjAgUczc7e1cu7XmohEIBDZbu0ezYuZ2LOteTJr54CnnV/wEuIR/g9U/ugXlLAKbelSmi+rKBk3Rzx5xZEs4sOup2pO9rTo27jV+vetviPXkZDFjXEmGJtwZSYzeOmMZqyT6NRV3NEWpt5XcKFUXgcBJo5wKw7ZCu4CYnXn++utYmo0BCpscwCifzykcd9w6JqG7c8JhQMdR/SOQ8eqIACy7AEBINviqWDBtzE3I2KzFkziljJOLkm3NPDpQ97JtIVdVJL1re54P/NRvW89tNolG7zbqRUmSQgkrTiyAacc0+jlb2fAEaZ8NdAmW3nwVyrXKizuExAE+uqTvaWfoEi7iKVLJNle/m5PI4yQEU9eOp1V6/BulpMKFgi+ijwJ16JIUl8kQIPABXU8unxYe17wQJj+ThnUgk6SyuFQVysHWf0nOFrbL1gNbfTyCZ1Ql9BMsyR/GY68wjcqD6c3FcW+Mqhq1UUhSGi4Xr5hZUnEj2DMQurh5P1ZeBochzAYqMYmmyft07eER4VZfgB33lWAOulaZoeRahf/MdwxK0Esejjmrt7DCaZFqigFSow3MysdjggNoAbzO2GKYmlAF9/b95O5rJBkrYl+pkyxvdBBwWLLDgkHnrqp5WDcoBZZdhfw10AWk6Oy9LgtKE9ynM/NDFvneqSt/msIiAU7jfnAwASQ45WAAsvJVR2AL9N+TLAzoNCzQsJLqB3ThAILpXQwUcyN20gn8ZjE+16P1rF1vUSHctpFB7UrRbMaYWbtb72Mifb0dZE4m0wQvXX7pzSOPXt6jkccFU+ORZZ04RPoumyCXayCpqq40G43frdfaNTEAnUm2klXe4Lhc5br3WLq/BPYNh6lljfH86SBnn1ZnG7o6yTkrYiZTtTgYARQF2jvBA8Ohb8pH5NeufjOZOS/HmI0/WUoo+Bf2KAvSJqpRNf5Er6QT/NDRmBkNUOy08Ec+tJo87fDjZFm7v/DxWzpN04ISx+vmC1Zt3cmMhQMJFLHPL1hR63cTerQptR2r03VBOdKxXqiN801y4LDTWjkRB5Myrpyvu9Rr4rv9Q+MsipF6OxVMrpW7CIminLop2PPx3h6aQA1v3VSZBkxITuvII09wFW2AjxGPR3xmjUFXfkYBGXnubpTZRHLlPJVQyLQClOe+RoFPz0Sv+1/ba1hDAMlhUBX+9WqN8Qkm0z4fqgNBaU4jexTDNnYp6Xxd3FyvP7Lh+OTnRvV+rrAH4QNP8QpUPSo6vxsY4fykwsB+7Advt94N168n45bFlPgADjbozy29ErandSNdjbGH85+m97rN6mfRAhV4pQvue0J8dufef7z3EqnLPNLWlI5jgJVP7tmrAJKNyMF4m9YbgCBMnOpG3hjCZeO0dqgE7eTH9onbX7PLzvULaZJ2SlYSM0wzexHXO52rop9ycF9Fr5sjhj8DFJ1a2sAfPo7xwSFEhgT8zYFde6T9O2BuQ0Q/85wYYl0nGmZYBicIfUaLwCnd9ZKKhqlZIqXFWqDb92QKTtwCFNmCbxc5taWr5EPovIbA1nPwOrP4Ykq/7JHor8574U/hCqxluS/taW79+2lDWNHBlBEF7an7DmbWSeCW0Slivqej+g7GiS2BSBm5nVGMxDzfm9gUcQhgdXbtBGdUncAGd9DWf3sNGNg7uvmOEs45SZnBo1S7Ba7gO5Ntlxs7F1nxQUHtogbJ70J0kRG2x5dINeJe2Wse5MzoUvqHfrZMnCr3pbQD0jwWr2Fl2blVzjO6UCb3oM8l1LAZmV+BdkxPCZ6o4rOEHJgHAkfooM1BvQx5QtdYz9lMEqMlohGPfINgc2gj4wMlrtGi+lnlz89vuULF71dMIftlApMqpxazdNSbMtfE9wFiPso82SJCqUnyWnXyLBfab9FUnw0rRbDsXg6n38QeIIwAxWts8pjNX29i7YsZm/RmPaGPDKWAJh46QwV4h87Fk5MYrOBuixAATE7AETXa5Em08vXJFyPaJ+ozrIFIsMXJvk15W82kB9AHo2U3f3NcbFtnHqFBpxSHwArAyAqEAEpA+BhG41KqHwjSgblGNfokcSuXVFGkOugWDKwMbqfF7V6VPkJivVGTCYA7d25LlOs6UBBn7k48AIGM6+SFFZzzlJHSMIAOadAGUzOpmEddAH6Xw52wJYSN8rzOCVmfwR7Jmi+JIqTsfKsWD65/kSz1MXpdibhsIeKVwChUe2ERyO37YTIi0YAQd79Uan2w7ha44RZ0zPJCKFMRLHN1zqFl9E5U22R/QA83oFyBSWYIRGPwbgFp9R2FcpiWJKJjMB9dm4ozfDomwImfUysxwg1TI6g9HQcY9cTZeoicsJPUIEEWuWWb9yz4FI0oQ3y4NRdkAXvGZwrUempeAK0w7jPaGlr9MrYSdnqIsgjzISF1wDgO4LwxWw3s4gYEx1S3FAQ+R6rAzoxzyIWHfgcWKh4PVRn3AhiZrzm0fth8kDMdezhmuzk6nWm953lau9pcxinCOURW9xeukbg788N+rRv0mdnmlZSVlNhpOU7vvJPSnMidOYsFUej9ASImUZWE/5nLK9QXATGaNWITDvWp1PsUya2VX7wNDgBgWETeO98wtYYGnQE/u0G+Pg5XQnTiHctPCrQHMp9fPjaF0Rs75ot87YIVe4cNWXSxtksUadfNCQY56TPbIZ4WT4FtUT9wo07j7cFSe+0SM/blGwUGjPHPkedx4rSKxVTIHrcKzRgPf7qxAs7Fmu89mkSMRb92F+fWXWmXXkQumKkSco/PMTE/l95r9VAb93t8awJhUh0J1GjJOh3KZzmfUGQPYZv0U6SIfvT9XiA0jEOu5uRKxOVo/v3jcAKRI1Wql2oDVtjT4YMzeSFR/1G1BvMK5D+4Eic+E0T0rsz3kHQHyfuXZ0BlST819vIt2SEq2j2/moI/w7Et8/eS88jiiT1TiFIrocy8YHgs1ny/4US6XYq3RDYkTKY72zo7MeIKkYvRMLRBMVR+ZuW3SJw27fOQRyKsLYpN2SjZkVavhvkzyi8uGvfiiI/wFiZKkeTGq+h+PRLwsoAgMzBfV2DVFK1T2AO0lkkww8vDiI1LdprSw7+XnpE+DSDBW6gWOakujt2EbtnbKeV4+OwzgPrmvEWXnFn0siCPpBVL1o8d9ci4zfEV8j+ukgiYEaAXjS48vJUrwc+M1h5tyhC1dURzCfUwhVppbIkfE1dFXIXS/IGPNjGSHIkN/fwSlFKu7WryC5atIVObF/Py4Owmm7pDegWpxAZ0TJR+iy97lGCj3h60xA1fAmBQm0mDGEj++SUn5GYur8jhUltnY5TjRoy7CxSvZRQvIZLYlUwaX5YKWqk5Tu5ozCaoUkUxcmfPFngA4U7WLSDTc+ypo15IQdv8BHQPNZ3eFBVB4BIacxosBwWjkjJEjbcnPyVsZtDu+lk4XDPltpOR+YffPBDRhvFgA5aXGpNolK4bZfONujQpQ+/ofV8Nw/0kTiiYEktkvNj5hJ7fDN5evcjG5DUxbWTbOlbeoqLMTN8NsZCYxkYJfV1f8nxrDEWZhmxIq0Z93i7blAfRSk4rhMPk+C39PAAOPprkh0lcXs2cRAeMmLXzIfKZAcqPpLnvmduuIg3T7+AFQv10OMxpo6hwZI6MvTIOTr9/+znr+PmjkfFESkGsZFAewHatbMTVgKFe35/pqR8TOIIeCTwxttMn9MjAC+tsf9JpN9VYWRj2GHgVZlaPvxlK7dT/kfLNsUKgpLyGBYyCnyDpxqvB2apA37yr7QlQJuJc2qJ38F5ZuOG0On68wYjsJ8Y4MDSZpgcxEqki7DqPGavJR9+O9v9uHaE4AgYY18jKniSq/4LZNS+yinIQBZhQLB70tsC3ioDVjb+4JeKad8/ZupAtXf8bBx2lWUYHl4Gp+U+VrWo1Bq505VxsyzH7sWRdfWTPrFDTpZr/9URD9N5dGBtKQnHQgVx8InI5y3GMO5arDv/4Ox0Tcy89ni33sDFO/J9xlwtgs58QDdziistVaK+XQuWa8wC0Ve5nQzI+7Dw6Jrymg5AAXPn81iMYj4tltbHOZpAcWdrMGJWxQbYrfJ+mk40NNLJ5sgfpyYnVQwoZ5yXldEfQNpkVPNGuGoiE20zGJm9N2z6x+COyC+qMTyLRbb9XVI2nXWTxZPaDz7Gkft9JVdaH35Qv7ci7iOVSoJBE+vY64DH2K6cgzy29CSDisQsNVGuPbcBi0hEnIw/ROg3wx2sPInzGOl1eqD94yp1uvBJE9di82Z92+NfPUnUySAe311zTLNItqPcYlNzPYhh/HMv7iGjDgU/8KNQ6VgyKiQ9ctZPt1uZQl9prY7Wns945zCWqz/4esJAKfXyzYV1Vomw7ZaODgy13B3gHGtefKuMcMRPkhEPw6OjJuDYm0fOvTZM6PTPAhcoTOEcm5gr6PFiYySE/8c+g8XVxU+L5Su6BD3oR73EjV9jL5cOjtN2AIc+1rgNWqq5xVWFVcRY0hLmRbAB079s3RjXjwxyvUUXuJ63Evw7wRmZ0nPFcTfnjzdVczU5PltcQ979ocffa+Y7QpVrZS8EjTDwG4noACUHHqX7Gc8y4e5B8rGNjmA2qMX4V0X/239uwog4pQv/dpWOH5Paq8rskhEfD6qUqpNF6dNIXzFX903R2UdKoXERTRs2qt2as+wh8CIJvxrvqwHOSYEpUXewbQfU2uK7yyrrs8wKvoBb5GpgPVOvtQrl9nLFTO0FO68empiAnVpuQwrt0bLHBNubay63CI+UYhy4b8kkbQr7HbWa+2ENvoOKLG9+Q+yEw/bzySf+IagxXtEJVe9nKbMPjtX0qJLvhh2kxNlA7K0JaaaF84f8nB52OLFkCkjVDYipDEdfXmL4MMWlqubZOQFBr5yV2TCXF0S589En395NKogUWxk0NcnfvHDVjUCef+FUQ/rtLK/Z6I1xgDK59ZJ68bP94zffSaBpHeL+AbbB9MgZ3DuKCX2pwYE3IAaRvvcAsKFmv9jEc+dJWSad6x1rXJOzS4KeTrchzDt4FM9EDv0jHeRIck/tdCWW73geBHslNzB0aaVD//KZERVhi6Vc6FPybz43apb6uuxP52SLbCgjdmQ3tIdJNv4MV4noBkHpCLWgoLpYo0DIlnmGeu45fXwYmiAyFp2miOw7+EE6Lr7KgvS1L7YuHbtN8qidavTTsByUH45jK+Vze66DRY8ZaKbtlxd5KNdjvtkfoXFYx/wQYvrGZvqEEvoa1Xde+iYLcAM14T/O/v7Cawzty0QJLJimbu6WcvNda2xSiftKPLqZKH8xfoLGM5EWKp9tB9/iOASKZSu4X5y9lh11Ia1qZ4vrjSCtmP1ddHeWgDPhlobBrieIf02in8Dwud6E+dKbAeb29GkOm+J3mWome1zoZQEK84LKxiF7iF3NLV9dZpdl9gGmhc2PKoCWA8judEvb9R26vo32ZwF9JLoRO5+YOXf4fAQNuTLeUU/wdzp9mxdbKT4Hf+ApyUPxRbLMD/uwT9A6Ei7etNic1Iqv1RdijWeIh14wp0c2rZ+bfKGMq1Zm5kRTWi2Ft7AD4cpChNHAs31MPr6ZymVlCFw9mLBX48Le3Zvzii8xRpf0ICpN0od3+ul44sDAgKPcmAMMgQtI2jIwloNuCMrbTj6BYbjVnxEmfQq0pTqN+Cn4aN65fwRK+wZERTd8airT2kiBEpOG7aVorAoLpJg3LViOo6VJN9cgAMgTrJRyM2Q2fS8jm3hq9q+VWxI0Uu4dse5DWNUXVWJoH//vrpeNOD0vrKC0QqnyI0we7RFJuSWeKZ/DtW2HnuEOAr569KqHiz6aujbZ1naI5jl2cLV+uOqJNFtvA9sdcqSRHzblYEKRe5maRmS2PJm2WsylZ+YQ0weqGq/8EiK4DzKLhqNqA3hsBffJblauLHLLgBu19hnSflbglbObG8VfaeaO+d1zRqRQRM7uirGdwBWRL5SsXlonGAPIKdfyJksIOpTN8aihjNbqFs1e/lC42JUItGOi5q6LvwH+ZpTUoQZiQsxwCh9qao2hF2mxAuKN7omrpTHoxQqANwssgmqjbVSi9UAKyL3VtHvBrZG61I3DpSy+jlIqhZ0djeaAKQz8DEdDn9CgbnZcZ3Z8y4v1L9FKtAnOje4+HPbz7IR82AA81AxvbOq4OGjm7l6Xjgka4sn10DfHp6ALKNl9Vsc1IGUN8ZoaXr5zfHao0mpyYupxqqq/fFP5LUNYUge4/Uu6ymO+1iMmvZP3oS2qdsiwE+N7Y690Orczddk0K8HXREI8qSBgs15AF3mYM3EZNhbM6FD/+BJKg9mQH4MZ1WPVJ46uagZK9+KBhACcnWmUMhFudYPAh2EFYUkskl57FpO8tGLq3k44/gKlB0p7X66iQ0s3myynBziljpxHdPIxGKL6QM51gDLJ8aZebxCGVyXU9pOWAwXEoB/Xg12lxJSUhdNjO0NFd8+qab81IgxWr29yfrAubIi6NhPtsmpxrwJrEH0eZdBFEIKT30JYcIrUVPQ+p+v+4FEDt6CkbTALO2xXgemhD8EcgxNQjFKVaiilE+Ie7QlCeclnbSUY5TSP2QG/pltVVAnriohCbSjAQPba1j0vK3ejO07RTBxaNi1QGyf+edjHrFEbnpQ9L65DBNDJLcaQL4Bh7pxvKAZXe/pjxfiO1Le2oW8oGo3U4UjSo7OZGL+wGQBhN1UGQRq+FEhFmJt2i/UN+YFKBI337Tg2B4wwIkAqWzPe5rMY9EzP+JVlTTMu94MmEZStaAPLA/Y1bgaCMaYRhLofLR0ZTTDVFRM2KiKJJrfbJwt7ICpTO1cMUe7i6Q6JUlgTaD+QoWzFUNS3RddoDVSTEd22FYgwJUnKE6PEyENM1u+P2pdacnjT6iQrXxyUYst3FHM1Efa60Utjcfn9YTGZ3RfWmU4JFfSXHriN55kvvdjQGjLLoBDBM1lyptVus8Tmp/Ijflzzu2SkbtKWlyJfgg+ndJW678aSrGdYS1+r1OCM2uuXehsQEEZ4odqCPWuaTLxZpfykqBRljlQ4n0QyglvcN2CI3TM/+bhHiOAj1CcwaTB9VqCNo1/NyowNsl439Lb7YE+80ifHH9Y0Lr+SUycxlnBMhKhfbwoFfuq66NAkqgW42yv37ziYoTSsbpxbDObhjKYme1OtuBKow5/8zaN7uqFyihMwq9hNDK5CbD+RqWqIngMSlSC56fJsj89cS8QiQFCEGUQGA6gvFdMFI6BHQZrsb3tmhZq9JJzMdk4+Hbv+Ovr6xLdM3o7V6PxUSNFH+hOrKhH72tw1Iaac33er1+j6j/6i46gV0kXAa/whf93QKdyt/VPZUGTq8Ow/329IpYmS/jFBvWpy7uSyiK5slvDZjy3p2m2AoveCY6bm4m55wCXV7aCkA3QYGA1DCaBRe5sqJXR6s2A1zq46hE1fPKgJRMnOXaHXUcpCN4FXbpWHZ6ZSrdKISTINv4H9nDWDbhuZRplo/vX2zlvpIU2YIJqRNGlXlKRCyz4UZ5htBLIMIQhp2PCktGY2gqbl9OvKjKWVTpVctylszur5dObyzO3lkqX4td6Ahyy9t7oENN9yZzUwOZUiLeTcsT4fA2+Q/UbMW7bjB5Zq2HGbrzALUSywtOX2fT7I1Lmsg7l0wOA/CJ6pvS2+LpPdpN0xIxnNw/cFVnagrXb8bOkN9PE6fmkiWtQrIror7vsBRM1UnGeQ7MwwapIjdEJcune7nGePvek4twmnj8t3gOHDZipg+dd28Upp+bHMelY8kP11gY4P/cYy7q0uR6XJW13EaEJY8ECNzdWyIDOM3vPmW5OpMoU0RW1EN2VLHeJ8PelVFkl1JZV29FrW4BY2gBOQ4eI2mI+/7xVOE70iQnZbuD/watc0Om50LaQ7mSV64oK6edR7Me1QzwM8PusOJgwCm/OR1byk4+5U9xK1vjR/tIYUkmAq+zNIX7OLJ9zx2Pk75FrNVvVFzq2bWNPsx3GQfbECXvmGYsv0oujnkRkgCUIFIrS6NVlBZjcl6Ujlcx+RznP98YhwhMkc7tuPOdyHCEoTeMJcdG6CKg0cPlprPhWfsNA+1ws8AwI/n3zPVqMtG76rbs0cx39mijBvOeRiit9kC4/q+308h/I5J4Y4ulYN4+19FSAb1eGv+2DIOM4ukukovLIdCXtvNaCuIDFmvQEdZjJe4BtRZ4ubqYiKGF/6bzZpvkwu+oLeOFiaZdg3P5vAZOLrvN4s83NTdjN9Wtu3oIPO8RxMCPWw0Vx0KUf/AUd0cQ7pz+Xr7nQU8kqOEmJ0XP3iTIk5aRmLXHL+NFkYjq44GzYcLB/jjI4RnFzgeNdWQkCuF1CPSjcekZfdANvQfUeX+LCV14XRLd1UBAU71y6bqeDTWwZKxpSqpGEUAuYuBTf1tbI4b9PoO1tpAcZYwS56D6nZ7wdOLj6EDKYex1DMHY3EsqApdMCqyhASEVcH41HpkLrvzNPpsl18xLs5Gfm66df78nOAmCnF8X0bpH0bRkDLGPeYvBVXQTKnu5WzQNbbKFllMEVBTI4+Hp3xfKoHVrjrfsswQys+P2ajG7sNv9D04Y85Z0stiKcPHOl0ImAeYjqxyhizI5dxNhOT4R1bnXggZXoW7MqqfMD8TuwGvkdfTjiOgKnRykd388sL3CIo56od4RaedBS8rX8RDv7F3eXSQtoPTp9HnPpeCt7z2WXLrjLPzy63vN0sEat9fsZOTxAehWEJ8jJ+y0V3bM0GcsvYddgSe7Zc7spikk6EqAGjp3pUCZ7cQO/Un1Se2YGKkEqqI18HGkPTUdap92LASse8O4zdo/qHJVU4wk3ITL7KxXvY6SkMba5xi9zawtFNiasvefrpC+oD+Ls34l88K7t4+Ht1oDBfsePYdPHKypyrCPWyoPgThYiMuPdy+MOvpFI8XTM4DTEItcG4bqreClLCTSzd9uuQHf6iOA1I/lDmYZhiu7JmE/+rLFFD2Ac7HSvUAAwtyVLVAPaZ1yUAqimPzEnRrZsC03x4mP0R8Yl5TPBOGNQJtfgXY0bqLjOj+MZxUHk2QulCGGPaT1mfW56z2+k3Y84vlIFUesjJCvkQWynFD+f/Ujjb/jPP/zEGT+YzQj4RxFjw5XP3MfUJqfuf6IC2Ze1EIWEkMT9Gz0X22lfJY799wWa2OROSHtLhuCjq4KiLkbLsWqn6izhzgLD0Aby8nXnDbvMQOzxv/X9u5anNWr2B4s2QQ5DIGA+ypuPhMFf/4rJ4jK9C+nuAT6X3F9njTmtCqO88OgwJve5dE7pKqyxlYg8TY4AXY1jlgYAOPuxonD0wvR/i8XBZ6vx/8xFKrBWEzi1bsag6ShUd8J7cRz52xj44y1PdKauHSv9wKgAjt3Ugz0vOFSykiPzgqP8sqgd3vhhpTnmUb3IV4gA90YJoGsyofJQLfOQrG3bpWGHPTDtThctKcbzloEDdNFQwccOjvQmWe8y9V9JYYbas+p/XNpj61t+RPbX1WfqA6vms/o/JcUfNBrZc9Dk4I2VkvyiEypUfh+lIXCDEkpmMIs+rrZ+4mNkzdkwoNE7t36UsdGrdaQp2euNNMtDi0+OefUNOi9gshHjn+jMXQem9sil/J8PpNWTlGQb1ojPBWZOV/iM8PFL1ztn0mkARf1i33+OiX3ar4SOxYXTUHBo0rFbz3nxck7SJfeU8eJ3X5Yl5hlE3jcx9taLGEDfyCGFGjuKleFUQRti5b6npoMMOAgBZurwS5ZW5e1o8EBGKtME4BRhjyZt59Cdjfl7Y2+0qN5fAId2sN7Im7/H7fNMzh9E6LEzLJjnoo4IaP27ZBse2RkTXrMg8r6QNm+CUa6UlQ9CAl2NLnPrMzw6QnrI96kpCCNtACN3S9snNQ/+azGQ5qG3srobUQ+dIMXk08wDC/8kTPia/JDPUrU1yb119gNfpu6j5uL0V0fIxS5J1TVkU8VSkMsMLoxJhQuulI2rFEYFv0T6bj6vlp+8cduhp6opH1Vb/0A/hU6dCANHgybNNqocuK/JJ9DhD8CNg3dAwFzhvxgBw7oUWR1YusI3c11KiTGIqvzsEmzMRVtpnb7ykjj5HjRc3DBhc2Tqil30WXbEXVYtTrwX7/4tytofIBOdnShhusgWFUIv82sy8TnpjX5HSRgtc1xsH7bWTDIKNPpYZSBOfmeelk7ejhzTbbZkj8Xt93kSgJHZe0R5WCLL2NizhVZ5Ih8kX3OQ1dblaHlB4Rjcp7n+vmx7DrYx5dvXPSzNMFvVhlZCv98MXmMF9LlKPeSQwyXT1U5sjz69ojjXLrpDZXHNA0asnhVXrW4DIx/Fan0w14sbtGyXqGc/VVnQVrmZAiC4Ycu+yJ4qHNmyQFlpo9vLst1IjfK8NGjW5mLtamPCz+nvyOOdkgvmQoXBcVeZSmrt6FJz8HHgEx5+OCHNBN97i2bEr3zeorrKJDy2PcrUEAaBXQn2qX8FNm+WzVEpI4lSCc8PXXTqXuIj9zKl/EjPxqvk1t7yZ6924ov2WzCJ/Va+2whcnSfF7yPYiqSxbU/qrOOZRyhFgpTNC4rGTkl4Anc8CK9fCp4tdhrBIfHTh5shvjVuyfSKG8cNw0bVIuWxhwllhV//t2+MQ/5IZExTschMY7clZwBaWvveQziBUTzOsFroI0wE1XFLR1VuMDzp9SaKTlNC6jVfIpRAoeITJkAxp0U+T36UhogEZEmPlEKnIHHqoCIJq7FrCFt4ZgLuYuBp79FBic0G2eb6iYVSECGWzk7QgemB2cBu9TzKkUW18rTuz4ebPl3RJWpUdQVuvgUZ3i/+sbMbl2wnsPMIAvpQlb04UCDEQ9GCiI1OYG8SE5LlhuWk9w1g2riKS7hWS8mpIr1Pu6x6mtY96/fgBapmVCYy8wZ5bCMhJirvufIU0vb0w/6U8YvOYTwfE5HnxR+8OnaHxHlJJGIFqKfI13EJ18+mqpLjELiOkoQ3JI7czvM2Ky0EMX1nKqQ39D7bIFfWYiHgMeMtQrpBEiIz2Tv5DbM5UhDbVvS791H+239wXAlpCrc8osb6WSFhqse1utY7cDaDSbzCrga4Zglf4x17SrzxvZsHvpgsmu/V9f+3HvTexnqMBPe1mBq1G+i/fgoriLSs1ZYXVP2i4dQah7NRnifaS4WsdiUw3N8XVHJlRUK1sLIHf1xwK80ZTORyegCk8XFlQAA==" alt="Train logo" style="width:100%;height:100%;object-fit:cover;border-radius:16px"></div><div><h1 class="font-extrabold text-xl">Salary Pro <span class="text-blue-400">Ultimate</span></h1><p class="subtle text-xs">Personal payroll & attendance manager · V3.5</p></div></div>
 <div class="flex items-center gap-2 flex-wrap"><button id="homeProfile" class="btn" style="padding:6px 12px;gap:10px;display:none" onclick="tab('profile',document.querySelector('[data-tab=profile]'))"><span id="hpAv" class="w-9 h-9 rounded-full overflow-hidden grid place-items-center bg-blue-500/20 text-blue-300 font-extrabold flex-none">👤</span><span style="text-align:left;line-height:1.2"><b id="hpName" style="display:block;font-size:13px"></b><span id="hpId" class="subtle" style="font-size:11px"></span></span></button><div id="livePanel" aria-live="off"><span class="live-dot"></span><div><div id="liveClock" class="font-extrabold text-lg">--:--:--</div><div id="liveDate" class="subtle text-[11px]">Loading date…</div></div></div><button class="btn" onclick="toggleTheme()">◐ Theme</button><button class="btn" onclick="toggleLang()" id="langBtn">සිංහල</button><button class="btn" onclick="loginGoogle()" id="authBtn">Google Login</button></div></header>
-<div class="flex flex-wrap gap-2 mb-5"><button class="navbtn active" data-tab="dashboard" onclick="tab('dashboard',this)">Dashboard</button><button class="navbtn" data-tab="entries" onclick="tab('entries',this)">Attendance & OT</button><button class="navbtn" data-tab="history" onclick="tab('history',this)">Salary History</button><button class="navbtn" data-tab="profile" onclick="tab('profile',this)">My Profile</button><button class="navbtn" data-tab="paysheet" onclick="tab('paysheet',this)">Paysheet Scan</button><button class="navbtn" data-tab="settings" onclick="tab('settings',this)">Settings</button><button class="navbtn" data-tab="syncCenter" onclick="tab('syncCenter',this)">Sync Center</button><button class="navbtn" data-tab="about" onclick="tab('about',this)">About Us</button></div>
+<div class="flex flex-wrap gap-2 mb-5"><button class="navbtn active" data-tab="dashboard" onclick="tab('dashboard',this)">Dashboard</button><button class="navbtn" data-tab="entries" onclick="tab('entries',this)">Attendance & OT</button><button class="navbtn" data-tab="sally" onclick="tab('sally',this)">Sally</button><button class="navbtn" data-tab="history" onclick="tab('history',this)">Salary History</button><button class="navbtn" data-tab="profile" onclick="tab('profile',this)">My Profile</button><button class="navbtn" data-tab="paysheet" onclick="tab('paysheet',this)">Paysheet Scan</button><button class="navbtn" data-tab="settings" onclick="tab('settings',this)">Settings</button><button class="navbtn" data-tab="syncCenter" onclick="tab('syncCenter',this)">Sync Center</button><button class="navbtn" data-tab="about" onclick="tab('about',this)">About Us</button></div>
 <section id="dashboard" class="tabview">
 <div class="flex items-center justify-between gap-3 mb-4 flex-wrap"><div><h2 class="text-xl font-bold" data-en="Monthly overview" data-si="මාසික සාරාංශය">Monthly overview</h2><p class="subtle text-sm">Salary and attendance overview</p></div><input class="input max-w-[190px" style="max-width:190px" type="month" id="monthPick" onchange="render()"></div>
 <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4"><div class="card stat"><div class="label">Net salary / අතට ලැබෙන</div><div class="value" id="net">Rs. 0</div><div class="hint">After deductions</div></div><div class="card stat"><div class="label">Overtime / OT</div><div class="value" id="otTotal">Rs. 0</div><div class="hint" id="otHint">OT recorded</div></div><div class="card stat"><div class="label">Incentive</div><div class="value" id="incentive">Rs. 0</div><div class="hint">Attendance based</div></div><div class="card stat"><div class="label">Leave count</div><div class="value" id="leaveCount">0</div><div class="hint">Weighted leave total</div></div></div>
@@ -197,6 +215,41 @@ button:disabled{opacity:.48;cursor:not-allowed;transform:none!important}
 </section>
 <section id="entries" class="tabview hidden"><div class="card p-4 mb-3"><div class="flex flex-wrap items-center justify-between gap-2 mb-3"><h2 class="font-bold text-lg">Attendance calendar / පැමිණීමේ දින දර්ශනය</h2><span id="calendarMonthLabel" class="subtle text-sm"></span></div><div class="calendar-grid calendar-weekdays"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div><div id="attendanceCalendar" class="calendar-grid" aria-label="Monthly attendance calendar"></div><div class="flex flex-wrap gap-3 subtle text-xs mt-3"><span>C = Casual</span><span>M = Medical</span><span>½ = Half-day</span><span>OT = Overtime</span><span>B = Bata</span><span>D = Duty</span><span>S = Short leave</span></div></div><div class="card p-4"><div class="flex justify-between items-center gap-2 flex-wrap mb-3"><div><h2 class="font-bold text-lg">Attendance & OT entries</h2><p class="subtle text-sm">Edit or remove records any time</p></div><button class="btn primary" onclick="openEntry()">＋ Add entry</button></div><div class="overflow-x-auto"><table><thead><tr><th>Date</th><th>Type</th><th>Hours</th><th>Note</th><th>Actions</th></tr></thead><tbody id="allEntries"></tbody></table></div></div></section>
 <section id="history" class="tabview hidden"><div class="card p-4"><div class="flex justify-between items-center flex-wrap gap-2 mb-3"><div><h2 class="font-bold text-lg">Saved salary months</h2><p class="subtle text-sm">Save monthly snapshots to keep historical values</p></div><button class="btn primary" onclick="saveMonth()">Save current month</button></div><div class="overflow-x-auto"><table><thead><tr><th>Month</th><th>Net</th><th>OT</th><th>Incentive</th><th>Leave</th><th>Actions</th></tr></thead><tbody id="historyRows"></tbody></table></div></div></section>
+
+<section id="sally" class="tabview hidden space-y-4" data-sally-assistant="1">
+ <div class="card p-4 sally-head">
+  <div class="flex items-center gap-3">
+   <div class="sally-avatar" aria-hidden="true">✦</div>
+   <div class="flex-1 min-w-0">
+    <h2 class="font-extrabold text-xl">Sally · සැලි</h2>
+    <p class="subtle text-xs">Your salary & attendance companion · ඔබේ වැටුප් සහ පැමිණීමේ සහායකයා</p>
+    <div class="flex flex-wrap gap-2 mt-2"><span class="pill">● On-device salary brain</span><span class="pill" id="sallyVoiceStatus">Voice ready when supported</span></div>
+   </div>
+  </div>
+  <p class="subtle text-xs mt-3">Sally reads your saved Salary Pro records on this device. Salary records are not sent to an online AI service in this version. Microphone recognition may use Android/browser speech services and may require internet.</p>
+ </div>
+ <div class="card p-3">
+  <div class="flex flex-wrap gap-2 sally-quick">
+   <button class="btn" type="button" onclick="sallyQuick('මේ මාසේ වැටුප විස්තර කරන්න')">Monthly salary</button>
+   <button class="btn" type="button" onclick="sallyQuick('මේ මාසේ OT විස්තර කියන්න')">OT details</button>
+   <button class="btn" type="button" onclick="sallyQuick('මගේ නිවාඩු ශේෂය කියන්න')">Leave balance</button>
+   <button class="btn" type="button" onclick="sallyQuick('මේ මාසය විශ්ලේෂණය කරන්න')">Analyze this month</button>
+   <button class="btn" type="button" onclick="sallyQuick('ඔයාට කරන්න පුළුවන් දේවල් මොනවාද?')">Help</button>
+  </div>
+ </div>
+ <div class="card p-3">
+  <div id="sallyChatLog" class="sally-chat-log" role="log" aria-live="polite" aria-label="Sally conversation"></div>
+  <div class="sally-compose mt-3">
+   <textarea id="sallyInput" class="input" rows="2" maxlength="1000" aria-label="Message Sally" placeholder="සැලිගෙන් අහන්න... / Ask Sally"></textarea>
+   <div class="flex gap-2 mt-2">
+    <button id="sallyMicBtn" class="btn" type="button" aria-label="Speak to Sally">🎙️</button>
+    <button id="sallyVoiceBtn" class="btn" type="button" aria-pressed="false">🔇 Voice off</button>
+    <button id="sallySendBtn" class="btn primary flex-1" type="button">Send ➤</button>
+   </div>
+   <p id="sallyStatus" class="subtle text-xs mt-2" aria-live="polite">Ready · ඔබේ ප්‍රශ්නය අහන්න.</p>
+  </div>
+ </div>
+</section>
 <section id="paysheet" class="tabview hidden"><div class="grid lg:grid-cols-2 gap-3"><div class="card p-4"><h2 class="font-bold text-lg mb-2">Paysheet photo OCR</h2><p class="subtle text-sm mb-3">Upload or capture a paysheet photo. Review OCR results before saving.</p><input id="paysheetFile" class="input" type="file" accept="image/*" capture="environment"><div id="paysheetPreview" class="mt-2"></div><button class="btn primary w-full mt-3" onclick="scanPaysheet()">Scan photo</button><label class="subtle text-xs mt-3 block">OCR text</label><textarea id="paysheetText" class="input mt-1" rows="6"></textarea></div><div class="card p-4"><h3 class="font-bold mb-3">Verify values</h3><div class="grid grid-cols-2 gap-2"><div><label class="subtle text-xs">Basic salary</label><input id="ps_basic" class="input" type="number"></div><div><label class="subtle text-xs">COLA</label><input id="ps_cola" class="input" type="number"></div><div><label class="subtle text-xs">Incentive</label><input id="ps_inc" class="input" type="number"></div><div><label class="subtle text-xs">OT pay</label><input id="ps_ot" class="input" type="number"></div><div><label class="subtle text-xs">Bata/allowance</label><input id="ps_bata" class="input" type="number"></div><div><label class="subtle text-xs">EPF deduction</label><input id="ps_epf" class="input" type="number"></div><div><label class="subtle text-xs">Other deductions</label><input id="ps_ded" class="input" type="number"></div><div><label class="subtle text-xs">Net salary</label><input id="ps_net" class="input" type="number"></div><div class="col-span-2"><label class="subtle text-xs">Month</label><input id="ps_month" class="input" type="month"></div></div><button class="btn primary w-full mt-3" onclick="savePaysheet()">Save paysheet</button><div id="paysheetCompare" class="subtle text-sm mt-3"></div></div></div><div class="card p-4 mt-3"><h3 class="font-bold">Saved monthly sheets</h3><div class="overflow-x-auto"><table><thead><tr><th>Month</th><th>Net</th><th>App calculation</th><th>Difference</th><th></th></tr></thead><tbody id="paysheetRows"></tbody></table></div></div></section><section id="profile" class="tabview hidden">
 <div class="card p-4 md:p-6 mb-3"><div class="flex items-center gap-3 mb-5"><div id="profileAvatar" class="w-16 h-16 rounded-2xl grid place-items-center text-xl font-extrabold bg-blue-500/20 text-blue-300 overflow-hidden flex-none">👤</div><div><h2 class="font-bold text-xl">Personal Details</h2><p class="subtle text-sm">ඔබගේ පුද්ගලික සහ රැකියා තොරතුරු මෙතැනින් ඇතුළත් කරන්න</p><div class="flex gap-2 mt-2"><button class="btn" style="padding:5px 10px;font-size:12px" onclick="document.getElementById('photoFile').click()">📷 Change photo</button><button class="btn" style="padding:5px 10px;font-size:12px" onclick="removePhoto()">Remove</button></div><input type="file" id="photoFile" accept="image/*" class="hidden" onchange="handlePhoto(event)"></div></div>
 <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -444,7 +497,26 @@ function saveMonth(){let m=month(),c=calc(m),old=state.history.find(x=>x.month==
 function renderOTLedger(){let months=[...new Set(state.entries.filter(x=>x.type==='ot').map(x=>x.date.slice(0,7)))].sort().reverse();let rows=months.map(m=>{let c=calc(m),snap=state.history.find(h=>h.month===m),frozen=snap?.breakdown||null,hours=frozen?.ot??c.ot,amount=frozen?.otPay??c.otPay,rec=state.otLedger[m]||{},paid=!!rec.paid,expected=payoutMonthFor(m);return `<tr><td>${m}</td><td>${Number(hours).toFixed(2)}</td><td>${money(amount)}</td><td>${expected}</td><td><span class="pill ${paid?'text-green-400':'text-amber-300'}">${paid?'Paid':'Pending'}</span>${paid&&rec.paidDate?`<small class="subtle block">${esc(rec.paidDate)}</small>`:''}</td><td><button class="btn" onclick="toggleOTPaid('${m}')">${paid?'Undo paid':'Mark paid'}</button></td></tr>`}).join('');let el=document.getElementById('otLedgerRows');if(el)el.innerHTML=rows||'<tr><td colspan="6" class="subtle">Add OT entries to start tracking payouts.</td></tr>'}
 function toggleOTPaid(m){const previous=JSON.parse(JSON.stringify(state.otLedger)),r={...(state.otLedger[m]||{})};if(r.paid){r.paid=false;r.paidDate=''}else{r.paid=true;r.paidDate=localDateString();r.paidAt=new Date().toISOString()}state.otLedger[m]=r;if(!persist()){state.otLedger=previous;return}renderOTLedger()}
 function renderHistory(){let r=state.history.slice().sort((a,b)=>b.month.localeCompare(a.month)).map(x=>`<tr><td>${x.month}</td><td>${money(x.net)}</td><td>${money(x.ot)}</td><td>${money(x.inc)}</td><td>${esc(x.leave)}</td><td><button class="btn" onclick="viewHistory('${x.month}')">View</button> <button class="btn" onclick="removeHistory('${x.month}')">Delete</button></td></tr>`).join('');historyRows.innerHTML=r||'<tr><td colspan="6" class="subtle">No saved months yet.</td></tr>'}function viewHistory(m){let h=state.history.find(x=>x.month===m);if(h)alert(`${m}\nNet: ${money(h.net)}\nOT: ${money(h.ot)}\nIncentive: ${money(h.inc)}\nLeave: ${h.leave}`)}function removeHistory(m){if(confirm('Remove saved month '+m+'?')){const previous=state.history;state.history=state.history.filter(x=>x.month!==m);if(!persist()){state.history=previous;return}renderHistory()}}
-function renderChart(){if(!window.Chart)return;let hist=state.history.slice().sort((a,b)=>a.month.localeCompare(b.month)).slice(-8),labels=hist.map(x=>x.month),data=hist.map(x=>x.net);if(chart)chart.destroy();chart=new Chart(document.getElementById('salaryChart'),{type:'line',data:{labels,datasets:[{label:'Net salary',data,tension:.35,fill:true,borderWidth:2}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{ticks:{callback:v=>'Rs '+v.toLocaleString()}}}}})}
+function renderChart(){
+ const canvas=document.getElementById('salaryChart');if(!canvas)return;
+ const currentMonth=month(),byMonth=new Map((state.history||[]).map(x=>[x.month,Number(x.net)||0]));
+ const currentCalc=calc(currentMonth);byMonth.set(currentMonth,Number(currentCalc.net)||0);
+ const hist=[...byMonth.entries()].filter(x=>/^\d{4}-\d{2}$/.test(x[0])).sort((a,b)=>a[0].localeCompare(b[0])).slice(-8);
+ const width=Math.max(280,Math.floor(canvas.clientWidth||canvas.parentElement?.clientWidth||320)),height=245,dpr=Math.max(1,window.devicePixelRatio||1);
+ canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);canvas.style.width='100%';canvas.style.height=height+'px';
+ const ctx=canvas.getContext('2d');if(!ctx)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
+ const css=getComputedStyle(document.body),muted=css.getPropertyValue('--muted').trim()||'#92a5bd',line=css.getPropertyValue('--line').trim()||'#23354a',accent=css.getPropertyValue('--accent').trim()||'#64a8ff',txt=css.getPropertyValue('--txt').trim()||'#edf4ff';
+ const left=68,right=12,top=12,bottom=38,plotW=width-left-right,plotH=height-top-bottom;
+ const maxValue=Math.max(1000,...hist.map(x=>Math.max(0,x[1])))*1.15;
+ ctx.font='11px Inter, sans-serif';ctx.textBaseline='middle';ctx.textAlign='right';ctx.fillStyle=muted;ctx.strokeStyle=line;ctx.lineWidth=1;
+ for(let k=0;k<=4;k++){const y=top+plotH*k/4,val=maxValue*(1-k/4);ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(width-right,y);ctx.stroke();ctx.fillText('Rs '+Math.round(val).toLocaleString('en-US'),left-8,y);}
+ if(!hist.length){ctx.fillStyle=muted;ctx.textAlign='center';ctx.fillText('No salary data available',width/2,height/2);return;}
+ const points=hist.map((item,i)=>({x:hist.length===1?left+plotW/2:left+plotW*i/(hist.length-1),y:top+plotH-(Math.max(0,item[1])/maxValue)*plotH,label:item[0],value:item[1]}));
+ if(points.length>1){ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.strokeStyle=accent;ctx.lineWidth=2.5;ctx.lineJoin='round';ctx.stroke();}
+ if(points.length===1){const p=points[0],barW=Math.min(54,Math.max(28,plotW*.22)),barTop=Math.max(top,p.y);ctx.fillStyle=accent;ctx.globalAlpha=.82;ctx.fillRect(p.x-barW/2,barTop,barW,top+plotH-barTop);ctx.globalAlpha=1;ctx.fillStyle=txt;ctx.font='bold 12px Inter, sans-serif';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillText('Rs. '+Math.round(p.value).toLocaleString('en-US'),p.x,Math.max(top+14,barTop-7));}
+ points.forEach(p=>{ctx.beginPath();ctx.arc(p.x,p.y,4,0,Math.PI*2);ctx.fillStyle=accent;ctx.fill();ctx.strokeStyle=txt;ctx.lineWidth=1.5;ctx.stroke();});
+ ctx.fillStyle=muted;ctx.textAlign='center';ctx.textBaseline='top';points.forEach(p=>ctx.fillText(p.label,p.x,height-bottom+10));
+}
 function tab(id,btn){if(id==='profile')loadProfile();if(id==='paysheet')renderPaysheets();document.querySelectorAll('.tabview').forEach(x=>x.classList.add('hidden'));const page=document.getElementById(id);if(!page)return;page.classList.remove('hidden');document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));(btn||document.querySelector('[data-tab='+id+']'))?.classList.add('active');if(id==='settings'){buildSettings();renderLockSettings();renderSecurityPreferences()}if(id==='syncCenter')renderSyncSettings()}
 function buildSettings(){const fields=[['basic','Basic salary'],['cola','COLA'],['inc','Base incentive'],['otRate','OT hourly rate'],['bataRate','Bata per entry'],['epfPct','Employee EPF %'],['employerEpfPct','Employer EPF %'],['etfPct','Employer ETF %'],['advance','Advance deduction'],['otDelay','OT payout delay (months)'],['annualCasualQuota','Annual Casual paid leave quota'],['annualMedicalQuota','Annual Medical paid leave quota'],['freeShort','Free short leave count'],['extraShort','Short leave multiplier'],['medQ','Medical unpaid-day divisor'],['casQ','Casual unpaid-day divisor']];document.getElementById('settingsForm').innerHTML=fields.map(([key,label])=>`<div><label class="text-xs subtle">${label}</label><input class="input" type="number" min="0" step="0.1" id="s_${key}" value="${state.settings[key]}"></div>`).join('')+`<div class="col-span-2"><label class="text-xs subtle">Incentive reduction tiers (monthly weighted leave:cut, comma separated)</label><input class="input" id="s_tiers" value="${esc(state.settings.tiers)}"></div>`;const cfg=document.getElementById('firebaseConfig');
 if(cfg&&localStorage.getItem('firebaseConfig')){
@@ -573,6 +645,7 @@ const SI_TEXT={
 'No personal details saved yet.':'තවම පුද්ගලික විස්තර සුරැකී නැත.','No records for this month yet.':'මෙම මාසයට තවම සටහන් නැත.','No records yet.':'තවම සටහන් නැත.',
 'Google: Signed in':'Google: පිවිස ඇත','Cloud: not configured':'Cloud: සකසා නැත','Cloud: configured, signed out':'Cloud: සකසා ඇත, පිවිසී නැත','Email / Password sign in':'ඊමේල් / මුරපදය මඟින් පිවිසීම','Email address':'ඊමේල් ලිපිනය','Password (minimum 8 characters)':'මුරපදය (අවම අකුරු 6)','Sign in':'පිවිසෙන්න','Create account':'ගිණුමක් සාදන්න','Forgot password?':'මුරපදය අමතකද?','Sign out':'ඉවත් වන්න','Personal payroll & attendance manager · V3.5':'පුද්ගලික වැටුප් සහ පැමිණීමේ කළමනාකරණය · V3.5','Paysheet Scan':'වැටුප් පත්‍රිකා පරීක්ෂාව','Monthly overview':'මාසික සාරාංශය','21 Casual + 24 Medical':'අනියම් දින 21 + වෛද්‍ය දින 24','Salary breakdown':'වැටුප් විස්තරය','Monthly salary trend':'මාසික වැටුප් ප්‍රවණතාව','Mark each month as paid when received':'ගෙවීම ලැබුණු විට මාසය ගෙවා අවසන් ලෙස සලකුණු කරන්න','OT earned month':'OT උපයාගත් මාසය','Expected payout':'අපේක්ෂිත ගෙවීම',"This month's entries":'මෙම මාසයේ සටහන්','Saved salary months':'සුරැකි වැටුප් මාස','Save monthly snapshots to keep historical values':'පැරණි අගයන් තබාගැනීමට මාසික සාරාංශ සුරකින්න','Save current month':'වත්මන් මාසය සුරකින්න','Paysheet photo OCR':'වැටුප් පත්‍රිකා ඡායාරූප OCR','Upload or capture a paysheet photo. Review OCR results before saving.':'වැටුප් පත්‍රිකාවේ ඡායාරූපයක් උඩුගත කරන්න හෝ ගන්න. සුරැකීමට පෙර ප්‍රතිඵල පරීක්ෂා කරන්න.','Scan photo':'ඡායාරූපය පරීක්ෂා කරන්න','OCR text':'OCR පෙළ','Verify values':'අගයන් තහවුරු කරන්න','Net salary':'ශුද්ධ වැටුප','Incentive':'දිරි දීමනාව','Medical':'වෛද්‍ය','Casual':'අනියම්','Half day':'අර්ධ දින','Short leave':'කෙටි නිවාඩු','Duty leave':'රාජකාරි නිවාඩු','Overtime':'අතිකාල','Basic salary':'මූලික වැටුප','Base incentive':'මූලික දිරි දීමනාව','OT hourly rate':'OT පැයක ගාස්තුව','Bata per entry':'එක් සටහනකට බටා','Employee EPF %':'සේවක EPF %','Employer EPF %':'සේවායෝජක EPF %','Employer ETF %':'සේවායෝජක ETF %','Advance deduction':'අත්තිකාරම් අඩු කිරීම','OT payout delay (months)':'OT ගෙවීමේ ප්‍රමාදය (මාස)','Annual Casual paid leave quota':'වාර්ෂික වැටුප් සහිත අනියම් නිවාඩු','Annual Medical paid leave quota':'වාර්ෂික වැටුප් සහිත වෛද්‍ය නිවාඩු','Free short leave count':'නොමිලේ කෙටි නිවාඩු ගණන','Short leave multiplier':'කෙටි නිවාඩු ගුණකය','Medical unpaid-day divisor':'වෛද්‍ය වැටුප් රහිත දින බෙදුම් අගය','Casual unpaid-day divisor':'අනියම් වැටුප් රහිත දින බෙදුම් අගය','Casual Leave':'අනියම් නිවාඩු','Medical Leave':'වෛද්‍ය නිවාඩු','days left':'දින ඉතිරිව ඇත','Used:':'භාවිතා කර ඇත:','Paid quota:':'වැටුප් සහිත හිමිකම:','Gross pay':'දළ වැටුප','Employee EPF deduction':'සේවක EPF අඩු කිරීම','Employer EPF (informational)':'සේවායෝජක EPF (තොරතුරු)','ETF employer (informational)':'සේවායෝජක ETF (තොරතුරු)','Advance':'අත්තිකාරම්','Unpaid leave deduction':'වැටුප් රහිත නිවාඩු අඩු කිරීම','Add OT entries to start tracking payouts.':'OT ගෙවීම් සටහන් කිරීමට OT සටහන් එක් කරන්න.','Mark paid':'ගෙවා ඇත ලෙස සලකුණු කරන්න','Undo paid':'ගෙවූ ලෙස සලකුණු කිරීම ඉවත් කරන්න','No saved months yet.':'සුරැකි මාස නැත.','No records for this month yet.':'මෙම මාසයට තවම සටහන් නැත.','No records yet.':'තවම සටහන් නැත.','No saved paysheets':'සුරැකි වැටුප් පත්‍රිකා නැත.','For':'සඳහා','App net':'යෙදුමේ ශුද්ධ වැටුප','vs paysheet net':'වැටුප් පත්‍රිකාවේ ශුද්ධ වැටුප සමඟ සැසඳීම','not entered':'ඇතුළත් කර නැත' 
 };
+Object.assign(SI_TEXT,{"Sally":"සැලි","Monthly salary":"මාසික වැටුප","OT details":"OT විස්තර","Leave balance":"නිවාඩු ශේෂය","Analyze this month":"මෙම මාසය විශ්ලේෂණය කරන්න","Help":"උදව්"});
 const LANG_NODE_ORIGINAL=new WeakMap();
 const LANG_ATTR_ORIGINAL=new WeakMap();
 let applyingLanguage=false;
@@ -1736,5 +1809,288 @@ document.addEventListener('visibilitychange', () => {
   if (isAutoLockEnabled()) {
     scheduleAutoLock();
   }
-});startApp();
+});
+// ===== Sally V1 · on-device salary intelligence and safe actions =====
+let sallyPendingAction=null,sallyAwaitingOTDate=null,sallyRecognition=null,sallyVoiceEnabled=false,sallyMicActive=false;
+function sallyIsSinhala(q){return lang==='si'||/[\u0D80-\u0DFF]/.test(String(q||''))}
+function sallyReply(q,si,en){const out=sallyIsSinhala(q)?si:en;sallyAddMessage('assistant',out);sallySpeak(out);return out}
+function sallyAddMessage(role,message){
+ const log=document.getElementById('sallyChatLog');if(!log)return;
+ const wrap=document.createElement('div');wrap.className='sally-msg '+(role==='user'?'user':'assistant');
+ const bubble=document.createElement('div');bubble.className='sally-bubble';bubble.textContent=String(message||'');
+ const meta=document.createElement('div');meta.className='sally-meta';meta.textContent=role==='user'?'You':'Sally · සැලි';
+ wrap.append(bubble,meta);log.appendChild(wrap);log.scrollTop=log.scrollHeight;
+}
+async function sallySpeak(message){
+ if(!sallyVoiceEnabled)return;
+ const text=String(message||''),isSi=/[\u0D80-\u0DFF]/.test(text),langTag=isSi?'si-LK':'en-US';
+ const native=window.SalaryProTextToSpeech;
+ if(native&&window.Capacitor?.isNativePlatform?.()){
+  try{
+   const support=await native.isLanguageSupported({lang:langTag});
+   if(!support?.supported){
+    if(isSi){sallySetStatus('ඔබගේ Android TTS engine එකේ Sinhala voice එකක් නැහැ. Settings > Text-to-speech තුළ Sinhala voice එකක් install කර බලන්න.');return;}
+    throw new Error('Selected device language voice is unavailable.');
+   }
+   const result=await native.getSupportedVoices(),voices=Array.isArray(result?.voices)?result.voices:[];
+   const matches=voices.map((voice,index)=>({voice,index})).filter(x=>new RegExp('^'+(isSi?'si':'en')+'([-_]|$)','i').test(x.voice.lang||''));
+   const female=matches.find(x=>/female|woman|zira|samantha|nayana|google.*female/i.test(x.voice.name||''));
+   const local=matches.find(x=>x.voice.localService===true);
+   const selected=female||local||matches[0];
+   const options={text,lang:langTag,rate:.94,pitch:1.04,volume:1,queueStrategy:0};
+   if(selected)options.voice=selected.index;
+   await native.speak(options);return;
+  }catch(e){console.warn('Sally native TTS unavailable, trying Web Speech:',e);}
+ }
+ if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;
+ try{
+  const synth=window.speechSynthesis;synth.cancel();const utter=new SpeechSynthesisUtterance(text);
+  const voices=synth.getVoices?synth.getVoices():[],matching=voices.filter(v=>isSi?/^si([-_]|$)/i.test(v.lang||''):/^en([-_]|$)/i.test(v.lang||''));
+  const preferred=matching.find(v=>/female|woman|samantha|google.*(si|sinhala)|nayana/i.test(v.name||''))||matching[0];
+  if(preferred){utter.voice=preferred;utter.lang=preferred.lang||langTag;}else utter.lang=langTag;
+  utter.rate=.94;utter.pitch=1.04;synth.speak(utter);
+ }catch(e){console.warn('Sally speech output unavailable:',e);}
+}
+function sallySetStatus(t){const el=document.getElementById('sallyStatus');if(el)el.textContent=t}
+function sallyMonthFromText(q){
+ const m=String(q||'').match(/\b(20\d{2})[-/](0?[1-9]|1[0-2])\b/);if(m)return m[1]+'-'+String(Number(m[2])).padStart(2,'0');
+ const base=month().split('-').map(Number),d=new Date(base[0],base[1]-1,1);
+ if(/last month|previous month|පසුගිය මාස|ගිය මාස|කලින් මාස/i.test(q))d.setMonth(d.getMonth()-1);
+ else if(/next month|ඊළඟ මාස/i.test(q))d.setMonth(d.getMonth()+1);
+ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+}
+function sallySalaryData(m){
+ const snap=(state.history||[]).find(x=>x.month===m);
+ if(snap)return {month:m,net:Number(snap.net)||0,otPay:Number(snap.ot)||0,inc:Number(snap.inc)||0,leave:Number(snap.leave)||0,calc:snap.breakdown||null,saved:true};
+ const c=calc(m);return {month:m,net:c.net,otPay:c.otPay,inc:c.inc,leave:c.leave,calc:c,saved:false};
+}
+function sallyPreviousMonth(m){const a=m.split('-').map(Number),d=new Date(a[0],a[1]-2,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+function sallyBuildSalaryAnswer(q,m){
+ const d=sallySalaryData(m),c=d.calc||calc(m),records=(state.entries||[]).filter(e=>String(e.date||'').startsWith(m));
+ const totalOT=records.filter(e=>e.type==='ot').reduce((n,e)=>n+(Number(e.hours)||0),0),status=d.saved?'Saved snapshot':'Current estimate';
+ return sallyReply(q,
+  m+' වැටුප් සාරාංශය ('+status+')\nඅතට ලැබෙන ඇස්තමේන්තුව: '+money(d.net)+'\nමුළු වැටුප: '+money(c.gross||0)+'\nOT: '+totalOT.toFixed(2)+' පැය · '+money(d.otPay)+'\nIncentive: '+money(d.inc)+'\nනිවාඩු/අඩු කිරීම් සඳහා ගණනය කළ දින: '+Number(d.leave||0).toFixed(2)+'\nEPF: '+money(c.epf||0)+' · Advance: '+money(c.advance||0)+'\n\nමෙය Salary Pro settings සහ සුරැකි records මත පදනම් වූ '+(d.saved?'සුරැකි':'දැනට ඇති')+' ගණනයකි. Paysheet එක සමඟ සසඳා තහවුරු කරන්න.',
+  'Salary summary for '+m+' ('+status+')\nEstimated take-home: '+money(d.net)+'\nGross pay: '+money(c.gross||0)+'\nOT: '+totalOT.toFixed(2)+' hours · '+money(d.otPay)+'\nIncentive: '+money(d.inc)+'\nWeighted leave days: '+Number(d.leave||0).toFixed(2)+'\nEPF: '+money(c.epf||0)+' · Advance: '+money(c.advance||0)+'\n\nThis is calculated from your saved Salary Pro settings and records. Compare it with your paysheet before treating it as final.');
+}
+function sallyAnalyze(q,m){
+ const d=sallySalaryData(m),c=d.calc||calc(m),r=(state.entries||[]).filter(e=>String(e.date||'').startsWith(m));
+ const otHours=r.filter(e=>e.type==='ot').reduce((n,e)=>n+(Number(e.hours)||0),0),casual=r.filter(e=>e.type==='cas').length,medical=r.filter(e=>e.type==='med').length,half=r.filter(e=>e.type==='half').length,short=r.filter(e=>e.type==='short').length;
+ const prevMonth=sallyPreviousMonth(m),prev=sallySalaryData(prevMonth);let delta='';
+ if(prev.saved||(state.entries||[]).some(e=>String(e.date||'').startsWith(prevMonth))){const diff=d.net-prev.net;delta='\nපසුගිය මාසයට සාපේක්ෂ වෙනස: '+(diff>=0?'+':'-')+money(Math.abs(diff))+(prev.net?' ('+(diff/Math.abs(prev.net)*100).toFixed(1)+'%)':'')}
+ const tips=[];if(c.casualExcess>0||c.medicalExcess>0)tips.push('වාර්ෂික paid leave සීමාව ඉක්මවූ කොටසක් තිබේ. Leave balance පරීක්ෂා කරන්න.');
+ if(otHours>0)tips.push('OT පැය '+otHours.toFixed(2)+' සඳහා payout ledger එකේ ගෙවීම් තත්ත්වය පරීක්ෂා කරන්න.');
+ if(r.length===0)tips.push('මෙම මාසයට records නැහැ. Attendance/OT සටහන් නිවැරදිද පරීක්ෂා කරන්න.');
+ const advice=tips.length?tips.join('\n'):'දැනට විශේෂ අනතුරු ඇඟවීමක් නැහැ. Paysheet එක සමඟ net salary සසඳන්න.';
+ return sallyReply(q,m+' සඳහා Sally විශ්ලේෂණය\nNet salary: '+money(d.net)+'\nRecords: '+r.length+' · OT: '+otHours.toFixed(2)+' h\nCasual: '+casual+' · Medical: '+medical+' · Half-day: '+half+' · Short: '+short+delta+'\n\nයෝජනා:\n• '+advice.replace(/\n/g,'\n• '),
+ 'Sally analysis for '+m+'\nNet salary: '+money(d.net)+'\nRecords: '+r.length+' · OT: '+otHours.toFixed(2)+' h\nCasual: '+casual+' · Medical: '+medical+' · Half-day: '+half+' · Short: '+short+delta+'\n\nSuggestions:\n• '+advice.replace(/\n/g,'\n• '));
+}
+function sallyEntryType(q){
+ if(/\b(?:ot|overtime)\b|අතිකාල|ඕටී/i.test(q))return 'ot';
+ if(/medical|sick|වෛද්‍ය|අසනීප/i.test(q))return 'med';
+ if(/casual|අනියම්|සාමාන්‍ය නිවාඩු/i.test(q))return 'cas';
+ if(/half.?day|අර්ධ|හාෆ්/i.test(q))return 'half';
+ if(/short.?leave|කෙටි නිවාඩු/i.test(q))return 'short';
+ if(/duty.?leave|\bduty\b|attendance|පැමිණීම|ඩියුටි|සේවයට|සේවා නිවාඩු/i.test(q))return 'duty';
+ if(/\bbata\b|බටා/i.test(q))return 'bata';return '';
+}
+function sallyDateFromText(q){
+ const iso=String(q||'').match(/\b(20\d{2}-\d{2}-\d{2})\b/);if(iso&&validDateString(iso[1]))return iso[1];
+ const d=new Date();if(/yesterday|ඊයේ/i.test(q))d.setDate(d.getDate()-1);else if(/tomorrow|හෙට/i.test(q))d.setDate(d.getDate()+1);return localDateString(d);
+}
+function sallyHoursFromText(q){
+ let m=String(q||'').match(/(\d+(?:[.,]\d+)?)\s*(?:hours?|hrs?|h\b|පැය(?:ක්|යි)?)/i);
+ if(!m)m=String(q||'').match(/(?:පැය|hours?|hrs?)\s*(\d+(?:[.,]\d+)?)/i);
+ if(!m)m=String(q||'').match(/\bot\s*(\d+(?:[.,]\d+)?)/i);
+ return m?Number(String(m[1]).replace(',','.')):0;
+}
+function sallyParseReminder(q){
+ const text=String(q||'');let d=new Date(),iso=text.match(/\b(20\d{2}-\d{2}-\d{2})\b/),timeText=iso?text.replace(iso[1],' '):text;
+ if(iso&&validDateString(iso[1])){const p=iso[1].split('-').map(Number);d=new Date(p[0],p[1]-1,p[2])}
+ else if(/tomorrow|හෙට/i.test(text))d.setDate(d.getDate()+1);else if(!/today|අද/i.test(text))return {error:'date'};
+ const tm=timeText.match(/(?:at\s*)?(\d{1,2})(?::([0-5]\d))?\s*(am|pm|ට)?/i);if(!tm)return {error:'time'};
+ let h=Number(tm[1]),min=Number(tm[2]||0),suffix=(tm[3]||'').toLowerCase();if(h>23||min>59)return {error:'time'};
+ if(suffix==='pm'||/හවස|දවල්|රාත්‍රී|evening|night/i.test(text)){if(h<12)h+=12}
+ else if((suffix==='am'||/උදේ|morning/i.test(text))&&h===12)h=0;
+ d.setHours(h,min,0,0);if(d<=new Date())return {error:'future'};
+ let title=text.replace(/remind(?:er)?\s*(?:me)?|මතක්\s*කරන්න|මතක්\s*කිරීම|සිහිපත්\s*කරන්න/ig,'').replace(/\b20\d{2}-\d{2}-\d{2}\b/g,'').replace(/\b(?:today|tomorrow|at|am|pm)\b/ig,'').replace(/\b\d{1,2}(?::[0-5]\d)?\s*(?:am|pm|ට)?\b/ig,'').replace(/හෙට|අද|උදේ|හවස|දවල්|රාත්‍රී/g,'').replace(/[,:;.!?]/g,' ').trim();
+ if(!title)title='Salary Pro task';return {date:d,title:title.slice(0,100)};
+}
+function sallyShowActionPreview(action){
+ if(sallyPendingAction){sallyReply(action.source,'පළමු ක්‍රියාව තහවුරු කරන්න හෝ අවලංගු කරන්න. ඊට පසු අලුත් ක්‍රියාවක් ඉල්ලන්න.','Please confirm or cancel the previous action before starting another one.');return;}
+ sallyPendingAction=action;const log=document.getElementById('sallyChatLog');if(!log)return;
+ const card=document.createElement('div');card.className='sally-action-card';
+ const title=document.createElement('b');title.textContent=sallyIsSinhala(action.source)?'තහවුරු කිරීම අවශ්‍යයි':'Please confirm this action';
+ const details=document.createElement('p');details.className='mt-2 subtle';
+ if(action.kind==='entry'){
+  const names={ot:'Overtime',med:'Medical leave',cas:'Casual leave',half:'Half-day',short:'Short leave',duty:'Duty leave',bata:'Bata'};
+  details.textContent=(sallyIsSinhala(action.source)?'සටහන් වර්ගය: ':'Entry: ')+(names[action.type]||action.type)+'\nDate: '+action.date+(action.type==='ot'?'\nHours: '+action.hours:'')+'\nNote: Added by Sally after your confirmation';
+ }else if(action.kind==='snapshot')details.textContent='Save an immutable salary snapshot for '+action.month+' using the current calculation and records.';
+ else details.textContent='Reminder: '+action.title+'\nWhen: '+action.date.toLocaleString()+'\nThis will be scheduled on this device. Android notification permission is required.';
+ const row=document.createElement('div');row.className='flex gap-2 mt-3';
+ const yes=document.createElement('button');yes.type='button';yes.className='btn primary flex-1';yes.textContent=sallyIsSinhala(action.source)?'තහවුරු කර ක්‍රියාත්මක කරන්න':'Confirm';
+ const no=document.createElement('button');no.type='button';no.className='btn';no.textContent=sallyIsSinhala(action.source)?'අවලංගු කරන්න':'Cancel';
+ yes.addEventListener('click',sallyConfirmAction);no.addEventListener('click',()=>{sallyPendingAction=null;card.remove();sallyReply(action.source,'හරි, ඒ ක්‍රියාව අවලංගු කළා.','Okay, I cancelled that action.')});
+ card.append(title,details,row);row.append(yes,no);log.appendChild(card);log.scrollTop=log.scrollHeight;
+}
+async function sallyConfirmAction(){
+ const action=sallyPendingAction;if(!action)return;sallyPendingAction=null;
+ if(action.kind==='entry'){
+  const item={id:(crypto&&crypto.randomUUID)?crypto.randomUUID():'sally-'+Date.now(),date:action.date,type:action.type,hours:action.type==='ot'?action.hours:0,note:'Added via Sally assistant'};
+  if(!validDateString(item.date)||!ENTRY_TYPES.has(item.type)||(item.type==='ot'&&(!Number.isFinite(item.hours)||item.hours<=0))){sallyReply(action.source,'ඇතුළත් කිරීමේ තොරතුරු වල දෝෂයක් තිබෙනවා. නැවත උත්සාහ කරන්න.','The entry details are invalid. Please try again.');return}
+  state.entries.push(item);if(!persist()){state.entries.pop();sallyReply(action.source,'දත්ත සුරැකීමට නොහැකි වුණා. Vault එක unlock කරලා නැවත උත්සාහ කරන්න.','The entry could not be saved. Unlock the vault and try again.');return}
+  render();sallyReply(action.source,'සාර්ථකයි! '+item.date+' දිනට '+item.type.toUpperCase()+(item.type==='ot'?' · '+item.hours+' පැය':'')+' සටහන සුරැකුවා.','Done. Saved '+item.type.toUpperCase()+' for '+item.date+(item.type==='ot'?' · '+item.hours+' hours':'')+'.');
+ }else if(action.kind==='snapshot'){
+  if(action.month!==month()){document.getElementById('monthPick').value=action.month;render()}
+  if((state.history||[]).some(x=>x.month===action.month)){sallyReply(action.source,'මෙම මාසයට snapshot එකක් දැනටමත් තිබෙනවා. එය overwrite කළේ නැහැ.','A snapshot already exists for this month. I did not overwrite it.');return}
+  saveMonth();if((state.history||[]).some(x=>x.month===action.month))sallyReply(action.source,action.month+' සඳහා salary snapshot එක save කළා.','Saved the salary snapshot for '+action.month+'.');
+  else sallyReply(action.source,'Snapshot එක සුරැකුණේ නැහැ. Storage/Vault තත්ත්වය පරීක්ෂා කරන්න.','The snapshot was not saved. Please check storage / vault status.');
+ }else if(action.kind==='reminder'){
+  try{
+   const plugin=window.SalaryProLocalNotifications||window.Capacitor?.Plugins?.LocalNotifications;if(!plugin?.schedule)throw new Error('Native scheduled notifications are unavailable in this build.');
+   const allowed=await requestSalaryProNotificationPermission();if(!allowed)throw new Error('Notification permission was not granted.');
+   let seq=Number(localStorage.getItem('salaryProSallyReminderSeq')||0),id=5400+(seq%500);
+   await plugin.schedule({notifications:[{id,title:'Sally reminder',body:'Sally reminder: '+action.title,schedule:{at:action.date,allowWhileIdle:true},sound:null}]});
+   localStorage.setItem('salaryProSallyReminderSeq',String(seq+1));
+   let list=[];try{list=JSON.parse(localStorage.getItem('salaryProSallyReminders')||'[]')}catch{}
+   list.push({id,title:action.title,at:action.date.toISOString()});localStorage.setItem('salaryProSallyReminders',JSON.stringify(list.slice(-50)));
+   sallyReply(action.source,'මතක් කිරීම සුරැකුවා: '+action.title+' · '+action.date.toLocaleString(),'Reminder scheduled: '+action.title+' · '+action.date.toLocaleString());
+  }catch(e){sallyReply(action.source,'Reminder එක සකස් කළේ නැහැ: '+e.message,'I could not schedule the reminder: '+e.message)}
+ }
+}
+function sallyNavigate(q){
+ if(!/\b(open|go to|show|navigate|take me|switch)\b|විවෘත|යන්න|ගෙන යන්න|පෙන්වන්න/i.test(q))return false;
+ const routes=[['dashboard',/dashboard|home|මුල් පිටුව|ඩෑෂ්බෝඩ්|salary page/i],['entries',/attendance|entries|ot page|පැමිණීම|සටහන්|අතිකාල පිටුව/i],['history',/history|salary history|ඉතිහාසය/i],['paysheet',/paysheet|pay sheet|වැටුප් පත්‍රිකා/i],['profile',/profile|පැතිකඩ/i],['settings',/settings|සැකසුම්/i],['syncCenter',/sync|cloud|සමමුහුර්ත|ක්ලවුඩ්/i],['about',/about|අපි ගැන/i]];
+ const m=routes.find(x=>x[1].test(q));if(!m)return false;tab(m[0],document.querySelector('[data-tab='+m[0]+']'));
+ sallyReply(q,'හරි, '+m[0]+' පිටුවට ගියා.','Done. Opened '+m[0]+'.');return true;
+}
+function sallyHandleMessage(q){
+ const query=String(q||'').trim();if(!query)return;
+ if(sallyPendingAction&&/cancel|අවලංගු|එපා/i.test(query)){sallyPendingAction=null;document.querySelectorAll('#sallyChatLog .sally-action-card').forEach(x=>x.remove());sallyReply(query,'හරි, pending ක්‍රියාව අවලංගු කළා.','Okay, the pending action has been cancelled.');return;}
+ if(sallyAwaitingOTDate){
+  const rawHours=Number(query.replace(',','.')),h=sallyHoursFromText(query)||(Number.isFinite(rawHours)?rawHours:0);if(h>0){const date=sallyAwaitingOTDate;sallyAwaitingOTDate=null;sallyShowActionPreview({kind:'entry',type:'ot',date,hours:h,source:query});return}
+  if(/cancel|අවලංගු|එපා/i.test(query)){sallyAwaitingOTDate=null;sallyReply(query,'හරි, OT සටහන අවලංගු කළා.','Okay, cancelled the OT entry.');return}
+  sallyReply(query,'OT පැය ගණන කියන්න. උදාහරණය: පැය 2.5','Please tell me the OT hours, e.g. 2.5 hours.');return;
+ }
+ if(sallyNavigate(query))return;
+ if(/(?:reminders?|reminder list|මතක් කිරීම්|මතක් කිරීම් බලන්න)/i.test(query)&&!/remind me|මතක් කරන්න/i.test(query)){
+  let list=[];try{list=JSON.parse(localStorage.getItem('salaryProSallyReminders')||'[]')}catch{}
+  list=list.filter(x=>new Date(x.at).getTime()>Date.now());
+  sallyReply(query,list.length?'සැලි මතක් කිරීම්:\n'+list.map(x=>new Date(x.at).toLocaleString()+' · '+x.title).join('\n'):'දැනට Sally විසින් සකස් කළ ඉදිරි මතක් කිරීම් නැහැ.','Sally reminders:\n'+(list.length?list.map(x=>new Date(x.at).toLocaleString()+' · '+x.title).join('\n'):'No upcoming Sally reminders.'));return;
+ }
+ if(/remind me|set reminder|reminder for|මතක් කරන්න|සිහිපත් කරන්න/i.test(query)){
+  const p=sallyParseReminder(query);if(p.error){sallyReply(query,'මතක් කිරීමක් සකස් කරන්න දිනය සහ වේලාව පැහැදිලිව කියන්න. උදා: හෙට උදේ 7ට paysheet බලන්න මතක් කරන්න.','Please include a clear future date and time, e.g. “remind me tomorrow at 7:30 pm to review OT”.');return}
+  sallyShowActionPreview({kind:'reminder',title:p.title,date:p.date,source:query});return;
+ }
+ if(/save (?:this |current )?month|save snapshot|මාසෙ.*save|මාසය.*සුරකි|snapshot.*save/i.test(query)){sallyShowActionPreview({kind:'snapshot',month:sallyMonthFromText(query),source:query});return}
+ const type=sallyEntryType(query),hasAction=/\b(?:add|record|log|enter|save|mark)\b|එකතු|දමන්න|දාන්න|සටහන් කරන්න|ඇතුළත් කරන්න|ලියාගන්න/i.test(query);
+ if(type&&(hasAction||(type==='ot'&&sallyHoursFromText(query)>0&&!/\?|how many|කීයද/i.test(query)))){
+  const date=sallyDateFromText(query);if(type==='ot'){const h=sallyHoursFromText(query);if(!(h>0)){sallyAwaitingOTDate=date;sallyReply(query,'OT පැය ගණන කීයද? උදාහරණයක් ලෙස 2.5 පැය කියන්න.','How many OT hours? For example, 2.5 hours.');return}sallyShowActionPreview({kind:'entry',type,date,hours:h,source:query})}
+  else sallyShowActionPreview({kind:'entry',type,date,hours:0,source:query});return;
+ }
+ if(/analy[sz]e|insight|විශ්ලේෂණ|සාරාංශයක්|summary|report/i.test(query)){sallyAnalyze(query,sallyMonthFromText(query));return}
+ if(/compare|difference|vs|වෙනස|සසඳ|පසුගිය මාස|ගිය මාස/i.test(query)){
+  const m=sallyMonthFromText(query),p=sallyPreviousMonth(m),a=sallySalaryData(m),b=sallySalaryData(p),diff=a.net-b.net;
+  sallyReply(query,m+' vs '+p+'\n'+m+': '+money(a.net)+'\n'+p+': '+money(b.net)+'\nවෙනස: '+(diff>=0?'+':'-')+money(Math.abs(diff)),'Salary comparison\n'+m+': '+money(a.net)+'\n'+p+': '+money(b.net)+'\nDifference: '+(diff>=0?'+':'-')+money(Math.abs(diff)));return;
+ }
+ if(/target|what if|කීය.*ot|කීයක්.*අතිකාල|අමතර ot|වැටුප.*ලබාගන්න|ලබාගන්න.*ot/i.test(query)){
+  const t=query.match(/(?:rs\.?|රු\.?|lkr)?\s*([0-9][0-9,]*(?:\.\d+)?)/i);
+  if(t){const target=Number(t[1].replace(/,/g,'')),c=calc(),gap=target-c.net,rate=Number(state.settings.otRate)||0;
+   if(gap<=0)sallyReply(query,'දැනට ඇති net salary '+money(c.net)+' ඉලක්කයට සමාන හෝ වැඩියි.','Your current estimated net salary '+money(c.net)+' already meets that target.');
+   else if(rate<=0)sallyReply(query,'OT rate එක 0 නිසා අවශ්‍ය OT පැය ගණනය කළ නොහැක.','The OT hourly rate is zero, so I cannot calculate the required hours.');
+   else sallyReply(query,'ඉලක්කය: '+money(target)+'\nදැනට: '+money(c.net)+'\nඅවශ්‍ය අමතර මුදල: '+money(gap)+'\nආසන්න OT පැය: '+(gap/rate).toFixed(2)+'\n\nමෙය OT rate එක පමණක් භාවිත කරන සරල simulation එකක්. වෙනත් deductions වෙනස් නොවන බව උපකල්පනය කරයි.','Target: '+money(target)+'\nCurrent estimate: '+money(c.net)+'\nAdditional amount needed: '+money(gap)+'\nApproximate extra OT hours: '+(gap/rate).toFixed(2)+'\n\nThis is a simple simulation using only the OT rate. It assumes other deductions do not change.');return;
+  }
+ }
+ if(/salary|pay|net|gross|වැටුප|අතට ලැබෙන|ගෙවීම/i.test(query)){sallyBuildSalaryAnswer(query,sallyMonthFromText(query));return}
+ if(/overtime|\bot\b|අතිකාල|ඕටී|ot rate/i.test(query)){
+  const m=sallyMonthFromText(query),r=(state.entries||[]).filter(e=>String(e.date||'').startsWith(m)&&e.type==='ot'),h=r.reduce((n,e)=>n+(Number(e.hours)||0),0),rate=Number(state.settings.otRate)||0;
+  sallyReply(query,m+' OT විස්තර\nසුරැකි OT records: '+r.length+'\nඑකතුව: '+h.toFixed(2)+' පැය\nHourly rate: '+money(rate)+'\nඇස්තමේන්තු OT pay: '+money(h*rate)+'\nPayout delay: '+Number(state.settings.otDelay||0)+' මාස','OT details for '+m+'\nSaved OT records: '+r.length+'\nTotal: '+h.toFixed(2)+' hours\nHourly rate: '+money(rate)+'\nEstimated OT pay: '+money(h*rate)+'\nPayout delay: '+Number(state.settings.otDelay||0)+' month(s)');return;
+ }
+ if(/leave|නිවාඩු|casual|medical/i.test(query)){
+  const m=sallyMonthFromText(query),c=calc(m),r=(state.entries||[]).filter(e=>String(e.date||'').startsWith(m));
+  sallyReply(query,m+' නිවාඩු තොරතුරු\nCasual: '+r.filter(e=>e.type==='cas').length+' · වාර්ෂික ඉතිරි: '+c.casualRemaining.toFixed(1)+'/'+c.casualQuota+'\nMedical: '+r.filter(e=>e.type==='med').length+' · වාර්ෂික ඉතිරි: '+c.medicalRemaining.toFixed(1)+'/'+c.medicalQuota+'\nHalf-day: '+r.filter(e=>e.type==='half').length+'\nShort leave: '+r.filter(e=>e.type==='short').length+'\nඅතිරික්ත Casual/Medical: '+c.casualExcess+' / '+c.medicalExcess,
+  'Leave details for '+m+'\nCasual: '+r.filter(e=>e.type==='cas').length+' · annual remaining: '+c.casualRemaining.toFixed(1)+'/'+c.casualQuota+'\nMedical: '+r.filter(e=>e.type==='med').length+' · annual remaining: '+c.medicalRemaining.toFixed(1)+'/'+c.medicalQuota+'\nHalf-days: '+r.filter(e=>e.type==='half').length+'\nShort leave: '+r.filter(e=>e.type==='short').length+'\nCasual/medical excess this month: '+c.casualExcess+' / '+c.medicalExcess);return;
+ }
+ if(/attendance|records|පැමිණීම|සටහන්|දත්ත/i.test(query)){
+  const m=sallyMonthFromText(query),r=(state.entries||[]).filter(e=>String(e.date||'').startsWith(m)),groups={};r.forEach(e=>groups[e.type]=(groups[e.type]||0)+1);
+  const label={med:'Medical',cas:'Casual',half:'Half-day',short:'Short',duty:'Duty',ot:'OT',bata:'Bata'};
+  const summary=Object.keys(groups).length?Object.keys(groups).map(k=>(label[k]||k)+': '+groups[k]).join('\n'):'No entries saved.';
+  sallyReply(query,m+' records ('+r.length+')\n'+summary,'Records for '+m+' ('+r.length+')\n'+summary);return;
+ }
+ if(/basic|salary setting|ot rate|epf|cola|මූලික|අනුපාත|rate/i.test(query)){
+  const s=state.settings;sallyReply(query,'වැටුප් settings\nBasic: '+money(s.basic)+'\nCOLA: '+money(s.cola)+'\nOT rate: '+money(s.otRate)+' / පැය\nBata: '+money(s.bataRate)+' / record\nEPF: '+s.epfPct+'% · ETF: '+s.etfPct+'%',
+  'Salary settings\nBasic: '+money(s.basic)+'\nCOLA: '+money(s.cola)+'\nOT rate: '+money(s.otRate)+' / hour\nBata: '+money(s.bataRate)+' / record\nEPF: '+s.epfPct+'% · ETF: '+s.etfPct+'%');return;
+ }
+ if(/help|what can you do|උදව්|මොනවද කරන්න|මොනවාද|කළ හැකි|පුළුවන්ද/i.test(query)){
+  sallyReply(query,'මට මේ දේවල් කරන්න පුළුවන්:\n• මේ මාසේ/පසුගිය මාසවල salary, OT සහ leave විශ්ලේෂණය\n• වැටුප් මාස දෙකක් සසඳා බලන්න\n• OT target simulation කරන්න\n• Dashboard, Attendance, History, Settings වැනි පිටු විවෘත කරන්න\n• ඔබ තහවුරු කළ පසු OT/leave/bata සටහන් කරන්න\n• ඔබ තහවුරු කළ පසු salary snapshot save කරන්න\n• Android notification මඟින් මතක් කිරීම් සකස් කරන්න\n• මයික්‍රෆෝනයෙන් කතා කරන්න (උපාංගය සහ අවසරය මත)\n\nඋදා: “අද OT පැය 2ක් දාන්න”',
+  'I can analyze salary, OT and leave; compare months; run simple OT simulations; open app sections; add OT/leave/Bata entries after confirmation; save salary snapshots after confirmation; schedule Android reminders; and accept voice input where supported.\n\nTry: “Add 2 hours OT today”.');return;
+ }
+ sallyReply(query,'මට ඒ ප්‍රශ්නය තව ටිකක් පැහැදිලි කරන්න. ඔබට වැටුප, OT, නිවාඩු, records, මාසික විශ්ලේෂණය හෝ app එකේ පිටුවක් ගැන අහන්න පුළුවන්.','I am not sure I understood that. Ask about salary, OT, leave, records, monthly analysis, or say “open settings”. You can also say “help”.');
+}
+function sallySend(){
+ const box=document.getElementById('sallyInput');if(!box)return;const q=box.value.trim();if(!q)return;if(q.length>1000){sallySetStatus('Message is too long.');return}
+ box.value='';sallyAddMessage('user',q);sallySetStatus('Sally is checking your saved records…');
+ try{sallyHandleMessage(q)}catch(e){console.error('Sally assistant error:',e);sallyReply(q,'සමාවෙන්න, මේ ප්‍රශ්නය සැකසීමේදී ගැටලුවක් ඇති වුණා. නැවත කෙටියෙන් අහන්න.','Sorry, I ran into a problem processing that. Please try again.')}
+ sallySetStatus('Ready · ඔබේ ප්‍රශ්නය අහන්න.');
+}
+function sallyQuick(q){const input=document.getElementById('sallyInput');if(input)input.value=q;sallySend()}
+async function sallyStartMic(){
+ const native=window.SalaryProSpeechRecognition;
+ if(native&&window.Capacitor?.isNativePlatform?.()){
+  if(localStorage.getItem('salaryProSallyVoiceConsent')!=='1'){
+   if(!confirm('Voice input uses your Android speech-recognition service. Spoken audio may be processed by that service and may require internet. Salary records are not sent with your voice request. Continue?'))return;
+   localStorage.setItem('salaryProSallyVoiceConsent','1');
+  }
+  try{
+   sallySetStatus('Checking Android speech recognition…');
+   const available=await native.available();
+   if(!available?.available){sallySetStatus('Android speech recognition is unavailable on this device. You can type to Sally.');return;}
+   let permission=await native.checkPermissions();
+   if(permission?.speechRecognition!=='granted')permission=await native.requestPermissions();
+   if(permission?.speechRecognition!=='granted'){sallySetStatus('Microphone permission was not granted. You can type to Sally.');return;}
+   sallyMicActive=true;const mic=document.getElementById('sallyMicBtn');if(mic)mic.textContent='⏹️';
+   sallySetStatus('Listening in Android… දැන් කතා කරන්න.');
+   const result=await native.start({language:'si-LK',maxResults:1,prompt:'සැලිට කතා කරන්න',popup:true,partialResults:false});
+   const spoken=Array.isArray(result?.matches)?String(result.matches[0]||''):'';
+   const input=document.getElementById('sallyInput');if(input&&spoken)input.value=spoken;
+   sallySetStatus(spoken?'Voice captured. Review and press Send.':'Speech not recognized. Try again or type your question.');
+  }catch(e){console.warn('Sally native speech recognition:',e);sallySetStatus('Android voice input failed: '+(e.message||'unknown error')+'. You can type to Sally.');}
+  finally{sallyMicActive=false;const mic=document.getElementById('sallyMicBtn');if(mic)mic.textContent='🎙️';}
+  return;
+ }
+ const API=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!API){sallySetStatus('Speech recognition is not supported in this Android WebView. You can still type to Sally.');return;}
+ if(localStorage.getItem('salaryProSallyVoiceConsent')!=='1'){
+  if(!confirm('Voice input may use Android / browser speech-recognition services and may require internet. Sally does not send your salary records for local answers. Continue?'))return;
+  localStorage.setItem('salaryProSallyVoiceConsent','1');
+ }
+ try{
+  if(sallyRecognition){sallyRecognition.stop();sallyRecognition=null;}
+  const rec=new API();sallyRecognition=rec;rec.lang='si-LK';rec.interimResults=false;rec.maxAlternatives=1;rec.continuous=false;
+  rec.onstart=()=>{sallyMicActive=true;sallySetStatus('Listening… දැන් කතා කරන්න.');const b=document.getElementById('sallyMicBtn');if(b)b.textContent='⏹️';};
+  rec.onresult=ev=>{const spoken=ev.results?.[0]?.[0]?.transcript||'',input=document.getElementById('sallyInput');if(input)input.value=spoken;sallySetStatus(spoken?'Voice captured. Review and press Send.':'No speech was recognized.');};
+  rec.onerror=ev=>{sallySetStatus('Microphone: '+(ev.error||'unavailable')+'. You can type instead.');};
+  rec.onend=()=>{sallyMicActive=false;const b=document.getElementById('sallyMicBtn');if(b)b.textContent='🎙️';sallyRecognition=null;};
+  rec.start();
+ }catch(e){sallySetStatus('Could not start voice input: '+e.message);}
+}
+function sallyToggleVoice(){
+ sallyVoiceEnabled=!sallyVoiceEnabled;try{localStorage.setItem('salaryProSallyVoiceEnabled',sallyVoiceEnabled?'1':'0')}catch{}
+ const b=document.getElementById('sallyVoiceBtn');if(b){b.textContent=sallyVoiceEnabled?'🔊 Voice on':'🔇 Voice off';b.setAttribute('aria-pressed',String(sallyVoiceEnabled))}
+ if(!sallyVoiceEnabled){if(window.speechSynthesis)window.speechSynthesis.cancel();try{window.SalaryProTextToSpeech?.stop?.();}catch{}}
+ if(sallyVoiceEnabled){const vs=window.speechSynthesis?.getVoices?.()||[],has=vs.some(v=>/^si([-_]|$)/i.test(v.lang||''));sallySetStatus(has?'Voice output enabled. Sinhala device voice found.':'Voice output enabled. Sinhala voice availability depends on your Android text-to-speech engine.')}
+ else sallySetStatus('Voice output is off.');
+}
+function initSally(){
+ const send=document.getElementById('sallySendBtn'),input=document.getElementById('sallyInput'),mic=document.getElementById('sallyMicBtn'),voice=document.getElementById('sallyVoiceBtn');if(!send||!input)return;
+ send.addEventListener('click',sallySend);input.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.shiftKey){ev.preventDefault();sallySend()}});
+ mic?.addEventListener('click',()=>{if(sallyMicActive){try{sallyRecognition?.stop()}catch{}}else sallyStartMic()});
+ sallyVoiceEnabled=localStorage.getItem('salaryProSallyVoiceEnabled')==='1';
+ if(voice){voice.textContent=sallyVoiceEnabled?'🔊 Voice on':'🔇 Voice off';voice.setAttribute('aria-pressed',String(sallyVoiceEnabled));voice.addEventListener('click',sallyToggleVoice)}
+ const voiceStatus=document.getElementById('sallyVoiceStatus');if(voiceStatus){const hasMic=!!(window.SpeechRecognition||window.webkitSpeechRecognition),hasTts=!!window.speechSynthesis;voiceStatus.textContent=(hasMic?'Mic supported':'Text input only')+' · '+(hasTts?'Device voice available':'No speech output');}
+ const log=document.getElementById('sallyChatLog');
+ if(log&&!log.childElementCount)sallyAddMessage('assistant','ආයුබෝවන්! මම සැලි. ඔබේ Salary Pro දත්ත භාවිත කර වැටුප්, OT සහ නිවාඩු ගැන උදව් කරන්නම්. “මේ මාසේ වැටුප කියන්න” කියලා පටන් ගන්න. ඔබට සටහනක් එකතු කිරීමට හෝ reminder එකක් තැබීමට පෙර මම තහවුරු කිරීමක් ඉල්ලනවා.');
+}
+
+initSally();
+startApp();
 </script></body></html>
