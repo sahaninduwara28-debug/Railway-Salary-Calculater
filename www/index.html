@@ -1890,7 +1890,7 @@ function sallyEntryType(q){
  if(/casual|අනියම්|සාමාන්‍ය නිවාඩු/i.test(q))return 'cas';
  if(/half.?day|අර්ධ|හාෆ්/i.test(q))return 'half';
  if(/short.?leave|කෙටි නිවාඩු/i.test(q))return 'short';
- if(/duty.?leave|\\bduty\\b|attendance|පැමිණීම|ඩියුටි|සේවයට|සේවා නිවාඩු/i.test(q))return 'duty';
+ if(/duty.?leave|\bduty\b|attendance|පැමිණීම|ඩියුටි|සේවයට|සේවා නිවාඩු/i.test(q))return 'duty';
  if(/\bbata\b|බටා/i.test(q))return 'bata';return '';
 }
 function sallyDateFromText(q){
