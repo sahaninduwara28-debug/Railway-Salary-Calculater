@@ -190,6 +190,7 @@ pre{background:#071321;border:1px solid var(--line);border-radius:14px;padding:1
 import{initializeApp}from"https://www.gstatic.com/firebasejs/11.2.0/firebase-app.js";
 import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,signOut}from"https://www.gstatic.com/firebasejs/11.2.0/firebase-auth.js";
 import{getFirestore,collection,getDocs}from"https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
+import{getFunctions,httpsCallable}from"https://www.gstatic.com/firebasejs/11.2.0/firebase-functions.js";
 
 const firebaseConfig={
  apiKey:"AIzaSyBSH3lIizj6C-nvhabq_vnZ_ZvcunOvhbc",
@@ -200,7 +201,7 @@ const firebaseConfig={
  appId:"1:991198165482:web:60a20d85414c8702679a93"
 };
 const ADMIN_UID="1X8eXTwV5Aa1JX8EzgOYdbF7Gpr2";
-const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),functions=getFunctions(app);
 const $=id=>document.getElementById(id);
 let users=[],selectedUser=null,activeTab="overview";
 
@@ -208,7 +209,7 @@ function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&l
 function arr(v){return Array.isArray(v)?v:(v&&typeof v==="object"?Object.values(v):[])}
 function obj(v){return v&&typeof v==="object"&&!Array.isArray(v)?v:{}}
 function val(o,keys){for(const k of keys)if(o&&o[k]!==undefined&&o[k]!==null&&o[k]!=="")return o[k];return null}
-function stateOf(u){return obj(u.state)}
+function stateOf(u){return obj(u._decryptedState||u.state)}
 function profileOf(u){return obj(stateOf(u).profile)}
 function settingsOf(u){return obj(stateOf(u).settings)}
 function entriesOf(u){return arr(stateOf(u).entries)}
@@ -281,7 +282,17 @@ function renderStats(){
  const max=Math.max(1,...counts.map(x=>x.n));
  $("syncChart").innerHTML=counts.map(x=>`<div class="barrow"><span>${esc(x.label)}</span><div class="track"><div class="fill" style="width:${x.n/max*100}%"></div></div><b>${x.n}</b></div>`).join("");
 }
-function selectUser(uid){selectedUser=users.find(u=>u.__uid===uid)||null;activeTab="overview";renderList();renderDetails()}
+async function selectUser(uid){
+ selectedUser=users.find(u=>u.__uid===uid)||null;activeTab="overview";renderList();renderDetails();
+ if(!selectedUser?.encryptedBackup)return;
+ status("loadStatus","Encrypted backup එක ආරක්ෂිත callable function එකෙන් විවෘත කරමින්…");
+ try{
+  const readUser=httpsCallable(functions,"adminReadUserData");
+  const result=await readUser({uid:selectedUser.__uid});
+  if(selectedUser&&selectedUser.__uid===uid){selectedUser._decryptedState=result.data.state;renderDetails();}
+  status("loadStatus","Encrypted backup එක audit log සමඟ සාර්ථකව විවෘත කළා.","success");
+ }catch(e){console.error(e);status("loadStatus","Encrypted backup විවෘත කළ නොහැක: "+e.message,"error");}
+}
 function renderDetails(){
  if(!selectedUser){$("detail").classList.add("hidden");$("detailEmpty").classList.remove("hidden");return}
  $("detailEmpty").classList.add("hidden");$("detail").classList.remove("hidden");
