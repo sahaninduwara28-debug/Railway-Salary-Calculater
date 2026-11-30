@@ -1129,12 +1129,76 @@ async function loginGoogle(){
 }
 const CAL_KW={duty:'duty',med:'medical',cas:'casual',half:'half',short:'short',ot:'ot',bata:'bata,trail,trial'};
 function calType(title,desc){const a=title.toLowerCase(),has=(x,l)=>l.split(',').some(k=>k.length<=2?new RegExp('\\b'+k+'\\b').test(x):x.includes(k));for(const k of ['duty','med','cas','half','short','ot'])if(has(a,CAL_KW[k]))return k;return has((title+' '+desc).toLowerCase(),CAL_KW.bata)?'bata':null}
-async function importCalendar(silent=false){if(!auth||!user){if(!silent)alert('Sign in with Google first');return}try{if(isNativeCapacitor()){if(localStorage.getItem('salaryProNativeCalendarConnected')!=='1')throw new Error('Connect Google Calendar first.');const fn=window._fnMod.httpsCallable(functions,'getGoogleCalendarEvents');const m=month(),[y,mo]=m.split('-').map(Number),start=new Date(y,mo-1,1),end=new Date(y,mo,1);const response=await fn({timeMin:start.toISOString(),timeMax:end.toISOString()});window.salaryProNativeCalendarItems=response.data.items||[];}else{if(!calToken){const r=await window._authMod.signInWithPopup(auth,googleProvider()),cr=window._authMod.GoogleAuthProvider.credentialFromResult(r);calToken=cr&&cr.accessToken||null}if(!calToken)throw new Error('No calendar access token');}
-const m=month(),[y,mo]=m.split('-').map(Number),ta=new Date(y,mo-1,1).toISOString(),tb=new Date(y,mo,1).toISOString();let ev=[],pt='';
-if(isNativeCapacitor()){ev=window.salaryProNativeCalendarItems||[];}else{for(let i=0;i<10;i++){const r=await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events?singleEvents=true&orderBy=startTime&maxResults=250&timeMin='+encodeURIComponent(ta)+'&timeMax='+encodeURIComponent(tb)+(pt?'&pageToken='+encodeURIComponent(pt):''),{headers:{Authorization:'Bearer '+calToken}});if(r.status===401){calToken=null;throw new Error('Calendar access expired. Press Import again.')}if(!r.ok)throw new Error('Calendar API error '+r.status+'. Check that Google Calendar API is enabled and access was allowed.');const j=await r.json();ev=ev.concat(j.items||[]);pt=j.nextPageToken;if(!pt)break}}
-const out=[];for(const e of ev){const title=e.summary||'',desc=e.description||'',type=calType(title,desc),st=e.start||{},sd=(st.date||st.dateTime||'').slice(0,10);if(!type||!validDateString(sd))continue;let days=[sd];if(st.date&&e.end&&e.end.date){days=[];let d=new Date(sd+'T00:00:00Z');const ed=new Date(e.end.date+'T00:00:00Z');while(d<ed&&days.length<31){days.push(d.toISOString().slice(0,10));d=new Date(d.getTime()+864e5)}}
-const hm=title.match(/(\d+(?:\.\d+)?)/),hrs=type==='ot'?(hm?+hm[1]:0):0;if(type==='ot'&&!(hrs>0))continue;days.forEach(d=>{if(d.startsWith(m))out.push({id:('cal-'+String(e.id||'')+'-'+d).replace(/[^A-Za-z0-9_-]/g,'').slice(0,80),date:d,type,hours:hrs,note:(title+(desc?' - '+desc:'')).slice(0,300)})})}
-const prev=state.entries;state.entries=prev.filter(x=>!(x.id.startsWith('cal-')&&x.date.startsWith(m))).concat(out);if(!persist()){state.entries=prev;return}render();localStorage.setItem('salaryProCalendarLastSync',localDateString());if(!silent)alert(out.length+' entries imported for '+m+' from Google Calendar.')}catch(e){if(!silent)alert('Calendar import failed: '+e.message)}}
+async function importCalendar(silent=false){
+ if(!auth||!user){if(!silent)alert('Sign in with Google first');return;}
+ const native=isNativeCapacitor();
+ try{
+  if(native&&localStorage.getItem('salaryProNativeCalendarConnected')!=='1')throw new Error('Connect Google Calendar first.');
+  if(native&&window.Capacitor?.getPlatform?.()==='ios')throw new Error('Native Calendar authorization is currently configured for Android.');
+  await acquireCalendarAccessToken();
+
+  const m=month(),[y,mo]=m.split('-').map(Number);
+  const timeMin=new Date(y,mo-1,1).toISOString();
+  const timeMax=new Date(y,mo,1).toISOString();
+  let ev=[],pageToken='',tokenRetried=false;
+
+  for(let i=0;i<10;i++){
+   const url='https://www.googleapis.com/calendar/v3/calendars/primary/events?singleEvents=true&orderBy=startTime&maxResults=250&timeMin='+encodeURIComponent(timeMin)+'&timeMax='+encodeURIComponent(timeMax)+(pageToken?'&pageToken='+encodeURIComponent(pageToken):'');
+   const response=await fetch(url,{headers:{Authorization:'Bearer '+calToken}});
+   if(response.status===401&&native&&!tokenRetried){
+    const expiredToken=calToken;
+    if(expiredToken&&window.SalaryProCalendarAuth?.clearAccessToken){
+     try{await window.SalaryProCalendarAuth.clearAccessToken({accessToken:expiredToken});}catch(e){console.warn('Calendar token cache clear failed:',e);}
+    }
+    calToken=null;
+    tokenRetried=true;
+    await acquireCalendarAccessToken();
+    i--;
+    continue;
+   }
+   if(response.status===401){
+    calToken=null;
+    throw new Error('Calendar access expired. Reconnect Google Calendar and try again.');
+   }
+   if(!response.ok)throw new Error('Calendar API error '+response.status+'. Check that Google Calendar API is enabled and access was allowed.');
+   const data=await response.json();
+   ev=ev.concat(data.items||[]);
+   pageToken=data.nextPageToken||'';
+   if(!pageToken)break;
+  }
+
+  const out=[];
+  for(const e of ev){
+   const title=e.summary||'',desc=e.description||'',type=calType(title,desc),st=e.start||{},sd=(st.date||st.dateTime||'').slice(0,10);
+   if(!type||!validDateString(sd))continue;
+   let days=[sd];
+   if(st.date&&e.end&&e.end.date){
+    days=[];
+    let d=new Date(sd+'T00:00:00Z');
+    const endDate=new Date(e.end.date+'T00:00:00Z');
+    while(d<endDate&&days.length<31){days.push(d.toISOString().slice(0,10));d=new Date(d.getTime()+864e5);}
+   }
+   const hoursMatch=title.match(/(\d+(?:\.\d+)?)/),hours=type==='ot'?(hoursMatch?+hoursMatch[1]:0):0;
+   if(type==='ot'&&!(hours>0))continue;
+   days.forEach(day=>{
+    if(day.startsWith(m))out.push({
+     id:('cal-'+String(e.id||'')+'-'+day).replace(/[^A-Za-z0-9_-]/g,'').slice(0,80),
+     date:day,type,hours,
+     note:(title+(desc?' - '+desc:'')).slice(0,300)
+    });
+   });
+  }
+  const previousEntries=state.entries;
+  state.entries=previousEntries.filter(x=>!(x.id.startsWith('cal-')&&x.date.startsWith(m))).concat(out);
+  if(!persist()){state.entries=previousEntries;return;}
+  render();
+  localStorage.setItem('salaryProCalendarLastSync',localDateString());
+  if(!silent)alert(out.length+' entries imported for '+m+' from Google Calendar.');
+ }catch(e){
+  console.warn('Google Calendar import failed:',e);
+  if(!silent)alert('Calendar import failed: '+e.message);
+ }
+}
 async function autoCalendarSync(force=false){if(!user||(!calToken&&localStorage.getItem('salaryProNativeCalendarConnected')!=='1')||localStorage.getItem('salaryProCalendarAuto')!=='1')return;const last=localStorage.getItem('salaryProCalendarLastSync');if(!force&&last===localDateString())return;await importCalendar(true)}
 async function logoutGoogle(){if(auth)await window._authMod.signOut(auth);if(isNativeCapacitor()){const plugin=getNativeFirebaseAuth();if(plugin&&typeof plugin.signOut==='function'){try{await plugin.signOut()}catch(e){console.warn('Native sign-out:',e)}}}user=null;calToken=null;const ab=document.getElementById('authBtn');if(ab)ab.textContent='Google Login';setEmailAuthStatus('Signed out.')}
 async function cloudSync(){
@@ -1569,34 +1633,49 @@ async function refreshNotificationScheduleOnStartup(){
   if(count<10){loadNotificationSettings();await saveNotificationSchedule(true);}
  }}catch(e){console.warn('Could not refresh scheduled reminders:',e);}
 }
-const GOOGLE_WEB_CLIENT_ID='991198165482-35lm14qubv7o4tq3uqoj22kik3egcfdj.apps.googleusercontent.com';
+const GOOGLE_CALENDAR_SCOPE='https://www.googleapis.com/auth/calendar.readonly';
+async function acquireCalendarAccessToken(){
+ if(isNativeCapacitor()){
+  const plugin=window.SalaryProCalendarAuth;
+  if(!plugin||typeof plugin.authorize!=='function')throw new Error('Native Google Calendar authorization is missing. Build a new Android APK with the latest project files.');
+  const result=await plugin.authorize({scopes:[GOOGLE_CALENDAR_SCOPE]});
+  calToken=result?.accessToken||null;
+ }else if(!calToken){
+  const result=await window._authMod.signInWithPopup(auth,googleProvider());
+  const credential=window._authMod.GoogleAuthProvider.credentialFromResult(result);
+  calToken=credential?.accessToken||null;
+ }
+ if(!calToken)throw new Error('Google did not return a Calendar access token. Allow Calendar read access and try again.');
+ return calToken;
+}
 async function connectGoogleCalendar(){
  const status=document.getElementById('calendarConnectionStatus');
  try{
   if(!user||!auth)throw new Error('Sign in to Salary Pro first.');
+  if(isNativeCapacitor()&&window.Capacitor?.getPlatform?.()==='ios')throw new Error('Native Calendar authorization is currently configured for Android. Use the web app on iOS.');
+  await acquireCalendarAccessToken();
+  localStorage.setItem('salaryProCalendarAuto','1');
   if(isNativeCapacitor()){
-   if(window.Capacitor?.getPlatform?.()==='ios')throw new Error('Native Calendar server authorization is configured for Android. Use the web app on iOS until the iOS OAuth client and callback scheme are added.');
-   const g=window.SalaryProGoogleAuth;if(!g)throw new Error('Native Google Calendar sign-in plugin is not installed. Rebuild the Android app after syncing dependencies.');
-   if(!window.salaryProGoogleAuthReady){await g.initialize({clientId:GOOGLE_WEB_CLIENT_ID,serverClientId:GOOGLE_WEB_CLIENT_ID,scopes:['https://www.googleapis.com/auth/calendar.readonly'],requestServerAuthCode:true});window.salaryProGoogleAuthReady=true;}
-   const result=await g.login({scopes:['https://www.googleapis.com/auth/calendar.readonly']});
-   const email=result?.account?.email||result?.email;
-   if(email&&user.email&&email.toLowerCase()!==user.email.toLowerCase())throw new Error('Choose the same Google account you use for Salary Pro cloud sync.');
-   if(!result?.serverAuthCode)throw new Error('Google did not return a server authorization code. Check the Web OAuth Client ID and SHA fingerprints.');
-   const fn=window._fnMod.httpsCallable(functions,'connectGoogleCalendar');await fn({serverAuthCode:result.serverAuthCode});
-   localStorage.setItem('salaryProNativeCalendarConnected','1');localStorage.setItem('salaryProCalendarAuto','1');
-   status.textContent='Google Calendar connected securely. The refresh token stays on the Firebase server.';
+   localStorage.setItem('salaryProNativeCalendarConnected','1');
+   if(status)status.textContent='Google Calendar connected on this device. Choose the same Google account that contains your duty and OT events.';
   }else{
-   const result=await window._authMod.signInWithPopup(auth,googleProvider());const credential=window._authMod.GoogleAuthProvider.credentialFromResult(result);calToken=credential?.accessToken||null;
-   if(!calToken)throw new Error('Google did not return a Calendar access token.');localStorage.setItem('salaryProCalendarAuto','1');status.textContent='Google Calendar connected for this browser session.';
+   if(status)status.textContent='Google Calendar connected for this browser session.';
   }
- }catch(e){status.textContent='Calendar connection failed: '+friendlyAuthError(e);}
+ }catch(e){if(status)status.textContent='Calendar connection failed: '+friendlyAuthError(e);}
 }
 async function disconnectGoogleCalendar(){
  const status=document.getElementById('calendarConnectionStatus');
- try{if(user&&functions){const fn=window._fnMod.httpsCallable(functions,'disconnectGoogleCalendar');await fn({});}if(isNativeCapacitor()&&window.SalaryProGoogleAuth?.disconnect){try{await window.SalaryProGoogleAuth.disconnect();}catch{}}
-  localStorage.removeItem('salaryProNativeCalendarConnected');localStorage.removeItem('salaryProCalendarAuto');calToken=null;status.textContent='Google Calendar disconnected.';
- }catch(e){status.textContent='Could not disconnect Calendar: '+e.message;}
+ try{
+  if(isNativeCapacitor()&&calToken&&window.SalaryProCalendarAuth?.clearAccessToken){
+   try{await window.SalaryProCalendarAuth.clearAccessToken({accessToken:calToken});}catch(e){console.warn('Could not clear cached Calendar token:',e);}
+  }
+  localStorage.removeItem('salaryProNativeCalendarConnected');
+  localStorage.removeItem('salaryProCalendarAuto');
+  calToken=null;
+  if(status)status.textContent='Google Calendar disconnected from Salary Pro on this device.';
+ }catch(e){if(status)status.textContent='Could not disconnect Calendar: '+e.message;}
 }
+
 function setAutoSync(enabled){if(enabled&&!isCloudConsentAccepted()){renderCloudConsent();alert('Accept the Cloud Data Privacy & Consent notice first.');return}localStorage.setItem('salaryProAutoSync',enabled?'1':'0');const l=document.getElementById('autoSyncLabel');if(l)l.textContent=enabled?'On':'Off';if(enabled)queueCloudSync()}
 function renderSyncSettings(){const t=document.getElementById('autoSyncToggle'),enabled=isCloudConsentAccepted()&&localStorage.getItem('salaryProAutoSync')!=='0';if(t){t.checked=enabled;t.disabled=!isCloudConsentAccepted()}const l=document.getElementById('autoSyncLabel');if(l)l.textContent=enabled?'On':'Off';const last=document.getElementById('lastSyncLabel');if(last)last.textContent=localStorage.getItem('salaryProLastSyncAt')||'Never';const net=document.getElementById('syncNetworkStatus');if(net)net.textContent=navigator.onLine?'Online':'Offline';const p=document.getElementById('syncProgressBar');if(p)p.style.width='0%';renderCloudConsent()}
 window.addEventListener('online',()=>{const n=document.getElementById('syncNetworkStatus');if(n)n.textContent='Online'});window.addEventListener('offline',()=>{const n=document.getElementById('syncNetworkStatus');if(n)n.textContent='Offline'});
