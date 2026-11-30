@@ -1,1 +1,15 @@
 
+{
+  "name": "salary-pro-functions",
+  "private": true,
+  "description": "Salary Pro secure vault recovery and calendar token broker",
+  "engines": { "node": "22" },
+  "main": "index.js",
+  "scripts": { "lint": "node --check index.js" },
+  "dependencies": {
+    "firebase-admin": "^13.0.2",
+    "firebase-functions": "^6.3.2",
+    "nodemailer": "^6.10.0",
+    "twilio": "^5.4.0"
+  }
+}
