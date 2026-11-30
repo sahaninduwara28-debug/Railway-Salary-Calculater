@@ -1,4 +1,3 @@
-
 name: Build Android APK
 
 on:
@@ -10,15 +9,17 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
+          # Keep the project build on Node.js 22; setup-node itself uses Node.js 24.
           node-version: 22
+          package-manager-cache: false
 
       - name: Setup Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
@@ -37,17 +38,17 @@ jobs:
           if [ ! -d android ]; then
             npx cap add android
           fi
-          
+
       - name: Configure Google Sign-In dependencies
         run: |
           if ! grep -q "rgcfaIncludeGoogle" android/variables.gradle; then
-            cat >> android/variables.gradle <<'EOF'
+            cat >> android/variables.gradle <<'EOF_GRADLE'
 
           ext {
               rgcfaIncludeGoogle = true
               androidxCredentialsVersion = '1.3.0'
           }
-          EOF
+          EOF_GRADLE
           fi
 
       - name: Generate Android app icons
@@ -55,7 +56,7 @@ jobs:
           mkdir -p assets
           cp icon.png assets/icon.png
           npx --yes @capacitor/assets generate --android --assetPath assets
-          
+
       - name: Configure Firebase
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
@@ -71,7 +72,7 @@ jobs:
         run: npx cap sync android
 
       - name: Cache Android debug keystore
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: /home/runner/.config/.android/debug.keystore
           key: salary-pro-debug-keystore-v1
@@ -89,7 +90,7 @@ jobs:
           "$APKSIGNER" verify --print-certs "$APK"
 
       - name: Upload APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: Salary-Pro-Android-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
