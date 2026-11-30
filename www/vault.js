@@ -149,9 +149,11 @@
     const raw = randomBytes(32);
     const envelope = await buildEnvelope(raw, state, password);
     if (!envelope.recovery) throw new Error('Vault recovery public key is missing. Install vault-public-key.pem before enabling the Master Password.');
-    dataKey = await crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, true, ['encrypt', 'decrypt']);
-    envelopeCache = envelope;
+    const importedKey = await crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, true, ['encrypt', 'decrypt']);
+    // Commit the encrypted record before marking the in-memory vault as active.
     await idbPut(envelope);
+    dataKey = importedKey;
+    envelopeCache = envelope;
     localStorage.setItem('salaryProVaultEnabled', '1');
     localStorage.setItem('salaryProVaultVersion', '1');
     return { recoveryAvailable: !!envelope.recovery, envelope };
@@ -161,9 +163,10 @@
     const envelope = envelopeOverride || await idbGet();
     if (!envelope) throw new Error('No encrypted Salary Pro vault was found on this device.');
     const result = await decryptEnvelope(envelope, password);
+    // A cloud/imported envelope must be persisted before this device treats it as unlocked.
+    if (envelopeOverride) await idbPut(envelope);
     dataKey = result.key;
     envelopeCache = envelope;
-    if (envelopeOverride) await idbPut(envelope);
     localStorage.setItem('salaryProVaultEnabled', '1');
     return result.state;
   }
@@ -177,9 +180,10 @@
     try { plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(envelope.dataIv) }, key, fromB64(envelope.ciphertext)); }
     catch (_) { throw new Error('The recovered key does not match this backup.'); }
     const state = JSON.parse(decoder.decode(plain));
+    // Persist the recovered envelope first; do not leave a half-unlocked vault on failure.
+    await idbPut(envelope);
     dataKey = key;
     envelopeCache = envelope;
-    await idbPut(envelope);
     localStorage.setItem('salaryProVaultEnabled', '1');
     return state;
   }
@@ -188,10 +192,13 @@
     if (!dataKey) throw new Error('Vault is locked.');
     const iv = randomBytes(12);
     const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, dataKey, utf8.encode(JSON.stringify(state)));
-    if (!envelopeCache) envelopeCache = await idbGet();
-    if (!envelopeCache) throw new Error('Encrypted vault metadata is missing.');
-    envelopeCache = { ...envelopeCache, dataIv: toB64(iv), ciphertext: toB64(cipher), updatedAt: new Date().toISOString() };
-    await idbPut(envelopeCache);
+    const currentEnvelope = envelopeCache || await idbGet();
+    if (!currentEnvelope) throw new Error('Encrypted vault metadata is missing.');
+    const nextEnvelope = { ...currentEnvelope, dataIv: toB64(iv), ciphertext: toB64(cipher), updatedAt: new Date().toISOString() };
+    // Update the cache only after IndexedDB confirms the transaction. If storage
+    // fails, the cache continues to represent the last known durable envelope.
+    await idbPut(nextEnvelope);
+    envelopeCache = nextEnvelope;
     return true;
   }
 
@@ -200,8 +207,11 @@
     if (!newPassword || newPassword.length < 12) throw new Error('Use a Master Password with at least 12 characters.');
     const raw = new Uint8Array(await crypto.subtle.exportKey('raw', dataKey));
     const wrap = await wrapDataKey(raw, newPassword);
-    envelopeCache = { ...envelopeCache, ...wrap, updatedAt: new Date().toISOString() };
-    await idbPut(envelopeCache);
+    const currentEnvelope = envelopeCache || await idbGet();
+    if (!currentEnvelope) throw new Error('Encrypted vault metadata is missing.');
+    const nextEnvelope = { ...currentEnvelope, ...wrap, updatedAt: new Date().toISOString() };
+    await idbPut(nextEnvelope);
+    envelopeCache = nextEnvelope;
     return true;
   }
 
