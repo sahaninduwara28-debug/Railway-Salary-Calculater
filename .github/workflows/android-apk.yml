@@ -132,8 +132,8 @@ jobs:
           APK=android/app/build/outputs/apk/debug/app-debug.apk
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)
           CERT_INFO="$("$APKSIGNER" verify --print-certs "$APK")"
-          printf '%s\\n' "$CERT_INFO"
-          APK_SHA1="$(printf '%s\\n' "$CERT_INFO" | awk -F': ' '/certificate SHA-1 digest:/{print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          printf '%s\n' "$CERT_INFO"
+          APK_SHA1="$(printf '%s\n' "$CERT_INFO" | awk -F': ' '/certificate SHA-1 digest:/{print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
           KEY_SHA1="$(keytool -list -v -keystore "$HOME/.android/debug.keystore" -alias androiddebugkey -storepass android 2>/dev/null | awk -F': ' '/SHA1:/{print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
           echo "APK SHA-1: $APK_SHA1"
           echo "Keystore SHA-1: $KEY_SHA1"
