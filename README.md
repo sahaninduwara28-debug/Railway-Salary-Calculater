@@ -1,2 +1,8 @@
-# Railway-Salary-Calculater
-salary,ot,leave calculate 
+# Salary Pro Ultimate V3.5
+
+Offline-first salary, attendance, overtime and paysheet manager. See `VAULT-AND-SECURITY-SETUP-SI.md` for Master Password encryption, OTP recovery, Firebase Functions deployment, Google Calendar authorization and Android notification setup.
+
+
+## Salary Pro V3.5 security upgrade
+
+The upgraded project includes an optional AES-256-GCM encrypted vault, PBKDF2-SHA256 Master Password wrapping, encrypted cloud backup with server-side recovery-key escrow, Authenticator TOTP / Email / SMS Vault recovery, server-controlled recovery enable/disable, scheduled native local reminders, and Android Google Calendar server-auth-code integration. Deploy Firebase Functions and Firestore rules and configure the required Firebase/Twilio/SMTP/Google OAuth secrets using `VAULT-AND-SECURITY-SETUP-SI.md` before relying on these services. The developer/admin recovery key means cloud backups are not end-to-end encrypted from the developer. The project styling is iOS-inspired; the included GitHub workflow builds an Android APK, not an iOS App Store build.

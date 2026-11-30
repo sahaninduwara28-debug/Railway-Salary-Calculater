@@ -1,13 +1,11 @@
-# Salary Pro Ultimate — Cloud Data Access Notice
+# Salary Pro Ultimate — Cloud Data Access Notice (V3.5)
 
-Version: 2026-11-27-v1
+When a user accepts Cloud Sync, Salary, Attendance, OT, Profile, Paysheet and related records may be uploaded to Firebase Firestore. The current app writes required `privacyConsent` metadata and `firestore.rules` enforces it for each user write.
 
-When a user accepts Cloud Sync, Salary, Attendance, OT, profile and related app records are uploaded to Firebase Firestore.
+The authorized Developer/Admin UID is allowlisted in Firestore Rules and may list/read user backup documents. When the Master Password vault is enabled, cloud backups are AES-256-GCM ciphertext. The `adminReadUserData` callable Cloud Function can decrypt them using the server-held RSA recovery key and writes an audit record to `adminVaultAudit`. Therefore this is encryption at rest, not end-to-end encryption from the developer/admin.
 
-The project Developer/Admin account, when allowlisted in Firestore Security Rules, can read those uploaded records. Firebase encryption in transit and at rest does not make this end-to-end encrypted. Do not tell users that a Master Password prevents the authorized Admin from viewing cloud records.
+Declining or revoking Cloud Consent blocks future app sync. It does not automatically erase cloud data that was uploaded earlier; deletion must be handled separately.
 
-Declining Cloud Sync should leave data on the device. Revoking consent should block future app sync, but does not automatically delete previously uploaded cloud records. A deletion workflow must be handled separately.
+Never publish permissive Firestore rules or place service-account credentials, SMTP credentials, Twilio credentials, Google OAuth client secrets, or the RSA recovery private key in client code or GitHub. The RSA private key must be stored only as the Firebase Functions secret `VAULT_RECOVERY_PRIVATE_KEY`.
 
-Before deployment, replace `REPLACE_WITH_ADMIN_FIREBASE_AUTH_UID` in `firestore.rules` with the intended Firebase Authentication UID. Never use public read/write rules or place service-account credentials in client code.
-
-This bundle is a starting implementation. The current app's automatic and manual sync functions still need to be updated to enforce the consent gate and write the required `privacyConsent` object before these rules can accept uploads.
+Before production release, deploy `firestore.rules` and `functions/index.js`, configure all required Firebase Functions secrets, and test with a non-production account.

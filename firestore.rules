@@ -32,5 +32,15 @@ service cloud.firestore {
       // A user may delete their own cloud backup; admin is read-only here.
       allow delete: if signedIn() && request.auth.uid == userId;
     }
+
+    // These collections contain one-time codes, recovery tokens, server-only OAuth
+    // refresh tokens and audit records. Callable Cloud Functions use Admin SDK.
+    match /vaultOtp/{document=**} { allow read, write: if false; }
+    match /vaultRecoveryTokens/{document=**} { allow read, write: if false; }
+    match /vaultTotpFactors/{document=**} { allow read, write: if false; }
+    match /vaultRecoverySettings/{document=**} { allow read, write: if false; }
+    match /vaultTotpEnrollments/{document=**} { allow read, write: if false; }
+    match /calendarTokens/{document=**} { allow read, write: if false; }
+    match /adminVaultAudit/{document=**} { allow read, write: if false; }
   }
 }

@@ -1,31 +1,30 @@
-# Salary Pro Ultimate V3.2 — Android phone-only workflow
+# Salary Pro Ultimate V3.5 — Android phone-only workflow
 
 ## What this repository provides
-- PWA files in `www/` for hosting on GitHub Pages.
-- GitHub Actions workflow to build an Android **debug APK** and attach it as a workflow artifact.
-- GitHub Actions workflow to build an **unsigned iOS Simulator app** on Apple's macOS runner. This is for testing only and cannot be installed on a physical iPhone.
+- PWA files in `www/` for HTTPS hosting.
+- GitHub Actions workflow that builds an Android debug APK and attaches it as a workflow artifact.
+- Capacitor native bridge for Firebase Google sign-in, camera, biometric auth, local notifications and Android Google Calendar authorization.
 
 ## Upload using only an Android phone
 1. Download and extract this ZIP using your phone's Files app.
 2. Open GitHub in Chrome and sign in.
-3. Create/open the repository you use for Salary Pro.
-4. Upload the *contents* of the `salary-pro-v3-mobile` folder to the repository root (make sure `.github/workflows/` is included; enable “show hidden files” if your file picker hides `.github`).
-5. Commit to the `main` branch.
-6. In GitHub, open **Actions**. Run **Build Android APK** using **Run workflow** (or wait for a push-triggered run).
-7. Open the completed run, find **Artifacts**, and download `Salary-Pro-Ultimate-V3.2-Android-debug`. Extract it and install `app-debug.apk`. Android may ask you to allow installs from that browser/files app.
+3. Upload the *contents* of the `Railway-Salary-Calculater-main` folder to your existing repository root, including `.github/` and `scripts/`.
+4. Commit the changes to `main`.
+5. GitHub → Settings → Secrets and variables → Actions → New repository secret. Add `GOOGLE_SERVICES_JSON` with the complete Android `google-services.json` content.
+6. Open **Actions** → **Build Android APK** → **Run workflow**.
+7. When completed, open **Artifacts** and download `Salary-Pro-Android-APK`. Install the APK.
+
+## Firebase setup before using security services
+Follow `VAULT-AND-SECURITY-SETUP-SI.md`. Configure Firebase Functions secrets, deploy Functions and Firestore Rules, enable Identity Platform MFA, and configure SMTP/Twilio and Google OAuth. Without these external settings the app displays clear setup errors for the related services; it cannot send real OTPs or connect Calendar by itself.
 
 ## Publish the PWA
-1. In repository **Settings → Pages**, set the source to **GitHub Actions**.
-2. Run **Deploy Salary Pro PWA to GitHub Pages** in Actions.
-3. Open the published Pages URL in Chrome and use **Install app / Add to Home screen**.
-4. On iPhone, open the URL in Safari and choose **Share → Add to Home Screen**.
+Host the contents of `www/` on an HTTPS host. The checked-in `www/native-auth.js` is a web fallback; the Android workflow overwrites it with the bundled Capacitor bridge before packaging.
 
 ## iOS reality check
-The iOS workflow builds a simulator `.app` only. A physical iPhone IPA requires Apple signing assets (Apple Developer membership, distribution certificate, provisioning profile, and bundle ID setup) and a signed archive/export workflow. This cannot be bypassed by using an Android phone alone. The PWA can still be added to an iPhone Home Screen without an App Store IPA.
+This repository workflow builds Android only. The UI is iOS-inspired, but a native iPhone build needs macOS/Xcode, an iOS OAuth client and reversed client URL scheme. The current native Google Calendar server-code flow is configured for Android; on iOS use the web version until a separate native iOS OAuth setup is completed.
 
 ## Before using real payroll data
-- Export a JSON backup from the existing app before changing browser/app containers.
-- Test restore into the new install before deleting the old app or browser data.
-- Review Firebase Authentication and Firestore security rules; never use public read/write rules.
-- Google popup sign-in and the current WebAuthn helper are not guaranteed to work in native Capacitor WebViews. Native OAuth and native biometric integration remain follow-up engineering tasks.
-- Verify salary calculations, overtime and the 45-day leave policy with test records before relying on payroll output.
+- Export a JSON backup before changing device containers or reinstalling.
+- Test Master Password setup, restart/unlock, encrypted export/restore and OTP recovery with a non-production account.
+- Verify salary and leave calculations with known payroll samples.
+- A Firebase Functions recovery private key is provided separately and must never be committed to GitHub. Keep a secure offline copy.
