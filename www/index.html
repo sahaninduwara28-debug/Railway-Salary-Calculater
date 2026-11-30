@@ -1821,16 +1821,35 @@ function sallyAddMessage(role,message){
  const meta=document.createElement('div');meta.className='sally-meta';meta.textContent=role==='user'?'You':'Sally · සැලි';
  wrap.append(bubble,meta);log.appendChild(wrap);log.scrollTop=log.scrollHeight;
 }
-function sallySpeak(message){
- if(!sallyVoiceEnabled||!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;
+async function sallySpeak(message){
+ if(!sallyVoiceEnabled)return;
+ const text=String(message||''),isSi=/[\u0D80-\u0DFF]/.test(text),langTag=isSi?'si-LK':'en-US';
+ const native=window.SalaryProTextToSpeech;
+ if(native&&window.Capacitor?.isNativePlatform?.()){
+  try{
+   const support=await native.isLanguageSupported({lang:langTag});
+   if(!support?.supported){
+    if(isSi){sallySetStatus('ඔබගේ Android TTS engine එකේ Sinhala voice එකක් නැහැ. Settings > Text-to-speech තුළ Sinhala voice එකක් install කර බලන්න.');return;}
+    throw new Error('Selected device language voice is unavailable.');
+   }
+   const result=await native.getSupportedVoices(),voices=Array.isArray(result?.voices)?result.voices:[];
+   const matches=voices.map((voice,index)=>({voice,index})).filter(x=>new RegExp('^'+(isSi?'si':'en')+'([-_]|$)','i').test(x.voice.lang||''));
+   const female=matches.find(x=>/female|woman|zira|samantha|nayana|google.*female/i.test(x.voice.name||''));
+   const local=matches.find(x=>x.voice.localService===true);
+   const selected=female||local||matches[0];
+   const options={text,lang:langTag,rate:.94,pitch:1.04,volume:1,queueStrategy:0};
+   if(selected)options.voice=selected.index;
+   await native.speak(options);return;
+  }catch(e){console.warn('Sally native TTS unavailable, trying Web Speech:',e);}
+ }
+ if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;
  try{
-  const synth=window.speechSynthesis;synth.cancel();const utter=new SpeechSynthesisUtterance(String(message||''));
-  const voices=synth.getVoices?synth.getVoices():[],isSi=/[\u0D80-\u0DFF]/.test(String(message||''));
-  const matching=voices.filter(v=>isSi?/^si([-_]|$)/i.test(v.lang||''):/^en([-_]|$)/i.test(v.lang||''));
+  const synth=window.speechSynthesis;synth.cancel();const utter=new SpeechSynthesisUtterance(text);
+  const voices=synth.getVoices?synth.getVoices():[],matching=voices.filter(v=>isSi?/^si([-_]|$)/i.test(v.lang||''):/^en([-_]|$)/i.test(v.lang||''));
   const preferred=matching.find(v=>/female|woman|samantha|google.*(si|sinhala)|nayana/i.test(v.name||''))||matching[0];
-  if(preferred){utter.voice=preferred;utter.lang=preferred.lang||(isSi?'si-LK':'en-US')}else utter.lang=isSi?'si-LK':'en-US';
+  if(preferred){utter.voice=preferred;utter.lang=preferred.lang||langTag;}else utter.lang=langTag;
   utter.rate=.94;utter.pitch=1.04;synth.speak(utter);
- }catch(e){console.warn('Sally speech output unavailable:',e)}
+ }catch(e){console.warn('Sally speech output unavailable:',e);}
 }
 function sallySetStatus(t){const el=document.getElementById('sallyStatus');if(el)el.textContent=t}
 function sallyMonthFromText(q){
@@ -2056,7 +2075,7 @@ async function sallyStartMic(){
 function sallyToggleVoice(){
  sallyVoiceEnabled=!sallyVoiceEnabled;try{localStorage.setItem('salaryProSallyVoiceEnabled',sallyVoiceEnabled?'1':'0')}catch{}
  const b=document.getElementById('sallyVoiceBtn');if(b){b.textContent=sallyVoiceEnabled?'🔊 Voice on':'🔇 Voice off';b.setAttribute('aria-pressed',String(sallyVoiceEnabled))}
- if(!sallyVoiceEnabled&&window.speechSynthesis)window.speechSynthesis.cancel();
+ if(!sallyVoiceEnabled){if(window.speechSynthesis)window.speechSynthesis.cancel();try{window.SalaryProTextToSpeech?.stop?.();}catch{}}
  if(sallyVoiceEnabled){const vs=window.speechSynthesis?.getVoices?.()||[],has=vs.some(v=>/^si([-_]|$)/i.test(v.lang||''));sallySetStatus(has?'Voice output enabled. Sinhala device voice found.':'Voice output enabled. Sinhala voice availability depends on your Android text-to-speech engine.')}
  else sallySetStatus('Voice output is off.');
 }
