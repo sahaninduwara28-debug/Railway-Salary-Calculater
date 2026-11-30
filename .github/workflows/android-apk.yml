@@ -61,7 +61,63 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.android/debug.keystore
-          key: salary-pro-debug-keystore-v2
+          key: salary-pro-debug-keystore-v3
+
+      - name: Ensure stable debug signing key
+        shell: bash
+        run: |
+          set -euo pipefail
+          KEYSTORE="$HOME/.android/debug.keystore"
+          mkdir -p "$HOME/.android"
+          if [ ! -s "$KEYSTORE" ]; then
+            echo "No cached debug key found; creating the one-time Salary Pro CI debug key."
+            keytool -genkeypair -v \
+              -keystore "$KEYSTORE" \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          else
+            echo "Restored the existing Salary Pro CI debug key."
+          fi
+          chmod 600 "$KEYSTORE"
+          KEY_SHA1="$(keytool -list -v -keystore "$KEYSTORE" -alias androiddebugkey -storepass android 2>/dev/null | awk -F': ' '/SHA1:/{print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          if [ -z "$KEY_SHA1" ]; then
+            echo "ERROR: Could not read the stable debug keystore SHA-1."
+            exit 1
+          fi
+          echo "Salary Pro stable APK signing SHA-1: $KEY_SHA1"
+          echo "SALARY_PRO_DEBUG_SHA1=$KEY_SHA1" >> "$GITHUB_ENV"
+
+      - name: Check Firebase OAuth signing fingerprint
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          from pathlib import Path
+          config = json.loads(Path("google-services.json").read_text(encoding="utf-8"))
+          package = "lk.salarypro.ultimate"
+          current = os.environ.get("SALARY_PRO_DEBUG_SHA1", "").replace(":", "").lower()
+          registered = []
+          for client in config.get("client", []):
+              info = client.get("client_info", {})
+              android = info.get("android_client_info", {})
+              oauth = client.get("oauth_client", [])
+              if android.get("package_name") == package:
+                  registered.extend(
+                      item.get("android_info", {}).get("certificate_hash", "").replace(":", "").lower()
+                      for item in oauth
+                      if item.get("client_type") == 1 and item.get("android_info")
+                  )
+          if current in registered:
+              print(f"Firebase OAuth config matches the stable APK signing SHA-1: {current}")
+          else:
+              print("::warning::Firebase google-services.json does not yet contain the current stable APK signing SHA-1.")
+              print(f"Required SHA-1 to add in Firebase: {current}")
+          PY
 
       - name: Build APK
         run: |
@@ -69,11 +125,23 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Get APK SHA fingerprints
+      - name: Verify APK signing fingerprint
+        shell: bash
         run: |
+          set -euo pipefail
           APK=android/app/build/outputs/apk/debug/app-debug.apk
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)
-          "$APKSIGNER" verify --print-certs "$APK"
+          CERT_INFO="$("$APKSIGNER" verify --print-certs "$APK")"
+          printf '%s\\n' "$CERT_INFO"
+          APK_SHA1="$(printf '%s\\n' "$CERT_INFO" | awk -F': ' '/certificate SHA-1 digest:/{print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          KEY_SHA1="$(keytool -list -v -keystore "$HOME/.android/debug.keystore" -alias androiddebugkey -storepass android 2>/dev/null | awk -F': ' '/SHA1:/{print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          echo "APK SHA-1: $APK_SHA1"
+          echo "Keystore SHA-1: $KEY_SHA1"
+          if [ -z "$APK_SHA1" ] || [ "$APK_SHA1" != "$KEY_SHA1" ]; then
+            echo "ERROR: APK was not signed with the cached Salary Pro debug keystore."
+            exit 1
+          fi
+          echo "Verified: APK and cached debug keystore use the same SHA-1."
 
       - name: Upload APK
         uses: actions/upload-artifact@v7
