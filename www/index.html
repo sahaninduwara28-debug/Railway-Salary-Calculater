@@ -324,6 +324,24 @@ function persist(){
   queueCloudSync();return true;
  }catch(e){console.error('Salary Pro could not save local data:',e);alert('Could not save data: '+e.message);return false}
 }
+// Await the IndexedDB write for important profile/security actions. Most other
+// app actions keep using persist() so their existing synchronous flow is safe.
+async function persistAndConfirm(){
+ const vaultEnabled=localStorage.getItem('salaryProVaultEnabled')==='1';
+ if(!persist())return false;
+ if(!vaultEnabled)return true;
+ try{
+  if(!window.SalaryProVault?.isUnlocked())throw new Error('The secure vault is locked.');
+  const saved=await vaultSaveQueue;
+  if(saved===false)throw new Error('The encrypted vault did not confirm the save.');
+  return true;
+ }catch(e){
+  const el=document.getElementById('cloudStatus');
+  if(el)el.textContent='Secure save failed: '+e.message;
+  console.error('Important encrypted save failed:',e);
+  return false;
+ }
+}
 let cloudTimer=null,cloudSyncBusy=false;function localStateHasUserData(){return !!((state.entries||[]).length||(state.history||[]).length||(state.paysheets||[]).length||profileComplete()||Object.keys(state.otLedger||{}).length)}const CLOUD_CONSENT_VERSION='salarypro-cloud-consent-v1';
 function cloudConsentKey(uid=user?.uid){return uid?'salaryProCloudConsent:'+uid:null}
 function isCloudConsentAccepted(uid=user?.uid){const key=cloudConsentKey(uid);if(!key)return false;try{const c=JSON.parse(localStorage.getItem(key)||'null');return !!(c&&c.accepted===true&&c.version===CLOUD_CONSENT_VERSION&&c.uid===uid)}catch{return false}}
@@ -438,18 +456,91 @@ function saveSettings(){const next={...state.settings};for(const k of Object.key
 
 function profileError(p){const n=(p.name||'').trim(),nic=(p.nic||'').trim().toUpperCase(),ph=(p.phone||'').replace(/[\s-]/g,''),id=(p.employeeId||'').trim();if(n.length<2)return 'Enter your full name';if(!/^(\d{9}[VX]|\d{12})$/.test(nic))return 'Enter a valid NIC number (9 digits + V/X, or 12 digits)';if(!/^(0\d{9}|\+94\d{9})$/.test(ph))return 'Enter a valid phone number (07XXXXXXXX)';if(!id)return 'Enter your employee ID';return ''}
 const profileComplete=()=>!profileError(state.profile||{});
-let pendingPhoto=null;
+let pendingPhoto=null,profileSaveBusy=false;
 function avatarInto(el,p){if(!el)return;const src=(p&&p.photo)||(user&&user.photoURL)||'';if(src){const im=document.createElement('img');im.alt='';im.className='w-full h-full object-cover';im.referrerPolicy='no-referrer';im.src=src;el.replaceChildren(im)}else el.textContent=(p&&p.name&&p.name.trim())?p.name.trim().charAt(0).toUpperCase():'👤'}
 function renderHomeChip(){const b=document.getElementById('homeProfile');if(!b)return;const p=state.profile||{};b.style.display=profileComplete()?'inline-flex':'none';avatarInto(document.getElementById('hpAv'),p);document.getElementById('hpName').textContent=(p.name||'').trim().split(/\s+/)[0]||'';document.getElementById('hpId').textContent=p.employeeId?'ID '+p.employeeId:''}
 function enforceProfile(){const g=document.getElementById('profileGate');if(!g)return;if(profileComplete()){g.classList.add('hidden');return}if(g.classList.contains('hidden'))fillGate();g.classList.remove('hidden')}
 function fillGate(){const p=state.profile||{},v=(id,x)=>document.getElementById(id).value=x;v('g_name',p.name||(user&&user.displayName)||'');v('g_nic',p.nic||'');v('g_phone',p.phone||'');v('g_emp',p.employeeId||'');v('g_email',(user&&user.email)||p.email||'');document.getElementById('gErr').textContent='';pendingPhoto=null;avatarInto(document.getElementById('gAvatar'),p)}
-function saveGate(){const g=id=>document.getElementById(id).value.trim();const p={...(state.profile||{}),name:g('g_name'),nic:g('g_nic').toUpperCase(),phone:g('g_phone'),employeeId:g('g_emp'),email:(user&&user.email)||g('g_email')};if(pendingPhoto)p.photo=pendingPhoto;const err=profileError(p);if(err){document.getElementById('gErr').textContent=err;return}const prev=state.profile;state.profile=p;if(!persist()){state.profile=prev;return}pendingPhoto=null;loadProfile();render()}
+async function saveGate(){
+ if(profileSaveBusy)return;
+ const errorEl=document.getElementById('gErr');
+ const saveButton=document.querySelector('#profileGate button[onclick="saveGate()"]');
+ const g=id=>(document.getElementById(id)?.value||'').trim();
+ const p={...(state.profile||{}),name:g('g_name'),nic:g('g_nic').toUpperCase(),phone:g('g_phone'),employeeId:g('g_emp'),email:(user&&user.email)||g('g_email')};
+ if(pendingPhoto)p.photo=pendingPhoto;
+ const err=profileError(p);
+ if(err){if(errorEl)errorEl.textContent=err;return}
+ const previous=state.profile;
+ profileSaveBusy=true;
+ if(saveButton){saveButton.disabled=true;saveButton.textContent='Saving securely…'}
+ if(errorEl)errorEl.textContent='';
+ state.profile=p;
+ try{
+  if(!await persistAndConfirm())throw new Error('The profile could not be saved to this device. Please try again.');
+ }catch(e){
+  state.profile=previous;
+  if(errorEl)errorEl.textContent=e.message||'Profile save failed. Please try again.';
+  console.error('Profile gate save failed:',e);
+  profileSaveBusy=false;
+  if(saveButton){saveButton.disabled=false;saveButton.textContent=lang==='si'?'සුරකින්න සහ ඉදිරියට යන්න':'Save and continue'}
+  return;
+ }
+ pendingPhoto=null;
+ try{loadProfile();render();tab('dashboard',document.querySelector('[data-tab=dashboard]'));}
+ catch(e){console.error('Profile was saved, but the screen could not refresh:',e);}
+ finally{
+  profileSaveBusy=false;
+  if(saveButton){saveButton.disabled=false;saveButton.textContent=lang==='si'?'සුරකින්න සහ ඉදිරියට යන්න':'Save and continue'}
+ }
+}
 function adoptGoogle(){if(!user)return;const g=document.getElementById('profileGate');if(g&&!g.classList.contains('hidden')){const n=document.getElementById('g_name');if(!n.value.trim())n.value=user.displayName||'';document.getElementById('g_email').value=user.email||'';if(!pendingPhoto)avatarInto(document.getElementById('gAvatar'),state.profile||{})}if(user.email&&state.profile&&profileComplete()&&state.profile.email!==user.email){const prev=state.profile;state.profile={...prev,email:user.email};if(!persist())state.profile=prev}loadProfile();renderHomeChip()}
-function handlePhoto(ev){const f=ev.target.files[0];ev.target.value='';if(!f)return;if(!/^image\//.test(f.type))return alert('Please choose an image file');const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const m=Math.min(im.width,im.height),c=document.createElement('canvas');c.width=c.height=256;c.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,256,256);const url=c.toDataURL('image/jpeg',.85);if(!document.getElementById('profileGate').classList.contains('hidden')){pendingPhoto=url;avatarInto(document.getElementById('gAvatar'),{photo:url});return}const prev=state.profile;state.profile={...prev,photo:url};if(!persist()){state.profile=prev;return}renderProfile()};im.onerror=()=>alert('Could not read that image');im.src=r.result};r.readAsDataURL(f)}
-function removePhoto(){const prev=state.profile,p={...prev};delete p.photo;state.profile=p;if(!persist()){state.profile=prev;return}renderProfile()}
+function handlePhoto(ev){
+ const f=ev.target.files?.[0];ev.target.value='';if(!f)return;
+ if(!/^image\//.test(f.type))return alert('Please choose an image file');
+ const r=new FileReader();
+ r.onload=()=>{
+  const im=new Image();
+  im.onload=async()=>{
+   try{
+    const m=Math.min(im.width,im.height),c=document.createElement('canvas');c.width=c.height=256;
+    c.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,256,256);
+    const url=c.toDataURL('image/jpeg',.85);
+    if(!document.getElementById('profileGate').classList.contains('hidden')){pendingPhoto=url;avatarInto(document.getElementById('gAvatar'),{photo:url});return}
+    const previous=state.profile;state.profile={...previous,photo:url};
+    if(!await persistAndConfirm()){state.profile=previous;return alert('The profile photo could not be saved securely. Please try again.');}
+    renderProfile();
+   }catch(e){alert('Could not save the profile photo: '+e.message)}
+  };
+  im.onerror=()=>alert('Could not read that image');im.src=r.result;
+ };
+ r.onerror=()=>alert('Could not read the selected image file');r.readAsDataURL(f);
+}
+async function removePhoto(){
+ const previous=state.profile,p={...(previous||{})};delete p.photo;state.profile=p;
+ if(!await persistAndConfirm()){state.profile=previous;return alert('The photo could not be removed from secure storage. Please try again.');}
+ renderProfile();
+}
 function loadProfile(){let p=state.profile||{};['name','nic','phone','employeeId','workplace','designation','address','email'].forEach(k=>{let el=document.getElementById('p_'+k);if(el)el.value=p[k]||''});const pe=document.getElementById('p_email');if(pe){pe.value=(user&&user.email)||p.email||'';pe.readOnly=true}renderProfile()}
-function saveProfile(){let p={...(state.profile||{})};['name','nic','phone','employeeId','workplace','designation','address'].forEach(k=>p[k]=document.getElementById('p_'+k).value.trim());p.nic=p.nic.toUpperCase();p.email=(user&&user.email)||(state.profile&&state.profile.email)||'';const err=profileError(p);if(err)return alert(err);const previous=state.profile;state.profile=p;if(!persist()){state.profile=previous;return}renderProfile();enforceProfile();alert('Personal details saved successfully')}
-function clearProfile(){if(!confirm('Clear all personal details?'))return;const previous=state.profile;state.profile={};if(!persist()){state.profile=previous;return}loadProfile();enforceProfile()}
+async function saveProfile(){
+ if(profileSaveBusy)return;
+ let p={...(state.profile||{})};
+ ['name','nic','phone','employeeId','workplace','designation','address'].forEach(k=>p[k]=document.getElementById('p_'+k).value.trim());
+ p.nic=p.nic.toUpperCase();p.email=(user&&user.email)||(state.profile&&state.profile.email)||'';
+ const err=profileError(p);if(err)return alert(err);
+ const previous=state.profile;profileSaveBusy=true;state.profile=p;
+ try{
+  if(!await persistAndConfirm())throw new Error('The profile could not be saved securely. Please try again.');
+ }catch(e){state.profile=previous;alert(e.message||'Profile save failed.');console.error('Profile details save failed:',e);profileSaveBusy=false;return}
+ try{renderProfile();enforceProfile();alert('Personal details saved successfully')}
+ catch(e){console.error('Profile was saved, but the screen could not refresh:',e)}
+ finally{profileSaveBusy=false}
+}
+async function clearProfile(){
+ if(!confirm('Clear all personal details?'))return;
+ const previous=state.profile;state.profile={};
+ if(!await persistAndConfirm()){state.profile=previous;return alert('The profile could not be cleared from secure storage.');}
+ loadProfile();enforceProfile();
+}
 function renderProfile(){let p=state.profile||{},name=p.name||'User';avatarInto(document.getElementById('profileAvatar'),p);let lines=[['Name',p.name],['NIC',p.nic],['Phone',p.phone],['Employee ID',p.employeeId],['Workplace',p.workplace],['Designation',p.designation],['Address',p.address],['Email',p.email]].filter(x=>x[1]);document.getElementById('profilePreview').innerHTML=lines.length?lines.map(([k,v])=>`<div class="flex flex-wrap gap-2 justify-between border-b border-[var(--line)] py-2"><span class="subtle">${k}</span><b>${esc(v)}</b></div>`).join(''):'No personal details saved yet.';renderHomeChip();if(lang==='si'&&typeof applyLanguage==='function')applyLanguage() }
 
 function toggleTheme(){document.body.classList.toggle('light');localStorage.salaryProTheme=document.body.classList.contains('light')?'light':'dark'}if(localStorage.salaryProTheme==='light')document.body.classList.add('light');
@@ -689,16 +780,41 @@ function lockApp() {
   unlockErr.textContent = '';
 }
 async function legacyPinHash(p){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(p));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('')}
-async function unlock(){const pin=unlockPin.value,sec=state.security,now=Date.now();if(sec.lockUntil&&now<sec.lockUntil){unlockErr.textContent='Too many attempts. Try again later.';return}try{const saved=localStorage.salaryProPin;let parsed=null,valid=false;try{parsed=JSON.parse(saved)}catch{}if(parsed&&typeof parsed.salt==='string'&&/^[a-f0-9]{32}$/i.test(parsed.salt)&&typeof parsed.hash==='string'&&/^[a-f0-9]{64}$/i.test(parsed.hash)&&/^\d{6}$/.test(pin)){const h=await hashPin(pin,parsed.salt);valid=h.hash===parsed.hash}else if(typeof saved==='string'&&/^[a-f0-9]{64}$/i.test(saved)&&/^\d{6}$/.test(pin)){valid=(await legacyPinHash(pin))===saved;if(valid){try{localStorage.salaryProPin=JSON.stringify(await hashPin(pin))}catch(migrationError){console.warn('Legacy PIN verified but could not be upgraded:',migrationError)}}} if(valid){
-  lockOverlay.classList.add('hidden');
-  unlockErr.textContent='';
-  sec.failures=0;
-  sec.lockUntil=0;
-  persist();
-
-  localStorage.setItem('salaryProLastActivity', String(Date.now()));
-  scheduleAutoLock();
-} else{sec.failures=(sec.failures||0)+1;if(sec.failures>=5){sec.lockUntil=Date.now()+60000;sec.failures=0;unlockErr.textContent='Locked for 60 seconds after failed attempts.'}else unlockErr.textContent='Incorrect PIN ('+(5-sec.failures)+' attempts remaining)';persist()}}catch(e){unlockErr.textContent='PIN verification failed: '+e.message}}
+function finishAppUnlock(){
+ lockOverlay.classList.add('hidden');
+ unlockErr.textContent='';unlockPin.value='';
+ localStorage.setItem('salaryProLastActivity',String(Date.now()));
+ tab('dashboard',document.querySelector('[data-tab=dashboard]'));
+ scheduleAutoLock();
+}
+async function unlock(){
+ if(!appReady){unlockErr.textContent='Please wait until Salary Pro finishes loading.';return}
+ if(localStorage.getItem('salaryProVaultEnabled')==='1'&&!window.SalaryProVault?.isUnlocked()){
+  unlockErr.textContent='Unlock the secure vault first, then use App Lock.';return;
+ }
+ const pin=unlockPin.value,sec=state.security,now=Date.now();
+ if(sec.lockUntil&&now<sec.lockUntil){unlockErr.textContent='Too many attempts. Try again later.';return}
+ try{
+  const saved=localStorage.salaryProPin;let parsed=null,valid=false;
+  try{parsed=JSON.parse(saved)}catch{}
+  if(parsed&&typeof parsed.salt==='string'&&/^[a-f0-9]{32}$/i.test(parsed.salt)&&typeof parsed.hash==='string'&&/^[a-f0-9]{64}$/i.test(parsed.hash)&&/^\d{6}$/.test(pin)){
+   const h=await hashPin(pin,parsed.salt);valid=h.hash===parsed.hash;
+  }else if(typeof saved==='string'&&/^[a-f0-9]{64}$/i.test(saved)&&/^\d{6}$/.test(pin)){
+   valid=(await legacyPinHash(pin))===saved;
+   if(valid){try{localStorage.salaryProPin=JSON.stringify(await hashPin(pin))}catch(migrationError){console.warn('Legacy PIN verified but could not be upgraded:',migrationError)}}
+  }
+  if(valid){
+   sec.failures=0;sec.lockUntil=0;
+   if(!await persistAndConfirm()){unlockErr.textContent='PIN verified, but secure data could not be saved. Please try again.';return}
+   finishAppUnlock();
+  }else{
+   sec.failures=(sec.failures||0)+1;
+   if(sec.failures>=5){sec.lockUntil=Date.now()+60000;sec.failures=0;unlockErr.textContent='Locked for 60 seconds after failed attempts.'}
+   else unlockErr.textContent='Incorrect PIN ('+(5-sec.failures)+' attempts remaining)';
+   if(!await persistAndConfirm())unlockErr.textContent+=' Security status could not be saved.';
+  }
+ }catch(e){unlockErr.textContent='PIN verification failed: '+e.message}
+}
 // Biometric unlock: WebAuthn platform passkey (fingerprint/face). The assertion signature, challenge, origin, rpId hash and user-verification flag are all verified locally. Like the PIN, this is a convenience barrier on this device, not data encryption.
 let bioBusy=false;
 const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -864,53 +980,27 @@ async function enableBiometric() {
 }
 
 async function unlockBio() {
-  const cfg = getBio();
-
-  if (!cfg) {
-    unlockErr.textContent = 'Fingerprint/face is not enabled. Use your PIN.';
-    unlockPin.focus();
-    return;
+  const cfg=getBio();
+  if(!cfg){unlockErr.textContent='Fingerprint/face is not enabled. Use your PIN.';unlockPin.focus();return;}
+  if(!cfg.native){unlockErr.textContent='Please enable fingerprint/face again.';return;}
+  if(!appReady){unlockErr.textContent='Please wait until Salary Pro finishes loading.';return;}
+  if(localStorage.getItem('salaryProVaultEnabled')==='1'&&!window.SalaryProVault?.isUnlocked()){
+    unlockErr.textContent='Unlock the secure vault first, then use fingerprint/face for App Lock.';return;
   }
-
-  if (!cfg.native) {
-    unlockErr.textContent = 'Please enable fingerprint/face again.';
-    return;
-  }
-
-  if (bioBusy) return;
-  bioBusy = true;
-
-  try {
-    const bio = window.BiometricAuth;
-
-    if (!bio) {
-      throw new Error('Biometric plugin not loaded. Rebuild the app.');
-    }
-
+  if(bioBusy)return;
+  bioBusy=true;
+  try{
+    const bio=window.BiometricAuth;
+    if(!bio)throw new Error('Biometric plugin not loaded. Rebuild the app.');
     await bio.authenticate({
-      reason: 'Unlock Salary Pro',
-      cancelTitle: 'Cancel',
-      allowDeviceCredential: false,
-      androidTitle: 'Salary Pro',
-      androidSubtitle: 'Verify your identity',
-      androidConfirmationRequired: false
+      reason:'Unlock Salary Pro',cancelTitle:'Cancel',allowDeviceCredential:false,
+      androidTitle:'Salary Pro',androidSubtitle:'Verify your identity',androidConfirmationRequired:false
     });
-
-    lockOverlay.classList.add('hidden');
-unlockErr.textContent = '';
-unlockPin.value = '';
-
-localStorage.setItem('salaryProLastActivity', String(Date.now()));
-scheduleAutoLock();
-
-  } catch (e) {
-    unlockErr.textContent =
-      'Fingerprint/face unlock failed: ' + (e.message || e);
-  } finally {
-    bioBusy = false;
-  }
+    finishAppUnlock();
+  }catch(e){
+    unlockErr.textContent='Fingerprint/face unlock failed: '+(e.message||e);
+  }finally{bioBusy=false;}
 }
-
 function disableBiometric() {
   localStorage.removeItem('salaryProBio');
   localStorage.removeItem('salaryProBioId');
@@ -932,7 +1022,7 @@ const DEFAULT_FIREBASE_CONFIG={apiKey:"AIzaSyBSH3lIizj6C-nvhabq_vnZ_ZvcunOvhbc",
 // Capacitor native Firebase Authentication bridge. The native plugin is installed by package.json.
 const isNativeCapacitor=()=>!!(window.Capacitor&&typeof window.Capacitor.isNativePlatform==='function'&&window.Capacitor.isNativePlatform());
 let nativeFirebaseAuth=null,authActionBusy=false;
-function getNativeFirebaseAuth(){if(!isNativeCapacitor())return null;if(!nativeFirebaseAuth&&typeof window.Capacitor.registerPlugin==='function')nativeFirebaseAuth=window.Capacitor.registerPlugin('FirebaseAuthentication');return nativeFirebaseAuth}
+function getNativeFirebaseAuth(){if(!isNativeCapacitor())return null;return window.FirebaseAuthentication||null}
 function setEmailAuthStatus(message,isError=false){const el=document.getElementById('emailAuthStatus');if(el){el.textContent=message;el.classList.toggle('text-rose-400',!!isError)}}
 const SALARY_PRO_LEGAL_VERSION='1.0';
 function showLegalDocument(which){
@@ -1005,7 +1095,7 @@ async function loadFirebase(){
   if(existing&&fbAppliedConfig&&fbAppliedConfig!==cfgText){await appMod.deleteApp(existing);existing=null;auth=null;db=null;fbAuthListener=null}
   fbApp=existing||appMod.initializeApp(c,'salarypro');fbAppliedConfig=cfgText;try{auth=isNativeCapacitor()?authMod.initializeAuth(fbApp,{persistence:authMod.indexedDBLocalPersistence}):authMod.getAuth(fbApp)}catch(initErr){auth=authMod.getAuth(fbApp)}await authMod.setPersistence(auth,isNativeCapacitor()?authMod.indexedDBLocalPersistence:authMod.browserLocalPersistence);db=dbMod.getFirestore(fbApp);
   window._fbAuth=auth;window._fbDb=db;window._authMod=authMod;window._dbMod=dbMod;window._fnMod=fnMod;functions=fnMod.getFunctions(fbApp);window._functions=functions;
-  if(fbAuthListener!==auth){fbAuthListener=auth;authMod.onAuthStateChanged(auth,u=>{const fresh=u&&!user;user=u; if(fresh&&isAppLockEnabled()){ lockApp();if(getBio())setTimeout(unlockBio,400)}if(appReady){adoptGoogle();renderSecurityPreferences();renderCloudConsent();refreshVaultTotpRecoveryStatus();if(u&&isCloudConsentAccepted())queueCloudSync();}const ab=document.getElementById('authBtn'),cs=document.getElementById('cloudStatus');if(ab)ab.textContent=u?('Google: '+(u.displayName||u.email||'Signed in')):'Google Login';if(cs)cs.textContent=u?'Cloud: signed in as '+(u.email||u.uid):'Cloud: configured, signed out'})}
+  if(fbAuthListener!==auth){fbAuthListener=auth;authMod.onAuthStateChanged(auth,u=>{const fresh=u&&!user;user=u; if(fresh&&isAppLockEnabled()){lockApp();if(appReady&&getBio())setTimeout(()=>{if(appReady&&!lockOverlay.classList.contains('hidden'))unlockBio()},400)}if(appReady){adoptGoogle();renderSecurityPreferences();renderCloudConsent();refreshVaultTotpRecoveryStatus();if(u&&isCloudConsentAccepted())queueCloudSync();}const ab=document.getElementById('authBtn'),cs=document.getElementById('cloudStatus');if(ab)ab.textContent=u?('Google: '+(u.displayName||u.email||'Signed in')):'Google Login';if(cs)cs.textContent=u?'Cloud: signed in as '+(u.email||u.uid):'Cloud: configured, signed out'})}
   return true;
  }catch(err){const el=document.getElementById('cloudStatus');if(el)el.textContent='Firebase error: '+err.message;return false}
 }
@@ -1191,6 +1281,9 @@ async function completeAppStartup(){
  if(startupDataError){const w=document.getElementById('startupWarning'),t=document.getElementById('startupWarningText');if(w)w.classList.remove('hidden');if(t)t.textContent=startupDataError;}
  loadNotificationSettings();renderSecurityPreferences();if(user)refreshVaultTotpRecoveryStatus();
  if(localStorage.getItem('salaryProVaultEnabled')==='1')scheduleVaultAutoLock();
+ if(isAppLockEnabled()&&!lockOverlay.classList.contains('hidden')&&getBio()){
+  setTimeout(()=>{if(appReady&&!lockOverlay.classList.contains('hidden'))unlockBio()},350);
+ }
  await refreshNotificationScheduleOnStartup();
 }
 async function startApp(){
@@ -1528,11 +1621,9 @@ if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostn
 // Auto lock on reload if PIN configured; basic convenience lock, not protection against browser storage access.
 // App Lock startup and inactivity handling
 if (isAppLockEnabled()) {
+  // Keep the app lock visible, but wait for completeAppStartup() before
+  // requesting biometrics. This avoids racing the Master Password vault.
   lockOverlay.classList.remove('hidden');
-
-  if (getBio()) {
-    setTimeout(unlockBio, 600);
-  }
 }
 
 document.addEventListener('visibilitychange', () => {
@@ -1544,8 +1635,10 @@ document.addEventListener('visibilitychange', () => {
   }
 
   if (!lockOverlay.classList.contains('hidden')) {
-    if (getBio()) {
-      setTimeout(unlockBio, 300);
+    if (getBio() && appReady) {
+      setTimeout(() => {
+        if (appReady && !document.hidden && !lockOverlay.classList.contains('hidden')) unlockBio();
+      }, 300);
     }
     return;
   }
