@@ -3,6 +3,10 @@
 import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
 window.FirebaseAuthentication = FirebaseAuthentication;
 
+// Bridge native App Check tokens into the Firebase JS SDK CustomProvider.
+import { FirebaseAppCheck } from '@capacitor-firebase/app-check';
+window.FirebaseAppCheck = FirebaseAppCheck;
+
 // Bundle the native Biometric Authentication plugin.
 import { BiometricAuth } from '@aparajita/capacitor-biometric-auth';
 window.BiometricAuth = BiometricAuth;
