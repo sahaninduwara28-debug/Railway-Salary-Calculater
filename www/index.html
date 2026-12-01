@@ -1856,6 +1856,9 @@ function sallySetStatus(t){const el=document.getElementById('sallyStatus');if(el
 function sallyClearConversation(){
  const log=document.getElementById('sallyChatLog');if(!log)return;
  sallyPendingAction=null;sallyAwaitingOTDate=null;
+ try{sallyRecognition?.stop?.()}catch{}
+ try{window.SalaryProSpeechRecognition?.stop?.()}catch{}
+ sallyRecognition=null;sallyMicActive=false;
  if(window.speechSynthesis)window.speechSynthesis.cancel();
  try{window.SalaryProTextToSpeech?.stop?.()}catch{}
  log.replaceChildren();
@@ -1946,7 +1949,7 @@ function sallyShowActionPreview(action){
  const row=document.createElement('div');row.className='flex gap-2 mt-3';
  const yes=document.createElement('button');yes.type='button';yes.className='btn primary flex-1';yes.textContent=sallyIsSinhala(action.source)?'තහවුරු කර ක්‍රියාත්මක කරන්න':'Confirm';
  const no=document.createElement('button');no.type='button';no.className='btn';no.textContent=sallyIsSinhala(action.source)?'අවලංගු කරන්න':'Cancel';
- yes.addEventListener('click',sallyConfirmAction);no.addEventListener('click',()=>{sallyPendingAction=null;card.remove();sallyReply(action.source,'හරි, ඒ ක්‍රියාව අවලංගු කළා.','Okay, I cancelled that action.')});
+ yes.addEventListener('click',()=>{if(sallyPendingAction!==action)return;card.remove();sallyConfirmAction()});no.addEventListener('click',()=>{if(sallyPendingAction!==action)return;sallyPendingAction=null;card.remove();sallyReply(action.source,'හරි, ඒ ක්‍රියාව අවලංගු කළා.','Okay, I cancelled that action.')});
  card.append(title,details,row);row.append(yes,no);log.appendChild(card);log.scrollTop=log.scrollHeight;
 }
 async function sallyConfirmAction(){
