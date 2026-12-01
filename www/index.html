@@ -366,7 +366,7 @@ let state=readInitialState();
 let monthNow=(d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`)(new Date());
 function localDateString(d=new Date()){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
 document.getElementById('monthPick').value=monthNow;
-let lang='en',chart,fbApp,auth,db,functions,user,fbAuthListener=null,fbAppliedConfig='',fbAppCheckReady=false,fbAppCheckError='';
+let lang='en',chart,fbApp,auth,db,functions,user,fbAuthListener=null,fbAppliedConfig='',fbAppCheckReady=false,fbAppCheckError='',fbNativeAppCheckInitialized=false;
 let appReady=false,vaultBootPending=false,vaultSaveQueue=Promise.resolve(),pendingTotpSecret=null,pendingSmsVerificationId=null,pendingSmsRecaptcha=null,mfaResolver=null,mfaChallengeHint=null,mfaMode='enroll',recoveryChannel='email',recoveryToken=null;
 function persist(){
  try{
@@ -1168,15 +1168,18 @@ async function loadFirebase(){
  const cfgText=localStorage.getItem('firebaseConfig')||JSON.stringify(DEFAULT_FIREBASE_CONFIG);if(!cfgText){const el=document.getElementById('cloudStatus');if(el)el.textContent='Cloud: Firebase config not added';return false}
  try{
   const c=JSON.parse(cfgText);if(!isPlainObject(c)||!c.apiKey||!c.authDomain||!c.projectId||!c.appId)throw new Error('Firebase config needs apiKey, authDomain, projectId and appId');
-  const [appMod,authMod,dbMod,fnMod,appCheckMod,aiMod]=await Promise.all([import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js'),import('https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js'),import('https://www.gstatic.com/firebasejs/11.10.0/firebase-functions.js'),import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app-check.js'),import('https://www.gstatic.com/firebasejs/11.10.0/firebase-ai.js')]);
+  const [appMod,authMod,dbMod,fnMod]=await Promise.all([import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js'),import('https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js'),import('https://www.gstatic.com/firebasejs/11.10.0/firebase-functions.js')]);
+  let appCheckMod=null,aiMod=null;
+  try{[appCheckMod,aiMod]=await Promise.all([import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app-check.js'),import('https://www.gstatic.com/firebasejs/11.10.0/firebase-ai.js')]);}
+  catch(aiSdkError){console.warn('Firebase AI Logic/App Check SDK is unavailable; core Firebase and Offline Sally will continue:',aiSdkError);}
   let existing=appMod.getApps().find(a=>a.name==='salarypro');
-  if(existing&&fbAppliedConfig&&fbAppliedConfig!==cfgText){await appMod.deleteApp(existing);existing=null;auth=null;db=null;fbAuthListener=null;fbAppCheckReady=false;fbAppCheckError=''}
+  if(existing&&fbAppliedConfig&&fbAppliedConfig!==cfgText){await appMod.deleteApp(existing);existing=null;auth=null;db=null;fbAuthListener=null;fbAppCheckReady=false;fbAppCheckError='';fbNativeAppCheckInitialized=false}
   fbApp=existing||appMod.initializeApp(c,'salarypro');fbAppliedConfig=cfgText;
   window._aiMod=aiMod;window._appCheckMod=appCheckMod;
-  if(!fbAppCheckReady){try{
+  if(!fbAppCheckReady&&appCheckMod){try{
    if(isNativeCapacitor()){
     if(!window.FirebaseAppCheck?.initialize)throw new Error('Native Firebase App Check plugin is missing from this APK. Rebuild the Android app.');
-    await window.FirebaseAppCheck.initialize({isTokenAutoRefreshEnabled:true});
+    if(!fbNativeAppCheckInitialized){await window.FirebaseAppCheck.initialize({isTokenAutoRefreshEnabled:true});fbNativeAppCheckInitialized=true;}
     const nativeProvider=new appCheckMod.CustomProvider({getToken:()=>window.FirebaseAppCheck.getToken({forceRefresh:false})});
     appCheckMod.initializeAppCheck(fbApp,{provider:nativeProvider,isTokenAutoRefreshEnabled:true});
     fbAppCheckReady=true;fbAppCheckError='';
@@ -2007,7 +2010,7 @@ function sallyNavigate(q){
  const m=routes.find(x=>x[1].test(q));if(!m)return false;tab(m[0],document.querySelector('[data-tab='+m[0]+']'));
  sallyReply(q,'හරි, '+m[0]+' පිටුවට ගියා.','Done. Opened '+m[0]+'.');return true;
 }
-function sallyCloudAIEnabled(){return localStorage.getItem('salaryProSallyCloudAIEnabled')==='1'}
+function sallyCloudAIEnabled(){return localStorage.getItem('salaryProSallyGeminiCloudAIEnabled')==='1'}
 function sallyCloudQuestionIsPrivate(question){
  const q=String(question||'');
  return /salary|payroll|net pay|gross pay|paysheet|payslip|attendance|overtime|\bot\b|leave balance|employee id|nic|bank account|account number|වැටුප|පඩිය|අතිකාල|පැමිණීම|නිවාඩු|වැටුප් පත්‍රිකා|සේවක අංකය|ජාතික හැඳුනුම්/i.test(q)
@@ -2189,11 +2192,11 @@ function initSally(){
   cloudToggle.addEventListener('change',()=>{
    if(cloudToggle.checked){
     const accepted=confirm('Optional Gemini Cloud AI sends only the general question you type to Google. Salary, attendance, leave, paysheet and profile records are not attached. Do not type personal details or secrets. Google may use free-tier prompts to improve its products. Do you consent?');
-    if(!accepted){cloudToggle.checked=false;localStorage.removeItem('salaryProSallyCloudAIEnabled');return;}
-    localStorage.setItem('salaryProSallyCloudAIEnabled','1');
+    if(!accepted){cloudToggle.checked=false;localStorage.removeItem('salaryProSallyGeminiCloudAIEnabled');return;}
+    localStorage.setItem('salaryProSallyGeminiCloudAIEnabled','1');
     sallySetStatus('Gemini Cloud AI enabled. Only screened general questions can be sent; Offline Sally remains available.');
    }else{
-    localStorage.removeItem('salaryProSallyCloudAIEnabled');
+    localStorage.removeItem('salaryProSallyGeminiCloudAIEnabled');
     sallySetStatus('Cloud AI disabled. Offline Sally remains available.');
    }
   });
