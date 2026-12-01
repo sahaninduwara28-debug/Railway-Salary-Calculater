@@ -1,68 +1,47 @@
-# Sally AI V2 — Development Branch
+# Sally AI V2 — Gemini Free Tier migration
 
-This branch is an isolated continuation of the existing Sally V1 assistant from
-`test/android-startup-without-calendar-bridge`. It does not change `main`.
+This development branch remains isolated from `main`. Existing Offline Sally V1/V2 logic and its local action-confirmation flow are preserved.
 
-## Current implementation
+## Privacy and operating rules
 
-- Sinhala/English intent-based assistant for Salary Pro records.
-- On-device salary, overtime, leave, attendance, and month comparison answers.
-- Voice input/output using the installed Capacitor speech plugins where supported.
-- Navigation to existing Salary Pro sections.
-- Confirm-before-write flow for attendance/OT entries, salary snapshots, and reminders.
-- Explicit voice-service consent before microphone recognition.
-- New Clear Conversation control. Clearing also cancels pending actions and stops speech output.
-- Pending write confirmations expire after two minutes.
-- Validation for action dates and OT hours (0 < hours <= 24).
+- Offline salary, overtime, attendance, leave, paysheet, profile, and payroll analysis stays on the device.
+- Gemini Cloud AI is optional and OFF by default.
+- Only a screened general-purpose question typed by the user is sent to Google through Firebase AI Logic.
+- No salary, attendance, leave, paysheet, profile, or monthly summary is attached to a Gemini request.
+- The client blocks common personal payroll/attendance terms, currency amounts, long numeric identifiers, email addresses, and authentication secrets from the Cloud AI path. Such questions must use Offline Sally.
+- Gemini has no tools and cannot write, edit, delete, save, or schedule app data. Existing local action previews and confirmation flow remain separate.
+- The Gemini model is `gemini-3.5-flash-lite`, selected for the Gemini Developer API no-billing tier. Free-tier quotas and Google data-use terms apply; Google may use free-tier prompts to improve its products.
+- Privacy-safe usage counters contain only per-user/day request counts, success/error counts, latency, model and platform. They never contain prompts or responses. Admin sees aggregates only.
+- Firebase AI Logic App Check is required. Android uses the native Capacitor App Check bridge; Web requires a reCAPTCHA Enterprise site key. Cloud AI remains unavailable until the relevant app is registered and App Check is initialized successfully.
+- Firebase AI Monitoring remains OFF.
 
-## Privacy boundary
+## Implementation notes
 
-The current Sally implementation is an on-device, rule-based assistant. It does not send salary records
-to an online generative AI provider. Voice recognition may use the device/browser speech service after
-the user grants consent; this is separate from local salary analysis.
+- Firebase JavaScript SDK is pinned to 11.10.0 in the CDN imports (AI Logic is available from 11.8.0).
+- Added `@capacitor-firebase/app-check@7.5.0` for the existing Capacitor 7 project.
+- `src/native-auth.js` exposes the native App Check plugin to the WebView.
+- The Firebase JS SDK's `CustomProvider` bridges native App Check tokens to Firebase AI Logic on Capacitor.
+- Removed the OpenAI callable and `OPENAI_API_KEY` secret reference. Gemini calls use Firebase AI Logic directly; no Cloud Functions deployment is needed for Gemini.
+- Firestore rules restrict AI usage writes to each authenticated user's own `sallyAiUsage/{uid}/daily/{date}` path and allow only metadata fields. Admin read access is limited to the existing admin UID.
+- The Admin Panel includes a Sally AI Analytics section with request totals, active users, average latency, errors, and a 14-day chart.
 
-Do not describe this build as a cloud LLM assistant. An optional online AI mode needs a separate,
-explicit opt-in, a secure server-side provider key, minimal context sharing, and server-side
-authorization/rate limits. Never place provider API keys in the HTML, JavaScript bundle, or app storage.
+## Firebase Console steps still required
 
-## Manual test checklist
+1. In Firebase Console > App Check, register the Android app with the Play Integrity provider and the SHA-256 signing certificate fingerprint used by the APK.
+2. Register the Web app with reCAPTCHA Enterprise and set the resulting site key in local storage as `salaryProAppCheckSiteKey` for that browser. The site key is public; never use a secret key here.
+3. Confirm Firebase AI Logic is enabled for the Gemini Developer API and that App Check enforcement remains enabled.
+4. Keep Firebase on Spark. Do not link a Cloud Billing account for this configuration.
 
-1. Open Sally and ask for current-month salary, OT, leave, and attendance summaries.
-2. Ask for a comparison with the previous month.
-3. Test Sinhala and English input separately.
-4. Toggle voice output and test microphone consent/denial paths.
-5. Request an OT entry with valid hours; verify the preview and cancel path.
-6. Confirm an OT entry; verify it appears once in Attendance and survives app reload.
-7. Try invalid OT hours (0, negative, and greater than 24); no write should occur.
-8. Leave a confirmation open for more than two minutes; confirm it expires without a write.
-9. Clear the conversation while an action is pending; verify the action cannot later execute.
-10. Test reminders with notification permission granted and denied.
-11. Repeat tests offline to verify local salary analysis remains available.
+## Manual test checklist (not yet run)
 
-## Merge policy
+1. Confirm Cloud AI toggle is OFF after a fresh install.
+2. Confirm Sinhala and English Offline Sally salary/OT/leave/attendance questions still work without network.
+3. Confirm personal salary/attendance/leave questions are blocked from the Gemini path.
+4. Confirm a generic question is sent only after explicit Cloud AI opt-in and App Check is ready.
+5. Confirm no request contains salary context, Firestore user state, profile details, or chat history.
+6. Confirm AI usage writes contain only the allowed metadata fields and are rejected for another user's UID.
+7. Confirm Admin Analytics shows aggregates without prompts, responses, or user salary data.
+8. Test with Cloud AI OFF, App Check unavailable, network offline, and Gemini quota exceeded; Offline Sally must remain usable.
+9. Test the Android build on a real device and verify the App Check provider before sharing any APK.
 
-Keep this branch isolated until Android startup, Sinhala UI, vault unlock, voice, notifications,
-and all action-confirmation tests pass. Merge into `main` only after review and a successful APK test.
-
-
-## Optional Cloud AI foundation (added in this iteration)
-
-- Added authenticated Firebase callable `sallyCloudReply` using the OpenAI Responses API.
-- Cloud mode is off by default and requires an explicit in-app consent confirmation.
-- The client sends only the question plus an allow-listed current-month summary: net salary, OT hours, record count, and leave counts.
-- The callable does not read user salary documents from Firestore and does not persist prompts or responses.
-- Server-side per-user limit: 10 requests per 10 minutes. Input length is capped at 1,000 characters.
-- Provider API key is read from Firebase Secret Manager (`OPENAI_API_KEY`); it must never be added to the app bundle.
-- Cloud AI can only answer; it has no tools to change app data. Existing local action previews and confirmation flow remain separate.
-- The user can disable Cloud AI at any time; Offline Sally remains the default fallback.
-
-### Deployment still required
-
-1. Create an OpenAI project API key named `Salary Pro Sally Cloud AI` using the secure key setup flow.
-2. In the repository's Firebase project, run `firebase functions:secrets:set OPENAI_API_KEY` and paste the key at the secure prompt (never commit it or paste it into `www/index.html`).
-3. Deploy with `firebase deploy --only functions:sallyCloudReply` (or deploy all Functions if the CLI/project setup requires it).
-4. Confirm the OpenAI API project has billing/usage enabled and set a small spending limit.
-5. Test with an authenticated account; confirm the app works with Cloud AI off and while offline.
-6. Review privacy wording and applicable consent requirements before public release.
-
-This is an implementation foundation only. It has not been deployed, API-key configured, APK-built, or runtime-tested.
+This code update is not deployed, APK-built, or runtime-tested. Keep the branch isolated until manual testing passes. Merge into `main` only after review and a successful APK test.
