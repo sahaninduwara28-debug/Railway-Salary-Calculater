@@ -138,6 +138,19 @@ pre{background:#071321;border:1px solid var(--line);border-radius:14px;padding:1
   <div id="syncChart" class="barlist"></div>
  </section>
 
+ <section class="panel section-gap">
+  <div class="headrow"><h2 class="section-title">Sally AI Analytics · සැලි AI සංඛ්‍යාලේඛන</h2><span class="badge">METADATA ONLY · NO PROMPTS</span></div>
+  <p class="muted small">Gemini භාවිත සංඛ්‍යාලේඛන පමණි. ප්‍රශ්න, පිළිතුරු, වැටුප්, OT හෝ පැමිණීමේ දත්ත මෙහි ගබඩා නොවේ. Metrics are client-reported and are not billing records.</p>
+  <div class="stats section-gap">
+   <div class="panel stat"><small>Total Gemini Requests</small><strong id="sallyAiTotal">0</strong><div class="sub">මුළු ඉල්ලීම්</div></div>
+   <div class="panel stat"><small>Active AI Users · 30d</small><strong id="sallyAiUsers">0</strong><div class="sub">දින 30 තුළ භාවිතා කළ අය</div></div>
+   <div class="panel stat"><small>Average Response</small><strong id="sallyAiLatency">—</strong><div class="sub">සාමාන්‍ය ප්‍රතිචාර කාලය</div></div>
+   <div class="panel stat"><small>Failed Requests</small><strong id="sallyAiErrors">0</strong><div class="sub">අසාර්ථක ඉල්ලීම්</div></div>
+  </div>
+  <div class="headrow"><h3 class="section-title">Daily requests · පසුගිය දින 14</h3><button id="refreshSallyAi">↻ Refresh AI</button></div>
+  <div id="sallyAiChart" class="barlist"><div class="empty">AI සංඛ්‍යාලේඛන ලබාගනිමින්…</div></div>
+  <div id="sallyAiStatus" class="status"></div>
+ </section>
  <div class="layout section-gap">
   <aside class="panel">
    <div class="headrow"><h2 class="section-title">පරිශීලකයන්</h2><button id="refreshBtn">↻ Refresh</button></div>
@@ -187,10 +200,10 @@ pre{background:#071321;border:1px solid var(--line);border-radius:14px;padding:1
 </div>
 
 <script type="module">
-import{initializeApp}from"https://www.gstatic.com/firebasejs/11.2.0/firebase-app.js";
-import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,signOut}from"https://www.gstatic.com/firebasejs/11.2.0/firebase-auth.js";
-import{getFirestore,collection,getDocs}from"https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
-import{getFunctions,httpsCallable}from"https://www.gstatic.com/firebasejs/11.2.0/firebase-functions.js";
+import{initializeApp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,signOut}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import{getFirestore,collection,getDocs,collectionGroup,query,where,Timestamp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import{getFunctions,httpsCallable}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-functions.js";
 
 const firebaseConfig={
  apiKey:"AIzaSyBSH3lIizj6C-nvhabq_vnZ_ZvcunOvhbc",
@@ -282,6 +295,33 @@ function renderStats(){
  const max=Math.max(1,...counts.map(x=>x.n));
  $("syncChart").innerHTML=counts.map(x=>`<div class="barrow"><span>${esc(x.label)}</span><div class="track"><div class="fill" style="width:${x.n/max*100}%"></div></div><b>${x.n}</b></div>`).join("");
 }
+async function loadSallyAiAnalytics(){
+ const statusEl=$("sallyAiStatus");
+ try{
+  const since=new Date(Date.now()-30*86400000);
+  const usageQuery=query(collectionGroup(db,"daily"),where("updatedAt",">=",Timestamp.fromDate(since)));
+  const snap=await getDocs(usageQuery);
+  const rows=snap.docs.map(d=>({...d.data(),__userId:d.ref.parent.parent?.id||""}));
+  const total=rows.reduce((n,x)=>n+number(x.totalRequests),0);
+  const successes=rows.reduce((n,x)=>n+number(x.successCount),0);
+  const errors=rows.reduce((n,x)=>n+number(x.errorCount),0);
+  const latency=rows.reduce((n,x)=>n+number(x.totalLatencyMs),0);
+  const active=new Set(rows.filter(x=>number(x.totalRequests)>0).map(x=>x.__userId).filter(Boolean)).size;
+  $("sallyAiTotal").textContent=total.toLocaleString();
+  $("sallyAiUsers").textContent=active.toLocaleString();
+  $("sallyAiLatency").textContent=successes?Math.round(latency/Math.max(1,total))+" ms":"—";
+  $("sallyAiErrors").textContent=errors.toLocaleString();
+  const daily=Array.from({length:14},(_,i)=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(13-i));const key=d.toLocaleDateString("en-CA");return{key,label:d.toLocaleDateString(undefined,{month:"short",day:"numeric"}),n:rows.filter(x=>x.dayKey===key).reduce((sum,x)=>sum+number(x.totalRequests),0)}});
+  const max=Math.max(1,...daily.map(x=>x.n));
+  $("sallyAiChart").innerHTML=daily.map(x=>'<div class="barrow"><span>'+esc(x.label)+'</span><div class="track"><div class="fill" style="width:'+(x.n/max*100)+'%"></div></div><b>'+x.n+'</b></div>').join("");
+  if(statusEl)statusEl.textContent="Last 30 days · "+rows.length+" per-user daily metric documents · No prompts or responses are stored.";
+ }catch(e){
+  console.error("Sally AI analytics load failed:",e);
+  if(statusEl)statusEl.textContent="AI analytics unavailable: "+e.message;
+ }
+}
+$("refreshSallyAi")?.addEventListener("click",loadSallyAiAnalytics);
+
 async function selectUser(uid){
  selectedUser=users.find(u=>u.__uid===uid)||null;activeTab="overview";renderList();renderDetails();
  if(!selectedUser?.encryptedBackup)return;
@@ -342,6 +382,7 @@ async function loadUsers(){
   users=snap.docs.map(d=>({...d.data(),__uid:d.id}));
   if(selectedUser)selectedUser=users.find(u=>u.__uid===selectedUser.__uid)||null;
   renderStats();renderList();renderDetails();
+  await loadSallyAiAnalytics();
   status("loadStatus",users.length+" දෙනෙකුගේ Cloud දත්ත ලබාගත්තා.","success");
  }catch(e){console.error(e);status("loadStatus","දත්ත ලබාගැනීමට නොහැකි වුණා: "+e.message,"error")}
  finally{$("refreshBtn").disabled=false}
