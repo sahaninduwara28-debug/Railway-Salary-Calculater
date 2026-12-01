@@ -2010,7 +2010,7 @@ async function sallyAskCloudAI(question){
   sallyAddMessage('assistant',reply);sallySpeak(reply);sallySetStatus('Cloud AI reply received · ඔබේ දත්ත යැවීම සීමිතයි.');
  }catch(error){
   console.warn('Sally Cloud AI unavailable:',error);
-  sallyAddMessage('assistant','Cloud AI භාවිත කළ නොහැක: '+(error.message||'ගැටලුවක් ඇති වුණා')+'\\nOffline Sally භාවිත කරගෙන යන්න.','');
+  sallyAddMessage('assistant',sallyIsSinhala(question)?'Cloud AI භාවිත කළ නොහැක: '+(error.message||'ගැටලුවක් ඇති වුණා')+'\nOffline Sally භාවිත කරගෙන යන්න.':'Cloud AI is unavailable: '+(error.message||'Something went wrong')+'\nOffline Sally is still available.');
   sallySetStatus('Cloud AI unavailable · Offline Sally is still ready.');
  }
 }
