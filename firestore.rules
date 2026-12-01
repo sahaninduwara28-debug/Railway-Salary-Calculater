@@ -41,18 +41,7 @@ service cloud.firestore {
           && data.keys().hasAll(['dayKey', 'createdAt', 'updatedAt', 'totalRequests', 'successCount',
             'errorCount', 'totalLatencyMs', 'lastLatencyMs', 'lastSuccess', 'model', 'platform'])
           && data.dayKey == dayId
-          && data.dayKey.matches('^\\d{4}-\\d{2}-\\d{2}
-    // refresh tokens and audit records. Callable Cloud Functions use Admin SDK.
-    match /vaultOtp/{document=**} { allow read, write: if false; }
-    match /vaultRecoveryTokens/{document=**} { allow read, write: if false; }
-    match /vaultTotpFactors/{document=**} { allow read, write: if false; }
-    match /vaultRecoverySettings/{document=**} { allow read, write: if false; }
-    match /vaultTotpEnrollments/{document=**} { allow read, write: if false; }
-    match /calendarTokens/{document=**} { allow read, write: if false; }
-    match /adminVaultAudit/{document=**} { allow read, write: if false; }
-  }
-}
-)
+          && data.dayKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
           && data.createdAt is timestamp
           && data.updatedAt == request.time
           && data.totalRequests is int && data.totalRequests >= 1 && data.totalRequests <= 1000000
