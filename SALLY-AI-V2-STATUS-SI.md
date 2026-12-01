@@ -58,10 +58,11 @@ and all action-confirmation tests pass. Merge into `main` only after review and 
 
 ### Deployment still required
 
-1. Set the Firebase Functions secret `OPENAI_API_KEY` with an OpenAI API key.
-2. Deploy Firebase Functions from the repository.
-3. Confirm the OpenAI API project has billing/usage enabled and choose spending limits.
-4. Test with an authenticated account; confirm the app works with Cloud AI off and while offline.
-5. Review privacy wording and applicable consent requirements before public release.
+1. Create an OpenAI project API key named `Salary Pro Sally Cloud AI` using the secure key setup flow.
+2. In the repository's Firebase project, run `firebase functions:secrets:set OPENAI_API_KEY` and paste the key at the secure prompt (never commit it or paste it into `www/index.html`).
+3. Deploy with `firebase deploy --only functions:sallyCloudReply` (or deploy all Functions if the CLI/project setup requires it).
+4. Confirm the OpenAI API project has billing/usage enabled and set a small spending limit.
+5. Test with an authenticated account; confirm the app works with Cloud AI off and while offline.
+6. Review privacy wording and applicable consent requirements before public release.
 
 This is an implementation foundation only. It has not been deployed, API-key configured, APK-built, or runtime-tested.
