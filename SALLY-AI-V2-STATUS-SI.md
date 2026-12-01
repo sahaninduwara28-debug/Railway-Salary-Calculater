@@ -43,3 +43,25 @@ authorization/rate limits. Never place provider API keys in the HTML, JavaScript
 
 Keep this branch isolated until Android startup, Sinhala UI, vault unlock, voice, notifications,
 and all action-confirmation tests pass. Merge into `main` only after review and a successful APK test.
+
+
+## Optional Cloud AI foundation (added in this iteration)
+
+- Added authenticated Firebase callable `sallyCloudReply` using the OpenAI Responses API.
+- Cloud mode is off by default and requires an explicit in-app consent confirmation.
+- The client sends only the question plus an allow-listed current-month summary: net salary, OT hours, record count, and leave counts.
+- The callable does not read user salary documents from Firestore and does not persist prompts or responses.
+- Server-side per-user limit: 10 requests per 10 minutes. Input length is capped at 1,000 characters.
+- Provider API key is read from Firebase Secret Manager (`OPENAI_API_KEY`); it must never be added to the app bundle.
+- Cloud AI can only answer; it has no tools to change app data. Existing local action previews and confirmation flow remain separate.
+- The user can disable Cloud AI at any time; Offline Sally remains the default fallback.
+
+### Deployment still required
+
+1. Set the Firebase Functions secret `OPENAI_API_KEY` with an OpenAI API key.
+2. Deploy Firebase Functions from the repository.
+3. Confirm the OpenAI API project has billing/usage enabled and choose spending limits.
+4. Test with an authenticated account; confirm the app works with Cloud AI off and while offline.
+5. Review privacy wording and applicable consent requirements before public release.
+
+This is an implementation foundation only. It has not been deployed, API-key configured, APK-built, or runtime-tested.
