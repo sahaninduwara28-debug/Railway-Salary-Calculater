@@ -245,6 +245,7 @@ button:disabled{opacity:.48;cursor:not-allowed;transform:none!important}
     <button id="sallyMicBtn" class="btn" type="button" aria-label="Speak to Sally">🎙️</button>
     <button id="sallyVoiceBtn" class="btn" type="button" aria-pressed="false">🔇 Voice off</button>
     <button id="sallySendBtn" class="btn primary flex-1" type="button">Send ➤</button>
+    <button id="sallyClearBtn" class="btn" type="button" aria-label="Clear Sally conversation" title="Clear conversation">Clear</button>
    </div>
    <p id="sallyStatus" class="subtle text-xs mt-2" aria-live="polite">Ready · ඔබේ ප්‍රශ්නය අහන්න.</p>
   </div>
@@ -1852,6 +1853,15 @@ async function sallySpeak(message){
  }catch(e){console.warn('Sally speech output unavailable:',e);}
 }
 function sallySetStatus(t){const el=document.getElementById('sallyStatus');if(el)el.textContent=t}
+function sallyClearConversation(){
+ const log=document.getElementById('sallyChatLog');if(!log)return;
+ sallyPendingAction=null;sallyAwaitingOTDate=null;
+ if(window.speechSynthesis)window.speechSynthesis.cancel();
+ try{window.SalaryProTextToSpeech?.stop?.()}catch{}
+ log.replaceChildren();
+ sallyAddMessage('assistant',sallyIsSinhala('')?'සංවාදය හිස් කළා. මම සූදානම්. වැටුප්, OT, නිවාඩු හෝ වාර්තා ගැන අහන්න.':'Conversation cleared. I am ready. Ask about salary, OT, leave or records.');
+ sallySetStatus('Conversation cleared · ඔබේ දත්ත උපාංගයේම පවතී.');
+}
 function sallyMonthFromText(q){
  const m=String(q||'').match(/\b(20\d{2})[-/](0?[1-9]|1[0-2])\b/);if(m)return m[1]+'-'+String(Number(m[2])).padStart(2,'0');
  const base=month().split('-').map(Number),d=new Date(base[0],base[1]-1,1);
@@ -1917,7 +1927,14 @@ function sallyParseReminder(q){
 }
 function sallyShowActionPreview(action){
  if(sallyPendingAction){sallyReply(action.source,'පළමු ක්‍රියාව තහවුරු කරන්න හෝ අවලංගු කරන්න. ඊට පසු අලුත් ක්‍රියාවක් ඉල්ලන්න.','Please confirm or cancel the previous action before starting another one.');return;}
- sallyPendingAction=action;const log=document.getElementById('sallyChatLog');if(!log)return;
+ action.createdAt=Date.now();
+ if(action.kind==='entry'&&(!validDateString(action.date)||!ENTRY_TYPES.has(action.type)||(action.type==='ot'&&(!Number.isFinite(Number(action.hours))||Number(action.hours)<=0||Number(action.hours)>24)))){
+  sallyReply(action.source,'ක්‍රියාව සඳහා දිනය හෝ පැය ගණන වලංගු නැහැ. නිවැරදි තොරතුරු සමඟ නැවත ඉල්ලන්න.','The action contains an invalid date or number of hours. Please try again with valid details.');return;
+ }
+ if(action.kind==='reminder'&&(!(action.date instanceof Date)||!Number.isFinite(action.date.getTime())||action.date<=new Date())){
+  sallyReply(action.source,'මතක් කිරීමේ වේලාව අනාගතයේ වලංගු වේලාවක් විය යුතුයි.','The reminder must have a valid future date and time.');return;
+ }
+ sallyPendingAction=action;const log=document.getElementById('sallyChatLog');if(!log){sallyPendingAction=null;return;}
  const card=document.createElement('div');card.className='sally-action-card';
  const title=document.createElement('b');title.textContent=sallyIsSinhala(action.source)?'තහවුරු කිරීම අවශ්‍යයි':'Please confirm this action';
  const details=document.createElement('p');details.className='mt-2 subtle';
@@ -1934,6 +1951,9 @@ function sallyShowActionPreview(action){
 }
 async function sallyConfirmAction(){
  const action=sallyPendingAction;if(!action)return;sallyPendingAction=null;
+ if(!action.createdAt||Date.now()-action.createdAt>120000){
+  sallyReply(action.source,'ආරක්ෂාව සඳහා තහවුරු කිරීමේ කාලය අවසන්. අවශ්‍ය නම් ක්‍රියාව නැවත ඉල්ලන්න.','For safety, this confirmation expired. Please request the action again if you still want it.');return;
+ }
  if(action.kind==='entry'){
   const item={id:(crypto&&crypto.randomUUID)?crypto.randomUUID():'sally-'+Date.now(),date:action.date,type:action.type,hours:action.type==='ot'?action.hours:0,note:'Added via Sally assistant'};
   if(!validDateString(item.date)||!ENTRY_TYPES.has(item.type)||(item.type==='ot'&&(!Number.isFinite(item.hours)||item.hours<=0))){sallyReply(action.source,'ඇතුළත් කිරීමේ තොරතුරු වල දෝෂයක් තිබෙනවා. නැවත උත්සාහ කරන්න.','The entry details are invalid. Please try again.');return}
@@ -2081,8 +2101,9 @@ function sallyToggleVoice(){
  else sallySetStatus('Voice output is off.');
 }
 function initSally(){
- const send=document.getElementById('sallySendBtn'),input=document.getElementById('sallyInput'),mic=document.getElementById('sallyMicBtn'),voice=document.getElementById('sallyVoiceBtn');if(!send||!input)return;
+ const send=document.getElementById('sallySendBtn'),input=document.getElementById('sallyInput'),mic=document.getElementById('sallyMicBtn'),voice=document.getElementById('sallyVoiceBtn'),clear=document.getElementById('sallyClearBtn');if(!send||!input)return;
  send.addEventListener('click',sallySend);input.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.shiftKey){ev.preventDefault();sallySend()}});
+ clear?.addEventListener('click',sallyClearConversation);
  mic?.addEventListener('click',()=>{if(sallyMicActive){try{sallyRecognition?.stop()}catch{}}else sallyStartMic()});
  sallyVoiceEnabled=localStorage.getItem('salaryProSallyVoiceEnabled')==='1';
  if(voice){voice.textContent=sallyVoiceEnabled?'🔊 Voice on':'🔇 Voice off';voice.setAttribute('aria-pressed',String(sallyVoiceEnabled));voice.addEventListener('click',sallyToggleVoice)}
