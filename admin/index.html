@@ -309,7 +309,7 @@ async function loadSallyAiAnalytics(){
   const active=new Set(rows.filter(x=>number(x.totalRequests)>0).map(x=>x.__userId).filter(Boolean)).size;
   $("sallyAiTotal").textContent=total.toLocaleString();
   $("sallyAiUsers").textContent=active.toLocaleString();
-  $("sallyAiLatency").textContent=successes?Math.round(latency/Math.max(1,total))+" ms":"—";
+  $("sallyAiLatency").textContent=successes?Math.round(latency/Math.max(1,successes))+" ms":"—";
   $("sallyAiErrors").textContent=errors.toLocaleString();
   const daily=Array.from({length:14},(_,i)=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(13-i));const key=d.toLocaleDateString("en-CA");return{key,label:d.toLocaleDateString(undefined,{month:"short",day:"numeric"}),n:rows.filter(x=>x.dayKey===key).reduce((sum,x)=>sum+number(x.totalRequests),0)}});
   const max=Math.max(1,...daily.map(x=>x.n));
