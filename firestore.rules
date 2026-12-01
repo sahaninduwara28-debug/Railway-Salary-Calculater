@@ -33,6 +33,56 @@ service cloud.firestore {
       allow delete: if signedIn() && request.auth.uid == userId;
     }
 
+    // Privacy-safe Sally AI usage counters. No prompts, responses, salary or attendance data.
+    match /sallyAiUsage/{userId}/daily/{dayId} {
+      function validUsageShape(data) {
+        return data.keys().hasOnly(['dayKey', 'createdAt', 'updatedAt', 'totalRequests', 'successCount',
+          'errorCount', 'totalLatencyMs', 'lastLatencyMs', 'lastSuccess', 'model', 'platform'])
+          && data.keys().hasAll(['dayKey', 'createdAt', 'updatedAt', 'totalRequests', 'successCount',
+            'errorCount', 'totalLatencyMs', 'lastLatencyMs', 'lastSuccess', 'model', 'platform'])
+          && data.dayKey == dayId
+          && data.dayKey.matches('^\\d{4}-\\d{2}-\\d{2}
+    // refresh tokens and audit records. Callable Cloud Functions use Admin SDK.
+    match /vaultOtp/{document=**} { allow read, write: if false; }
+    match /vaultRecoveryTokens/{document=**} { allow read, write: if false; }
+    match /vaultTotpFactors/{document=**} { allow read, write: if false; }
+    match /vaultRecoverySettings/{document=**} { allow read, write: if false; }
+    match /vaultTotpEnrollments/{document=**} { allow read, write: if false; }
+    match /calendarTokens/{document=**} { allow read, write: if false; }
+    match /adminVaultAudit/{document=**} { allow read, write: if false; }
+  }
+}
+)
+          && data.createdAt is timestamp
+          && data.updatedAt == request.time
+          && data.totalRequests is int && data.totalRequests >= 1 && data.totalRequests <= 1000000
+          && data.successCount is int && data.successCount >= 0
+          && data.errorCount is int && data.errorCount >= 0
+          && data.totalLatencyMs is int && data.totalLatencyMs >= 0
+          && data.lastLatencyMs is int && data.lastLatencyMs >= 0 && data.lastLatencyMs <= 120000
+          && data.lastSuccess is bool
+          && data.model == 'gemini-3.5-flash-lite'
+          && data.platform in ['android', 'web'];
+      }
+      allow read: if isAdmin();
+      allow create: if signedIn() && request.auth.uid == userId
+        && validUsageShape(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.totalRequests == 1
+        && request.resource.data.successCount == (request.resource.data.lastSuccess ? 1 : 0)
+        && request.resource.data.errorCount == (request.resource.data.lastSuccess ? 0 : 1)
+        && request.resource.data.totalLatencyMs == request.resource.data.lastLatencyMs;
+      allow update: if signedIn() && request.auth.uid == userId
+        && validUsageShape(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.dayKey == resource.data.dayKey
+        && request.resource.data.totalRequests == resource.data.totalRequests + 1
+        && request.resource.data.successCount == resource.data.successCount + (request.resource.data.lastSuccess ? 1 : 0)
+        && request.resource.data.errorCount == resource.data.errorCount + (request.resource.data.lastSuccess ? 0 : 1)
+        && request.resource.data.totalLatencyMs == resource.data.totalLatencyMs + request.resource.data.lastLatencyMs;
+      allow delete: if false;
+    }
+
     // These collections contain one-time codes, recovery tokens, server-only OAuth
     // refresh tokens and audit records. Callable Cloud Functions use Admin SDK.
     match /vaultOtp/{document=**} { allow read, write: if false; }
