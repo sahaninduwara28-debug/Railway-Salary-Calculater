@@ -88,12 +88,15 @@ jobs:
           fi
           chmod 600 "$KEYSTORE"
           KEY_SHA1="$(keytool -list -v -keystore "$KEYSTORE" -alias androiddebugkey -storepass android 2>/dev/null | awk -F': ' '/SHA1:/{print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
-          if [ -z "$KEY_SHA1" ]; then
-            echo "ERROR: Could not read the stable debug keystore SHA-1."
+          KEY_SHA256="$(keytool -list -v -keystore "$KEYSTORE" -alias androiddebugkey -storepass android 2>/dev/null | awk -F': ' '/SHA256:/{print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          if [ -z "$KEY_SHA1" ] || [ -z "$KEY_SHA256" ]; then
+            echo "ERROR: Could not read the stable debug keystore SHA-1/SHA-256."
             exit 1
           fi
           echo "Salary Pro stable APK signing SHA-1: $KEY_SHA1"
+          echo "Salary Pro stable APK signing SHA-256: $KEY_SHA256"
           echo "SALARY_PRO_DEBUG_SHA1=$KEY_SHA1" >> "$GITHUB_ENV"
+          echo "SALARY_PRO_DEBUG_SHA256=$KEY_SHA256" >> "$GITHUB_ENV"
 
       - name: Save stable debug signing key
         uses: actions/cache/save@v6
