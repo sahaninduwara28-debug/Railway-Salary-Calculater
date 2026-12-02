@@ -128,7 +128,7 @@ test('duplicate month snapshot is not overwritten', () => {
   c.persist = () => true;
   c.renderHistory = () => {};
   c.alert = () => {};
-  c.saveMonth();
+  vm.runInContext(snapshotSource + '\\nsaveMonth();', c);
   assert.equal(c.state.history.length, 1);
   assert.equal(c.state.history[0].net, 123);
 });
