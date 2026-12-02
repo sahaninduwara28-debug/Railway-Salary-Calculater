@@ -22,6 +22,7 @@ function extractBetween(startMarker, endMarker) {
 const calculationSource = extractBetween('function annualLeaveUsage(m)', 'function render(){');
 const snapshotSource = extractBetween('function saveMonth(){', 'function payoutMonthFor(m)');
 const calendarTypeSource = extractBetween('const CAL_KW=', 'async function importCalendar(');
+const sallyPrivacySource = extractBetween('function sallyCloudQuestionIsPrivate(question){', 'async function recordSallyGeminiUsage');
 
 function makeCalculator(entries, settings) {
   const context = {
@@ -180,6 +181,28 @@ test('Google Calendar event type mapping uses the production keyword rules', () 
   assert.equal(c.calType('OT 2.5 hours', ''), 'ot');
   assert.equal(c.calType('Travel', 'Official bata duty'), 'bata');
   assert.equal(c.calType('Personal reminder', ''), null);
+});
+
+test('Sally privacy filter blocks personal payroll, attendance and secrets but allows general questions', () => {
+  const c = {};
+  vm.createContext(c);
+  vm.runInContext(sallyPrivacySource, c);
+  for (const q of [
+    'What is my salary this month?',
+    'Show my overtime hours',
+    'My attendance for January',
+    'මගේ වැටුප කීයද?',
+    'මගේ නිවාඩු ශේෂය',
+    'My employee ID is 123456',
+    'My PIN is 1234',
+    'Send this to test@example.com',
+    'LKR 25000',
+  ]) assert.equal(c.sallyCloudQuestionIsPrivate(q), true, 'private query blocked: ' + q);
+  for (const q of [
+    'Explain what compound interest means',
+    'How does a transformer work?',
+    'Give me tips to learn English',
+  ]) assert.equal(c.sallyCloudQuestionIsPrivate(q), false, 'general query allowed: ' + q);
 });
 
 process.stdout.write('\n' + passed + ' salary and Calendar regression tests passed.\n');
