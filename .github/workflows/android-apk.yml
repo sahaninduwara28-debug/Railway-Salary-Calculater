@@ -33,6 +33,9 @@ jobs:
           python3 scripts/patch-native-auth.py
           npm run build:native-auth
 
+      - name: Check inline JavaScript syntax
+        run: python3 scripts/check-inline-js.py
+
       - name: Add Android platform
         run: |
           if [ ! -d android ]; then npx cap add android; fi
