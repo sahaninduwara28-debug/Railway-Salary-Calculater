@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - feature/sally-ai-v2
+      - test/calendar-native-auth
       - test/android-startup-without-calendar-bridge
 
 jobs:
