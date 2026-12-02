@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Idempotently add runtime notification and exact-alarm permissions."""
+"""Set diagnostic APK version and add only core network permission."""
 from pathlib import Path
 import sys
 root=Path(__file__).resolve().parents[1]
@@ -9,8 +9,6 @@ if not manifest.exists():
 s=manifest.read_text(encoding='utf-8')
 permissions=[
  'android.permission.INTERNET',
- 'android.permission.POST_NOTIFICATIONS',
- 'android.permission.SCHEDULE_EXACT_ALARM',
 ]
 for permission in permissions:
     tag=f'<uses-permission android:name="{permission}" />'
@@ -19,4 +17,16 @@ for permission in permissions:
         if marker not in s: raise SystemExit('ERROR: Could not locate application tag in AndroidManifest.xml')
         s=s.replace(marker,tag+'\n    '+marker,1)
 manifest.write_text(s,encoding='utf-8')
-print('Android notification permissions configured (runtime notification permission and optional exact alarms).')
+# Give this test APK an unmistakable version label in Android App Info.
+gradle = root/'android'/'app'/'build.gradle'
+if not gradle.exists():
+    raise SystemExit('ERROR: app/build.gradle not found after Capacitor sync.')
+g = gradle.read_text(encoding='utf-8')
+if 'versionName' in g:
+    g = __import__('re').sub(r'versionName\\s+[^\\n]+', 'versionName "3.5.0-diagnostic"', g, count=1)
+else:
+    raise SystemExit('ERROR: Could not locate versionName in app/build.gradle.')
+if 'versionCode' in g:
+    g = __import__('re').sub(r'versionCode\\s+\\d+', 'versionCode 350', g, count=1)
+gradle.write_text(g, encoding='utf-8')
+print('Diagnostic APK version set to 3.5.0-diagnostic.')
