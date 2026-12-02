@@ -5,6 +5,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#081321">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SP Admin">
 <title>Salary Pro · Admin</title>
 <style>
 :root{
@@ -419,6 +423,14 @@ onAuthStateChanged(auth,async user=>{
  $("adminEmail").textContent=user.email||"Admin";
  await loadUsers();
 });
+</script>
+<script>
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js", { scope: "./" })
+      .catch(error => console.error("Admin PWA service worker registration failed:", error));
+  });
+}
 </script>
 </body>
 </html>
