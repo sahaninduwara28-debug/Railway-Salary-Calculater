@@ -33,6 +33,12 @@ service cloud.firestore {
       allow delete: if signedIn() && request.auth.uid == userId;
     }
 
+    // Admin-only collection-group reads for daily Sally AI usage metadata.
+    // This recursive match is required for collectionGroup(db, "daily") queries.
+    match /{path=**}/daily/{dayId} {
+      allow read: if isAdmin();
+    }
+
     // Privacy-safe Sally AI usage counters. No prompts, responses, salary or attendance data.
     match /sallyAiUsage/{userId}/daily/{dayId} {
       function validUsageShape(data) {
