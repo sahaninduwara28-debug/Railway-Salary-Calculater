@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'salary-pro-v3-5-no-calendar-native-plugin-1';
+const CACHE_NAME = 'salary-pro-v3-5-isolated-calendar-native-plugin-1';
 
 const APP_SHELL = [
   './',
