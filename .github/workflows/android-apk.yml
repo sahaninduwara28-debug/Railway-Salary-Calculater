@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - feature/sally-ai-v2
+      - feature/stage1-audit-update
       - test/android-startup-without-calendar-bridge
 
 jobs:
