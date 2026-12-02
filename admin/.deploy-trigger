@@ -1,1 +1,1 @@
-Admin PWA deployment trigger. Safe to keep; no credentials or user data.
+Admin PWA deployment retry after granting Service Usage Consumer to the deployment service account.
