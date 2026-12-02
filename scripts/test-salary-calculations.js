@@ -98,7 +98,7 @@ test('short leave free allowance and incentive tiers are applied', () => {
   const result = c.calc('2026-01');
   close(result.shortPenaltyDays, 2, 'short leave penalty days');
   close(result.leave, 2, 'leave count');
-  close(result.inc, 2500, 'highest applicable incentive tier');
+  close(result.inc, 4000, 'highest applicable incentive tier after free short-leave allowance');
   close(result.shortLeaveCut, 8000, 'short leave deduction');
 });
 
