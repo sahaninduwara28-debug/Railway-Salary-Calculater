@@ -195,6 +195,9 @@ test('Sally privacy filter blocks personal payroll, attendance and secrets but a
     'මගේ වැටුප කීයද?',
     'මගේ නිවාඩු ශේෂය',
     'My employee ID is 123456',
+    'My phone number is 0771234567',
+    'My personal details and home address',
+    'මගේ නම සහ දුරකථන අංකය',
     'My PIN is 1234',
     'Send this to test@example.com',
     'LKR 25000',
@@ -206,4 +209,10 @@ test('Sally privacy filter blocks personal payroll, attendance and secrets but a
   ]) assert.equal(c.sallyCloudQuestionIsPrivate(q), false, 'general query allowed: ' + q);
 });
 
+const sallyFlowSource = extractBetween('async function sallyHandleMessage(q){', 'async function sallySend(){');
+assert.match(sallyFlowSource, /await sallyAskCloudAI\(query\)/, 'Sally must wait for Cloud AI completion');
+const sallySendSource = extractBetween('async function sallySend(){', 'function sallyQuick(');
+assert.match(sallySendSource, /await sallyHandleMessage\(q\)/, 'Sally send handler must await the response lifecycle');
+assert.match(sallySendSource, /sallyMessageBusy/, 'Sally should prevent duplicate rapid submissions');
+process.stdout.write('PASS Sally waits for Cloud AI replies and prevents duplicate submissions.\\n');
 process.stdout.write('\n' + passed + ' salary and Calendar regression tests passed.\n');
