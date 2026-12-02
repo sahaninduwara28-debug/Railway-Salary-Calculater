@@ -41,6 +41,8 @@ jobs:
 
       - name: Run Google Calendar import integration tests
         run: node scripts/test-calendar-import.js
+      - name: Run backup validation tests
+        run: node scripts/test-backup-restore.js
 
       - name: Add Android platform
         run: |
