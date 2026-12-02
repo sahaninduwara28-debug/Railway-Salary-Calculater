@@ -4,8 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - feature/sally-ai-v2
-      - test/android-startup-without-calendar-bridge
+      - test/android-startup-isolation
 
 jobs:
   build:
@@ -28,7 +27,7 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
-      - name: Patch native app bridge
+      - name: Build diagnostic WebView bridge (optional native plugins disabled)
         run: |
           python3 scripts/patch-native-auth.py
           npm run build:native-auth
@@ -62,25 +61,11 @@ jobs:
           cp icon.png assets/icon.png
           npx --yes @capacitor/assets generate --android --assetPath assets
 
-      - name: Configure Firebase
-        env:
-          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
-        run: |
-          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
-            echo "Missing GOOGLE_SERVICES_JSON secret"
-            exit 1
-          fi
-          printf '%s' "$GOOGLE_SERVICES_JSON" > google-services.json
-
       - name: Sync Capacitor Android plugins
         run: npx cap sync android
 
-      - name: Configure native Google Calendar authorization
-        run: python3 scripts/patch-android-calendar-auth.py
-
       - name: Configure Firebase and Android permissions
         run: |
-          python3 scripts/prepare-android-firebase.py
           python3 scripts/patch-android-manifest.py
 
       - name: Restore stable debug signing key
@@ -127,33 +112,6 @@ jobs:
           path: ~/.android/debug.keystore
           key: salary-pro-debug-keystore-v3
 
-      - name: Check Firebase OAuth signing fingerprint
-        shell: bash
-        run: |
-          python3 - <<'PY'
-          import json, os, sys
-          from pathlib import Path
-          config = json.loads(Path("google-services.json").read_text(encoding="utf-8"))
-          package = "lk.salarypro.ultimate"
-          current = os.environ.get("SALARY_PRO_DEBUG_SHA1", "").replace(":", "").lower()
-          registered = []
-          for client in config.get("client", []):
-              info = client.get("client_info", {})
-              android = info.get("android_client_info", {})
-              oauth = client.get("oauth_client", [])
-              if android.get("package_name") == package:
-                  registered.extend(
-                      item.get("android_info", {}).get("certificate_hash", "").replace(":", "").lower()
-                      for item in oauth
-                      if item.get("client_type") == 1 and item.get("android_info")
-                  )
-          if current in registered:
-              print(f"Firebase OAuth config matches the stable APK signing SHA-1: {current}")
-          else:
-              print("::warning::Firebase google-services.json does not yet contain the current stable APK signing SHA-1.")
-              print(f"Required SHA-1 to add in Firebase: {current}")
-          PY
-
       - name: Build APK
         run: |
           cd android
@@ -181,5 +139,5 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v7
         with:
-          name: Salary-Pro-Android-APK
+          name: Salary-Pro-Android-Startup-Diagnostic-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
