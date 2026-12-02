@@ -2235,7 +2235,7 @@ function sallyHandleMessage(q){
   sallyReply(query,'මට මේ දේවල් කරන්න පුළුවන්:\n• මේ මාසේ/පසුගිය මාසවල salary, OT සහ leave විශ්ලේෂණය\n• වැටුප් මාස දෙකක් සසඳා බලන්න\n• OT target simulation කරන්න\n• Dashboard, Attendance, History, Settings වැනි පිටු විවෘත කරන්න\n• ඔබ තහවුරු කළ පසු OT/leave/bata සටහන් කරන්න\n• ඔබ තහවුරු කළ පසු salary snapshot save කරන්න\n• Android notification මඟින් මතක් කිරීම් සකස් කරන්න\n• මයික්‍රෆෝනයෙන් කතා කරන්න (උපාංගය සහ අවසරය මත)\n\nඋදා: “අද OT පැය 2ක් දාන්න”',
   'I can analyze salary, OT and leave; compare months; run simple OT simulations; open app sections; add OT/leave/Bata entries after confirmation; save salary snapshots after confirmation; schedule Android reminders; and accept voice input where supported.\n\nTry: “Add 2 hours OT today”.');return;
  }
- if(sallyCloudAIEnabled()){sallySetStatus('OpenAI Cloud AI is thinking…');sallyAskCloudAI(query);return;} sallyReply(query,'මට ඒ ප්‍රශ්නය තව ටිකක් පැහැදිලි කරන්න. ඔබට වැටුප, OT, නිවාඩු, records, මාසික විශ්ලේෂණය හෝ app එකේ පිටුවක් ගැන අහන්න පුළුවන්.','I am not sure I understood that. Ask about salary, OT, leave, records, monthly analysis, or say “open settings”. You can also say “help”.');
+ if(sallyCloudAIEnabled()){sallySetStatus('Gemini Cloud AI is thinking…');sallyAskCloudAI(query);return;} sallyReply(query,'මට ඒ ප්‍රශ්නය තව ටිකක් පැහැදිලි කරන්න. ඔබට වැටුප, OT, නිවාඩු, records, මාසික විශ්ලේෂණය හෝ app එකේ පිටුවක් ගැන අහන්න පුළුවන්.','I am not sure I understood that. Ask about salary, OT, leave, records, monthly analysis, or say “open settings”. You can also say “help”.');
 }
 function sallySend(){
  const box=document.getElementById('sallyInput');if(!box)return;const q=box.value.trim();if(!q)return;if(q.length>1000){sallySetStatus('Message is too long.');return}
