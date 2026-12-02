@@ -76,8 +76,6 @@ jobs:
       - name: Sync Capacitor Android plugins
         run: npx cap sync android
 
-      - name: Configure native Google Calendar authorization
-        run: python3 scripts/patch-android-calendar-auth.py
 
       - name: Configure Firebase and Android permissions
         run: |
