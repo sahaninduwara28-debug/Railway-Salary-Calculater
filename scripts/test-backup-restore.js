@@ -37,6 +37,7 @@ check('valid backup entries and default settings normalize', () => {
   assert.equal(result.entries[1].hours, 2.5);
   assert.equal(result.settings.basic, 50000);
   assert.equal(result.settings.epfPct, 8);
+  assert.equal(result.settings.paydayDay, 25);
 });
 
 check('missing entries array is rejected for restore', () => {
@@ -73,6 +74,10 @@ check('settings are bounded to safe numeric ranges', () => {
   assert.equal(result.settings.basic, 0);
 });
 
+check('expected payday is kept within days 1 to 31', () => {
+  const result = normalizeState({ entries: [], settings: { paydayDay: 99 } });
+  assert.equal(result.settings.paydayDay, 31);
+});
 check('invalid salary snapshot month is rejected', () => {
   rejects(() => normalizeState({ entries: [], history: [{ month: '2026-13' }] }), /invalid salary snapshot/);
 });
