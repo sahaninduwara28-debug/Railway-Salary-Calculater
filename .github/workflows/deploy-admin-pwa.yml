@@ -31,7 +31,7 @@ jobs:
       - name: Install Firebase CLI
         run: npm install --global firebase-tools
 
-      - name: Deploy Admin PWA only
+      - name: Authenticate and create Admin Hosting site if needed
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: |
@@ -40,5 +40,13 @@ jobs:
             exit 1
           fi
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-service-account.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-service-account.json"
+          firebase hosting:sites:get salarypro-admin-1fd86 --project railway-salary-calculato-1fd86 >/dev/null 2>&1 || \
+            firebase hosting:sites:create salarypro-admin-1fd86 --project railway-salary-calculato-1fd86
+
+      - name: Deploy Admin PWA only
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-service-account.json"
           firebase deploy --only hosting:admin --project railway-salary-calculato-1fd86 --non-interactive
