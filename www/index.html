@@ -1331,7 +1331,7 @@ function calType(title,desc=''){
   ['short',/(?:\bshort[\s-]*leave\b|\bshortleave\b|කෙටි\s*නිවාඩු)/i],
   ['med',/(?:\bmedical(?:\s+leave)?\b|\bsick(?:\s+leave)?\b|වෛද්‍ය\s*නිවාඩු|අසනීප\s*නිවාඩු)/i],
   ['cas',/(?:\bcasual(?:\s+leave)?\b|අනියම්\s*නිවාඩු|සාමාන්‍ය\s*නිවාඩු)/i],
-  ['bata',/(?:\bbata\b|\btravel\s+allowance\b|ගමන්\s*දීමනා)/i]
+  ['bata',/(?:\bbata\b|\btravel\s+allowance\b|ගමන්\s*දීමනා)/i],
   ['duty',/(?:\bduty(?:\s+roster)?\b|\bwork\s*shift\b|\bpresent\b|රාජකාරි|සේවා\s*මුරය|සේවයට\s*පැමිණීම)/i],
  ];
  const match=rules.find(([,pattern])=>pattern.test(text));
