@@ -606,6 +606,8 @@ if(cfg&&localStorage.getItem('firebaseConfig')){
   cfg.value=localStorage.getItem('firebaseConfig');
 }
 renderLockSettings();
+ if(lang==='si')applyLanguage();
+ filterSettings(document.getElementById('settingsSearch')?.value||'');
 }
 function filterSettings(query){
  const root=document.getElementById('settings');if(!root)return;
@@ -1422,12 +1424,15 @@ async function commitCalendarImport(preview){
  const previousEntries=state.entries;
  const selectedMonth=preview.month;
  state.entries=previousEntries.filter(x=>!(String(x.id||'').startsWith('cal-')&&String(x.date||'').startsWith(selectedMonth))).concat(preview.entries);
- if(!await persistAndConfirm()){
+ try{
+  const saved=await persistAndConfirm();
+  if(!saved)throw new Error('Imported Calendar entries could not be durably saved.');
+ }catch(error){
   state.entries=previousEntries;render();
-  throw new Error('Imported Calendar entries could not be durably saved. Existing records were restored.');
+  throw new Error('Calendar import was not saved. Existing records were restored. '+String(error?.message||''));
  }
  render();
- localStorage.setItem('salaryProCalendarLastSync',localDateString());
+ try{localStorage.setItem('salaryProCalendarLastSync',localDateString());}catch(e){console.warn('Calendar last-sync marker could not be saved:',e);}
  recordCalendarSyncHistory(selectedMonth,preview.entries.length,preview.source);
  const status=document.getElementById('calendarConnectionStatus');
  if(status)status.textContent='Last import: '+selectedMonth+' · '+preview.entries.length+' entries saved.';
