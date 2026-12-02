@@ -15,7 +15,7 @@ if old in s:
 elif new not in s:
     raise SystemExit("ERROR: Could not find the expected getNativeFirebaseAuth() code. No changes made.")
 
-tag = '<script src="./native-auth.js"></script>'
+tag = '<script src="./native-auth.js?v=352"></script>'
 if tag not in s:
     marker = "<script>\nconst DEFAULTS="
     if marker not in s:
