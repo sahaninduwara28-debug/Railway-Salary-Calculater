@@ -407,7 +407,8 @@ function normalizeState(raw,{requireEntries=false}={}){
   if(h.entries!==undefined&&!Array.isArray(h.entries))throw new Error('Backup snapshot entries are invalid at row '+(i+1));
   return snap;
  });
- for(const k of ['profile','otLedger','security'])if(!isPlainObject(raw[k])&&raw[k]!==undefined)throw new Error('Backup '+k+' section is invalid');\n if(raw.paysheets!==undefined&&!Array.isArray(raw.paysheets))throw new Error('Backup paysheets section is invalid');
+ for(const k of ['profile','otLedger','security'])if(!isPlainObject(raw[k])&&raw[k]!==undefined)throw new Error('Backup '+k+' section is invalid');
+ if(raw.paysheets!==undefined&&!Array.isArray(raw.paysheets))throw new Error('Backup paysheets section is invalid');
  n.profile=isPlainObject(raw.profile)?{...raw.profile}:{};
  for(const k of ['name','nic','phone','employeeId','workplace','designation','address','email'])if(n.profile[k]!==undefined)n.profile[k]=String(n.profile[k]).slice(0,1000);if(!(typeof n.profile.photo==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(n.profile.photo)&&n.profile.photo.length<=200000))delete n.profile.photo;
  n.paysheets=Array.isArray(raw.paysheets)?raw.paysheets.filter(x=>isPlainObject(x)&&validMonthString(x.month)):[];n.otLedger={};if(isPlainObject(raw.otLedger))for(const [key,value] of Object.entries(raw.otLedger)){if(!validMonthString(key)||!isPlainObject(value))continue;n.otLedger[key]={paid:value.paid===true,paidDate:validDateString(value.paidDate)?value.paidDate:'',paidAt:typeof value.paidAt==='string'?value.paidAt.slice(0,40):''}}
