@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'salary-pro-v3-5-shell-10';
+const CACHE_NAME = 'salary-pro-v3-5-calendar-auth-test-1';
 
 const APP_SHELL = [
   './',
