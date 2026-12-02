@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
+      - feature/sally-ai-v2
       - test/android-startup-without-calendar-bridge
 
 jobs:
