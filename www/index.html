@@ -807,8 +807,10 @@ async function backup(){
    if(data?.type==='salary-pro-encrypted-backup'&&data.envelope){
     const password=prompt('Enter the Master Password used for this encrypted backup.');if(password===null)return;
     if(!confirm('Restore this encrypted backup and replace the current local data?'))return;
-    const restored=await window.SalaryProVault.unlock(password,data.envelope);
-    state=normalizeState(restored,{requireEntries:true});
+    const preview=await window.SalaryProVault.previewEnvelope(password,data.envelope);
+    const validated=normalizeState(preview,{requireEntries:true});
+    await window.SalaryProVault.unlock(password,data.envelope);
+    state=validated;
     localStorage.removeItem('salaryProUltimate');
    }else{
     if(!confirm('This appears to be an unencrypted backup. Restore it? It will remain unencrypted unless you enable Master Password afterwards.'))return;
@@ -1402,7 +1404,7 @@ async function cloudSync(){
     else if(choice==='2'){
      const pw=prompt('Enter the Master Password for this cloud backup.');if(pw===null){setProgress(0,'Restore cancelled');return;}
      if(!confirm('Restore cloud data to this device? This replaces the current local vault.')){setProgress(0,'Restore cancelled');return;}
-     assertCloudSyncAllowed(syncUid);const previous=state;const restored=await window.SalaryProVault.unlock(pw,cloud.encryptedBackup);assertCloudSyncAllowed(syncUid);state=normalizeState(restored,{requireEntries:true});
+     assertCloudSyncAllowed(syncUid);const previous=state;const preview=await window.SalaryProVault.previewEnvelope(pw,cloud.encryptedBackup);const validated=normalizeState(preview,{requireEntries:true});assertCloudSyncAllowed(syncUid);await window.SalaryProVault.unlock(pw,cloud.encryptedBackup);state=validated;
      if(!persistLocalOnly()){state=previous;throw new Error('Could not save restored encrypted vault locally.');}
      await vaultSaveQueue;buildSettings();loadProfile();render();renderPaysheets();
     }else{setProgress(0,'Sync cancelled');return;}
