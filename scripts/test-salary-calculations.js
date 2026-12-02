@@ -1,0 +1,137 @@
+#!/usr/bin/env node
+/**
+ * Regression tests for the production salary formulas in www/index.html.
+ * The functions are extracted directly from the app so the tests cannot silently
+ * drift into testing a separately copied implementation.
+ */
+const fs = require('node:fs');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+
+const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'www', 'index.html'), 'utf8');
+
+function extractBetween(startMarker, endMarker) {
+  const start = html.indexOf(startMarker);
+  const end = html.indexOf(endMarker, start);
+  if (start < 0 || end < 0 || end <= start) {
+    throw new Error('Could not locate production code markers: ' + startMarker + ' / ' + endMarker);
+  }
+  return html.slice(start, end);
+}
+
+const calculationSource = extractBetween('function annualLeaveUsage(m)', 'function render(){');
+const snapshotSource = extractBetween('function saveMonth(){', 'function payoutMonthFor(m)');
+
+function makeCalculator(entries, settings) {
+  const context = {
+    state: { entries: entries || [], settings: settings || {} },
+    entriesFor: (m) => (entries || []).filter((entry) => entry.date.slice(0, 7) === m),
+    month: () => '2026-01',
+  };
+  vm.createContext(context);
+  vm.runInContext(calculationSource, context);
+  return context;
+}
+
+let passed = 0;
+function test(name, fn) {
+  fn();
+  passed += 1;
+  process.stdout.write('PASS ' + name + '\n');
+}
+function close(actual, expected, message) {
+  assert.ok(Math.abs(actual - expected) < 1e-8, message + ': expected ' + expected + ', got ' + actual);
+}
+
+test('EPF, employer EPF and ETF are calculated from basic salary; only employee EPF reduces net', () => {
+  const c = makeCalculator([], {
+    basic: 100000, cola: 10000, inc: 5000, otRate: 500, bataRate: 200,
+    epfPct: 8, employerEpfPct: 12, etfPct: 3, advance: 1000,
+  });
+  const result = c.calc('2026-01');
+  close(result.gross, 115000, 'gross salary');
+  close(result.epf, 8000, 'employee EPF');
+  close(result.employerEpf, 12000, 'employer EPF');
+  close(result.etf, 3000, 'ETF');
+  close(result.net, 106000, 'net salary');
+});
+
+test('OT hours and bata entries are included in gross pay', () => {
+  const c = makeCalculator([
+    { id: 'ot1', date: '2026-01-03', type: 'ot', hours: 10 },
+    { id: 'ot2', date: '2026-01-04', type: 'ot', hours: -3 },
+    { id: 'b1', date: '2026-01-05', type: 'bata' },
+    { id: 'b2', date: '2026-01-06', type: 'bata' },
+  ], { basic: 100000, otRate: 500, bataRate: 200 });
+  const result = c.calc('2026-01');
+  close(result.ot, 10, 'negative OT is clamped to zero');
+  close(result.otPay, 5000, 'OT payment');
+  close(result.bataPay, 400, 'bata payment');
+  close(result.gross, 105400, 'gross including OT and bata');
+});
+
+test('half-day casual leave counts as 0.5 and annual quota excess is carried month to month', () => {
+  const entries = [
+    { id: 'a', date: '2026-01-02', type: 'cas' },
+    { id: 'b', date: '2026-01-03', type: 'half' },
+    { id: 'c', date: '2026-02-02', type: 'cas' },
+    { id: 'd', date: '2026-02-03', type: 'cas' },
+  ];
+  const c = makeCalculator(entries, { basic: 100000, annualCasualQuota: 2, annualMedicalQuota: 24, casQ: 2 });
+  const annual = c.annualLeaveUsage('2026-02');
+  close(annual.casualUsed, 3.5, 'year-to-date casual usage');
+  close(annual.casualExcessThisMonth, 1.5, 'excess attributable to February');
+  close(annual.casualRemaining, 0, 'remaining casual balance');
+  close(c.calc('2026-02').casualLeaveCut, 75000, 'casual leave deduction');
+});
+
+test('short leave free allowance and incentive tiers are applied', () => {
+  const entries = [
+    { id: 's1', date: '2026-01-02', type: 'short' },
+    { id: 's2', date: '2026-01-03', type: 'short' },
+    { id: 's3', date: '2026-01-04', type: 'short' },
+  ];
+  const c = makeCalculator(entries, {
+    basic: 96000, inc: 5000, freeShort: 1, extraShort: 1,
+    medQ: 24, tiers: '2:1000,3:2500',
+  });
+  const result = c.calc('2026-01');
+  close(result.shortPenaltyDays, 2, 'short leave penalty days');
+  close(result.leave, 2, 'leave count');
+  close(result.inc, 2500, 'highest applicable incentive tier');
+  close(result.shortLeaveCut, 8000, 'short leave deduction');
+});
+
+test('monthly snapshot stores a frozen copy of calculation, entries and settings', () => {
+  const entries = [{ id: 'ot1', date: '2026-01-03', type: 'ot', hours: 2 }];
+  const settings = { basic: 100000, otRate: 500 };
+  const c = makeCalculator(entries, settings);
+  c.state.history = [];
+  c.persist = () => true;
+  c.renderHistory = () => {};
+  c.alert = () => {};
+  vm.runInContext(snapshotSource, c);
+  c.saveMonth();
+  assert.equal(c.state.history.length, 1, 'one snapshot saved');
+  const snapshot = c.state.history[0];
+  assert.equal(snapshot.immutable, true);
+  assert.equal(snapshot.month, '2026-01');
+  close(snapshot.breakdown.otPay, 1000, 'snapshot OT payment');
+  c.state.entries[0].hours = 9;
+  c.state.settings.basic = 1;
+  close(snapshot.entries[0].hours, 2, 'snapshot entry remains unchanged');
+  close(snapshot.settings.basic, 100000, 'snapshot settings remain unchanged');
+});
+
+test('duplicate month snapshot is not overwritten', () => {
+  const c = makeCalculator([], {});
+  c.state.history = [{ month: '2026-01', net: 123 }];
+  c.persist = () => true;
+  c.renderHistory = () => {};
+  c.alert = () => {};
+  c.saveMonth();
+  assert.equal(c.state.history.length, 1);
+  assert.equal(c.state.history[0].net, 123);
+});
+
+process.stdout.write('\n' + passed + ' salary regression tests passed.\n');
