@@ -47,6 +47,8 @@ jobs:
         run: node scripts/test-cloud-consent.js
       - name: Run encrypted restore safety tests
         run: node scripts/test-vault-restore.js
+      - name: Run encrypted durable-save safety tests
+        run: node scripts/test-vault-durable-save.js
 
       - name: Add Android platform
         run: |
