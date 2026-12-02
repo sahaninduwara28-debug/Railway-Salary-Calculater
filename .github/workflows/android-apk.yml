@@ -39,6 +39,9 @@ jobs:
       - name: Run salary calculation regression tests
         run: node scripts/test-salary-calculations.js
 
+      - name: Run Google Calendar import integration tests
+        run: node scripts/test-calendar-import.js
+
       - name: Add Android platform
         run: |
           if [ ! -d android ]; then npx cap add android; fi
