@@ -6,6 +6,7 @@ on:
     branches:
       - feature/sally-ai-v2
       - test/calendar-native-auth
+      - test/android-no-calendar-native-plugin
       - test/android-startup-without-calendar-bridge
 
 jobs:
