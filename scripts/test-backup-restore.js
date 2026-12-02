@@ -81,7 +81,7 @@ check('invalid history structure is rejected', () => {
   rejects(() => normalizeState({ entries: [], history: {} }), /history must be an array/);
 });
 
-check('profile and paysheet sections are normalized safely', () => {
+check('invalid paysheets structure is rejected', () => {\n  rejects(() => normalizeState({ entries: [], paysheets: {} }), /paysheets section is invalid/);\n});\n\ncheck('profile and paysheet sections are normalized safely', () => {
   const result = normalizeState({
     entries: [],
     profile: { name: 'Test User', email: 'test@example.com', photo: 'not-a-data-image' },
