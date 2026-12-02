@@ -19,12 +19,12 @@ This development branch remains isolated from `main`. Offline Sally and the loca
 
 ## Implementation notes
 
-- Frontend: `www/index.html` initializes Firebase AI Logic from the Firebase JS SDK and calls the `gemini-3.6-flash` model.
+- Frontend: `www/index.html` initializes Firebase AI Logic from the Firebase JS SDK and calls the `gemini-3.8-flash` model.
 - Backend path: Firebase AI Logic proxies requests and validates Firebase App Check; this feature does not require the project's Cloud Functions or an OpenAI API key.
 - Android App Check: `@capacitor-firebase/app-check` is already present in the app dependencies. The existing native custom provider bridge is reused.
 - Web browser fallback requires a registered Web App Check provider and configured reCAPTCHA Enterprise site key. The main supported target for this setup is the Android APK.
 - Firestore: `firestore.rules` permits the signed-in user to write only their own aggregate daily AI metrics. The Admin Dashboard reads daily metrics through its admin-only collection-group rule.
-- Model: `gemini-3.6-flash` (confirm current availability and quotas in Firebase AI Logic before release).
+- Model: `gemini-3.8-flash` (confirm current availability and quotas in Firebase AI Logic before release).
 - Firebase Functions remain separate for existing vault recovery and Google Calendar features. Do not deploy or enable paid Functions just to use Gemini AI Logic.
 
 ## Deployment and test status
@@ -57,7 +57,7 @@ Code changes are committed to `feature/sally-ai-v2` only. They have not been mer
 ## Verification
 
 - Inline JavaScript syntax parsing passed after the Gemini SDK integration.
-- Static checks confirm the Firebase AI Logic SDK import and `gemini-3.6-flash` model configuration are present.
+- Static checks confirm the Firebase AI Logic SDK import and `gemini-3.8-flash` model configuration are present.
 - Static checks confirm the old OpenAI Cloud AI labels and callable reference were removed from the app HTML.
 - Runtime Gemini request, Play Integrity token flow, Firestore metric writes, and Android APK build still require device testing.
 - Keep the branch isolated until manual testing passes. Merge into `main` only after review and a successful APK test.
