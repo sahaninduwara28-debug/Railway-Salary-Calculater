@@ -223,10 +223,10 @@ button:disabled{opacity:.48;cursor:not-allowed;transform:none!important}
    <div class="flex-1 min-w-0">
     <h2 class="font-extrabold text-xl">Sally · සැලි</h2>
     <p class="subtle text-xs">Your salary & attendance companion · ඔබේ වැටුප් සහ පැමිණීමේ සහායකයා</p>
-    <div class="flex flex-wrap gap-2 mt-2"><span class="pill">● On-device salary brain</span><span class="pill" id="sallyVoiceStatus">Voice ready when supported</span></div>
+    <div class="flex flex-wrap gap-2 mt-2"><span class="pill">● Hybrid ML · On-device learning</span><span class="pill" id="sallyVoiceStatus">Voice ready when supported</span></div>
    </div>
   </div>
-  <p class="subtle text-xs mt-3">Offline Sally keeps salary, OT, attendance and leave analysis on this device. Optional OpenAI Cloud AI is for general questions only. After you opt in, only the question you type is sent to OpenAI through our Firebase server function. Salary, attendance, leave, profile and paysheet records are not attached. Response storage is disabled for the API request, but OpenAI API data controls may still apply. Do not type personal details, account numbers, passwords or OTPs.</p>
+  <p class="subtle text-xs mt-3">Hybrid Sally runs salary forecasting, work-pattern learning, anomaly checks and recommendations locally on this device. Feedback counts are saved locally. Optional OpenAI Cloud AI is for general questions only. After you opt in, only the question you type is sent to OpenAI through our Firebase server function. Salary, attendance, leave, profile and paysheet records are not attached. Response storage is disabled for the API request, but OpenAI API data controls may still apply. Do not type personal details, account numbers, passwords or OTPs.</p>
   <label class="flex items-start gap-3 mt-3 p-3 rounded-xl" style="background:var(--panel2);border:1px solid var(--line)">
    <input id="sallyCloudAiToggle" type="checkbox" class="mt-1" style="width:18px;height:18px;accent-color:var(--accent)">
    <span class="text-xs"><b>Enable optional OpenAI Cloud AI · OpenAI Cloud AI සක්‍රිය කරන්න</b><span class="block subtle mt-1">Off by default. Sends only screened general questions to OpenAI through Firebase. Personal Salary Pro data is never attached. OpenAI API usage charges and limits apply; you can turn this off at any time.</span></span>
@@ -239,6 +239,17 @@ button:disabled{opacity:.48;cursor:not-allowed;transform:none!important}
    <button class="btn" type="button" onclick="sallyQuick('මගේ නිවාඩු ශේෂය කියන්න')">Leave balance</button>
    <button class="btn" type="button" onclick="sallyQuick('මේ මාසය විශ්ලේෂණය කරන්න')">Analyze this month</button>
    <button class="btn" type="button" onclick="sallyQuick('ඔයාට කරන්න පුළුවන් දේවල් මොනවාද?')">Help</button>
+  </div>
+ </div>
+ <div class="card p-3">
+  <div class="flex items-center justify-between gap-2 flex-wrap mb-2"><b class="text-sm">Sally Learning · Hybrid ML</b><span class="pill">On-device learning · Local data only</span></div>
+  <p class="subtle text-xs mb-3">Machine-learning insights use your saved Salary Pro records on this device. Cloud AI is separate and never receives these records.</p>
+  <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+   <button class="btn" type="button" onclick="sallyQuick('salary forecast')">📈 Salary forecast</button>
+   <button class="btn" type="button" onclick="sallyQuick('work patterns')">🗓️ Work patterns</button>
+   <button class="btn" type="button" onclick="sallyQuick('anomaly check')">🔎 Anomaly check</button>
+   <button class="btn" type="button" onclick="sallyQuick('recommendations')">💡 Recommendations</button>
+   <button class="btn" type="button" onclick="sallyQuick('learning feedback')">🧠 Learning feedback</button>
   </div>
  </div>
  <div class="card p-3">
@@ -359,6 +370,11 @@ function normalizeState(raw,{requireEntries=false}={}){
  for(const k of ['name','nic','phone','employeeId','workplace','designation','address','email'])if(n.profile[k]!==undefined)n.profile[k]=String(n.profile[k]).slice(0,1000);if(!(typeof n.profile.photo==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(n.profile.photo)&&n.profile.photo.length<=200000))delete n.profile.photo;
  n.paysheets=Array.isArray(raw.paysheets)?raw.paysheets.filter(x=>isPlainObject(x)&&validMonthString(x.month)):[];n.otLedger={};if(isPlainObject(raw.otLedger))for(const [key,value] of Object.entries(raw.otLedger)){if(!validMonthString(key)||!isPlainObject(value))continue;n.otLedger[key]={paid:value.paid===true,paidDate:validDateString(value.paidDate)?value.paidDate:'',paidAt:typeof value.paidAt==='string'?value.paidAt.slice(0,40):''}}
  const sec=isPlainObject(raw.security)?raw.security:{};n.security={...sec,failures:Math.max(0,Math.floor(Number(sec.failures)||0)),lockUntil:Math.max(0,Number(sec.lockUntil)||0)};
+ const learning=isPlainObject(raw.sallyLearning)?raw.sallyLearning:{};
+ const feedback=isPlainObject(learning.feedback)?learning.feedback:{};
+ const byFeature=isPlainObject(feedback.byFeature)?feedback.byFeature:{};
+ n.sallyLearning={version:1,feedback:{positive:Math.max(0,Math.min(100000,Math.floor(Number(feedback.positive)||0))),negative:Math.max(0,Math.min(100000,Math.floor(Number(feedback.negative)||0))),byFeature:{}}};
+ for(const key of ['salary','patterns','anomaly','recommendations']){const item=isPlainObject(byFeature[key])?byFeature[key]:{};n.sallyLearning.feedback.byFeature[key]={positive:Math.max(0,Math.min(100000,Math.floor(Number(item.positive)||0))),negative:Math.max(0,Math.min(100000,Math.floor(Number(item.negative)||0)))}}
  return n;
 }
 let startupDataError='';function readInitialState(){let raw=null;try{raw=localStorage.getItem('salaryProUltimate');return raw?normalizeState(JSON.parse(raw)):normalizeState({entries:[],history:[],profile:{}})}catch(e){startupDataError='The existing local data could not be read. A raw recovery copy was saved when browser storage allowed it. Download that copy before making new changes.';console.error('Salary Pro saved data could not be loaded:',e);try{if(raw)localStorage.setItem('salaryProRecoveryRaw',raw)}catch{}return normalizeState({entries:[],history:[],profile:{}})}}
@@ -1844,7 +1860,7 @@ function sallyAddMessage(role,message){
  const wrap=document.createElement('div');wrap.className='sally-msg '+(role==='user'?'user':'assistant');
  const bubble=document.createElement('div');bubble.className='sally-bubble';bubble.textContent=String(message||'');
  const meta=document.createElement('div');meta.className='sally-meta';meta.textContent=role==='user'?'You':'Sally · සැලි';
- wrap.append(bubble,meta);log.appendChild(wrap);log.scrollTop=log.scrollHeight;
+ wrap.append(bubble,meta);log.appendChild(wrap);log.scrollTop=log.scrollHeight;return wrap;
 }
 async function sallySpeak(message){
  if(!sallyVoiceEnabled)return;
@@ -2035,6 +2051,104 @@ async function sallyAskCloudAI(question){
   sallySetStatus('OpenAI Cloud AI unavailable · Offline Sally is still ready.');
  }
 }
+// ===== Sally Hybrid ML V1 · private on-device learning =====
+// Numerical learning runs locally. Only aggregate feedback counts are persisted;
+// source salary/attendance records are read from the existing app state and are
+// never sent to the Cloud AI callable.
+function sallyLearningState(){
+ if(!state.sallyLearning)state.sallyLearning={version:1,feedback:{positive:0,negative:0,byFeature:{}}};
+ if(!state.sallyLearning.feedback)state.sallyLearning.feedback={positive:0,negative:0,byFeature:{}};
+ if(!state.sallyLearning.feedback.byFeature)state.sallyLearning.feedback.byFeature={};
+ return state.sallyLearning;
+}
+function sallyMedian(values){
+ const a=values.map(Number).filter(Number.isFinite).sort((x,y)=>x-y);if(!a.length)return 0;
+ const mid=Math.floor(a.length/2);return a.length%2?a[mid]:(a[mid-1]+a[mid])/2;
+}
+function sallyMLReply(q,si,en,feature){
+ const node=sallyAddMessage('assistant',sallyIsSinhala(q)?si:en);
+ if(node){
+  const actions=document.createElement('div');actions.className='flex gap-2 mt-2';
+  const prompt=document.createElement('span');prompt.className='sally-meta';prompt.textContent=sallyIsSinhala(q)?'මෙම ML පිළිතුර ප්‍රයෝජනවත්ද?':'Was this ML insight useful?';
+  const yes=document.createElement('button');yes.type='button';yes.className='btn';yes.textContent='👍';yes.setAttribute('aria-label','Useful insight');yes.addEventListener('click',()=>sallyRecordLearningFeedback(feature,true,actions));
+  const no=document.createElement('button');no.type='button';no.className='btn';no.textContent='👎';no.setAttribute('aria-label','Not useful');no.addEventListener('click',()=>sallyRecordLearningFeedback(feature,false,actions));
+  actions.append(prompt,yes,no);node.appendChild(actions);
+ }
+ sallySpeak(sallyIsSinhala(q)?si:en);return sallyIsSinhala(q)?si:en;
+}
+function sallyRecordLearningFeedback(feature,positive,host){
+ const learning=sallyLearningState(),fb=learning.feedback;
+ const key=['salary','patterns','anomaly','recommendations'].includes(feature)?feature:'recommendations';
+ const bucket=fb.byFeature[key]||(fb.byFeature[key]={positive:0,negative:0});
+ const field=positive?'positive':'negative';fb[field]=Math.min(100000,(Number(fb[field])||0)+1);bucket[field]=Math.min(100000,(Number(bucket[field])||0)+1);
+ persist();
+ if(host){host.replaceChildren();const note=document.createElement('span');note.className='sally-meta';note.textContent=positive?'Thanks — feedback saved on this device.':'Thanks — I’ll use this feedback to tune future insights.';host.appendChild(note)}
+}
+function sallyMLSalaryForecast(q){
+ const history=(state.history||[]).filter(x=>validMonthString(x.month)&&Number.isFinite(Number(x.net))).sort((a,b)=>a.month.localeCompare(b.month)).slice(-6);
+ if(history.length<3)return sallyMLReply(q,'වැටුප් පුරෝකථනයක් සකස් කිරීමට අවම වශයෙන් සුරැකි මාස 3ක salary snapshots අවශ්‍යයි. Salary History තුළ මාසික snapshots සුරකින්න.','I need at least 3 saved monthly salary snapshots to make a meaningful forecast. Save monthly snapshots in Salary History first.','salary');
+ const values=history.map(x=>Math.max(0,Number(x.net)||0)),n=values.length,meanX=(n-1)/2,meanY=values.reduce((a,b)=>a+b,0)/n;
+ let numerator=0,denominator=0;values.forEach((v,i)=>{numerator+=(i-meanX)*(v-meanY);denominator+=(i-meanX)**2});
+ const slope=denominator?numerator/denominator:0,intercept=meanY-slope*meanX,forecast=Math.max(0,intercept+slope*n);
+ const residual=values.reduce((sum,v,i)=>sum+(v-(intercept+slope*i))**2,0),rmse=Math.sqrt(residual/Math.max(1,n-2)),spread=Math.max(rmse,forecast*.03);
+ const last=history[n-1].month.split('-').map(Number),nextDate=new Date(last[0],last[1],1),nextMonth=nextDate.getFullYear()+'-'+String(nextDate.getMonth()+1).padStart(2,'0');
+ const confidence=n>=5&&rmse<=Math.max(1,meanY*.08)?'මධ්‍යම':'අඩු';
+ const si='ඊළඟ මාසයේ වැටුප් ඇස්තමේන්තුව ('+nextMonth+')\\nආසන්න අගය: '+money(forecast)+'\\nආදර්ශ පරාසය: '+money(Math.max(0,forecast-spread))+' – '+money(forecast+spread)+'\\nභාවිත කළේ: අවසන් මාස '+n+'ක සුරැකි snapshots\\nවිශ්වාස මට්ටම: '+confidence+'\\n\\nමෙය සරල local trend model එකක්. OT, නිවාඩු, settings හෝ වැටුප් වෙනස්කම් නිසා සැබෑ අගය වෙනස් විය හැකියි.';
+ const en='Estimated salary for '+nextMonth+'\\nForecast: '+money(forecast)+'\\nIndicative range: '+money(Math.max(0,forecast-spread))+' – '+money(forecast+spread)+'\\nData used: '+n+' most recent saved monthly snapshots\\nConfidence: '+(confidence==='මධ්‍යම'?'Medium':'Low')+'\\n\\nThis is a simple local trend model, not a guaranteed payslip amount. OT, leave, settings or salary changes can alter the actual result.';
+ return sallyMLReply(q,si,en,'salary');
+}
+function sallyMLWorkPatterns(q){
+ const months=[...new Set((state.entries||[]).map(e=>String(e.date||'').slice(0,7)).filter(validMonthString))].sort().slice(-6);
+ if(!months.length)return sallyMLReply(q,'වැඩ රටා හඳුනාගැනීමට තවම attendance/OT records නැහැ.','There are no attendance or OT records yet to learn your work patterns.','patterns');
+ const rows=(state.entries||[]).filter(e=>months.includes(String(e.date||'').slice(0,7))),weekdays=Array(7).fill(0),otByMonth={};
+ rows.forEach(e=>{const d=new Date(e.date+'T12:00:00');if(Number.isFinite(d.getTime()))weekdays[d.getDay()]++;if(e.type==='ot')otByMonth[e.date.slice(0,7)]=(otByMonth[e.date.slice(0,7)]||0)+(Number(e.hours)||0)});
+ const dayNames=['ඉරිදා','සඳුදා','අඟහරුවාදා','බදාදා','බ්‍රහස්පතින්දා','සිකුරාදා','සෙනසුරාදා'],enDays=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+ const best=weekdays.indexOf(Math.max(...weekdays)),otLines=months.map(m=>m+': '+(otByMonth[m]||0).toFixed(1)+' h');
+ const totalOT=Object.values(otByMonth).reduce((a,b)=>a+b,0),avgOT=totalOT/months.length;
+ const si='අවසන් මාස '+months.length+' තුළ හඳුනාගත් රටා\\nවැඩිම records ඇති දිනය: '+dayNames[best]+' ('+weekdays[best]+' records)\\nසාමාන්‍ය මාසික OT: '+avgOT.toFixed(2)+' පැය\\nමාසික OT රටාව:\\n'+otLines.join('\\n')+'\\n\\nමෙය සුරැකි records මත පදනම් වූ සංඛ්‍යාත්මක රටාවක් පමණයි; roster එකක් ලෙස නොසලකන්න.';
+ const en='Patterns found in the last '+months.length+' recorded month(s)\\nMost-recorded weekday: '+enDays[best]+' ('+weekdays[best]+' records)\\nAverage monthly OT: '+avgOT.toFixed(2)+' hours\\nOT by month:\\n'+otLines.join('\\n')+'\\n\\nThese are descriptive patterns from saved records, not a prediction of your official roster.';
+ return sallyMLReply(q,si,en,'patterns');
+}
+function sallyMLAnomalyCheck(q){
+ const current=sallyMonthFromText(q),currentCalc=calc(current),currentOT=(state.entries||[]).filter(e=>String(e.date||'').startsWith(current)&&e.type==='ot').reduce((a,e)=>a+(Number(e.hours)||0),0);
+ const baseline=(state.history||[]).filter(x=>validMonthString(x.month)&&x.month!==current&&Number.isFinite(Number(x.net))).sort((a,b)=>a.month.localeCompare(b.month)).slice(-6);
+ if(baseline.length<3)return sallyMLReply(q,'අසාමාන්‍ය වැටුප් වෙනස්කම් විශ්වාසදායකව හඳුනාගැනීමට වෙනත් මාස 3ක හෝ වැඩි සුරැකි salary snapshots අවශ්‍යයි.','I need at least 3 saved salary snapshots from other months before checking for meaningful anomalies.','anomaly');
+ const nets=baseline.map(x=>Number(x.net)||0),medianNet=sallyMedian(nets),mad=sallyMedian(nets.map(v=>Math.abs(v-medianNet))),netLimit=Math.max(mad*3,Math.abs(medianNet)*.15,1);
+ const otValues=baseline.map(x=>(state.entries||[]).filter(e=>String(e.date||'').startsWith(x.month)&&e.type==='ot').reduce((a,e)=>a+(Number(e.hours)||0),0)),medianOT=sallyMedian(otValues),otMad=sallyMedian(otValues.map(v=>Math.abs(v-medianOT))),otLimit=Math.max(otMad*3,Math.abs(medianOT)*.5,2);
+ const alerts=[];if(Math.abs(currentCalc.net-medianNet)>netLimit)alerts.push('Net salary differs from historical median by '+money(currentCalc.net-medianNet)+'.');
+ if(Math.abs(currentOT-medianOT)>otLimit)alerts.push('OT hours differ from historical median by '+(currentOT-medianOT).toFixed(2)+' hours.');
+ const si='අසාමාන්‍ය වෙනස්කම් පරීක්ෂාව · '+current+'\\nසසඳා බැලූ මාස: '+baseline.length+'\\nසාමාන්‍ය net salary (median): '+money(medianNet)+'\\nමෙම මාසයේ net estimate: '+money(currentCalc.net)+'\\nසාමාන්‍ය OT: '+medianOT.toFixed(2)+' h · මෙම මාසය: '+currentOT.toFixed(2)+' h\\n\\n'+(alerts.length?'පරීක්ෂා කළ යුතු වෙනස්කම්:\\n• '+alerts.join('\\n• '):'භාවිත කළ සීමා අනුව පැහැදිලි අසාමාන්‍ය වෙනසක් හමු වුණේ නැහැ.')+'\\n\\nමෙය warning එකක් පමණයි. වැරදි වැටුපක් බවට තීරණයක් නොවේ; paysheet සහ entries පරීක්ෂා කරන්න.';
+ const en='Anomaly check · '+current+'\\nHistorical months compared: '+baseline.length+'\\nHistorical median net salary: '+money(medianNet)+'\\nCurrent net estimate: '+money(currentCalc.net)+'\\nMedian OT: '+medianOT.toFixed(2)+' h · Current OT: '+currentOT.toFixed(2)+' h\\n\\n'+(alerts.length?'Changes worth checking:\\n• '+alerts.join('\\n• '):'No clear anomaly was detected using the current thresholds.')+'\\n\\nThis is only a statistical warning, not proof of a payroll error. Verify the paysheet and saved entries.';
+ return sallyMLReply(q,si,en,'anomaly');
+}
+function sallyMLRecommendations(q){
+ const m=month(),c=calc(m),learning=sallyLearningState(),fb=learning.feedback,items=[];
+ if(!(state.history||[]).some(x=>x.month===m))items.push('මාසය අවසානයේ salary snapshot එකක් සුරකින්න; එවිට පුරෝකථනය වඩා ප්‍රයෝජනවත් වේ.');
+ if(c.ot>0)items.push('OT payout ledger එකේ මේ මාසයේ OT ගෙවීම් තත්ත්වය තහවුරු කරන්න.');
+ if(c.casualExcess>0||c.medicalExcess>0)items.push('Paid leave සීමාව ඉක්මවා ඇති නිසා leave entries සහ quota settings නැවත පරීක්ෂා කරන්න.');
+ if(!(state.entries||[]).some(e=>e.date===localDateString()))items.push('අද duty/leave/OT සටහන් තිබේ නම් නිවැරදිව ඇතුළත් කර තිබේද බලන්න.');
+ if((state.history||[]).length<3)items.push('මාස 3ක හෝ වැඩි snapshots සුරකින්න; salary forecast සහ anomaly checks වඩා විශ්වාසදායක වේ.');
+ if(!items.length)items.push('දත්ත නිවැරදි බව paysheet සමඟ සසඳා තහවුරු කර, මාසික snapshots යාවත්කාලීනව තබාගන්න.');
+ const si='Sallyගේ දේශීය නිර්දේශ:\\n• '+items.join('\\n• ')+'\\n\\nFeedback: 👍 '+(fb.positive||0)+' · 👎 '+(fb.negative||0)+'\\nමෙම නිර්දේශ app එකේ දත්ත මත සකස් කළ ඒවායි; වෙනස්කම් ස්වයංක්‍රීයව සිදු කරන්නේ නැහැ.';
+ const en='Sally’s local recommendations:\\n• '+items.join('\\n• ')+'\\n\\nFeedback received: 👍 '+(fb.positive||0)+' · 👎 '+(fb.negative||0)+'\\nThese suggestions are based on app data. Sally will not change records automatically.';
+ return sallyMLReply(q,si,en,'recommendations');
+}
+function sallyMLFeedbackSummary(q){
+ const fb=sallyLearningState().feedback,features=fb.byFeature||{},labels={salary:'Salary forecast',patterns:'Work patterns',anomaly:'Anomaly checks',recommendations:'Recommendations'};
+ const lines=Object.keys(labels).map(k=>labels[k]+': 👍 '+(features[k]?.positive||0)+' / 👎 '+(features[k]?.negative||0));
+ const si='ඔබගේ Sally Learning feedback සාරාංශය\\n👍 ප්‍රයෝජනවත්: '+(fb.positive||0)+'\\n👎 වැඩිදියුණු කළ යුතු: '+(fb.negative||0)+'\\n'+lines.join('\\n')+'\\n\\nFeedback ගණන් පමණක් මෙම app state තුළ සුරකියි. ඔබගේ මුල් වැටුප්/attendance records වෙනමම පවතී.';
+ const en='Your Sally Learning feedback summary\\n👍 Useful: '+(fb.positive||0)+'\\n👎 Needs improvement: '+(fb.negative||0)+'\\n'+lines.join('\\n')+'\\n\\nOnly aggregate feedback counts are saved in app state; original payroll and attendance records remain separate.';
+ return sallyMLReply(q,si,en,'recommendations');
+}
+function sallyHandleMLIntent(query){
+ if(/salary forecast|predict salary|forecast salary|වැටුප් පුරෝකථන|වැටුප.*අනාවැකි|ඊළඟ මාස.*වැටුප/i.test(query)){sallyMLSalaryForecast(query);return true}
+ if(/work patterns|working pattern|attendance pattern|වැඩ රටා|සේවා රටා/i.test(query)){sallyMLWorkPatterns(query);return true}
+ if(/anomaly|unusual|outlier|අසාමාන්‍ය|වෙනස්කම් පරීක්ෂා/i.test(query)){sallyMLAnomalyCheck(query);return true}
+ if(/recommendations|smart suggestions|යෝජනා|නිර්දේශ/i.test(query)){sallyMLRecommendations(query);return true}
+ if(/learning feedback|feedback summary|ප්‍රතිචාර සාරාංශ/i.test(query)){sallyMLFeedbackSummary(query);return true}
+ return false;
+}
+
 function sallyHandleMessage(q){
  const query=String(q||'').trim();if(!query)return;
  if(sallyPendingAction&&/cancel|අවලංගු|එපා/i.test(query)){sallyPendingAction=null;document.querySelectorAll('#sallyChatLog .sally-action-card').forEach(x=>x.remove());sallyReply(query,'හරි, pending ක්‍රියාව අවලංගු කළා.','Okay, the pending action has been cancelled.');return;}
@@ -2044,6 +2158,7 @@ function sallyHandleMessage(q){
   sallyReply(query,'OT පැය ගණන කියන්න. උදාහරණය: පැය 2.5','Please tell me the OT hours, e.g. 2.5 hours.');return;
  }
  if(sallyNavigate(query))return;
+ if(sallyHandleMLIntent(query))return;
  if(/(?:reminders?|reminder list|මතක් කිරීම්|මතක් කිරීම් බලන්න)/i.test(query)&&!/remind me|මතක් කරන්න/i.test(query)){
   let list=[];try{list=JSON.parse(localStorage.getItem('salaryProSallyReminders')||'[]')}catch{}
   list=list.filter(x=>new Date(x.at).getTime()>Date.now());
