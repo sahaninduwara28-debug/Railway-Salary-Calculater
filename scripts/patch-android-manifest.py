@@ -23,10 +23,10 @@ if not gradle.exists():
     raise SystemExit('ERROR: app/build.gradle not found after Capacitor sync.')
 g = gradle.read_text(encoding='utf-8')
 if 'versionName' in g:
-    g = __import__('re').sub(r'versionName\s+[^\n]+', 'versionName "3.5.0-auth-test"', g, count=1)
+    g = __import__('re').sub(r'versionName\s+[^\n]+', 'versionName "3.5.1-auth-test"', g, count=1)
 else:
     raise SystemExit('ERROR: Could not locate versionName in app/build.gradle.')
 if 'versionCode' in g:
-    g = __import__('re').sub(r'versionCode\s+\d+', 'versionCode 350', g, count=1)
+    g = __import__('re').sub(r'versionCode\s+\d+', 'versionCode 351', g, count=1)
 gradle.write_text(g, encoding='utf-8')
 print('Firebase-auth-only APK version set to 3.5.0-auth-test.')
