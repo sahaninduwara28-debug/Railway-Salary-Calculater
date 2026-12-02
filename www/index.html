@@ -1306,7 +1306,7 @@ async function loginGoogle(){
  finally{authActionBusy=false;if(button)button.disabled=false;}
 }
 const CAL_KW={duty:'duty',med:'medical',cas:'casual',half:'half',short:'short',ot:'ot',bata:'bata,trail,trial'};
-function calType(title,desc){const a=(String(title||'')+' '+String(desc||'')).toLowerCase(),has=(x,l)=>l.split(',').some(k=>k.length<=2?new RegExp('\\b'+k+'\\b').test(x):x.includes(k));for(const k of ['ot','duty','med','cas','half','short'])if(has(a,CAL_KW[k]))return k;return has(a,CAL_KW.bata)?'bata':null}
+function calType(title,desc){const a=String(title||'').toLowerCase(),b=String(desc||'').toLowerCase(),has=(x,l)=>l.split(',').some(k=>k.length<=2?new RegExp('\\b'+k+'\\b').test(x):x.includes(k));for(const k of ['ot','duty','med','cas','half','short'])if(has(a,CAL_KW[k]))return k;for(const k of ['ot','med','cas','half','short'])if(has(b,CAL_KW[k]))return k;if(has(a+' '+b,CAL_KW.bata))return 'bata';if(has(b,CAL_KW.duty))return 'duty';return null}
 async function importCalendar(silent=false){
  const status=document.getElementById('calendarConnectionStatus');
  const setCalendarStatus=message=>{if(status)status.textContent=message};
