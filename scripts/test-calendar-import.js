@@ -18,9 +18,12 @@ const source = html.slice(start, end);
 function createContext(pages, initialEntries) {
   const store = new Map();
   const alerts = [];
+  const calendarStatus = { textContent: 'Calendar not connected.' };
   let page = 0;
   const context = {
     CAL_KW: undefined,
+    document: { getElementById: id => id === 'calendarConnectionStatus' ? calendarStatus : null },
+    window: {},
     auth: {},
     user: { uid: 'test-user' },
     calToken: null,
@@ -58,7 +61,7 @@ function createContext(pages, initialEntries) {
   };
   vm.createContext(context);
   vm.runInContext(source, context);
-  return { context, alerts, store, getPage: () => page };
+  return { context, alerts, store, calendarStatus, getPage: () => page };
 }
 
 async function test(name, fn) {
@@ -81,6 +84,8 @@ async function test(name, fn) {
       { id: 'event-ot', summary: 'OT 3.5 hours', start: { dateTime: '2026-01-10T08:00:00+05:30' } },
       { id: 'event-ignore', summary: 'Personal reminder', start: { date: '2026-01-11' }, end: { date: '2026-01-12' } },
       { id: 'event-invalid-ot', summary: 'OT duty', start: { date: '2026-01-12' }, end: { date: '2026-01-13' } },
+      { id: 'event-description-med', summary: 'Roster update', description: 'Medical leave approved', start: { date: '2026-01-13' }, end: { date: '2026-01-14' } },
+      { id: 'event-cancelled', summary: 'Casual leave', status: 'cancelled', start: { date: '2026-01-14' }, end: { date: '2026-01-15' } },
     ] }];
     const { context: c, alerts } = createContext(pages, initial);
     await c.importCalendar(false);
@@ -90,9 +95,11 @@ async function test(name, fn) {
     assert(!entries.some(x => x.id === 'cal-old-2026-01-05'), 'old selected-month import replaced');
     assert.deepEqual(entries.filter(x => x.id.startsWith('cal-event-multi-')).map(x => x.date).sort(), ['2026-01-01', '2026-01-02']);
     assert.equal(entries.find(x => x.id === 'cal-event-ot-2026-01-10').hours, 3.5);
-    assert(!entries.some(x => x.id.includes('event-ignore') || x.id.includes('event-invalid-ot')));
+    assert(!entries.some(x => x.id.includes('event-ignore') || x.id.includes('event-invalid-ot') || x.id.includes('event-cancelled')));
+    assert(entries.some(x => x.id === 'cal-event-description-med-2026-01-13' && x.type === 'med'), 'description-only supported event is imported');
     assert.equal(c.localStorage.getItem('salaryProCalendarLastSync'), '2026-12-02');
     assert(alerts.some(x => x.includes('entries imported')));
+    assert.match(c.calendarStatus.textContent, /Calendar synced successfully/);
   });
 
   await check('repeated import creates stable IDs instead of duplicate Calendar entries', async () => {
@@ -101,6 +108,16 @@ async function test(name, fn) {
     await c.importCalendar(true);
     await c.importCalendar(true);
     assert.equal(c.state.entries.filter(x => x.id === 'cal-repeat-2026-01-08').length, 1);
+  });
+
+  await check('native Calendar import explains how to connect before importing', async () => {
+    const original = [{ id: 'manual-keep', date: '2026-01-02', type: 'cas', hours: 0, note: 'keep me' }];
+    const { context: c, alerts, calendarStatus } = createContext([{ items: [] }], original);
+    c.isNativeCapacitor = () => true;
+    await c.importCalendar(false);
+    assert.deepEqual(JSON.parse(JSON.stringify(c.state.entries)), original);
+    assert.match(calendarStatus.textContent, /Connect Google Calendar first/);
+    assert(alerts.some(x => x.includes('Connect Google Calendar first')));
   });
 
   await check('pagination limit failure leaves saved entries unchanged', async () => {
