@@ -31,10 +31,11 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
-      - name: Build diagnostic WebView bridge (optional native plugins disabled)
+      - name: Build Firebase Authentication bridge and refresh cached asset
         run: |
           python3 scripts/patch-native-auth.py
           npm run build:native-auth
+          node scripts/test-native-auth-cache.js
 
       - name: Check inline JavaScript syntax
         run: python3 scripts/check-inline-js.py
