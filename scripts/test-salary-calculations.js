@@ -110,8 +110,7 @@ test('monthly snapshot stores a frozen copy of calculation, entries and settings
   c.persist = () => true;
   c.renderHistory = () => {};
   c.alert = () => {};
-  vm.runInContext(snapshotSource, c);
-  c.saveMonth();
+  vm.runInContext(snapshotSource + '\\nsaveMonth();', c);
   assert.equal(c.state.history.length, 1, 'one snapshot saved');
   const snapshot = c.state.history[0];
   assert.equal(snapshot.immutable, true);
