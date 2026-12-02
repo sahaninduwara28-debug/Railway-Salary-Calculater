@@ -1299,7 +1299,7 @@ async function importCalendar(silent=false){
   const timeMax=new Date(y,mo,1).toISOString();
   let ev=[],pageToken='',tokenRetried=false;
 
-  for(let i=0;i<10;i++){
+  for(let i=0;i<20;i++){
    const url='https://www.googleapis.com/calendar/v3/calendars/primary/events?singleEvents=true&orderBy=startTime&maxResults=250&timeMin='+encodeURIComponent(timeMin)+'&timeMax='+encodeURIComponent(timeMax)+(pageToken?'&pageToken='+encodeURIComponent(pageToken):'');
    const response=await fetch(url,{headers:{Authorization:'Bearer '+calToken}});
    if(response.status===401&&native&&!tokenRetried){
@@ -1323,6 +1323,7 @@ async function importCalendar(silent=false){
    pageToken=data.nextPageToken||'';
    if(!pageToken)break;
   }
+  if(pageToken)throw new Error('This month has more than 5,000 Calendar events. Import stopped before changing your saved records. Narrow the month or try again later.');
 
   const out=[];
   for(const e of ev){
