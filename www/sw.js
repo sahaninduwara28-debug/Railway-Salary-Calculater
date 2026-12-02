@@ -1,12 +1,12 @@
 'use strict';
-const CACHE_NAME = 'salary-pro-v3-5-auth-test-353';
+const CACHE_NAME = 'salary-pro-v3-5-auth-test-354';
 
 const APP_SHELL = [
   './',
   './index.html',
   './vault.js',
   './vault-public-key.pem',
-  './native-auth.js?v=353',
+  './native-auth.js?v=354',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png'
