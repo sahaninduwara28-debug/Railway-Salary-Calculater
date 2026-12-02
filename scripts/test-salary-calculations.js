@@ -134,4 +134,52 @@ test('duplicate month snapshot is not overwritten', () => {
   assert.equal(c.state.history[0].net, 123);
 });
 
-process.stdout.write('\n' + passed + ' salary regression tests passed.\n');
+test('casual leave exactly at annual quota creates no excess deduction', () => {
+  const entries = [
+    { id: 'c1', date: '2026-01-02', type: 'cas' },
+    { id: 'c2', date: '2026-01-03', type: 'cas' },
+  ];
+  const c = makeCalculator(entries, { basic: 84000, annualCasualQuota: 2, annualMedicalQuota: 24 });
+  const result = c.calc('2026-01');
+  close(result.casualExcess, 0, 'no casual excess at quota boundary');
+  close(result.casualLeaveCut, 0, 'no casual deduction at quota boundary');
+  close(result.casualRemaining, 0, 'zero balance at quota boundary');
+});
+
+test('medical leave excess is charged only in the month that crosses the annual quota', () => {
+  const entries = Array.from({ length: 24 }, (_, i) => ({
+    id: 'm' + i, date: '2026-01-' + String((i % 28) + 1).padStart(2, '0'), type: 'med'
+  }));
+  entries.push({ id: 'm25', date: '2026-02-01', type: 'med' });
+  const c = makeCalculator(entries, { basic: 48000, annualCasualQuota: 21, annualMedicalQuota: 24, medQ: 24 });
+  close(c.annualLeaveUsage('2026-01').medicalExcessThisMonth, 0, 'January medical excess');
+  close(c.annualLeaveUsage('2026-02').medicalExcessThisMonth, 1, 'February medical excess');
+  close(c.calc('2026-02').medicalLeaveCut, 2000, 'one excess medical day deduction');
+});
+
+test('annual leave usage is isolated by calendar year', () => {
+  const entries = [
+    { id: 'old', date: '2025-12-31', type: 'cas' },
+    { id: 'new', date: '2026-01-01', type: 'cas' },
+  ];
+  const c = makeCalculator(entries, { annualCasualQuota: 1, annualMedicalQuota: 24 });
+  const usage = c.annualLeaveUsage('2026-01');
+  close(usage.casualUsed, 1, '2026 casual usage excludes 2025');
+  close(usage.casualExcessThisMonth, 0, 'no cross-year excess');
+});
+
+test('Google Calendar event type mapping uses the production keyword rules', () => {
+  const c = {};
+  vm.createContext(c);
+  vm.runInContext(calendarTypeSource, c);
+  assert.equal(c.calType('Duty roster', ''), 'duty');
+  assert.equal(c.calType('Medical appointment', ''), 'med');
+  assert.equal(c.calType('Casual leave', ''), 'cas');
+  assert.equal(c.calType('Half day leave', ''), 'half');
+  assert.equal(c.calType('Short leave', ''), 'short');
+  assert.equal(c.calType('OT 2.5 hours', ''), 'ot');
+  assert.equal(c.calType('Travel', 'Official bata duty'), 'bata');
+  assert.equal(c.calType('Personal reminder', ''), null);
+});
+
+process.stdout.write('\n' + passed + ' salary and Calendar regression tests passed.\n');
