@@ -462,25 +462,30 @@ async function persistAndConfirm(){
 let cloudTimer=null,cloudSyncBusy=false;function localStateHasUserData(){return !!((state.entries||[]).length||(state.history||[]).length||(state.paysheets||[]).length||profileComplete()||Object.keys(state.otLedger||{}).length)}const CLOUD_CONSENT_VERSION='salarypro-cloud-consent-v1';
 function cloudConsentKey(uid=user?.uid){return uid?'salaryProCloudConsent:'+uid:null}
 function isCloudConsentAccepted(uid=user?.uid){const key=cloudConsentKey(uid);if(!key)return false;try{const c=JSON.parse(localStorage.getItem(key)||'null');return !!(c&&c.accepted===true&&c.version===CLOUD_CONSENT_VERSION&&c.uid===uid)}catch{return false}}
+function assertCloudSyncAllowed(uid,requireAutoSync=false){if(!uid||!user||user.uid!==uid||!isCloudConsentAccepted(uid))throw new Error('Cloud Sync consent or signed-in account changed. No cloud action was performed.');if(requireAutoSync&&localStorage.getItem('salaryProAutoSync')==='0')throw new Error('Automatic Cloud Sync is disabled.');}
 function renderCloudConsent(){const accepted=isCloudConsentAccepted(),check=document.getElementById('cloudConsentCheck'),status=document.getElementById('cloudConsentStatus'),auto=document.getElementById('autoSyncToggle');if(check)check.checked=false;if(status)status.textContent=!user?'Sign in first, then review and accept this notice to enable Cloud Sync.':accepted?'Consent accepted for this account on this device. Cloud Sync may be enabled.':'Not accepted. App data stays on this device; Cloud Sync is blocked.';if(auto){auto.disabled=!accepted;if(!accepted)auto.checked=false;else auto.checked=localStorage.getItem('salaryProAutoSync')!=='0'}const label=document.getElementById('autoSyncLabel');if(label)label.textContent=accepted&&localStorage.getItem('salaryProAutoSync')!=='0'?'On':'Off'}
 function acceptCloudConsent(){if(!user){alert('Please sign in first. Your consent is linked to your account.');return}const check=document.getElementById('cloudConsentCheck');if(!check||!check.checked){alert('Please tick the consent checkbox after reading the notice.');return}const key=cloudConsentKey();localStorage.setItem(key,JSON.stringify({accepted:true,version:CLOUD_CONSENT_VERSION,uid:user.uid,acceptedAt:new Date().toISOString()}));localStorage.setItem('salaryProAutoSync','1');renderCloudConsent();renderSyncSettings();const status=document.getElementById('cloudStatus');if(status)status.textContent='Consent accepted. Cloud Sync is enabled for this account on this device.';queueCloudSync()}
 function revokeCloudConsent(){if(!user){alert('Sign in first to manage consent for your account.');return}if(!confirm('Revoke Cloud Sync consent on this device? Future uploads and restores will be blocked. Previously uploaded cloud data will NOT be deleted automatically.'))return;const key=cloudConsentKey();if(key)localStorage.removeItem(key);localStorage.setItem('salaryProAutoSync','0');clearTimeout(cloudTimer);renderCloudConsent();renderSyncSettings();const status=document.getElementById('cloudStatus');if(status)status.textContent='Cloud consent revoked. Local-only mode is active. Previously uploaded cloud data remains in Firebase.'}
 function queueCloudSync(){
- if(!appReady||!isCloudConsentAccepted()||localStorage.getItem('salaryProAutoSync')==='0'||!user||!db)return;
+ const scheduledUid=user?.uid;
+ if(!appReady||!isCloudConsentAccepted(scheduledUid)||localStorage.getItem('salaryProAutoSync')==='0'||!scheduledUid||!db)return;
  clearTimeout(cloudTimer);
  cloudTimer=setTimeout(async()=>{
-  if(!appReady||!isCloudConsentAccepted()||!user||!db||cloudSyncBusy)return;
+  if(!appReady||!user||user.uid!==scheduledUid||!db||cloudSyncBusy)return;
+  try{assertCloudSyncAllowed(scheduledUid,true);}catch{return;}
   cloudSyncBusy=true;
   try{
    await vaultSaveQueue;
-   const {doc,getDoc,setDoc}=window._dbMod,ref=doc(db,'users',user.uid),snap=await getDoc(ref),el=document.getElementById('cloudStatus');
-   const consent=JSON.parse(localStorage.getItem(cloudConsentKey())||'{}');
-   const privacyConsent={accepted:true,version:CLOUD_CONSENT_VERSION,userUid:user.uid,acceptedAt:consent.acceptedAt||new Date().toISOString()};
+   assertCloudSyncAllowed(scheduledUid,true);
+   const {doc,getDoc,setDoc}=window._dbMod,ref=doc(db,'users',scheduledUid),snap=await getDoc(ref),el=document.getElementById('cloudStatus');
+   assertCloudSyncAllowed(scheduledUid,true);
+   const consent=JSON.parse(localStorage.getItem(cloudConsentKey(scheduledUid))||'{}');
+   const privacyConsent={accepted:true,version:CLOUD_CONSENT_VERSION,userUid:scheduledUid,acceptedAt:consent.acceptedAt||new Date().toISOString()};
    if(localStorage.getItem('salaryProVaultEnabled')==='1'){
     const envelope=await window.SalaryProVault.getEnvelope();
     if(!envelope)throw new Error('Encrypted local backup is missing.');
     if(!snap.exists()){
-     await setDoc(ref,{encryptedBackup:envelope,dataEncrypted:true,email:user.email||null,privacyConsent,accountLegalConsent:getAccountLegalConsent(),updatedAt:new Date().toISOString(),schemaVersion:3.5});
+     assertCloudSyncAllowed(scheduledUid,true);await setDoc(ref,{encryptedBackup:envelope,dataEncrypted:true,email:user.email||null,privacyConsent,accountLegalConsent:getAccountLegalConsent(),updatedAt:new Date().toISOString(),schemaVersion:3.5});
      if(el)el.textContent='Cloud: first encrypted backup uploaded';
     }else if(snap.data()?.encryptedBackup){
      if(el)el.textContent='Cloud: encrypted local changes saved. Use Sync Now to compare and upload safely.';
@@ -488,7 +493,7 @@ function queueCloudSync(){
      if(el)el.textContent='Cloud: older unencrypted backup found. Use Sync Now to migrate it safely.';
     }
    }else if(!snap.exists()){
-    await setDoc(ref,{state:normalizeState(state),email:user.email||null,privacyConsent,accountLegalConsent:getAccountLegalConsent(),updatedAt:new Date().toISOString(),schemaVersion:3.5});
+    assertCloudSyncAllowed(scheduledUid,true);await setDoc(ref,{state:normalizeState(state),email:user.email||null,privacyConsent,accountLegalConsent:getAccountLegalConsent(),updatedAt:new Date().toISOString(),schemaVersion:3.5});
     if(el)el.textContent='Cloud: first backup uploaded';
    }else if(snap.data()?.state&&JSON.stringify(state)===JSON.stringify(snap.data().state)){
     if(el)el.textContent='Cloud: already up to date';
@@ -1371,19 +1376,23 @@ async function logoutGoogle(){if(auth)await window._authMod.signOut(auth);if(isN
 async function cloudSync(){
  if(!user||!auth){alert('Please configure Firebase and sign in first.');return;}
  if(!isCloudConsentAccepted()){alert('Cloud Sync is blocked. Read the Cloud Data Privacy & Consent notice and accept it first.');return;}
+ const syncUid=user.uid;
  if(cloudSyncBusy){alert('A cloud sync is already running.');return;}
  const status=document.getElementById('cloudStatus'),bar=document.getElementById('syncProgressBar'),progress=document.getElementById('syncProgressText');
  const setProgress=(n,msg)=>{if(bar)bar.style.width=n+'%';if(progress)progress.textContent=msg;};
  try{
   cloudSyncBusy=true;setProgress(15,'Checking cloud backup…');if(status)status.textContent='Cloud: syncing…';
   await vaultSaveQueue;
-  const {doc,setDoc,getDoc}=window._dbMod,ref=doc(db,'users',user.uid),snap=await getDoc(ref),cloud=snap.exists()?snap.data():null;
-  const consent=JSON.parse(localStorage.getItem(cloudConsentKey())||'{}');
-  const privacyConsent={accepted:true,version:CLOUD_CONSENT_VERSION,userUid:user.uid,acceptedAt:consent.acceptedAt||new Date().toISOString()};
+  assertCloudSyncAllowed(syncUid);
+  const {doc,setDoc,getDoc}=window._dbMod,ref=doc(db,'users',syncUid),snap=await getDoc(ref),cloud=snap.exists()?snap.data():null;
+  assertCloudSyncAllowed(syncUid);
+  const consent=JSON.parse(localStorage.getItem(cloudConsentKey(syncUid))||'{}');
+  const privacyConsent={accepted:true,version:CLOUD_CONSENT_VERSION,userUid:syncUid,acceptedAt:consent.acceptedAt||new Date().toISOString()};
   const encrypted=localStorage.getItem('salaryProVaultEnabled')==='1';
   const upload=async()=>{
-   if(encrypted){const envelope=await window.SalaryProVault.getEnvelope();if(!envelope?.recovery)throw new Error('Recovery public key is missing. Do not upload this encrypted vault until the recovery key is configured.');await setDoc(ref,{encryptedBackup:envelope,dataEncrypted:true,email:user.email||null,privacyConsent,accountLegalConsent:getAccountLegalConsent(),updatedAt:new Date().toISOString(),schemaVersion:3.5});}
-   else await setDoc(ref,{state:normalizeState(state),email:user.email||null,privacyConsent,accountLegalConsent:getAccountLegalConsent(),updatedAt:new Date().toISOString(),schemaVersion:3.5});
+   assertCloudSyncAllowed(syncUid);
+   if(encrypted){const envelope=await window.SalaryProVault.getEnvelope();if(!envelope?.recovery)throw new Error('Recovery public key is missing. Do not upload this encrypted vault until the recovery key is configured.');assertCloudSyncAllowed(syncUid);await setDoc(ref,{encryptedBackup:envelope,dataEncrypted:true,email:user.email||null,privacyConsent,accountLegalConsent:getAccountLegalConsent(),updatedAt:new Date().toISOString(),schemaVersion:3.5});}
+   else{assertCloudSyncAllowed(syncUid);await setDoc(ref,{state:normalizeState(state),email:user.email||null,privacyConsent,accountLegalConsent:getAccountLegalConsent(),updatedAt:new Date().toISOString(),schemaVersion:3.5});}
   };
   setProgress(45,'Comparing local and cloud data…');
   if(!cloud){if(!confirm(encrypted?'No cloud backup exists. Upload this AES-256-GCM encrypted backup?':'No cloud backup exists. Upload this device data now?')){setProgress(0,'Sync cancelled');return;}await upload();}
@@ -1393,7 +1402,7 @@ async function cloudSync(){
     else if(choice==='2'){
      const pw=prompt('Enter the Master Password for this cloud backup.');if(pw===null){setProgress(0,'Restore cancelled');return;}
      if(!confirm('Restore cloud data to this device? This replaces the current local vault.')){setProgress(0,'Restore cancelled');return;}
-     const previous=state;const restored=await window.SalaryProVault.unlock(pw,cloud.encryptedBackup);state=normalizeState(restored,{requireEntries:true});
+     assertCloudSyncAllowed(syncUid);const previous=state;const restored=await window.SalaryProVault.unlock(pw,cloud.encryptedBackup);assertCloudSyncAllowed(syncUid);state=normalizeState(restored,{requireEntries:true});
      if(!persistLocalOnly()){state=previous;throw new Error('Could not save restored encrypted vault locally.');}
      await vaultSaveQueue;buildSettings();loadProfile();render();renderPaysheets();
     }else{setProgress(0,'Sync cancelled');return;}
@@ -1403,7 +1412,7 @@ async function cloudSync(){
     else if(choice==='2'){
      const legacy=cloud.state;if(!legacy)throw new Error('Legacy cloud backup has no readable state.');
      if(!confirm('Import the old cloud data into your local encrypted vault?')){setProgress(0,'Restore cancelled');return;}
-     const previous=state;state=normalizeState(legacy,{requireEntries:true});if(!persistLocalOnly()){state=previous;throw new Error('Could not save legacy data in the encrypted vault.');}await vaultSaveQueue;await upload();buildSettings();loadProfile();render();renderPaysheets();
+     assertCloudSyncAllowed(syncUid);const previous=state;state=normalizeState(legacy,{requireEntries:true});if(!persistLocalOnly()){state=previous;throw new Error('Could not save legacy data in the encrypted vault.');}await vaultSaveQueue;await upload();buildSettings();loadProfile();render();renderPaysheets();
     }else{setProgress(0,'Sync cancelled');return;}
    }
   }else{
@@ -1412,7 +1421,7 @@ async function cloudSync(){
    else if(choice==='2'){
     const cloudState=cloud.state;if(!cloudState)throw new Error('Cloud backup is encrypted. Enable the Master Password on this device before restoring it.');
     if(!confirm('Restore cloud data to this device? This replaces the current local data.')){setProgress(0,'Restore cancelled');return;}
-    const previous=state;state=normalizeState(cloudState,{requireEntries:true});if(!persistLocalOnly()){state=previous;throw new Error('Local storage could not save downloaded data.');}buildSettings();loadProfile();render();renderPaysheets();
+    assertCloudSyncAllowed(syncUid);const previous=state;state=normalizeState(cloudState,{requireEntries:true});if(!persistLocalOnly()){state=previous;throw new Error('Local storage could not save downloaded data.');}buildSettings();loadProfile();render();renderPaysheets();
    }else{setProgress(0,'Sync cancelled');return;}
   }
   localStorage.setItem('salaryProLastSyncAt',new Date().toLocaleString());if(status)status.textContent=encrypted?'Cloud: encrypted sync completed successfully':'Cloud: sync completed successfully';const last=document.getElementById('lastSyncLabel');if(last)last.textContent=localStorage.getItem('salaryProLastSyncAt');setProgress(100,'Sync completed');
