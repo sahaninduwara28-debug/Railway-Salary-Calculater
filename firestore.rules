@@ -56,7 +56,7 @@ service cloud.firestore {
           && data.totalLatencyMs is int && data.totalLatencyMs >= 0
           && data.lastLatencyMs is int && data.lastLatencyMs >= 0 && data.lastLatencyMs <= 120000
           && data.lastSuccess is bool
-          && data.model == 'gemini-3.5-flash-lite'
+          && data.model == 'gemini-3.6-flash'
           && data.platform in ['android', 'web'];
       }
       allow read: if isAdmin();
