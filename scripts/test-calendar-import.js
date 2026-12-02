@@ -98,7 +98,7 @@ async function test(name, fn) {
   await check('event descriptions are used for classification and long all-day events are clamped to the selected month', async () => {
     const pages = [{ items: [
       { id: 'description-duty', summary: 'Roster', description: 'Duty shift', start: { date: '2026-01-04' }, end: { date: '2026-01-05' } },
-      { id: 'long-leave', summary: 'Annual leave', start: { date: '2025-11-01' }, end: { date: '2026-02-01' } },
+      { id: 'long-leave', summary: 'Casual leave', start: { date: '2025-11-01' }, end: { date: '2026-02-01' } },
       { id: 'description-ot', summary: 'Special assignment', description: 'OT 2.5 hours', start: { dateTime: '2026-01-12T08:00:00+05:30' } },
     ] }];
     const { context: c } = createContext(pages, []);
