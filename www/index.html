@@ -2164,7 +2164,7 @@ function initSally(){
   cloudToggle.checked=sallyCloudAIEnabled();
   cloudToggle.addEventListener('change',()=>{
    if(cloudToggle.checked){
-    const accepted=confirm('Optional OpenAI Cloud AI sends only the general question you type to Google. Salary, attendance, leave, paysheet and profile records are not attached. Do not type personal details or secrets. Google may use free-tier prompts to improve its products. Do you consent?');
+    const accepted=confirm('Optional OpenAI Cloud AI sends only the general question you type to OpenAI through our Firebase server. Salary, attendance, leave, paysheet and profile records are not attached. Response storage is disabled for this API request, but OpenAI API data controls may still apply. Do not type personal details or secrets. Do you consent?');
     if(!accepted){cloudToggle.checked=false;localStorage.removeItem('salaryProSallyOpenAICloudAIEnabled');return;}
     localStorage.setItem('salaryProSallyOpenAICloudAIEnabled','1');
     sallySetStatus('OpenAI Cloud AI enabled. Only screened general questions can be sent; Offline Sally remains available.');
