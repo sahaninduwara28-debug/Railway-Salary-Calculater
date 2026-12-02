@@ -2093,8 +2093,8 @@ function sallyMLSalaryForecast(q){
  const residual=values.reduce((sum,v,i)=>sum+(v-(intercept+slope*i))**2,0),rmse=Math.sqrt(residual/Math.max(1,n-2)),spread=Math.max(rmse,forecast*.03);
  const last=history[n-1].month.split('-').map(Number),nextDate=new Date(last[0],last[1],1),nextMonth=nextDate.getFullYear()+'-'+String(nextDate.getMonth()+1).padStart(2,'0');
  const confidence=n>=5&&rmse<=Math.max(1,meanY*.08)?'මධ්‍යම':'අඩු';
- const si='ඊළඟ මාසයේ වැටුප් ඇස්තමේන්තුව ('+nextMonth+')\\nආසන්න අගය: '+money(forecast)+'\\nආදර්ශ පරාසය: '+money(Math.max(0,forecast-spread))+' – '+money(forecast+spread)+'\\nභාවිත කළේ: අවසන් මාස '+n+'ක සුරැකි snapshots\\nවිශ්වාස මට්ටම: '+confidence+'\\n\\nමෙය සරල local trend model එකක්. OT, නිවාඩු, settings හෝ වැටුප් වෙනස්කම් නිසා සැබෑ අගය වෙනස් විය හැකියි.';
- const en='Estimated salary for '+nextMonth+'\\nForecast: '+money(forecast)+'\\nIndicative range: '+money(Math.max(0,forecast-spread))+' – '+money(forecast+spread)+'\\nData used: '+n+' most recent saved monthly snapshots\\nConfidence: '+(confidence==='මධ්‍යම'?'Medium':'Low')+'\\n\\nThis is a simple local trend model, not a guaranteed payslip amount. OT, leave, settings or salary changes can alter the actual result.';
+ const si='ඊළඟ මාසයේ වැටුප් ඇස්තමේන්තුව ('+nextMonth+')\nආසන්න අගය: '+money(forecast)+'\nආදර්ශ පරාසය: '+money(Math.max(0,forecast-spread))+' – '+money(forecast+spread)+'\nභාවිත කළේ: අවසන් මාස '+n+'ක සුරැකි snapshots\nවිශ්වාස මට්ටම: '+confidence+'\n\nමෙය සරල local trend model එකක්. OT, නිවාඩු, settings හෝ වැටුප් වෙනස්කම් නිසා සැබෑ අගය වෙනස් විය හැකියි.';
+ const en='Estimated salary for '+nextMonth+'\nForecast: '+money(forecast)+'\nIndicative range: '+money(Math.max(0,forecast-spread))+' – '+money(forecast+spread)+'\nData used: '+n+' most recent saved monthly snapshots\nConfidence: '+(confidence==='මධ්‍යම'?'Medium':'Low')+'\n\nThis is a simple local trend model, not a guaranteed payslip amount. OT, leave, settings or salary changes can alter the actual result.';
  return sallyMLReply(q,si,en,'salary');
 }
 function sallyMLWorkPatterns(q){
@@ -2105,8 +2105,8 @@ function sallyMLWorkPatterns(q){
  const dayNames=['ඉරිදා','සඳුදා','අඟහරුවාදා','බදාදා','බ්‍රහස්පතින්දා','සිකුරාදා','සෙනසුරාදා'],enDays=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
  const best=weekdays.indexOf(Math.max(...weekdays)),otLines=months.map(m=>m+': '+(otByMonth[m]||0).toFixed(1)+' h');
  const totalOT=Object.values(otByMonth).reduce((a,b)=>a+b,0),avgOT=totalOT/months.length;
- const si='අවසන් මාස '+months.length+' තුළ හඳුනාගත් රටා\\nවැඩිම records ඇති දිනය: '+dayNames[best]+' ('+weekdays[best]+' records)\\nසාමාන්‍ය මාසික OT: '+avgOT.toFixed(2)+' පැය\\nමාසික OT රටාව:\\n'+otLines.join('\\n')+'\\n\\nමෙය සුරැකි records මත පදනම් වූ සංඛ්‍යාත්මක රටාවක් පමණයි; roster එකක් ලෙස නොසලකන්න.';
- const en='Patterns found in the last '+months.length+' recorded month(s)\\nMost-recorded weekday: '+enDays[best]+' ('+weekdays[best]+' records)\\nAverage monthly OT: '+avgOT.toFixed(2)+' hours\\nOT by month:\\n'+otLines.join('\\n')+'\\n\\nThese are descriptive patterns from saved records, not a prediction of your official roster.';
+ const si='අවසන් මාස '+months.length+' තුළ හඳුනාගත් රටා\nවැඩිම records ඇති දිනය: '+dayNames[best]+' ('+weekdays[best]+' records)\nසාමාන්‍ය මාසික OT: '+avgOT.toFixed(2)+' පැය\nමාසික OT රටාව:\n'+otLines.join('\n')+'\n\nමෙය සුරැකි records මත පදනම් වූ සංඛ්‍යාත්මක රටාවක් පමණයි; roster එකක් ලෙස නොසලකන්න.';
+ const en='Patterns found in the last '+months.length+' recorded month(s)\nMost-recorded weekday: '+enDays[best]+' ('+weekdays[best]+' records)\nAverage monthly OT: '+avgOT.toFixed(2)+' hours\nOT by month:\n'+otLines.join('\n')+'\n\nThese are descriptive patterns from saved records, not a prediction of your official roster.';
  return sallyMLReply(q,si,en,'patterns');
 }
 function sallyMLAnomalyCheck(q){
@@ -2121,8 +2121,8 @@ function sallyMLAnomalyCheck(q){
  const otValues=baseline.map(x=>(state.entries||[]).filter(e=>String(e.date||'').startsWith(x.month)&&e.type==='ot').reduce((a,e)=>a+(Number(e.hours)||0),0)),medianOT=sallyMedian(otValues),otMad=sallyMedian(otValues.map(v=>Math.abs(v-medianOT))),otLimit=Math.max(otMad*sensitivity,Math.abs(medianOT)*.5,2);
  const alerts=[];if(Math.abs(currentCalc.net-medianNet)>netLimit)alerts.push('Net salary differs from historical median by '+money(currentCalc.net-medianNet)+'.');
  if(Math.abs(currentOT-medianOT)>otLimit)alerts.push('OT hours differ from historical median by '+(currentOT-medianOT).toFixed(2)+' hours.');
- const si='අසාමාන්‍ය වෙනස්කම් පරීක්ෂාව · '+current+'\\nසසඳා බැලූ මාස: '+baseline.length+'\\nFeedback මත සකස් කළ sensitivity: '+sensitivity.toFixed(2)+'\\nසාමාන්‍ය net salary (median): '+money(medianNet)+'\\nමෙම මාසයේ net estimate: '+money(currentCalc.net)+'\\nසාමාන්‍ය OT: '+medianOT.toFixed(2)+' h · මෙම මාසය: '+currentOT.toFixed(2)+' h\\n\\n'+(alerts.length?'පරීක්ෂා කළ යුතු වෙනස්කම්:\\n• '+alerts.join('\\n• '):'භාවිත කළ සීමා අනුව පැහැදිලි අසාමාන්‍ය වෙනසක් හමු වුණේ නැහැ.')+'\\n\\nමෙය warning එකක් පමණයි. වැරදි වැටුපක් බවට තීරණයක් නොවේ; paysheet සහ entries පරීක්ෂා කරන්න.';
- const en='Anomaly check · '+current+'\\nHistorical months compared: '+baseline.length+'\\nFeedback-adjusted sensitivity: '+sensitivity.toFixed(2)+'\\nHistorical median net salary: '+money(medianNet)+'\\nCurrent net estimate: '+money(currentCalc.net)+'\\nMedian OT: '+medianOT.toFixed(2)+' h · Current OT: '+currentOT.toFixed(2)+' h\\n\\n'+(alerts.length?'Changes worth checking:\\n• '+alerts.join('\\n• '):'No clear anomaly was detected using the current thresholds.')+'\\n\\nThis is only a statistical warning, not proof of a payroll error. Verify the paysheet and saved entries.';
+ const si='අසාමාන්‍ය වෙනස්කම් පරීක්ෂාව · '+current+'\nසසඳා බැලූ මාස: '+baseline.length+'\nFeedback මත සකස් කළ sensitivity: '+sensitivity.toFixed(2)+'\nසාමාන්‍ය net salary (median): '+money(medianNet)+'\nමෙම මාසයේ net estimate: '+money(currentCalc.net)+'\nසාමාන්‍ය OT: '+medianOT.toFixed(2)+' h · මෙම මාසය: '+currentOT.toFixed(2)+' h\n\n'+(alerts.length?'පරීක්ෂා කළ යුතු වෙනස්කම්:\n• '+alerts.join('\n• '):'භාවිත කළ සීමා අනුව පැහැදිලි අසාමාන්‍ය වෙනසක් හමු වුණේ නැහැ.')+'\n\nමෙය warning එකක් පමණයි. වැරදි වැටුපක් බවට තීරණයක් නොවේ; paysheet සහ entries පරීක්ෂා කරන්න.';
+ const en='Anomaly check · '+current+'\nHistorical months compared: '+baseline.length+'\nFeedback-adjusted sensitivity: '+sensitivity.toFixed(2)+'\nHistorical median net salary: '+money(medianNet)+'\nCurrent net estimate: '+money(currentCalc.net)+'\nMedian OT: '+medianOT.toFixed(2)+' h · Current OT: '+currentOT.toFixed(2)+' h\n\n'+(alerts.length?'Changes worth checking:\n• '+alerts.join('\n• '):'No clear anomaly was detected using the current thresholds.')+'\n\nThis is only a statistical warning, not proof of a payroll error. Verify the paysheet and saved entries.';
  return sallyMLReply(q,si,en,'anomaly');
 }
 function sallyMLRecommendations(q){
@@ -2133,15 +2133,15 @@ function sallyMLRecommendations(q){
  if(!(state.entries||[]).some(e=>e.date===localDateString()))items.push('අද duty/leave/OT සටහන් තිබේ නම් නිවැරදිව ඇතුළත් කර තිබේද බලන්න.');
  if((state.history||[]).length<3)items.push('මාස 3ක හෝ වැඩි snapshots සුරකින්න; salary forecast සහ anomaly checks වඩා විශ්වාසදායක වේ.');
  if(!items.length)items.push('දත්ත නිවැරදි බව paysheet සමඟ සසඳා තහවුරු කර, මාසික snapshots යාවත්කාලීනව තබාගන්න.');
- const si='Sallyගේ දේශීය නිර්දේශ:\\n• '+items.join('\\n• ')+'\\n\\nFeedback: 👍 '+(fb.positive||0)+' · 👎 '+(fb.negative||0)+'\\nමෙම නිර්දේශ app එකේ දත්ත මත සකස් කළ ඒවායි; වෙනස්කම් ස්වයංක්‍රීයව සිදු කරන්නේ නැහැ.';
- const en='Sally’s local recommendations:\\n• '+items.join('\\n• ')+'\\n\\nFeedback received: 👍 '+(fb.positive||0)+' · 👎 '+(fb.negative||0)+'\\nThese suggestions are based on app data. Sally will not change records automatically.';
+ const si='Sallyගේ දේශීය නිර්දේශ:\n• '+items.join('\n• ')+'\n\nFeedback: 👍 '+(fb.positive||0)+' · 👎 '+(fb.negative||0)+'\nමෙම නිර්දේශ app එකේ දත්ත මත සකස් කළ ඒවායි; වෙනස්කම් ස්වයංක්‍රීයව සිදු කරන්නේ නැහැ.';
+ const en='Sally’s local recommendations:\n• '+items.join('\n• ')+'\n\nFeedback received: 👍 '+(fb.positive||0)+' · 👎 '+(fb.negative||0)+'\nThese suggestions are based on app data. Sally will not change records automatically.';
  return sallyMLReply(q,si,en,'recommendations');
 }
 function sallyMLFeedbackSummary(q){
  const fb=sallyLearningState().feedback,features=fb.byFeature||{},labels={salary:'Salary forecast',patterns:'Work patterns',anomaly:'Anomaly checks',recommendations:'Recommendations'};
  const lines=Object.keys(labels).map(k=>labels[k]+': 👍 '+(features[k]?.positive||0)+' / 👎 '+(features[k]?.negative||0));
- const si='ඔබගේ Sally Learning feedback සාරාංශය\\n👍 ප්‍රයෝජනවත්: '+(fb.positive||0)+'\\n👎 වැඩිදියුණු කළ යුතු: '+(fb.negative||0)+'\\n'+lines.join('\\n')+'\\n\\nFeedback ගණන් පමණක් මෙම app state තුළ සුරකියි. ඔබගේ මුල් වැටුප්/attendance records වෙනමම පවතී.';
- const en='Your Sally Learning feedback summary\\n👍 Useful: '+(fb.positive||0)+'\\n👎 Needs improvement: '+(fb.negative||0)+'\\n'+lines.join('\\n')+'\\n\\nOnly aggregate feedback counts are saved in app state; original payroll and attendance records remain separate.';
+ const si='ඔබගේ Sally Learning feedback සාරාංශය\n👍 ප්‍රයෝජනවත්: '+(fb.positive||0)+'\n👎 වැඩිදියුණු කළ යුතු: '+(fb.negative||0)+'\n'+lines.join('\n')+'\n\nFeedback ගණන් පමණක් මෙම app state තුළ සුරකියි. ඔබගේ මුල් වැටුප්/attendance records වෙනමම පවතී.';
+ const en='Your Sally Learning feedback summary\n👍 Useful: '+(fb.positive||0)+'\n👎 Needs improvement: '+(fb.negative||0)+'\n'+lines.join('\n')+'\n\nOnly aggregate feedback counts are saved in app state; original payroll and attendance records remain separate.';
  return sallyMLReply(q,si,en,'recommendations');
 }
 function sallyHandleMLIntent(query){
