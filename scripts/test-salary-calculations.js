@@ -198,11 +198,23 @@ test('Sally privacy filter blocks personal payroll, attendance and secrets but a
     'My PIN is 1234',
     'Send this to test@example.com',
     'LKR 25000',
+    'How much is my take-home pay?',
+    'I received 45,000 rupees this month',
+    'My bank account number is 123456789',
+    '+94 771234567',
+    'මගේ පඩිය කීයද?',
+    'මට ලැබෙන මුදල Rs. 85,000',
+    'මගේ සේවක අංකය 123456',
+    'මගේ niwadu ශේෂය කියන්න',
+    'My passport number is N1234567',
   ]) assert.equal(c.sallyCloudQuestionIsPrivate(q), true, 'private query blocked: ' + q);
   for (const q of [
     'Explain what compound interest means',
     'How does a transformer work?',
     'Give me tips to learn English',
+    'What is photosynthesis?',
+    'Explain how a three-phase transformer works',
+    'How can I improve my spoken English?',
   ]) assert.equal(c.sallyCloudQuestionIsPrivate(q), false, 'general query allowed: ' + q);
 });
 
