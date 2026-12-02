@@ -102,7 +102,8 @@ async function test(name, fn) {
     assert.equal(entries.find(x => x.id === 'cal-event-ot-2026-01-10').hours, 3.5);
     assert(!entries.some(x => x.id.includes('event-ignore') || x.id.includes('event-invalid-ot')));
     assert.equal(c.localStorage.getItem('salaryProCalendarLastSync'), '2026-12-02');
-    assert(alerts.some(x => x.includes('entries imported')));
+    assert.equal(getPreview().entries.length, 3, 'preview included the supported duty days and OT record');
+    assert.equal(alerts.length, 0, 'preview does not claim that records were saved before confirmation');
   });
 
   await check('event type mapping checks both title and description and supports Sinhala keywords', async () => {
@@ -116,8 +117,10 @@ async function test(name, fn) {
 
   await check('timed event dates are converted to the device local calendar date', async () => {
     const { context: c } = createContext([{ items: [] }], []);
-    const days = c.calendarEventDates({ start: { dateTime: '2026-01-10T23:30:00-03:00' } }, '2026-01');
-    assert.deepEqual(JSON.parse(JSON.stringify(days)), ['2026-01-11']);
+    const timestamp = '2026-01-10T23:30:00-03:00';
+    const expectedLocalDay = c.localDateString(new Date(timestamp));
+    const days = c.calendarEventDates({ start: { dateTime: timestamp } }, expectedLocalDay.slice(0,7));
+    assert.deepEqual(JSON.parse(JSON.stringify(days)), [expectedLocalDay]);
   });
 
   await check('repeated import creates stable IDs instead of duplicate Calendar entries', async () => {
@@ -126,6 +129,19 @@ async function test(name, fn) {
     await c.importCalendar(true);
     await c.importCalendar(true);
     assert.equal(c.state.entries.filter(x => x.id === 'cal-repeat-2026-01-08').length, 1);
+  });
+
+  await check('failed durable save rolls back imported entries without deleting existing records', async () => {
+    const original = [
+      { id: 'cal-old-2026-01-05', date: '2026-01-05', type: 'duty', hours: 0, note: 'old imported' },
+      { id: 'manual-stay', date: '2026-01-06', type: 'cas', hours: 0, note: 'manual' }
+    ];
+    const pages = [{ items: [{ id: 'new-duty', summary: 'Duty roster', start: { date: '2026-01-08' }, end: { date: '2026-01-09' } }] }];
+    const { context: c, getPreview, commitPreview } = createContext(pages, original);
+    await c.importCalendar(false);
+    c.persistAndConfirm = async () => false;
+    await assert.rejects(() => commitPreview(), /could not be durably saved|Calendar import was not saved/i);
+    assert.deepEqual(JSON.parse(JSON.stringify(c.state.entries)), original);
   });
 
   await check('pagination limit failure leaves saved entries unchanged', async () => {
