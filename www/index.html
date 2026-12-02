@@ -1356,7 +1356,7 @@ async function importCalendar(silent=false){
   if(!silent)alert('Calendar import failed: '+e.message);
  }
 }
-async async function autoCalendarSync(force=false){
+async function autoCalendarSync(force=false){
  if(!user||localStorage.getItem('salaryProCalendarAuto')!=='1')return;
  if(isNativeCapacitor()){
   if(localStorage.getItem('salaryProNativeCalendarConnected')!=='1'||localStorage.getItem('salaryProCalendarUserUid')!==user.uid)return;
