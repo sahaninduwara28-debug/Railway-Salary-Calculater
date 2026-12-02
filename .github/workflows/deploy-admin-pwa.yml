@@ -50,4 +50,4 @@ jobs:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: |
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-service-account.json"
-          firebase deploy --only hosting:admin,firestore:rules --project railway-salary-calculato-1fd86 --non-interactive
+          firebase deploy --only hosting:admin,firestore:rules,firestore:indexes --project railway-salary-calculato-1fd86 --non-interactive
