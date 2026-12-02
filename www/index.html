@@ -1356,7 +1356,7 @@ async function importCalendar(silent=false){
   }
   const previousEntries=state.entries;
   state.entries=previousEntries.filter(x=>!(x.id.startsWith('cal-')&&x.date.startsWith(m))).concat(out);
-  if(!persist()){state.entries=previousEntries;return;}
+  if(!await persistAndConfirm()){state.entries=previousEntries;render();throw new Error('Imported Calendar entries could not be durably saved. Existing records were restored.');}
   render();
   localStorage.setItem('salaryProCalendarLastSync',localDateString());
   if(!silent)alert(out.length+' entries imported for '+m+' from Google Calendar.');
