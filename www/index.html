@@ -1349,7 +1349,7 @@ async function importCalendar(silent=false){
     const endDate=new Date(rangeEnd+'T00:00:00Z');
     while(d<endDate&&days.length<31){days.push(d.toISOString().slice(0,10));d=new Date(d.getTime()+864e5);}
    }
-   const hoursMatch=title.match(/(\d+(?:\.\d+)?)/),hours=type==='ot'?(hoursMatch?+hoursMatch[1]:0):0;
+   const hoursMatch=(title+' '+desc).match(/(\d+(?:\.\d+)?)/),hours=type==='ot'?(hoursMatch?+hoursMatch[1]:0):0;
    if(type==='ot'&&!(hours>0))continue;
    days.forEach(day=>{
     if(day.startsWith(m))out.push({
