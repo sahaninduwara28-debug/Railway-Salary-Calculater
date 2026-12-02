@@ -43,6 +43,8 @@ jobs:
         run: node scripts/test-calendar-import.js
       - name: Run backup validation tests
         run: node scripts/test-backup-restore.js
+      - name: Run Cloud Sync consent guard tests
+        run: node scripts/test-cloud-consent.js
 
       - name: Add Android platform
         run: |
