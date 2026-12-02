@@ -1529,34 +1529,41 @@ async function completeAppStartup(){
  await refreshNotificationScheduleOnStartup();
 }
 async function startApp(){
+ // Start local/offline features first. Network SDK loading must never block
+ // the encrypted local vault check or the first usable app screen.
+ const vaultMarker=localStorage.getItem('salaryProVaultEnabled')==='1';
  try{
-  await loadFirebase();
   const enabled=await window.SalaryProVault.isEnabled();
-  const vaultMarker=localStorage.getItem('salaryProVaultEnabled')==='1';
   if(enabled||vaultMarker){
    vaultBootPending=true;
    const shell=document.querySelector('.max-w-6xl');if(shell)shell.style.visibility='hidden';
-   document.getElementById('vaultUnlockDialog').showModal();
-   document.getElementById('vaultUnlockPassword').focus();
+   const dialog=document.getElementById('vaultUnlockDialog');
+   if(dialog&&!dialog.open)dialog.showModal();
+   document.getElementById('vaultUnlockPassword')?.focus();
    if(vaultMarker&&!enabled){
     const st=document.getElementById('vaultUnlockStatus');
     if(st)st.textContent='Encrypted local vault record is missing. Sign in with your account and use OTP recovery to restore the encrypted cloud backup.';
    }
+   // Firebase is optional for local encrypted data access; load it in background.
+   Promise.resolve().then(()=>loadFirebase()).catch(e=>console.warn('Optional Firebase startup failed:',e));
    return;
   }
   await completeAppStartup();
  }catch(e){
-  console.error('App startup failed:',e);
-  if(localStorage.getItem('salaryProVaultEnabled')==='1'){
+  console.error('Local app startup failed:',e);
+  if(vaultMarker){
    vaultBootPending=true;
    const shell=document.querySelector('.max-w-6xl');if(shell)shell.style.visibility='hidden';
    const dialog=document.getElementById('vaultUnlockDialog');if(dialog&&!dialog.open)dialog.showModal();
    const status=document.getElementById('vaultUnlockStatus');if(status)status.textContent='Secure vault could not be opened safely: '+e.message+'. Your data remains locked. Check local storage or restore your encrypted cloud backup.';
+   Promise.resolve().then(()=>loadFirebase()).catch(err=>console.warn('Optional Firebase startup failed:',err));
    return;
   }
-  alert('Salary Pro could not start: '+e.message);
-  await completeAppStartup();
+  startupDataError='Some local startup checks failed: '+String(e?.message||e);
+  try{await completeAppStartup();}catch(renderError){console.error('App UI startup failed:',renderError);alert('Salary Pro could not finish starting. Your saved data has not been intentionally deleted. Please restart the app.');}
  }
+ // Firebase authentication/cloud services initialize only after the local UI is ready.
+ Promise.resolve().then(()=>loadFirebase()).catch(e=>console.warn('Optional Firebase startup failed:',e));
 }
 async function unlockVaultAtStartup(){
  const pass=document.getElementById('vaultUnlockPassword').value,status=document.getElementById('vaultUnlockStatus');
