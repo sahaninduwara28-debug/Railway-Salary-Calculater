@@ -59,6 +59,7 @@ function createContext(pages, initialEntries) {
     Number,
     RegExp,
   };
+  context.calendarStatus = calendarStatus;
   vm.createContext(context);
   vm.runInContext(source, context);
   return { context, alerts, store, calendarStatus, getPage: () => page };
