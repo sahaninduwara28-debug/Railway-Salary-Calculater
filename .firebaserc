@@ -1,0 +1,14 @@
+{
+  "projects": {
+    "default": "railway-salary-calculato-1fd86"
+  },
+  "targets": {
+    "railway-salary-calculato-1fd86": {
+      "hosting": {
+        "admin": [
+          "salarypro-admin-1fd86"
+        ]
+      }
+    }
+  }
+}
