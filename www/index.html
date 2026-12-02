@@ -1284,7 +1284,7 @@ async function loginGoogle(){
  finally{authActionBusy=false;if(button)button.disabled=false;}
 }
 const CAL_KW={duty:'duty',med:'medical',cas:'casual',half:'half',short:'short',ot:'ot',bata:'bata,trail,trial'};
-function calType(title,desc){const a=title.toLowerCase(),has=(x,l)=>l.split(',').some(k=>k.length<=2?new RegExp('\\b'+k+'\\b').test(x):x.includes(k));for(const k of ['duty','med','cas','half','short','ot'])if(has(a,CAL_KW[k]))return k;return has((title+' '+desc).toLowerCase(),CAL_KW.bata)?'bata':null}
+function calType(title,desc){const a=title.toLowerCase(),has=(x,l)=>l.split(',').some(k=>k.length<=2?new RegExp('\\b'+k+'\\b').test(x):x.includes(k));for(const k of ['ot','duty','med','cas','half','short'])if(has(a,CAL_KW[k]))return k;return has((title+' '+desc).toLowerCase(),CAL_KW.bata)?'bata':null}
 async function importCalendar(silent=false){
  if(!auth||!user){if(!silent)alert('Sign in with Google first');return;}
  const native=isNativeCapacitor();
