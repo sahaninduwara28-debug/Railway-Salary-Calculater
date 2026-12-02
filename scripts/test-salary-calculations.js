@@ -20,7 +20,7 @@ function extractBetween(startMarker, endMarker) {
 }
 
 const calculationSource = extractBetween('function annualLeaveUsage(m)', 'function render(){');
-const snapshotSource = extractBetween('function saveMonth(){', 'function payoutMonthFor(m)');
+const snapshotSource = extractBetween('async function saveMonth(){', 'function payoutMonthFor(m)');
 const calendarTypeSource = extractBetween('const CAL_KW=', 'async function importCalendar(');
 const sallyPrivacySource = extractBetween('function sallyCloudQuestionIsPrivate(question){', 'async function recordSallyGeminiUsage');
 
@@ -29,6 +29,7 @@ function makeCalculator(entries, settings) {
     state: { entries: entries || [], settings: settings || {} },
     entriesFor: (m) => (entries || []).filter((entry) => entry.date.slice(0, 7) === m),
     month: () => '2026-01',
+    persistAndConfirm: async () => true,
   };
   vm.createContext(context);
   vm.runInContext(calculationSource, context);
