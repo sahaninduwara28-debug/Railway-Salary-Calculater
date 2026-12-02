@@ -1291,80 +1291,190 @@ async function loginGoogle(){
  }catch(e){if(e.code==='auth/popup-closed-by-user'||e.code==='auth/cancelled-popup-request')return;alert('Google sign-in failed: '+friendlyAuthError(e));}
  finally{authActionBusy=false;if(button)button.disabled=false;}
 }
-const CAL_KW={duty:'duty',med:'medical',cas:'casual',half:'half',short:'short',ot:'ot',bata:'bata,trail,trial'};
-function calType(title,desc){const a=title.toLowerCase(),has=(x,l)=>l.split(',').some(k=>k.length<=2?new RegExp('\\b'+k+'\\b').test(x):x.includes(k));for(const k of ['ot','duty','med','cas','half','short'])if(has(a,CAL_KW[k]))return k;return has((title+' '+desc).toLowerCase(),CAL_KW.bata)?'bata':null}
+const CAL_KW={duty:'duty',med:'medical',cas:'casual',half:'half',short:'short',ot:'ot',bata:'bata'};
+function calType(title,desc=''){
+ const text=(String(title||'')+' '+String(desc||'')).toLowerCase();
+ const rules=[
+  ['ot',/(?:\b(?:ot|overtime)\b|over[\s-]*time|අතිකාල|ඕටී)/i],
+  ['half',/(?:\bhalf[\s-]*day\b|\bhalfday\b|අර්ධ\s*දින|හාෆ්\s*ඩේ)/i],
+  ['short',/(?:\bshort[\s-]*leave\b|\bshortleave\b|කෙටි\s*නිවාඩු)/i],
+  ['med',/(?:\bmedical(?:\s+leave)?\b|\bsick(?:\s+leave)?\b|වෛද්‍ය\s*නිවාඩු|අසනීප\s*නිවාඩු)/i],
+  ['cas',/(?:\bcasual(?:\s+leave)?\b|අනියම්\s*නිවාඩු|සාමාන්‍ය\s*නිවාඩු)/i],
+  ['duty',/(?:\bduty(?:\s+roster)?\b|\bwork\s*shift\b|\bpresent\b|රාජකාරි|සේවා\s*මුරය|සේවයට\s*පැමිණීම)/i],
+  ['bata',/(?:\bbata\b|\btravel\s+allowance\b|ගමන්\s*දීමනා)/i]
+ ];
+ const match=rules.find(([,pattern])=>pattern.test(text));
+ return match?match[0]:null;
+}
+function calendarEventDates(event,selectedMonth){
+ const start=event?.start||{},end=event?.end||{};
+ if(start.date&&validDateString(start.date)){
+  const dates=[];
+  const from=new Date(start.date+'T00:00:00Z');
+  const until=end.date&&validDateString(end.date)?new Date(end.date+'T00:00:00Z'):new Date(from.getTime()+864e5);
+  if(until<=from)return [];
+  for(let d=new Date(from);d<until&&dates.length<62;d=new Date(d.getTime()+864e5)){
+   const day=d.toISOString().slice(0,10);
+   if(day.startsWith(selectedMonth))dates.push(day);
+  }
+  return dates;
+ }
+ if(start.dateTime){
+  const date=new Date(start.dateTime);
+  if(!Number.isFinite(date.getTime()))return [];
+  const day=localDateString(date);
+  return day.startsWith(selectedMonth)?[day]:[];
+ }
+ return [];
+}
+function calendarEventOtHours(event,title,desc){
+ const combined=String(title||'')+' '+String(desc||'');
+ let match=combined.match(/(\d+(?:[.,]\d+)?)\s*(?:hours?|hrs?|h\b|පැය(?:ක්|යි)?)/i);
+ if(!match)match=combined.match(/\b(?:ot|overtime)\s*[:=-]?\s*(\d+(?:[.,]\d+)?)/i);
+ let hours=match?Number(String(match[1]).replace(',','.')):0;
+ if(!(hours>0&&hours<=24)){
+  const start=event?.start?.dateTime,end=event?.end?.dateTime;
+  if(start&&end){
+   const duration=(new Date(end).getTime()-new Date(start).getTime())/3600000;
+   hours=Number.isFinite(duration)&&duration>0&&duration<=24?duration:0;
+  }else hours=0;
+ }
+ return Math.round(hours*100)/100;
+}
+let pendingCalendarImport=null;
+function recordCalendarSyncHistory(selectedMonth,count,source){
+ let history=[];
+ try{const saved=JSON.parse(localStorage.getItem('salaryProCalendarSyncHistory')||'[]');if(Array.isArray(saved))history=saved;}catch{}
+ history.unshift({month:selectedMonth,count:Number(count)||0,source:source==='automatic'?'automatic':'manual',syncedAt:new Date().toISOString()});
+ try{localStorage.setItem('salaryProCalendarSyncHistory',JSON.stringify(history.slice(0,12)));}catch(e){console.warn('Calendar sync history could not be saved:',e);}
+ renderCalendarSyncHistory();
+}
+function renderCalendarSyncHistory(){
+ const host=document.getElementById('calendarSyncHistory');
+ if(!host)return;
+ let history=[];try{const saved=JSON.parse(localStorage.getItem('salaryProCalendarSyncHistory')||'[]');if(Array.isArray(saved))history=saved;}catch{}
+ if(!history.length){host.textContent='No Calendar imports recorded yet.';return;}
+ host.replaceChildren();
+ history.slice(0,5).forEach(item=>{
+  const row=document.createElement('div');row.className='flex items-center justify-between gap-3 py-2 border-b';row.style.borderColor='var(--glass-edge)';
+  const left=document.createElement('span');left.className='text-xs';
+  const when=new Date(item.syncedAt);
+  left.textContent=(item.month||'')+' · '+(Number(item.count)||0)+' entries · '+(Number.isFinite(when.getTime())?when.toLocaleString():'');
+  const mode=document.createElement('span');mode.className='pill';mode.textContent=item.source==='automatic'?'Auto':'Manual';
+  row.append(left,mode);host.appendChild(row);
+ });
+}
+function showCalendarImportPreview(selectedMonth,entries){
+ pendingCalendarImport={month:selectedMonth,entries:entries.map(x=>({...x})),source:'manual'};
+ const dialog=document.getElementById('calendarImportPreviewDialog');
+ const summary=document.getElementById('calendarImportPreviewSummary');
+ const list=document.getElementById('calendarImportPreviewList');
+ if(summary)summary.textContent=entries.length+' matching entries found for '+selectedMonth+'. Existing manually entered records will be kept. Existing Calendar-imported entries for this month will be replaced only after you confirm.';
+ if(list){
+  list.replaceChildren();
+  entries.slice(0,12).forEach(entry=>{
+   const row=document.createElement('div');row.className='flex items-center justify-between gap-2 py-2 border-b text-xs';row.style.borderColor='var(--glass-edge)';
+   const label=document.createElement('span');label.textContent=entry.date+' · '+({ot:'OT',duty:'Duty',med:'Medical',cas:'Casual',half:'Half-day',short:'Short leave',bata:'Bata'}[entry.type]||entry.type);
+   const note=document.createElement('span');note.className='subtle';note.textContent=entry.type==='ot'?Number(entry.hours||0).toFixed(2)+' h':String(entry.note||'').slice(0,48);
+   row.append(label,note);list.appendChild(row);
+  });
+  if(entries.length>12){const more=document.createElement('p');more.className='subtle text-xs mt-2';more.textContent='And '+(entries.length-12)+' more entries…';list.appendChild(more);}
+  if(!entries.length){const empty=document.createElement('p');empty.className='subtle text-xs';empty.textContent='No supported duty, leave, OT or bata events were found for this month.';list.appendChild(empty);}
+ }
+ if(dialog&&!dialog.open)dialog.showModal();
+}
+function cancelCalendarImport(){
+ pendingCalendarImport=null;
+ const dialog=document.getElementById('calendarImportPreviewDialog');
+ if(dialog?.open)dialog.close();
+}
+async function commitCalendarImport(preview){
+ if(!preview)return false;
+ const previousEntries=state.entries;
+ const selectedMonth=preview.month;
+ state.entries=previousEntries.filter(x=>!(String(x.id||'').startsWith('cal-')&&String(x.date||'').startsWith(selectedMonth))).concat(preview.entries);
+ if(!await persistAndConfirm()){
+  state.entries=previousEntries;render();
+  throw new Error('Imported Calendar entries could not be durably saved. Existing records were restored.');
+ }
+ render();
+ localStorage.setItem('salaryProCalendarLastSync',localDateString());
+ recordCalendarSyncHistory(selectedMonth,preview.entries.length,preview.source);
+ const status=document.getElementById('calendarConnectionStatus');
+ if(status)status.textContent='Last import: '+selectedMonth+' · '+preview.entries.length+' entries saved.';
+ return true;
+}
+async function confirmCalendarImport(){
+ const preview=pendingCalendarImport;
+ if(!preview)return;
+ const button=document.getElementById('calendarImportConfirmBtn');
+ if(button)button.disabled=true;
+ try{
+  await commitCalendarImport(preview);
+  cancelCalendarImport();
+  const status=document.getElementById('calendarConnectionStatus');
+  if(status)status.textContent='Calendar import saved successfully.';
+ }catch(e){
+  const status=document.getElementById('calendarConnectionStatus');
+  if(status)status.textContent='Calendar import failed: '+friendlyAuthError(e);
+ }finally{if(button)button.disabled=false;}
+}
 async function importCalendar(silent=false){
- if(!auth||!user){if(!silent)alert('Sign in with Google first');return;}
+ if(!auth||!user){if(!silent)alert('Sign in with Google first');return false;}
  const native=isNativeCapacitor();
  try{
   if(native&&localStorage.getItem('salaryProNativeCalendarConnected')!=='1')throw new Error('Connect Google Calendar first.');
   if(native&&localStorage.getItem('salaryProCalendarUserUid')!==user.uid)throw new Error('Connect Google Calendar again for the current Salary Pro account.');
   if(native&&window.Capacitor?.getPlatform?.()==='ios')throw new Error('Native Calendar authorization is currently configured for Android.');
   await acquireCalendarAccessToken();
-
-  const m=month(),[y,mo]=m.split('-').map(Number);
-  const timeMin=new Date(y,mo-1,1).toISOString();
-  const timeMax=new Date(y,mo,1).toISOString();
-  let ev=[],pageToken='',tokenRetried=false;
-
-  for(let i=0;i<20;i++){
+  const selectedMonth=month(),[year,monthNumber]=selectedMonth.split('-').map(Number);
+  const timeMin=new Date(year,monthNumber-1,1).toISOString();
+  const timeMax=new Date(year,monthNumber,1).toISOString();
+  let events=[],pageToken='',tokenRetried=false;
+  for(let page=0;page<20;page++){
    const url='https://www.googleapis.com/calendar/v3/calendars/primary/events?singleEvents=true&orderBy=startTime&maxResults=250&timeMin='+encodeURIComponent(timeMin)+'&timeMax='+encodeURIComponent(timeMax)+(pageToken?'&pageToken='+encodeURIComponent(pageToken):'');
    const response=await fetch(url,{headers:{Authorization:'Bearer '+calToken}});
    if(response.status===401&&native&&!tokenRetried){
     const expiredToken=calToken;
-    if(expiredToken&&window.SalaryProCalendarAuth?.clearAccessToken){
-     try{await window.SalaryProCalendarAuth.clearAccessToken({accessToken:expiredToken});}catch(e){console.warn('Calendar token cache clear failed:',e);}
-    }
-    calToken=null;
-    tokenRetried=true;
-    await acquireCalendarAccessToken();
-    i--;
-    continue;
+    if(expiredToken&&window.SalaryProCalendarAuth?.clearAccessToken){try{await window.SalaryProCalendarAuth.clearAccessToken({accessToken:expiredToken});}catch(e){console.warn('Calendar token cache clear failed:',e);}}
+    calToken=null;tokenRetried=true;await acquireCalendarAccessToken();page--;continue;
    }
-   if(response.status===401){
-    calToken=null;
-    throw new Error('Calendar access expired. Reconnect Google Calendar and try again.');
-   }
+   if(response.status===401){calToken=null;throw new Error('Calendar access expired. Reconnect Google Calendar and try again.');}
    if(!response.ok)throw new Error('Calendar API error '+response.status+'. Check that Google Calendar API is enabled and access was allowed.');
-   const data=await response.json();
-   ev=ev.concat(data.items||[]);
+   const data=await response.json();events=events.concat(Array.isArray(data.items)?data.items:[]);
    pageToken=data.nextPageToken||'';
    if(!pageToken)break;
   }
   if(pageToken)throw new Error('This month has more than 5,000 Calendar events. Import stopped before changing your saved records. Narrow the month or try again later.');
-
-  const out=[];
-  for(const e of ev){
-   const title=e.summary||'',desc=e.description||'',type=calType(title,desc),st=e.start||{},sd=(st.date||st.dateTime||'').slice(0,10);
-   if(!type||!validDateString(sd))continue;
-   let days=[sd];
-   if(st.date&&e.end&&e.end.date){
-    days=[];
-    let d=new Date(sd+'T00:00:00Z');
-    const endDate=new Date(e.end.date+'T00:00:00Z');
-    while(d<endDate&&days.length<31){days.push(d.toISOString().slice(0,10));d=new Date(d.getTime()+864e5);}
-   }
-   const hoursMatch=title.match(/(\d+(?:\.\d+)?)/),hours=type==='ot'?(hoursMatch?+hoursMatch[1]:0):0;
+  const unique=new Map();
+  for(const event of events){
+   const title=event.summary||'',desc=event.description||'',type=calType(title,desc);
+   if(!type)continue;
+   const days=calendarEventDates(event,selectedMonth);
+   if(!days.length)continue;
+   const hours=type==='ot'?calendarEventOtHours(event,title,desc):0;
    if(type==='ot'&&!(hours>0))continue;
    days.forEach(day=>{
-    if(day.startsWith(m))out.push({
-     id:('cal-'+String(e.id||'')+'-'+day).replace(/[^A-Za-z0-9_-]/g,'').slice(0,80),
-     date:day,type,hours,
-     note:(title+(desc?' - '+desc:'')).slice(0,300)
-    });
+    const eventId=String(event.id||'').replace(/[^A-Za-z0-9_-]/g,'').slice(0,60);
+    if(!eventId)return;
+    const id=('cal-'+eventId+'-'+day).slice(0,80);
+    unique.set(id,{id,date:day,type,hours,note:(String(title)+(desc?' - '+String(desc):'')).slice(0,300)});
    });
   }
-  const previousEntries=state.entries;
-  state.entries=previousEntries.filter(x=>!(x.id.startsWith('cal-')&&x.date.startsWith(m))).concat(out);
-  if(!await persistAndConfirm()){state.entries=previousEntries;render();throw new Error('Imported Calendar entries could not be durably saved. Existing records were restored.');}
-  render();
-  localStorage.setItem('salaryProCalendarLastSync',localDateString());
-  if(!silent)alert(out.length+' entries imported for '+m+' from Google Calendar.');
+  const entries=[...unique.values()].sort((a,b)=>a.date.localeCompare(b.date)||a.type.localeCompare(b.type)||a.id.localeCompare(b.id));
+  const preview={month:selectedMonth,entries,source:silent?'automatic':'manual'};
+  if(silent){await commitCalendarImport(preview);return true;}
+  showCalendarImportPreview(selectedMonth,entries);
+  return true;
  }catch(e){
   console.warn('Google Calendar import failed:',e);
+  const status=document.getElementById('calendarConnectionStatus');
+  if(status)status.textContent='Calendar import failed: '+friendlyAuthError(e);
   if(!silent)alert('Calendar import failed: '+e.message);
+  return false;
  }
 }
+
 async function autoCalendarSync(force=false){
  if(!user||localStorage.getItem('salaryProCalendarAuto')!=='1')return;
  if(isNativeCapacitor()){
