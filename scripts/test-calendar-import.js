@@ -44,6 +44,7 @@ function createContext(pages, initialEntries) {
         json: async () => ({ items: item.items || [], nextPageToken: item.nextPageToken }) };
     },
     persist: () => true,
+    persistAndConfirm: async () => true,
     render: () => {},
     localDateString: () => '2026-12-02',
     alert: message => alerts.push(String(message)),
