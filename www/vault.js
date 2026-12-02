@@ -159,6 +159,12 @@
     return { recoveryAvailable: !!envelope.recovery, envelope };
   }
 
+  async function previewEnvelope(password, envelope) {
+    // Decrypt and validate imported data without changing IndexedDB or vault state.
+    const result = await decryptEnvelope(envelope, password);
+    return result.state;
+  }
+
   async function unlock(password, envelopeOverride = null) {
     const envelope = envelopeOverride || await idbGet();
     if (!envelope) throw new Error('No encrypted Salary Pro vault was found on this device.');
@@ -243,6 +249,7 @@
   window.SalaryProVault = {
     create,
     unlock,
+    previewEnvelope,
     unlockWithRawKey,
     updateState,
     save: updateState,
