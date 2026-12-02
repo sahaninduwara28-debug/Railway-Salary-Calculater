@@ -8,7 +8,7 @@ const html=fs.readFileSync(path.join(root,'www','index.html'),'utf8');
 const sw=fs.readFileSync(path.join(root,'www','sw.js'),'utf8');
 const bridge=fs.readFileSync(path.join(root,'www','native-auth.js'),'utf8');
 const src=fs.readFileSync(path.join(root,'src','native-auth.js'),'utf8');
-assert.equal((html.match(/<script src=["']\\.\\/native-auth\\.js/g)||[]).length,1,'index.html must include exactly one native auth bridge script');
+assert.equal(html.split('<script src="./native-auth.js').length-1,1,'index.html must include exactly one native auth bridge script');
 assert.match(html,/<script src=["']\.\/native-auth\.js\?v=354["']><\/script>/,'index.html must load versioned native bridge');
 assert.match(sw,/salary-pro-v3-5-auth-test-354/,'service-worker cache name must change for auth test');
 assert.match(sw,/\.\/native-auth\.js\?v=354/,'service worker shell must precache versioned bridge');
