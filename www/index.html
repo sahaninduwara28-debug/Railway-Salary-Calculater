@@ -1292,7 +1292,7 @@ async function loginGoogle(){
  finally{authActionBusy=false;if(button)button.disabled=false;}
 }
 const CAL_KW={duty:'duty',med:'medical',cas:'casual',half:'half',short:'short',ot:'ot',bata:'bata,trail,trial'};
-function calType(title,desc){const a=title.toLowerCase(),has=(x,l)=>l.split(',').some(k=>k.length<=2?new RegExp('\\b'+k+'\\b').test(x):x.includes(k));for(const k of ['ot','duty','med','cas','half','short'])if(has(a,CAL_KW[k]))return k;return has((title+' '+desc).toLowerCase(),CAL_KW.bata)?'bata':null}
+function calType(title,desc){const text=(String(title||'')+' '+String(desc||'')).toLowerCase(),has=(x,l)=>l.split(',').some(k=>k.length<=2?new RegExp('\\b'+k+'\\b').test(x):x.includes(k));for(const k of ['ot','duty','med','cas','half','short'])if(has(text,CAL_KW[k]))return k;return has(text,CAL_KW.bata)?'bata':null}
 async function importCalendar(silent=false){
  if(!auth||!user){if(!silent)alert('Sign in with Google first');return;}
  const native=isNativeCapacitor();
@@ -1339,9 +1339,14 @@ async function importCalendar(silent=false){
    if(!type||!validDateString(sd))continue;
    let days=[sd];
    if(st.date&&e.end&&e.end.date){
+    // Google all-day event end dates are exclusive. Clamp long events to the
+    // selected month so a multi-month event still imports the relevant days.
     days=[];
-    let d=new Date(sd+'T00:00:00Z');
-    const endDate=new Date(e.end.date+'T00:00:00Z');
+    const monthStart=m+'-01',monthEnd=new Date(y,mo,1).toISOString().slice(0,10);
+    const rangeStart=sd>monthStart?sd:monthStart;
+    const rangeEnd=e.end.date<monthEnd?e.end.date:monthEnd;
+    let d=new Date(rangeStart+'T00:00:00Z');
+    const endDate=new Date(rangeEnd+'T00:00:00Z');
     while(d<endDate&&days.length<31){days.push(d.toISOString().slice(0,10));d=new Date(d.getTime()+864e5);}
    }
    const hoursMatch=title.match(/(\d+(?:\.\d+)?)/),hours=type==='ot'?(hoursMatch?+hoursMatch[1]:0):0;
