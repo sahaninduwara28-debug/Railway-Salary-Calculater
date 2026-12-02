@@ -2130,9 +2130,9 @@ function sallyCloudAIEnabled(){return localStorage.getItem('salaryProSallyGemini
 function sallyCloudQuestionIsPrivate(question){
  const q=String(question||'').trim();
  if(!q)return true;
- const personalPayroll=/salary|payroll|payroll data|net pay|gross pay|take.?home|paycheck|wages|earnings|income details|paysheet|payslip|attendance|overtime|\\bot\\b|ot hours|leave balance|leave records|employee id|employee no|staff number|nic|national id|passport|bank account|account number|my pay|my income|my earnings|my salary|my attendance|my leave|වැටුප|පඩිය|අතිකාල|අතිකාල පැය|පැමිණීම|නිවාඩු|නිවාඩු ශේෂ|වැටුප් පත්‍රිකා|සේවක අංකය|ජාතික හැඳුනුම්|මගේ ආදායම|මගේ වැටුප|මගේ පඩිය|මට ලැබෙන මුදල|වැඩ කළ පැය|vetupa|wethupa|padiya|athikal|niwadu|sewaka ankaya/i;
- const currencyOrAmount=/(?:rs\\.?|lkr|රු\\.?|rupees?)[\\s:,.=-]*[0-9]/i;
- const contactOrId=/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}|(?:\\+?94|0)7[0-9\\s-]{7,}|\\b\\d{5,}\\b/i;
+ const personalPayroll=/salary|payroll|payroll data|net pay|gross pay|take.?home|paycheck|wages|earnings|income details|paysheet|payslip|attendance|overtime|\bot\b|ot hours|leave balance|leave records|employee id|employee no|staff number|nic|national id|passport|bank account|account number|my pay|my income|my earnings|my salary|my attendance|my leave|වැටුප|පඩිය|අතිකාල|අතිකාල පැය|පැමිණීම|නිවාඩු|නිවාඩු ශේෂ|වැටුප් පත්‍රිකා|සේවක අංකය|ජාතික හැඳුනුම්|මගේ ආදායම|මගේ වැටුප|මගේ පඩිය|මට ලැබෙන මුදල|වැඩ කළ පැය|vetupa|wethupa|padiya|athikal|niwadu|sewaka ankaya/i;
+ const currencyOrAmount=/(?:rs\.?|lkr|රු\.?|rupees?)[\s:,.=-]*[0-9]/i;
+ const contactOrId=/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|(?:\+?94|0)7[0-9\s-]{7,}|\b\d{5,}\b/i;
  const secrets=/(?:password|passcode|otp|pin|api key|secret|recovery key|master password|මුරපදය|රහස් අංකය|මගේ රහස් අංකය)/i;
  return personalPayroll.test(q)||currencyOrAmount.test(q)||contactOrId.test(q)||secrets.test(q);
 }
