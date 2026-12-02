@@ -18,7 +18,7 @@ const source = html.slice(start, end);
 function createContext(pages, initialEntries) {
   const store = new Map();
   const alerts = [];
-  let page = 0;
+  let page = 0, preview = null;
   const context = {
     CAL_KW: undefined,
     auth: {},
@@ -30,6 +30,7 @@ function createContext(pages, initialEntries) {
       setItem: (key, value) => store.set(key, String(value)),
       removeItem: key => store.delete(key),
     },
+    document: { getElementById: () => null },
     isNativeCapacitor: () => false,
     acquireCalendarAccessToken: async () => { context.calToken = 'mock-token'; },
     month: () => '2026-01',
@@ -46,7 +47,9 @@ function createContext(pages, initialEntries) {
     persist: () => true,
     persistAndConfirm: async () => true,
     render: () => {},
-    localDateString: () => '2026-12-02',
+    localDateString: date => date
+      ? [date.getFullYear(), String(date.getMonth()+1).padStart(2,'0'), String(date.getDate()).padStart(2,'0')].join('-')
+      : '2026-12-02',
     alert: message => alerts.push(String(message)),
     console: { warn: () => {}, error: () => {} },
     encodeURIComponent,
@@ -58,7 +61,11 @@ function createContext(pages, initialEntries) {
   };
   vm.createContext(context);
   vm.runInContext(source, context);
-  return { context, alerts, store, getPage: () => page };
+  context.showCalendarImportPreview = (month, entries) => { preview = { month, entries }; };
+  return {
+    context, alerts, store, getPage: () => page, getPreview: () => preview,
+    commitPreview: () => context.commitCalendarImport(preview)
+  };
 }
 
 async function test(name, fn) {
@@ -82,8 +89,11 @@ async function test(name, fn) {
       { id: 'event-ignore', summary: 'Personal reminder', start: { date: '2026-01-11' }, end: { date: '2026-01-12' } },
       { id: 'event-invalid-ot', summary: 'OT duty', start: { date: '2026-01-12' }, end: { date: '2026-01-13' } },
     ] }];
-    const { context: c, alerts } = createContext(pages, initial);
+    const { context: c, alerts, getPreview, commitPreview } = createContext(pages, initial);
     await c.importCalendar(false);
+    assert.equal(c.state.entries.length, initial.length, 'manual import only opens a preview');
+    assert.equal(getPreview().month, '2026-01');
+    await commitPreview();
     const entries = c.state.entries;
     assert(entries.some(x => x.id === 'manual-1'), 'manual record preserved');
     assert(entries.some(x => x.id === 'cal-prev-2025-12-31'), 'previous-month import preserved');
@@ -93,6 +103,21 @@ async function test(name, fn) {
     assert(!entries.some(x => x.id.includes('event-ignore') || x.id.includes('event-invalid-ot')));
     assert.equal(c.localStorage.getItem('salaryProCalendarLastSync'), '2026-12-02');
     assert(alerts.some(x => x.includes('entries imported')));
+  });
+
+  await check('event type mapping checks both title and description and supports Sinhala keywords', async () => {
+    const { context: c } = createContext([{ items: [] }], []);
+    assert.equal(c.calType('Monthly roster', 'Overtime 2.5 hours'), 'ot');
+    assert.equal(c.calType('Duty roster', 'වෛද්‍ය නිවාඩු'), 'med');
+    assert.equal(c.calType('සතිපතා රාජකාරි', 'අනියම් නිවාඩු'), 'cas');
+    assert.equal(c.calType('Half day leave', ''), 'half');
+    assert.equal(c.calType('Short leave', ''), 'short');
+  });
+
+  await check('timed event dates are converted to the device local calendar date', async () => {
+    const { context: c } = createContext([{ items: [] }], []);
+    const days = c.calendarEventDates({ start: { dateTime: '2026-01-10T23:30:00-03:00' } }, '2026-01');
+    assert.deepEqual(JSON.parse(JSON.stringify(days)), ['2026-01-11']);
   });
 
   await check('repeated import creates stable IDs instead of duplicate Calendar entries', async () => {
