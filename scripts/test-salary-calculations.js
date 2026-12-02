@@ -110,7 +110,7 @@ test('monthly snapshot stores a frozen copy of calculation, entries and settings
   c.persist = () => true;
   c.renderHistory = () => {};
   c.alert = () => {};
-  vm.runInContext(snapshotSource + '\\nsaveMonth();', c);
+  vm.runInContext(snapshotSource + String.fromCharCode(10) + 'saveMonth();', c);
   assert.equal(c.state.history.length, 1, 'one snapshot saved');
   const snapshot = c.state.history[0];
   assert.equal(snapshot.immutable, true);
@@ -128,7 +128,7 @@ test('duplicate month snapshot is not overwritten', () => {
   c.persist = () => true;
   c.renderHistory = () => {};
   c.alert = () => {};
-  vm.runInContext(snapshotSource + '\\nsaveMonth();', c);
+  vm.runInContext(snapshotSource + String.fromCharCode(10) + 'saveMonth();', c);
   assert.equal(c.state.history.length, 1);
   assert.equal(c.state.history[0].net, 123);
 });
