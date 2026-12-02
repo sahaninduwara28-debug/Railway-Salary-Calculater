@@ -202,6 +202,48 @@ button:disabled{opacity:.48;cursor:not-allowed;transform:none!important}
 .sally-action-card p{font-size:12px;line-height:1.5;white-space:pre-wrap}
 .sally-action-card button{min-height:44px}
 @media(max-width:640px){.sally-chat-log{height:45vh;min-height:230px}.sally-msg{max-width:96%}.sally-bubble{font-size:13px}}
+
+/* V3.6 polish · compact iOS Settings + calmer Sally workspace */
+#settings .card{border-radius:22px;padding:14px!important}
+#settings .card h3{letter-spacing:-.025em}
+#settings button.btn{min-height:44px;padding:8px 11px;border-radius:13px;font-size:12px;box-shadow:none}
+#settings button.btn:not(.primary){background:rgba(255,255,255,.045);border-color:var(--glass-edge)}
+#settings .security-glass{padding:13px;border-radius:23px;gap:11px}
+#settings .security-card{padding:11px 13px;border-radius:18px}
+#settings .security-row{min-height:44px;gap:10px}
+#settings .security-symbol{width:35px;height:35px;border-radius:11px;font-size:17px}
+#settings .security-separator{margin:9px 0}
+#settings .security-action{min-height:44px;padding:7px 2px;font-size:12px}
+#settings .security-icon{width:42px;height:42px;border-radius:14px;font-size:22px}
+#settings .ios-switch{width:48px;height:29px}
+#settings .ios-switch span:before{width:23px;height:23px}
+#settings .ios-switch input:checked+span:before{transform:translateX(19px)}
+#settings .input{min-height:43px;border-radius:12px}
+#settings .grid.grid-cols-2{gap:9px}
+#settings .security-glass>div:first-child h3{font-size:16px}
+#sally .sally-head{padding:16px;border-radius:24px}
+#sally .sally-avatar{width:46px;height:46px;border-radius:16px;font-size:26px}
+#sally .sally-head>p{max-width:62ch;line-height:1.5}
+#sally .sally-head label{padding:10px!important;border-radius:15px!important}
+#sally .sally-quick{gap:7px;scrollbar-width:none}
+#sally .sally-quick::-webkit-scrollbar{display:none}
+#sally .sally-quick .btn{min-height:40px;padding:7px 11px;border-radius:999px;font-size:11px}
+#sally .sally-chat-log{height:min(54vh,520px);min-height:260px;padding:8px 5px}
+#sally .sally-bubble{border-radius:18px;padding:12px 14px;line-height:1.6}
+#sally .sally-compose{position:sticky;bottom:0;padding:12px 2px max(8px,env(safe-area-inset-bottom));background:linear-gradient(180deg,transparent,var(--panel) 18%)}
+#sally #sallyInput{min-height:48px;max-height:120px;border-radius:17px}
+#sally .sally-compose .btn{min-height:44px;border-radius:14px}
+@media(max-width:640px){
+ #settings .card{padding:12px!important}
+ #settings .security-glass{padding:11px}
+ #settings .security-card{padding:10px 11px}
+ #settings button.btn{font-size:11.5px;padding:7px 9px}
+ #sally .sally-head{padding:14px}
+ #sally .sally-chat-log{height:48vh;min-height:235px}
+ #sally .sally-compose .flex{gap:6px}
+ #sally #sallyMicBtn,#sally #sallyVoiceBtn,#sally #sallyClearBtn{padding-inline:9px}
+}
+
 </style></head><body>
 <div class="max-w-6xl mx-auto px-4 py-5 md:px-7">
 <header class="flex flex-wrap items-center justify-between gap-3 mb-5">
