@@ -51,3 +51,23 @@ This development branch remains isolated from `main`. Offline Sally and the loca
 10. Build and test the Android APK on a real device before sharing it.
 
 This code update is not deployed, APK-built, or runtime-tested. Keep the branch isolated until manual testing passes. Merge into `main` only after review and a successful APK test.
+
+## Hybrid Machine Learning V1 — implemented on feature branch
+
+- Learning mode: **Hybrid**.
+- Enabled local ML features: salary forecasting, work-pattern analysis, anomaly detection, smart recommendations, and feedback learning.
+- Salary forecasting uses up to the six latest saved monthly salary snapshots and a simple local linear trend. It requires at least three snapshots and reports an indicative range/confidence; it is not a guaranteed payroll result.
+- Work-pattern analysis summarizes saved attendance records by weekday and monthly OT hours.
+- Anomaly checks compare the selected month's live net estimate and OT hours against at least three other saved monthly salary snapshots. Robust median/MAD thresholds are used; alerts are warnings, not proof of a payroll error.
+- Smart recommendations are generated locally from existing entries, leave calculations, OT, and snapshot coverage.
+- 👍/👎 feedback is stored as aggregate counts in state.sallyLearning, which follows the app's existing persistence/encrypted-vault path. No raw question, chat text, or salary feature vector is stored by this learning layer.
+- Feedback tunes anomaly sensitivity within bounded limits: repeated negative feedback makes alerts more conservative; positive feedback makes them slightly more sensitive.
+- All ML calculations read existing local app state. They do not call the OpenAI Cloud AI function and do not transmit salary, attendance, leave, or paysheet data.
+- The Sally UI now includes direct controls for all five ML features and states that the learning is on-device.
+
+## ML verification status
+
+- Inline JavaScript syntax parsing passed after the implementation.
+- Code-path review confirms ML intents are handled before the optional Cloud AI fallback.
+- Runtime behaviour, real-data accuracy, Android APK build, encrypted-vault persistence, and device performance have **not** yet been tested. These require manual testing with representative data on the app/device.
+- Keep this implementation on feature/sally-ai-v2. Do not merge into main until the manual test checklist passes and the user approves.
