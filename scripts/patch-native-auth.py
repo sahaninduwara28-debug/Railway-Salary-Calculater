@@ -18,11 +18,11 @@ elif new not in s:
 # Keep exactly one versioned bridge script tag. Replace older unversioned or stale tags.
 import re
 tag = '<script src="./native-auth.js?v=354"></script>'
-s = re.sub(r'<script\\s+src=["\\']\\./native-auth\\.js(?:\\?[^"\\']*)?["\\']\\s*>\\s*</script>', '', s, flags=re.I)
-marker = "<script>\\nconst DEFAULTS="
+s = re.sub(r'<script\s+src=["\']\./native-auth\.js(?:\?[^"\']*)?["\']\s*>\s*</script>', '', s, flags=re.I)
+marker = "<script>\nconst DEFAULTS="
 if marker not in s:
     raise SystemExit("ERROR: Could not find the app's main inline script. No changes made.")
-s = s.replace(marker, tag + "\\n" + marker, 1)
+s = s.replace(marker, tag + "\n" + marker, 1)
 
 p.write_text(s, encoding="utf-8")
 print("Patched www/index.html. Existing UI and other app code were preserved.")
