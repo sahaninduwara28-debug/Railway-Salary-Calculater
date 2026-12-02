@@ -95,6 +95,22 @@ async function test(name, fn) {
     assert(alerts.some(x => x.includes('entries imported')));
   });
 
+  await check('event descriptions are used for classification and long all-day events are clamped to the selected month', async () => {
+    const pages = [{ items: [
+      { id: 'description-duty', summary: 'Roster', description: 'Duty shift', start: { date: '2026-01-04' }, end: { date: '2026-01-05' } },
+      { id: 'long-leave', summary: 'Annual leave', start: { date: '2025-11-01' }, end: { date: '2026-02-01' } },
+      { id: 'description-ot', summary: 'Special assignment', description: 'OT 2.5 hours', start: { dateTime: '2026-01-12T08:00:00+05:30' } },
+    ] }];
+    const { context: c } = createContext(pages, []);
+    await c.importCalendar(true);
+    assert(c.state.entries.some(x => x.id === 'cal-description-duty-2026-01-04' && x.type === 'duty'));
+    assert(c.state.entries.some(x => x.id === 'cal-description-ot-2026-01-12' && x.type === 'ot' && x.hours === 2.5));
+    const leaveDays = c.state.entries.filter(x => x.id.startsWith('cal-long-leave-')).map(x => x.date).sort();
+    assert.equal(leaveDays.length, 31, 'January days from a multi-month event are imported');
+    assert.equal(leaveDays[0], '2026-01-01');
+    assert.equal(leaveDays[30], '2026-01-31');
+  });
+
   await check('repeated import creates stable IDs instead of duplicate Calendar entries', async () => {
     const pages = [{ items: [{ id: 'repeat', summary: 'Casual leave', start: { date: '2026-01-08' }, end: { date: '2026-01-09' } }] }];
     const { context: c } = createContext(pages, []);
