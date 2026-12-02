@@ -36,6 +36,9 @@ jobs:
       - name: Check inline JavaScript syntax
         run: python3 scripts/check-inline-js.py
 
+      - name: Run salary calculation regression tests
+        run: node scripts/test-salary-calculations.js
+
       - name: Add Android platform
         run: |
           if [ ! -d android ]; then npx cap add android; fi
