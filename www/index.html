@@ -1428,7 +1428,7 @@ function renderSecurityPreferences(){
  const otpOn=localStorage.getItem('salaryProOtpRecoveryEnabled')!=='0';
  const toggle=document.getElementById('otpRecoveryToggle');if(toggle){toggle.checked=otpOn;toggle.disabled=!user;}
  const actions=document.getElementById('otpRecoveryActions');if(actions)actions.classList.toggle('hidden',!otpOn);
- const cal=document.getElementById('calendarConnectionStatus');if(cal)cal.textContent=localStorage.getItem('salaryProNativeCalendarConnected')==='1'?'Calendar connected securely to your Google account.':'Calendar not connected.';
+ const cal=document.getElementById('calendarConnectionStatus');if(cal){if(isNativeCapacitor())cal.textContent=localStorage.getItem('salaryProNativeCalendarConnected')==='1'&&localStorage.getItem('salaryProCalendarUserUid')===user?.uid?'Calendar connected on this device.':'Calendar not connected.';else cal.textContent=calToken&&localStorage.getItem('salaryProCalendarWebUserUid')===user?.uid?'Calendar connected for this browser session.':'Calendar needs connection for this browser session. Reconnect after reopening the app.';};
 }
 function showSecurityDialog(title,message){const d=document.getElementById('securitySetupDialog');if(!d)return alert(message);document.getElementById('securityDialogTitle').textContent=title;document.getElementById('securityDialogBody').textContent=message;d.showModal()}
 async function setOtpPreference(enabled){
@@ -1826,7 +1826,8 @@ async function connectGoogleCalendar(){
    localStorage.setItem('salaryProNativeCalendarConnected','1');
    if(status)status.textContent='Google Calendar connected on this device. Use the Google account that contains your duty and OT events.';
   }else{
-   if(status)status.textContent='Google Calendar connected for this browser session.';
+   localStorage.setItem('salaryProCalendarWebUserUid',user.uid);
+   if(status)status.textContent='Google Calendar connected for this browser session. Reconnect after reopening the app.';
   }
  }catch(e){if(status)status.textContent='Calendar connection failed: '+friendlyAuthError(e);}
 }
@@ -1839,6 +1840,7 @@ async function disconnectGoogleCalendar(){
   localStorage.removeItem('salaryProNativeCalendarConnected');
   localStorage.removeItem('salaryProCalendarAuto');
   localStorage.removeItem('salaryProCalendarUserUid');
+  localStorage.removeItem('salaryProCalendarWebUserUid');
   calToken=null;
   if(status)status.textContent='Google Calendar disconnected from Salary Pro on this device.';
  }catch(e){if(status)status.textContent='Could not disconnect Calendar: '+e.message;}
