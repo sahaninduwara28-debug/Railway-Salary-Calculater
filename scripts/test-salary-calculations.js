@@ -21,6 +21,7 @@ function extractBetween(startMarker, endMarker) {
 
 const calculationSource = extractBetween('function annualLeaveUsage(m)', 'function render(){');
 const snapshotSource = extractBetween('function saveMonth(){', 'function payoutMonthFor(m)');
+const calendarTypeSource = extractBetween('const CAL_KW=', 'async function importCalendar(');
 
 function makeCalculator(entries, settings) {
   const context = {
