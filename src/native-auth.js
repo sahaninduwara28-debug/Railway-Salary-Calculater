@@ -1,32 +1,5 @@
-
-// Bundle the Capacitor Firebase Authentication plugin into the WebView.
-import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
-window.FirebaseAuthentication = FirebaseAuthentication;
-
-// Bridge native App Check tokens into the Firebase JS SDK CustomProvider.
-import { FirebaseAppCheck } from '@capacitor-firebase/app-check';
-window.FirebaseAppCheck = FirebaseAppCheck;
-
-// Bundle the native Biometric Authentication plugin.
-import { BiometricAuth } from '@aparajita/capacitor-biometric-auth';
-window.BiometricAuth = BiometricAuth;
-
-// Bundle the native Camera plugin.
-import { Camera } from '@capacitor/camera';
-window.SalaryProCamera = Camera;
-
-// Bundle the native Local Notifications plugin.
-import { LocalNotifications } from '@capacitor/local-notifications';
-window.SalaryProLocalNotifications = LocalNotifications;
-
-// Native Google Calendar permission authorization through Android AuthorizationClient.
-import { registerPlugin } from '@capacitor/core';
-window.SalaryProCalendarAuth = registerPlugin('SalaryProCalendarAuth');
-
-// Bundle native Android/iOS speech recognition for Sally voice input.
-import { SpeechRecognition } from '@capacitor-community/speech-recognition';
-window.SalaryProSpeechRecognition = SpeechRecognition;
-
-// Bundle native Android/iOS text-to-speech for Sally's spoken replies.
-import { TextToSpeech } from '@capacitor-community/text-to-speech';
-window.SalaryProTextToSpeech = TextToSpeech;
+// Diagnostic build: intentionally do not import or register optional native plugins.
+// This isolates Capacitor core/WebView startup from Firebase, biometrics, camera,
+// notifications, Calendar authorization, speech recognition and text-to-speech.
+// The production bridge remains unchanged on feature/sally-ai-v2.
+window.SALARY_PRO_NATIVE_PLUGINS_DISABLED_FOR_DIAGNOSTICS = true;
