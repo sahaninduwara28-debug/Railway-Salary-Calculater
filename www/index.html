@@ -244,6 +244,20 @@ button:disabled{opacity:.48;cursor:not-allowed;transform:none!important}
  #sally #sallyMicBtn,#sally #sallyVoiceBtn,#sally #sallyClearBtn{padding-inline:9px}
 }
 
+
+/* V3.6.1 · restrained iOS-style settings and Sally controls */
+#settings .compact-action-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#settings .compact-action-grid .btn{min-height:44px;padding:8px 10px;border-radius:13px;font-size:12px;line-height:1.25;box-shadow:none}
+#settings #calendarConnectionStatus{display:block;padding:8px 10px;border-radius:11px;background:rgba(255,255,255,.035);line-height:1.45}
+#sally .sally-quick{gap:7px}
+#sally .sally-quick .btn{min-height:40px;border:1px solid var(--glass-edge);box-shadow:none}
+#sally .sally-compose .btn{min-height:44px;box-shadow:none}
+#sally .sally-action-card{box-shadow:0 8px 24px rgba(0,0,0,.12)}
+#sally .sally-chat-log{overscroll-behavior:contain}
+@media(max-width:640px){
+ #settings .compact-action-grid .btn{min-height:44px;padding:8px 9px;font-size:11.5px}
+ #sally .sally-quick .btn{min-height:40px}
+}
 </style></head><body>
 <div class="max-w-6xl mx-auto px-4 py-5 md:px-7">
 <header class="flex flex-wrap items-center justify-between gap-3 mb-5">
@@ -1292,33 +1306,44 @@ async function loginGoogle(){
  finally{authActionBusy=false;if(button)button.disabled=false;}
 }
 const CAL_KW={duty:'duty',med:'medical',cas:'casual',half:'half',short:'short',ot:'ot',bata:'bata,trail,trial'};
-function calType(title,desc){const a=title.toLowerCase(),has=(x,l)=>l.split(',').some(k=>k.length<=2?new RegExp('\\b'+k+'\\b').test(x):x.includes(k));for(const k of ['ot','duty','med','cas','half','short'])if(has(a,CAL_KW[k]))return k;return has((title+' '+desc).toLowerCase(),CAL_KW.bata)?'bata':null}
+function calType(title,desc){const a=(String(title||'')+' '+String(desc||'')).toLowerCase(),has=(x,l)=>l.split(',').some(k=>k.length<=2?new RegExp('\\b'+k+'\\b').test(x):x.includes(k));for(const k of ['ot','duty','med','cas','half','short'])if(has(a,CAL_KW[k]))return k;return has(a,CAL_KW.bata)?'bata':null}
 async function importCalendar(silent=false){
- if(!auth||!user){if(!silent)alert('Sign in with Google first');return;}
+ const status=document.getElementById('calendarConnectionStatus');
+ const setCalendarStatus=message=>{if(status)status.textContent=message};
+ if(!auth||!user){
+  const message='Sign in to Salary Pro before connecting Google Calendar.';
+  setCalendarStatus(message);
+  if(!silent)alert(message);
+  return false;
+ }
  const native=isNativeCapacitor();
  try{
-  if(native&&localStorage.getItem('salaryProNativeCalendarConnected')!=='1')throw new Error('Connect Google Calendar first.');
-  if(native&&localStorage.getItem('salaryProCalendarUserUid')!==user.uid)throw new Error('Connect Google Calendar again for the current Salary Pro account.');
-  if(native&&window.Capacitor?.getPlatform?.()==='ios')throw new Error('Native Calendar authorization is currently configured for Android.');
+  if(native&&localStorage.getItem('salaryProNativeCalendarConnected')!=='1')throw new Error('Connect Google Calendar first: open Settings > Google Calendar and tap Connect Calendar.');
+  if(native&&localStorage.getItem('salaryProCalendarUserUid')!==user.uid)throw new Error('Google Calendar was connected to a different Salary Pro account. Disconnect and reconnect it for this account.');
+  if(native&&window.Capacitor?.getPlatform?.()==='ios')throw new Error('Native Calendar authorization is currently configured for Android. Use the web app on iOS.');
   await acquireCalendarAccessToken();
 
   const m=month(),[y,mo]=m.split('-').map(Number);
   const timeMin=new Date(y,mo-1,1).toISOString();
   const timeMax=new Date(y,mo,1).toISOString();
-  let ev=[],pageToken='',tokenRetried=false;
-
+  let ev=[],pageToken='';
   for(let i=0;i<20;i++){
    const url='https://www.googleapis.com/calendar/v3/calendars/primary/events?singleEvents=true&orderBy=startTime&maxResults=250&timeMin='+encodeURIComponent(timeMin)+'&timeMax='+encodeURIComponent(timeMax)+(pageToken?'&pageToken='+encodeURIComponent(pageToken):'');
    const response=await fetch(url,{headers:{Authorization:'Bearer '+calToken}});
-   if(response.status===401&&native&&!tokenRetried){
+   if(response.status===401&&native){
     const expiredToken=calToken;
     if(expiredToken&&window.SalaryProCalendarAuth?.clearAccessToken){
      try{await window.SalaryProCalendarAuth.clearAccessToken({accessToken:expiredToken});}catch(e){console.warn('Calendar token cache clear failed:',e);}
     }
     calToken=null;
-    tokenRetried=true;
     await acquireCalendarAccessToken();
-    i--;
+    const retry=await fetch(url,{headers:{Authorization:'Bearer '+calToken}});
+    if(retry.status===401)throw new Error('Calendar access expired. Reconnect Google Calendar and try again.');
+    if(!retry.ok)throw new Error('Calendar API error '+retry.status+'. Check that Google Calendar API is enabled and access was allowed.');
+    const retryData=await retry.json();
+    ev=ev.concat(retryData.items||[]);
+    pageToken=retryData.nextPageToken||'';
+    if(!pageToken)break;
     continue;
    }
    if(response.status===401){
@@ -1335,6 +1360,7 @@ async function importCalendar(silent=false){
 
   const out=[];
   for(const e of ev){
+   if(!e||e.status==='cancelled'||!e.id)continue;
    const title=e.summary||'',desc=e.description||'',type=calType(title,desc),st=e.start||{},sd=(st.date||st.dateTime||'').slice(0,10);
    if(!type||!validDateString(sd))continue;
    let days=[sd];
@@ -1348,21 +1374,31 @@ async function importCalendar(silent=false){
    if(type==='ot'&&!(hours>0))continue;
    days.forEach(day=>{
     if(day.startsWith(m))out.push({
-     id:('cal-'+String(e.id||'')+'-'+day).replace(/[^A-Za-z0-9_-]/g,'').slice(0,80),
+     id:('cal-'+String(e.id)+'-'+day).replace(/[^A-Za-z0-9_-]/g,'').slice(0,80),
      date:day,type,hours,
      note:(title+(desc?' - '+desc:'')).slice(0,300)
     });
    });
   }
-  const previousEntries=state.entries;
-  state.entries=previousEntries.filter(x=>!(x.id.startsWith('cal-')&&x.date.startsWith(m))).concat(out);
-  if(!await persistAndConfirm()){state.entries=previousEntries;render();throw new Error('Imported Calendar entries could not be durably saved. Existing records were restored.');}
+  const previousEntries=state.entries||[];
+  state.entries=previousEntries.filter(x=>!(x&&String(x.id||'').startsWith('cal-')&&String(x.date||'').startsWith(m))).concat(out);
+  if(!await persistAndConfirm()){
+   state.entries=previousEntries;
+   render();
+   throw new Error('Imported Calendar entries could not be durably saved. Existing records were restored.');
+  }
   render();
   localStorage.setItem('salaryProCalendarLastSync',localDateString());
+  const message='Calendar synced successfully: '+out.length+' supported entries for '+m+'.';
+  setCalendarStatus(message);
   if(!silent)alert(out.length+' entries imported for '+m+' from Google Calendar.');
+  return true;
  }catch(e){
+  const message='Calendar import failed: '+(e?.message||'Unknown error');
   console.warn('Google Calendar import failed:',e);
-  if(!silent)alert('Calendar import failed: '+e.message);
+  setCalendarStatus(message);
+  if(!silent)alert(message);
+  return false;
  }
 }
 async function autoCalendarSync(force=false){
@@ -1916,9 +1952,9 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 // ===== Sally V1 · on-device salary intelligence and safe actions =====
-let sallyPendingAction=null,sallyAwaitingOTDate=null,sallyRecognition=null,sallyVoiceEnabled=false,sallyMicActive=false;
+let sallyPendingAction=null,sallyAwaitingOTDate=null,sallyRecognition=null,sallyVoiceEnabled=false,sallyMicActive=false,sallyBusy=false;
 function sallyIsSinhala(q){return lang==='si'||/[\u0D80-\u0DFF]/.test(String(q||''))}
-function sallyReply(q,si,en){const out=sallyIsSinhala(q)?si:en;sallyAddMessage('assistant',out);sallySpeak(out);return out}
+function sallyReply(q,si,en){const out=sallyIsSinhala(q)?si:en;sallyAddMessage('assistant',out);sallySpeak(out);sallySetStatus('Ready · ඔබේ ප්‍රශ්නය අහන්න.');return out}
 function sallyAddMessage(role,message){
  const log=document.getElementById('sallyChatLog');if(!log)return;
  const wrap=document.createElement('div');wrap.className='sally-msg '+(role==='user'?'user':'assistant');
@@ -2054,7 +2090,7 @@ function sallyShowActionPreview(action){
  const yes=document.createElement('button');yes.type='button';yes.className='btn primary flex-1';yes.textContent=sallyIsSinhala(action.source)?'තහවුරු කර ක්‍රියාත්මක කරන්න':'Confirm';
  const no=document.createElement('button');no.type='button';no.className='btn';no.textContent=sallyIsSinhala(action.source)?'අවලංගු කරන්න':'Cancel';
  yes.addEventListener('click',()=>{if(sallyPendingAction!==action)return;card.remove();sallyConfirmAction()});no.addEventListener('click',()=>{if(sallyPendingAction!==action)return;sallyPendingAction=null;card.remove();sallyReply(action.source,'හරි, ඒ ක්‍රියාව අවලංගු කළා.','Okay, I cancelled that action.')});
- card.append(title,details,row);row.append(yes,no);log.appendChild(card);log.scrollTop=log.scrollHeight;
+ card.append(title,details,row);row.append(yes,no);log.appendChild(card);log.scrollTop=log.scrollHeight;sallySetStatus('Awaiting your confirmation · ඔබගේ තහවුරු කිරීම බලාපොරොත්තු වේ.');
 }
 async function sallyConfirmAction(){
  const action=sallyPendingAction;if(!action)return;sallyPendingAction=null;
@@ -2092,12 +2128,13 @@ function sallyNavigate(q){
 }
 function sallyCloudAIEnabled(){return localStorage.getItem('salaryProSallyGeminiCloudAIEnabled')==='1'}
 function sallyCloudQuestionIsPrivate(question){
- const q=String(question||'');
- return /salary|payroll|net pay|gross pay|paysheet|payslip|attendance|overtime|\bot\b|leave balance|employee id|nic|bank account|account number|වැටුප|පඩිය|අතිකාල|පැමිණීම|නිවාඩු|වැටුප් පත්‍රිකා|සේවක අංකය|ජාතික හැඳුනුම්/i.test(q)
-  || /(?:rs\.?|lkr|රු\.?)[\s:]*[0-9]/i.test(q)
-  || /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(q)
-  || /\b\d{5,}\b/.test(q)
-  || /(?:password|passcode|otp|pin|api key|secret|මුරපදය|රහස් අංකය)/i.test(q);
+ const q=String(question||'').trim();
+ if(!q)return true;
+ const personalPayroll=/salary|payroll|payroll data|net pay|gross pay|take.?home|paycheck|wages|earnings|income details|paysheet|payslip|attendance|overtime|\\bot\\b|ot hours|leave balance|leave records|employee id|employee no|staff number|nic|national id|passport|bank account|account number|my pay|my income|my earnings|my salary|my attendance|my leave|වැටුප|පඩිය|අතිකාල|අතිකාල පැය|පැමිණීම|නිවාඩු|නිවාඩු ශේෂ|වැටුප් පත්‍රිකා|සේවක අංකය|ජාතික හැඳුනුම්|මගේ ආදායම|මගේ වැටුප|මගේ පඩිය|මට ලැබෙන මුදල|වැඩ කළ පැය|vetupa|wethupa|padiya|athikal|niwadu|sewaka ankaya/i;
+ const currencyOrAmount=/(?:rs\\.?|lkr|රු\\.?|rupees?)[\\s:,.=-]*[0-9]/i;
+ const contactOrId=/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}|(?:\\+?94|0)7[0-9\\s-]{7,}|\\b\\d{5,}\\b/i;
+ const secrets=/(?:password|passcode|otp|pin|api key|secret|recovery key|master password|මුරපදය|රහස් අංකය|මගේ රහස් අංකය)/i;
+ return personalPayroll.test(q)||currencyOrAmount.test(q)||contactOrId.test(q)||secrets.test(q);
 }
 async function recordSallyGeminiUsage(success,latencyMs){
  try{
@@ -2237,7 +2274,7 @@ function sallyHandleMLIntent(query){
  return false;
 }
 
-function sallyHandleMessage(q){
+async function sallyHandleMessage(q){
  const query=String(q||'').trim();if(!query)return;
  if(sallyPendingAction&&/cancel|අවලංගු|එපා/i.test(query)){sallyPendingAction=null;document.querySelectorAll('#sallyChatLog .sally-action-card').forEach(x=>x.remove());sallyReply(query,'හරි, pending ක්‍රියාව අවලංගු කළා.','Okay, the pending action has been cancelled.');return;}
  if(sallyAwaitingOTDate){
@@ -2299,15 +2336,20 @@ function sallyHandleMessage(q){
   sallyReply(query,'මට මේ දේවල් කරන්න පුළුවන්:\n• මේ මාසේ/පසුගිය මාසවල salary, OT සහ leave විශ්ලේෂණය\n• වැටුප් මාස දෙකක් සසඳා බලන්න\n• OT target simulation කරන්න\n• Dashboard, Attendance, History, Settings වැනි පිටු විවෘත කරන්න\n• ඔබ තහවුරු කළ පසු OT/leave/bata සටහන් කරන්න\n• ඔබ තහවුරු කළ පසු salary snapshot save කරන්න\n• Android notification මඟින් මතක් කිරීම් සකස් කරන්න\n• මයික්‍රෆෝනයෙන් කතා කරන්න (උපාංගය සහ අවසරය මත)\n\nඋදා: “අද OT පැය 2ක් දාන්න”',
   'I can analyze salary, OT and leave; compare months; run simple OT simulations; open app sections; add OT/leave/Bata entries after confirmation; save salary snapshots after confirmation; schedule Android reminders; and accept voice input where supported.\n\nTry: “Add 2 hours OT today”.');return;
  }
- if(sallyCloudAIEnabled()){sallySetStatus('Gemini Cloud AI is thinking…');sallyAskCloudAI(query);return;} sallyReply(query,'මට ඒ ප්‍රශ්නය තව ටිකක් පැහැදිලි කරන්න. ඔබට වැටුප, OT, නිවාඩු, records, මාසික විශ්ලේෂණය හෝ app එකේ පිටුවක් ගැන අහන්න පුළුවන්.','I am not sure I understood that. Ask about salary, OT, leave, records, monthly analysis, or say “open settings”. You can also say “help”.');
+ if(sallyCloudAIEnabled()){sallySetStatus('Gemini Cloud AI is thinking…');await sallyAskCloudAI(query);return;} sallyReply(query,'මට ඒ ප්‍රශ්නය තව ටිකක් පැහැදිලි කරන්න. ඔබට වැටුප, OT, නිවාඩු, records, මාසික විශ්ලේෂණය හෝ app එකේ පිටුවක් ගැන අහන්න පුළුවන්.','I am not sure I understood that. Ask about salary, OT, leave, records, monthly analysis, or say “open settings”. You can also say “help”.');
 }
-function sallySend(){
- const box=document.getElementById('sallyInput');if(!box)return;const q=box.value.trim();if(!q)return;if(q.length>1000){sallySetStatus('Message is too long.');return}
+async function sallySend(){
+ const box=document.getElementById('sallyInput'),send=document.getElementById('sallySendBtn');
+ if(!box||sallyBusy)return;
+ const q=box.value.trim();if(!q)return;
+ if(q.length>1000){sallySetStatus('Message is too long.');return}
+ sallyBusy=true;if(send)send.disabled=true;
  box.value='';sallyAddMessage('user',q);sallySetStatus('Sally is checking your saved records…');
- try{sallyHandleMessage(q)}catch(e){console.error('Sally assistant error:',e);sallyReply(q,'සමාවෙන්න, මේ ප්‍රශ්නය සැකසීමේදී ගැටලුවක් ඇති වුණා. නැවත කෙටියෙන් අහන්න.','Sorry, I ran into a problem processing that. Please try again.')}
- sallySetStatus('Ready · ඔබේ ප්‍රශ්නය අහන්න.');
+ try{await sallyHandleMessage(q)}
+ catch(e){console.error('Sally assistant error:',e);sallyReply(q,'සමාවෙන්න, මේ ප්‍රශ්නය සැකසීමේදී ගැටලුවක් ඇති වුණා. නැවත කෙටියෙන් අහන්න.','Sorry, I ran into a problem processing that. Please try again.')}
+ finally{sallyBusy=false;if(send)send.disabled=false;}
 }
-function sallyQuick(q){const input=document.getElementById('sallyInput');if(input)input.value=q;sallySend()}
+function sallyQuick(q){if(sallyBusy)return;const input=document.getElementById('sallyInput');if(input)input.value=q;sallySend()}
 async function sallyStartMic(){
  const native=window.SalaryProSpeechRecognition;
  if(native&&window.Capacitor?.isNativePlatform?.()){
