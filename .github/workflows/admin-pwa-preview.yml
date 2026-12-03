@@ -1,0 +1,82 @@
+name: Admin PWA Preview
+
+on:
+  push:
+    branches:
+      - admin-pwa-worker-url-v1
+    paths:
+      - 'admin/**'
+      - '.github/workflows/admin-pwa-preview.yml'
+  workflow_dispatch:
+    inputs:
+      publish_preview:
+        description: "Publish the admin preview publicly on GitHub Pages (requires Pages source = GitHub Actions)"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: admin-pwa-preview
+  cancel-in-progress: true
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout selected Admin PWA branch
+        uses: actions/checkout@v4
+
+      - name: Validate Admin PWA shell
+        run: |
+          test -s admin/index.html
+          test -s admin/manifest.webmanifest
+          test -s admin/sw.js
+          test -s admin/icon.svg
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          manifest = json.loads(Path("admin/manifest.webmanifest").read_text(encoding="utf-8"))
+          assert manifest.get("name") == "Salary Pro Admin"
+          assert manifest.get("start_url") == "./index.html"
+          assert manifest.get("scope") == "./"
+          print("Admin PWA preview files validated.")
+          PY
+
+      - name: Upload Admin PWA preview artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: salary-pro-admin-pwa-preview
+          path: admin/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    if: ${{ inputs.publish_preview == true }}
+    needs: prepare
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Download validated Admin PWA artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: salary-pro-admin-pwa-preview
+          path: ./admin-preview
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./admin-preview
+
+      - name: Deploy Admin PWA preview
+        id: deployment
+        uses: actions/deploy-pages@v4
