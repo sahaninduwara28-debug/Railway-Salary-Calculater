@@ -356,23 +356,80 @@ exports.adminReadUserData = onCall({ secrets: [VAULT_RECOVERY_PRIVATE_KEY] }, as
   return { uid: targetUid, email: record.email || null, state, encrypted: !!record.encryptedBackup, updatedAt: record.updatedAt || null };
 });
 
+function getCalendarOAuthCredentials() {
+  let clientId = '';
+  let clientSecret = '';
+  try {
+    clientId = String(GOOGLE_OAUTH_CLIENT_ID.value() || '').trim();
+    clientSecret = String(GOOGLE_OAUTH_CLIENT_SECRET.value() || '').trim();
+  } catch (error) {
+    console.error('Calendar OAuth secrets are unavailable:', error?.message || 'unknown secret error');
+    throw new HttpsError('failed-precondition',
+      'Google Calendar OAuth secrets are not available. Configure GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET in Firebase Functions Secrets, then redeploy the Functions.');
+  }
+  if (!clientId || !clientSecret) {
+    throw new HttpsError('failed-precondition',
+      'Google Calendar OAuth credentials are missing. Configure GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET in Firebase Functions Secrets, then redeploy the Functions.');
+  }
+  return { clientId, clientSecret };
+}
+
+function calendarGoogleError(payload, status) {
+  const code = String(payload?.error || 'unknown_error').slice(0, 80);
+  const description = String(payload?.error_description || '').replace(/[\\r\\n]+/g, ' ').slice(0, 180);
+  return code + (description ? ': ' + description : '') + ' (HTTP ' + Number(status || 0) + ')';
+}
+
 exports.connectGoogleCalendar = onCall({ secrets: [GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET] }, async (request) => {
   const uid = requireAuth(request);
-  const code = String(request.data?.serverAuthCode || '');
-  if (!code) throw new HttpsError('invalid-argument', 'Google did not return an authorization code.');
+  const code = String(request.data?.serverAuthCode || '').trim();
+  if (!code || code.length > 8192) throw new HttpsError('invalid-argument', 'Google did not return a valid server authorization code.');
+  const credentials = getCalendarOAuthCredentials();
   const body = new URLSearchParams({
     code,
-    client_id: GOOGLE_OAUTH_CLIENT_ID.value(),
-    client_secret: GOOGLE_OAUTH_CLIENT_SECRET.value(),
+    client_id: credentials.clientId,
+    client_secret: credentials.clientSecret,
+    // Android server-auth-code flow has no browser redirect endpoint.
+    redirect_uri: '',
     grant_type: 'authorization_code'
   });
-  const response = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body });
-  const tokens = await response.json();
-  if (!response.ok || !tokens.refresh_token) {
-    console.error('Google auth-code exchange failed:', tokens.error || response.status);
-    throw new HttpsError('failed-precondition', 'Google did not issue a refresh token. Disconnect Salary Pro in your Google Account permissions and connect Calendar again.');
+  let response;
+  let tokens;
+  try {
+    response = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body,
+      signal: AbortSignal.timeout(12000)
+    });
+    tokens = await response.json();
+  } catch (error) {
+    console.error('Google Calendar authorization-code exchange failed before a valid response:', {
+      uid, errorName: error?.name || 'Error', message: error?.message || 'unknown'
+    });
+    throw new HttpsError('unavailable', 'Google OAuth could not be reached from the Calendar server. Check the Firebase Functions network logs and try again.');
   }
-  await db.collection('calendarTokens').doc(uid).set({ refreshToken: tokens.refresh_token, scope: tokens.scope || '', connectedAt: Date.now() });
+  if (!response.ok) {
+    const detail = calendarGoogleError(tokens, response.status);
+    console.error('Google Calendar authorization-code exchange rejected:', { uid, detail });
+    throw new HttpsError('failed-precondition',
+      'Google rejected the Calendar authorization: ' + detail + '. Verify the Web OAuth client ID/secret and reconnect Calendar.');
+  }
+  if (!tokens?.refresh_token) {
+    console.error('Google Calendar authorization returned no refresh token:', { uid, scope: tokens?.scope || '' });
+    throw new HttpsError('failed-precondition',
+      'Google did not issue a refresh token. Remove Salary Pro from your Google Account third-party access, then connect Calendar again.');
+  }
+  try {
+    await db.collection('calendarTokens').doc(uid).set({
+      refreshToken: tokens.refresh_token,
+      scope: tokens.scope || '',
+      connectedAt: Date.now()
+    });
+  } catch (error) {
+    console.error('Google Calendar refresh token could not be saved:', { uid, code: error?.code || '', message: error?.message || '' });
+    throw new HttpsError('internal', 'Google authorization succeeded, but Salary Pro could not save the secure Calendar connection. Check Firestore server logs.');
+  }
   return { connected: true, scope: tokens.scope || '' };
 });
 
@@ -380,23 +437,75 @@ exports.getGoogleCalendarEvents = onCall({ secrets: [GOOGLE_OAUTH_CLIENT_ID, GOO
   const uid = requireAuth(request);
   const start = String(request.data?.timeMin || '');
   const end = String(request.data?.timeMax || '');
-  if (!/^\d{4}-\d{2}-\d{2}T/.test(start) || !/^\d{4}-\d{2}-\d{2}T/.test(end)) throw new HttpsError('invalid-argument', 'Select a valid calendar date range.');
+  const startDate = new Date(start);
+  const endDate = new Date(end);
+  if (!Number.isFinite(startDate.getTime()) || !Number.isFinite(endDate.getTime()) ||
+      !/^\\d{4}-\\d{2}-\\d{2}T/.test(start) || !/^\\d{4}-\\d{2}-\\d{2}T/.test(end) ||
+      startDate >= endDate) {
+    throw new HttpsError('invalid-argument', 'Select a valid Calendar date range.');
+  }
   const ref = db.collection('calendarTokens').doc(uid);
-  const snap = await ref.get();
+  let snap;
+  try {
+    snap = await ref.get();
+  } catch (error) {
+    console.error('Calendar token lookup failed:', { uid, code: error?.code || '', message: error?.message || '' });
+    throw new HttpsError('internal', 'Salary Pro could not read the secure Calendar connection from Firestore.');
+  }
   if (!snap.exists) throw new HttpsError('failed-precondition', 'Connect Google Calendar first.');
-  const refreshToken = snap.data().refreshToken;
-  const tokenBody = new URLSearchParams({ client_id: GOOGLE_OAUTH_CLIENT_ID.value(), client_secret: GOOGLE_OAUTH_CLIENT_SECRET.value(), refresh_token: refreshToken, grant_type: 'refresh_token' });
-  const tokenResponse = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: tokenBody });
-  const tokenJson = await tokenResponse.json();
-  if (!tokenResponse.ok || !tokenJson.access_token) throw new HttpsError('failed-precondition', 'Google Calendar authorization expired. Reconnect Calendar.');
+  const refreshToken = String(snap.data()?.refreshToken || '');
+  if (!refreshToken) throw new HttpsError('failed-precondition', 'The saved Google Calendar connection is incomplete. Disconnect and connect again.');
+  const credentials = getCalendarOAuthCredentials();
+  let tokenResponse;
+  let tokenJson;
+  try {
+    const tokenBody = new URLSearchParams({
+      client_id: credentials.clientId,
+      client_secret: credentials.clientSecret,
+      refresh_token: refreshToken,
+      grant_type: 'refresh_token'
+    });
+    tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: tokenBody,
+      signal: AbortSignal.timeout(12000)
+    });
+    tokenJson = await tokenResponse.json();
+  } catch (error) {
+    console.error('Calendar access-token refresh failed:', { uid, name: error?.name || 'Error', message: error?.message || '' });
+    throw new HttpsError('unavailable', 'Google could not refresh Calendar access. Check the server network and reconnect if this continues.');
+  }
+  if (!tokenResponse.ok || !tokenJson?.access_token) {
+    const detail = calendarGoogleError(tokenJson, tokenResponse.status);
+    console.error('Calendar access-token refresh rejected:', { uid, detail });
+    throw new HttpsError('failed-precondition', 'Google Calendar authorization expired or was revoked: ' + detail + '. Reconnect Calendar.');
+  }
   const items = [];
   let pageToken = '';
   for (let page = 0; page < 10; page++) {
-    const params = new URLSearchParams({ singleEvents: 'true', orderBy: 'startTime', maxResults: '250', timeMin: start, timeMax: end });
+    const params = new URLSearchParams({
+      singleEvents: 'true', orderBy: 'startTime', maxResults: '250',
+      timeMin: start, timeMax: end
+    });
     if (pageToken) params.set('pageToken', pageToken);
-    const calendarResponse = await fetch(`https://www.googleapis.com/calendar/v3/calendars/primary/events?${params}`, { headers: { Authorization: `Bearer ${tokenJson.access_token}` } });
-    const calendarJson = await calendarResponse.json();
-    if (!calendarResponse.ok) throw new HttpsError('unavailable', `Google Calendar API error ${calendarResponse.status}.`);
+    let calendarResponse;
+    let calendarJson;
+    try {
+      calendarResponse = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events?' + params.toString(), {
+        headers: { Authorization: 'Bearer ' + tokenJson.access_token },
+        signal: AbortSignal.timeout(12000)
+      });
+      calendarJson = await calendarResponse.json();
+    } catch (error) {
+      console.error('Google Calendar events request failed:', { uid, page, name: error?.name || 'Error', message: error?.message || '' });
+      throw new HttpsError('unavailable', 'Google Calendar could not be reached. Check the server network and try again.');
+    }
+    if (!calendarResponse.ok) {
+      const detail = calendarGoogleError(calendarJson, calendarResponse.status);
+      console.error('Google Calendar events API rejected the request:', { uid, page, detail });
+      throw new HttpsError('unavailable', 'Google Calendar API rejected the request: ' + detail);
+    }
     items.push(...(calendarJson.items || []));
     pageToken = calendarJson.nextPageToken || '';
     if (!pageToken || items.length >= 2500) break;
@@ -404,23 +513,31 @@ exports.getGoogleCalendarEvents = onCall({ secrets: [GOOGLE_OAUTH_CLIENT_ID, GOO
   return { items };
 });
 
-exports.disconnectGoogleCalendar = onCall({ secrets: [GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET] }, async (request) => {
+exports.disconnectGoogleCalendar = onCall(async (request) => {
   const uid = requireAuth(request);
   const ref = db.collection('calendarTokens').doc(uid);
-  const snap = await ref.get();
-  if (snap.exists && snap.data().refreshToken) {
-    try {
-      await fetch('https://oauth2.googleapis.com/revoke', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({ token: snap.data().refreshToken })
-      });
-    } catch (error) { console.warn('Google token revocation failed; deleting server copy anyway:', error.message); }
+  try {
+    const snap = await ref.get();
+    if (snap.exists && snap.data()?.refreshToken) {
+      try {
+        await fetch('https://oauth2.googleapis.com/revoke', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({ token: snap.data().refreshToken }),
+          signal: AbortSignal.timeout(8000)
+        });
+      } catch (error) {
+        console.warn('Google Calendar token revocation failed; deleting server copy anyway:', error?.message || 'unknown');
+      }
+    }
+    await ref.delete();
+    return { disconnected: true };
+  } catch (error) {
+    console.error('Calendar disconnect failed:', { uid, code: error?.code || '', message: error?.message || '' });
+    if (error instanceof HttpsError) throw error;
+    throw new HttpsError('internal', 'Salary Pro could not remove the secure Calendar connection. Check Firestore server logs.');
   }
-  await ref.delete();
-  return { disconnected: true };
 });
-
 
 // Optional Sally Cloud AI. The API key stays in Secret Manager; no salary records or prompts are persisted.
 exports.sallyCloudReply = onCall({ secrets: [OPENAI_API_KEY], timeoutSeconds: 45, memory: '256MiB' }, async (request) => {
