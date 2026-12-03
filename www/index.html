@@ -258,6 +258,12 @@ button:disabled{opacity:.48;cursor:not-allowed;transform:none!important}
  #settings .compact-action-grid .btn{min-height:44px;padding:8px 9px;font-size:11.5px}
  #sally .sally-quick .btn{min-height:40px}
 }
+.settings-search-wrap{padding:10px 12px;border:1px solid var(--glass-edge);border-radius:16px;background:rgba(255,255,255,.035)}
+.settings-search-wrap .input{min-height:44px;border-radius:12px}
+#settings .settings-search-item{transition:opacity .18s ease,transform .18s ease}
+#settings .settings-search-item.hidden{display:none!important}
+#smartInsightsGrid .security-card{min-width:0}
+@media(max-width:640px){.settings-search-wrap{border-radius:14px;padding:9px 10px}}
 </style></head><body>
 <div class="max-w-6xl mx-auto px-4 py-5 md:px-7">
 <header class="flex flex-wrap items-center justify-between gap-3 mb-5">
@@ -290,7 +296,7 @@ button:disabled{opacity:.48;cursor:not-allowed;transform:none!important}
  </div>
  <div class="card p-3">
   <div class="flex flex-wrap gap-2 sally-quick">
-   <button class="btn" type="button" onclick="sallyQuick('මේ මාසේ වැටුප විස්තර කරන්න')">Monthly salary</button>
+   <button class="btn" type="button" onclick="sallyQuick('අද දවසේ සාරාංශය')">Today summary</button><button class="btn" type="button" onclick="sallyQuick('මේ මාසේ වැටුප විස්තර කරන්න')">Monthly salary</button>
    <button class="btn" type="button" onclick="sallyQuick('මේ මාසේ OT විස්තර කියන්න')">OT details</button>
    <button class="btn" type="button" onclick="sallyQuick('මගේ නිවාඩු ශේෂය කියන්න')">Leave balance</button>
    <button class="btn" type="button" onclick="sallyQuick('මේ මාසය විශ්ලේෂණය කරන්න')">Analyze this month</button>
@@ -338,8 +344,9 @@ button:disabled{opacity:.48;cursor:not-allowed;transform:none!important}
 </section>
 <section id="settings" class="tabview hidden space-y-4">
   <div class="flex items-center justify-between gap-3"><div><h2 class="text-xl font-extrabold">Settings</h2><p class="subtle text-xs">Personalise Salary Pro and manage protection</p></div><span class="v3-chip"> Liquid Glass</span></div>
-  <div class="card p-4"><div class="flex items-center gap-3 mb-3"><span class="text-2xl">💰</span><div><h3 class="font-bold">Salary Configuration</h3><p class="subtle text-xs">Salary, overtime, allowances and leave rules</p></div></div><div class="grid grid-cols-2 gap-3" id="settingsForm"></div><button class="btn primary mt-4 w-full" onclick="saveSettings()">Save salary settings</button></div>
-  <div class="security-glass space-y-4">
+  <div class="settings-search-wrap"><label class="subtle text-xs block mb-1" for="settingsSearch">Find a setting</label><input id="settingsSearch" class="input" type="search" placeholder="Search security, calendar, reminders…" oninput="filterSettings(this.value)" autocomplete="off"></div>
+  <div class="card p-4 settings-search-item"><div class="flex items-center gap-3 mb-3"><span class="text-2xl">💰</span><div><h3 class="font-bold">Salary Configuration</h3><p class="subtle text-xs">Salary, overtime, allowances and leave rules</p></div></div><div class="grid grid-cols-2 gap-3" id="settingsForm"></div><button class="btn primary mt-4 w-full" onclick="saveSettings()">Save salary settings</button></div>
+  <div class="security-glass space-y-4 settings-search-item">
     <div class="flex items-center gap-3"><div class="security-icon">🛡️</div><div class="flex-1"><h3 class="font-bold text-lg">Security Center</h3><p class="subtle text-xs">Your privacy. Your control.</p></div><span class="security-badge">DEVICE</span></div>
     <div class="security-card"><div class="security-row"><span class="security-symbol">🔐</span><div class="flex-1"><b class="text-sm">App Lock</b><p class="subtle text-xs">PIN and biometric protection</p></div><label class="ios-switch"><input type="checkbox" id="appLockToggle" onchange="toggleAppLock(this.checked)"><span></span></label></div><div class="security-separator"></div><div class="security-row"><span class="security-symbol">⏱️</span><div class="flex-1"><b class="text-sm">Auto Lock</b><p class="subtle text-xs">Lock after inactivity</p></div><label class="ios-switch"><input type="checkbox" id="autoLockToggle" onchange="toggleAutoLock(this.checked)"><span></span></label></div><label class="subtle text-xs block mt-3" for="autoLockMinutes">Lock After</label><select class="input mt-2" id="autoLockMinutes" onchange="saveAutoLockTime(this.value)"><option value="0.25">15 Seconds</option><option value="0.5">30 Seconds</option><option value="1">1 Minute</option><option value="2">2 Minutes</option><option value="5">5 Minutes</option><option value="10">10 Minutes</option><option value="15">15 Minutes</option><option value="30">30 Minutes</option><option value="60">60 Minutes</option></select></div>
     <div class="security-card"><div class="flex items-center gap-3 mb-3"><span class="security-symbol">🔑</span><div><b class="text-sm">Authentication</b><p class="subtle text-xs">Manage how you unlock your app</p></div></div><button class="security-action" onclick="setPin()"><span>🔢</span><span class="flex-1 text-left">Set / Change PIN</span><span>›</span></button><button class="security-action" onclick="enableBiometric()"><span>👆</span><span class="flex-1 text-left">Enable Face / Fingerprint</span><span>›</span></button><button class="security-action" onclick="disableBiometric()"><span>🔕</span><span class="flex-1 text-left">Turn Off Biometrics</span><span>›</span></button><button class="security-action" onclick="lockApp()"><span>🔒</span><span class="flex-1 text-left">Lock App Now</span><span>›</span></button></div>
@@ -347,9 +354,9 @@ button:disabled{opacity:.48;cursor:not-allowed;transform:none!important}
     <div class="security-card"><div class="flex items-center gap-3"><span class="security-symbol">🔏</span><div class="flex-1"><b class="text-sm">Master Password & AES-256-GCM</b><p class="subtle text-xs">Encrypted local vault and encrypted cloud backup</p></div></div><div id="encryptionStatus" class="security-status mt-3">● Master Password setup required</div><button class="security-action mt-2" onclick="showEncryptionSetup()"><span>🔐</span><span class="flex-1 text-left">Configure / Change Master Password</span><span>›</span></button></div>
     <div class="security-card"><b class="text-sm">Security Information</b><p class="subtle text-xs mt-2">PIN and biometrics protect app access. Master Password encrypts the vault at rest. Cloud recovery uses a protected server-side recovery key; this means developer/admin recovery access is possible and this is not end-to-end encryption.</p></div>
   </div>
-  <div class="card p-4"><h3 class="font-bold mb-2">Appearance & Language</h3><p class="subtle text-xs mb-3">Personalise the app display.</p><div class="flex flex-wrap gap-2"><button class="btn" onclick="toggleTheme()">◐ Change Appearance</button><button class="btn" onclick="toggleLang()">සිංහල / English</button></div></div>
-  <div class="card p-4"><div class="flex items-center gap-3 mb-3"><span class="security-symbol">🔔</span><div class="flex-1"><h3 class="font-bold">Smart Reminders</h3><p class="subtle text-xs">On-device reminders. Work offline after scheduling.</p></div><span class="security-badge">LOCAL</span></div><div class="notification-grid"><div class="notification-option"><div class="flex items-center gap-2"><input id="notifyAttendanceEnabled" type="checkbox" checked><label for="notifyAttendanceEnabled">Daily attendance reminder</label></div><label class="subtle block mt-2" for="notifyAttendanceTime">Reminder time</label><input class="ios-time mt-1" type="time" id="notifyAttendanceTime" value="07:30"></div><div class="notification-option"><div class="flex items-center gap-2"><input id="notifySalaryEnabled" type="checkbox" checked><label for="notifySalaryEnabled">Salary / payday reminder</label></div><label class="subtle block mt-2" for="notifySalaryDay">Payday (day of month)</label><input class="ios-time mt-1" type="number" id="notifySalaryDay" min="1" max="28" value="25"></div><div class="notification-option"><div class="flex items-center gap-2"><input id="notifyOtEnabled" type="checkbox"><label for="notifyOtEnabled">OT payout reminder</label></div><label class="subtle block mt-2" for="notifyOtTime">Reminder time</label><input class="ios-time mt-1" type="time" id="notifyOtTime" value="18:00"></div><div class="notification-option"><div class="flex items-center gap-2"><input id="notifyWeeklyEnabled" type="checkbox"><label for="notifyWeeklyEnabled">Weekly record check</label></div><p class="subtle text-[10px] mt-2">Sunday reminder to review attendance and OT entries</p></div></div><div class="compact-action-grid mt-3"><button class="btn primary" onclick="saveNotificationSchedule()">Save & Schedule</button><button class="btn" onclick="sendTestNotification()">Test Notification</button><button class="btn" onclick="requestSalaryProNotificationPermission()">Allow Notifications</button><button class="btn" onclick="cancelNotificationSchedule()">Cancel Reminders</button></div><p id="notificationScheduleStatus" aria-live="polite">No schedule loaded.</p></div>
-  <div class="card p-4"><h3 class="font-bold mb-3">Data Management</h3><p class="subtle text-xs mb-3">Create a backup before restoring or changing devices.</p><div class="flex flex-wrap gap-2"><button class="btn" onclick="backup()">Download JSON backup</button><button class="btn" onclick="document.getElementById('restoreFile').click()">Restore backup</button><input type="file" id="restoreFile" class="hidden" accept="application/json" onchange="restoreBackup(event)"><button class="btn" onclick="exportCSV()">Export CSV</button><button class="btn" onclick="window.print()">Print / Save PDF</button></div></div>
+  <div class="card p-4 settings-search-item"><h3 class="font-bold mb-2">Appearance & Language</h3><p class="subtle text-xs mb-3">Personalise the app display.</p><div class="flex flex-wrap gap-2"><button class="btn" onclick="toggleTheme()">◐ Change Appearance</button><button class="btn" onclick="toggleLang()">සිංහල / English</button></div></div>
+  <div class="card p-4 settings-search-item"><div class="flex items-center gap-3 mb-3"><span class="security-symbol">🔔</span><div class="flex-1"><h3 class="font-bold">Smart Reminders</h3><p class="subtle text-xs">On-device reminders. Work offline after scheduling.</p></div><span class="security-badge">LOCAL</span></div><div class="notification-grid"><div class="notification-option"><div class="flex items-center gap-2"><input id="notifyAttendanceEnabled" type="checkbox" checked><label for="notifyAttendanceEnabled">Daily attendance reminder</label></div><label class="subtle block mt-2" for="notifyAttendanceTime">Reminder time</label><input class="ios-time mt-1" type="time" id="notifyAttendanceTime" value="07:30"></div><div class="notification-option"><div class="flex items-center gap-2"><input id="notifySalaryEnabled" type="checkbox" checked><label for="notifySalaryEnabled">Salary / payday reminder</label></div><label class="subtle block mt-2" for="notifySalaryDay">Payday (day of month)</label><input class="ios-time mt-1" type="number" id="notifySalaryDay" min="1" max="28" value="25"></div><div class="notification-option"><div class="flex items-center gap-2"><input id="notifyOtEnabled" type="checkbox"><label for="notifyOtEnabled">OT payout reminder</label></div><label class="subtle block mt-2" for="notifyOtTime">Reminder time</label><input class="ios-time mt-1" type="time" id="notifyOtTime" value="18:00"></div><div class="notification-option"><div class="flex items-center gap-2"><input id="notifyWeeklyEnabled" type="checkbox"><label for="notifyWeeklyEnabled">Weekly record check</label></div><p class="subtle text-[10px] mt-2">Sunday reminder to review attendance and OT entries</p></div></div><div class="compact-action-grid mt-3"><button class="btn primary" onclick="saveNotificationSchedule()">Save & Schedule</button><button class="btn" onclick="sendTestNotification()">Test Notification</button><button class="btn" onclick="requestSalaryProNotificationPermission()">Allow Notifications</button><button class="btn" onclick="cancelNotificationSchedule()">Cancel Reminders</button></div><p id="notificationScheduleStatus" aria-live="polite">No schedule loaded.</p></div>
+  <div class="card p-4 settings-search-item"><h3 class="font-bold mb-3">Data Management</h3><p class="subtle text-xs mb-3">Create a backup before restoring or changing devices.</p><div class="flex flex-wrap gap-2"><button class="btn" onclick="backup()">Download JSON backup</button><button class="btn" onclick="document.getElementById('restoreFile').click()">Restore backup</button><input type="file" id="restoreFile" class="hidden" accept="application/json" onchange="restoreBackup(event)"><button class="btn" onclick="exportCSV()">Export CSV</button><button class="btn" onclick="window.print()">Print / Save PDF</button></div></div>
   
 </section>
 <section id="about" class="tabview hidden space-y-4"><div><h2 class="text-xl font-extrabold">About Us</h2><p class="subtle text-xs">The people behind Salary Pro Ultimate</p></div>
@@ -560,12 +567,16 @@ function render(){renderCore();renderSmartInsights();enforceProfile();renderHome
 function renderSmartInsights(){
  const host=document.getElementById('smartInsightsGrid');if(!host)return;
  const c=calc(),today=localDateString(),todayRows=state.entries.filter(x=>x.date===today);
+ const todayDate=new Date(today+"T12:00:00"),paydaySetting=Math.max(1,Math.min(28,Math.floor(Number(document.getElementById("notifySalaryDay")?.value||25)))),thisPayday=new Date(todayDate.getFullYear(),todayDate.getMonth(),paydaySetting,12),nextPayday=thisPayday>=todayDate?thisPayday:new Date(todayDate.getFullYear(),todayDate.getMonth()+1,paydaySetting,12),paydayDays=Math.max(0,Math.round((nextPayday-todayDate)/86400000));
+ const currentMonth=month(),pendingOT=(state.entries||[]).filter(x=>x.type==="ot").reduce((acc,x)=>{const m=String(x.date||"").slice(0,7);if(!validMonthString(m)||(state.otLedger[m]||{}).paid)return acc;const expected=payoutMonthFor(m);if(expected>=currentMonth){acc.amount+=Number(calc(m).otPay)||0;acc.months.push(expected)}return acc},{amount:0,months:[]}),nextOTMonth=pendingOT.months.sort()[0]||"";
  const items=[
   {label:"Today's records",value:todayRows.length?todayRows.length+' saved':'No entry saved',note:todayRows.length?'Attendance / OT recorded today':'Add an entry when you have duty or OT'},
   {label:'Overtime this month',value:c.ot.toFixed(1)+' hours',note:c.ot>0?money(c.otPay)+' estimated OT pay':'No overtime hours recorded yet'},
   {label:'Casual leave remaining',value:c.casualRemaining.toFixed(1)+' / '+c.casualQuota+' days',note:c.casualExcess>0?'Annual paid quota exceeded this month':'Annual paid leave balance'},
   {label:'Medical leave remaining',value:c.medicalRemaining.toFixed(1)+' / '+c.medicalQuota+' days',note:c.medicalExcess>0?'Annual paid quota exceeded this month':'Annual paid leave balance'},
   {label:'Estimated net salary',value:money(c.net),note:'Estimate based on current settings and entries'},
+  {label:'Next payday',value:paydayDays===0?'Today':paydayDays+' day'+(paydayDays===1?'':'s'),note:'Expected '+nextPayday.toLocaleDateString()},
+  {label:'Pending OT payout forecast',value:money(pendingOT.amount),note:nextOTMonth?'Next expected payout: '+nextOTMonth:'No pending OT payout recorded'},
   {label:'Suggested next step',value:c.ot>0?'Review OT payout':'Check attendance records',note:c.ot>0?'Open Salary History / OT payout tracking':'Make sure all duty and leave entries are up to date'}
  ];
  host.innerHTML=items.map(x=>`<div class="security-card" style="padding:11px 12px"><div class="subtle text-[10px] font-semibold uppercase tracking-wide">${x.label}</div><div class="font-extrabold text-base mt-1" style="font-variant-numeric:tabular-nums">${x.value}</div><div class="subtle text-[10px] mt-1">${x.note}</div></div>`).join('');
@@ -601,11 +612,13 @@ function renderChart(){
  ctx.fillStyle=muted;ctx.textAlign='center';ctx.textBaseline='top';points.forEach(p=>ctx.fillText(p.label,p.x,height-bottom+10));
 }
 function tab(id,btn){if(id==='profile')loadProfile();if(id==='paysheet')renderPaysheets();document.querySelectorAll('.tabview').forEach(x=>x.classList.add('hidden'));const page=document.getElementById(id);if(!page)return;page.classList.remove('hidden');document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));(btn||document.querySelector('[data-tab='+id+']'))?.classList.add('active');if(id==='settings'){buildSettings();renderLockSettings();renderSecurityPreferences()}if(id==='syncCenter')renderSyncSettings()}
+function filterSettings(query){const q=String(query||"").trim().toLocaleLowerCase();document.querySelectorAll("#settings .settings-search-item").forEach(card=>{card.classList.toggle("hidden",!!q&&!card.textContent.toLocaleLowerCase().includes(q))});}
 function buildSettings(){const fields=[['basic','Basic salary'],['cola','COLA'],['inc','Base incentive'],['otRate','OT hourly rate'],['bataRate','Bata per entry'],['epfPct','Employee EPF %'],['employerEpfPct','Employer EPF %'],['etfPct','Employer ETF %'],['advance','Advance deduction'],['otDelay','OT payout delay (months)'],['annualCasualQuota','Annual Casual paid leave quota'],['annualMedicalQuota','Annual Medical paid leave quota'],['freeShort','Free short leave count'],['extraShort','Short leave multiplier'],['medQ','Medical unpaid-day divisor'],['casQ','Casual unpaid-day divisor']];document.getElementById('settingsForm').innerHTML=fields.map(([key,label])=>`<div><label class="text-xs subtle">${label}</label><input class="input" type="number" min="0" step="0.1" id="s_${key}" value="${state.settings[key]}"></div>`).join('')+`<div class="col-span-2"><label class="text-xs subtle">Incentive reduction tiers (monthly weighted leave:cut, comma separated)</label><input class="input" id="s_tiers" value="${esc(state.settings.tiers)}"></div>`;const cfg=document.getElementById('firebaseConfig');
 if(cfg&&localStorage.getItem('firebaseConfig')){
   cfg.value=localStorage.getItem('firebaseConfig');
 }
 renderLockSettings();
+ const search=document.getElementById("settingsSearch");if(search)filterSettings(search.value);
 }
 async function saveSettings(){const next={...state.settings};for(const k of Object.keys(DEFAULTS)){const el=document.getElementById('s_'+k);if(!el)continue;if(k==='tiers'){next[k]=el.value.trim();continue}const v=Number(el.value);if(!Number.isFinite(v)||v<0)return alert('Enter a valid non-negative value for '+k);next[k]=v}for(const k of ['epfPct','employerEpfPct','etfPct'])if(next[k]>100)return alert(k+' cannot exceed 100%');next.otDelay=Math.floor(next.otDelay);if(next.annualCasualQuota<=0||next.annualMedicalQuota<=0)return alert('Annual paid leave quotas must be greater than zero');if(next.medQ<=0||next.casQ<=0)return alert('Unpaid leave day divisors must be greater than zero');const previous=state.settings;state.settings=next;if(!await persistAndConfirm()){state.settings=previous;render();return}render();alert('Settings saved')}
 
@@ -1380,8 +1393,14 @@ async function importCalendar(silent=false){
     });
    });
   }
+  const uniqueEvents=[...new Map(out.map(item=>[item.id,item])).values()];
+  const previewLines=uniqueEvents.slice(0,5).map(item=>item.date+' · '+item.type.toUpperCase()+(item.type==='ot'?' · '+item.hours+'h':'')+' · '+item.note.split(' - ')[0]);
+  if(!silent&&typeof confirm==='function'){
+   const preview='Google Calendar preview · '+m+'\n\n'+uniqueEvents.length+' supported entries found. Existing imported entries for this month will be refreshed; manual entries are kept.\n\n'+(previewLines.join('\n')||'No supported events found.')+'\n\nImport these entries now?';
+   if(!confirm(preview)){setCalendarStatus('Calendar preview cancelled. No records were changed.');return false;}
+  }
   const previousEntries=state.entries||[];
-  state.entries=previousEntries.filter(x=>!(x&&String(x.id||'').startsWith('cal-')&&String(x.date||'').startsWith(m))).concat(out);
+  state.entries=previousEntries.filter(x=>!(x&&String(x.id||'').startsWith('cal-')&&String(x.date||'').startsWith(m))).concat(uniqueEvents);
   if(!await persistAndConfirm()){
    state.entries=previousEntries;
    render();
@@ -1389,9 +1408,9 @@ async function importCalendar(silent=false){
   }
   render();
   localStorage.setItem('salaryProCalendarLastSync',localDateString());
-  const message='Calendar synced successfully: '+out.length+' supported entries for '+m+'.';
+  const message='Calendar synced successfully: '+uniqueEvents.length+' supported entries for '+m+'.';
   setCalendarStatus(message);
-  if(!silent)alert(out.length+' entries imported for '+m+' from Google Calendar.');
+  if(!silent)alert(uniqueEvents.length+' entries imported for '+m+' from Google Calendar.');
   return true;
  }catch(e){
   const message='Calendar import failed: '+(e?.message||'Unknown error');
@@ -2275,8 +2294,16 @@ function sallyHandleMLIntent(query){
  return false;
 }
 
+function sallyDailySummary(q){
+ const today=localDateString(),m=month(),rows=(state.entries||[]).filter(e=>e.date===today),c=calc(m),ot=rows.filter(e=>e.type==='ot').reduce((n,e)=>n+(Number(e.hours)||0),0),types={duty:'Duty',cas:'Casual leave',med:'Medical leave',half:'Half-day',short:'Short leave',bata:'Bata',ot:'Overtime'};
+ const todaySummary=rows.length?rows.map(e=>(types[e.type]||e.type)+(e.type==='ot'?' · '+Number(e.hours||0).toFixed(1)+'h':'')).join(', '):'අදට සටහන් කළ records නැහැ.';
+ const si='අද දවසේ සාරාංශය · '+today+'\n'+todaySummary+'\n\nමේ මාසයේ ඇස්තමේන්තු net salary: '+money(c.net)+'\nOT: '+c.ot.toFixed(1)+' පැය · '+money(c.otPay)+'\nCasual ඉතිරි: '+c.casualRemaining.toFixed(1)+' දින\nMedical ඉතිරි: '+c.medicalRemaining.toFixed(1)+' දින\n\nමෙය app එකේ දැනට සුරැකි records මත පමණක් පදනම් වේ.';
+ const en='Today summary · '+today+'\n'+(rows.length?todaySummary:'No records have been saved for today.')+'\n\nEstimated net salary this month: '+money(c.net)+'\nOT: '+c.ot.toFixed(1)+' hours · '+money(c.otPay)+'\nCasual leave remaining: '+c.casualRemaining.toFixed(1)+' days\nMedical leave remaining: '+c.medicalRemaining.toFixed(1)+' days\n\nBased only on records currently saved in this app.';
+ sallyReply(q,si,en);
+}
 async function sallyHandleMessage(q){
  const query=String(q||'').trim();if(!query)return;
+ if(/daily summary|today summary|අද.*(සාරාංශ|summary)|අද දවස/i.test(query)){sallyDailySummary(query);return;}
  if(sallyPendingAction&&/cancel|අවලංගු|එපා/i.test(query)){sallyPendingAction=null;document.querySelectorAll('#sallyChatLog .sally-action-card').forEach(x=>x.remove());sallyReply(query,'හරි, pending ක්‍රියාව අවලංගු කළා.','Okay, the pending action has been cancelled.');return;}
  if(sallyAwaitingOTDate){
   const rawHours=Number(query.replace(',','.')),h=sallyHoursFromText(query)||(Number.isFinite(rawHours)?rawHours:0);if(h>0){const date=sallyAwaitingOTDate;sallyAwaitingOTDate=null;sallyShowActionPreview({kind:'entry',type:'ot',date,hours:h,source:query});return}
