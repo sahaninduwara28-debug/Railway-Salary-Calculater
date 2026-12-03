@@ -281,6 +281,50 @@ body.light .diagnostics-preview{background:rgba(20,35,55,.055)}
 .dashboard-month-actions{gap:6px}
 .dashboard-month-actions .dashboard-calendar-done{width:58px;min-width:58px;min-height:44px;padding:6px 8px;border-radius:12px;font-size:11px;line-height:1;letter-spacing:0;box-shadow:0 4px 12px rgba(57,126,234,.18)}
 .dashboard-month-actions .dashboard-calendar-done:disabled{opacity:.58}
+ 
+/* iOS Settings-inspired navigation and grouped subpages */
+#settings .settings-page-hero{padding:8px 2px 4px}
+#settings .settings-page-hero h2{font-size:29px;letter-spacing:-.055em;line-height:1.08}
+#settings .settings-version-mark{display:grid;place-items:center;width:38px;height:38px;border-radius:13px;background:linear-gradient(145deg,rgba(102,154,255,.22),rgba(82,214,179,.13));border:1px solid var(--glass-edge);font-size:21px;color:var(--accent)}
+#settings .settings-search-wrap{border-radius:14px;padding:8px 12px;background:rgba(130,150,180,.075);border:1px solid var(--glass-edge)}
+#settings .settings-search-wrap input{background:transparent;border:0;min-height:34px;padding:3px 0;box-shadow:none}
+#settings .settings-home-group{overflow:hidden;border:1px solid var(--glass-edge);border-radius:19px;background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.022));box-shadow:0 8px 22px rgba(0,0,0,.06)}
+body.light #settings .settings-home-group{background:#fff;box-shadow:0 5px 18px rgba(31,52,82,.045)}
+#settings .settings-group-title{padding:12px 14px 7px;color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+#settings .settings-home-item{width:100%;min-height:69px;display:flex;align-items:center;gap:12px;padding:10px 13px;text-align:left;background:transparent;border:0;border-top:1px solid rgba(130,150,180,.10);color:var(--txt);transition:background .16s ease}
+#settings .settings-home-item:first-of-type{border-top:0}
+#settings .settings-home-item:active{background:rgba(108,150,220,.12)}
+#settings .settings-app-icon{width:38px;height:38px;flex:none;display:grid;place-items:center;border-radius:12px;font-size:19px;font-weight:800;color:white;box-shadow:inset 0 1px rgba(255,255,255,.22)}
+#settings .settings-app-icon.salary{background:linear-gradient(145deg,#22b879,#128b68)}
+#settings .settings-app-icon.appearance{background:linear-gradient(145deg,#7984f6,#525ec9)}
+#settings .settings-app-icon.calendar{background:linear-gradient(145deg,#5298ed,#2870d2)}
+#settings .settings-app-icon.security{background:linear-gradient(145deg,#e2a34b,#cb7332)}
+#settings .settings-app-icon.reminders{background:linear-gradient(145deg,#f07891,#d94b70)}
+#settings .settings-app-icon.data{background:linear-gradient(145deg,#5c9be8,#456bc6)}
+#settings .settings-app-icon.developer{background:linear-gradient(145deg,#8995a8,#58677b)}
+#settings .settings-item-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+#settings .settings-item-copy strong{font-size:13px;font-weight:700;letter-spacing:-.015em}
+#settings .settings-item-copy small{font-size:10.5px;line-height:1.35;color:var(--muted)}
+#settings .settings-chevron{font-size:25px;line-height:1;color:var(--muted);font-weight:300;margin-left:2px}
+#settings .settings-footer-note{text-align:center;color:var(--muted);font-size:10px;padding:5px 0 12px;opacity:.75}
+#settings .settings-subpage{min-width:0;animation:settingsPageIn .18s ease-out}
+#settings .settings-subpage-header{display:flex;flex-direction:column;gap:12px;padding:3px 1px 5px}
+#settings .settings-back-button{align-self:flex-start;display:inline-flex;align-items:center;gap:5px;padding:5px 10px 5px 0;border:0;background:transparent;color:var(--accent);font-size:14px;font-weight:600}
+#settings .settings-back-button:first-letter{font-size:26px}
+#settings .settings-subpage-title{font-size:26px;line-height:1.1;font-weight:800;letter-spacing:-.045em}
+#settings .settings-subpage .card,#settings .settings-subpage .security-glass{border-radius:19px}
+#settings .settings-subpage .card{border-color:var(--glass-edge);box-shadow:0 8px 22px rgba(0,0,0,.055)}
+#settings .settings-subpage .settings-search-item{transition:none}
+@keyframes settingsPageIn{from{opacity:.5;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:640px){
+ #settings .settings-page-hero h2{font-size:28px}
+ #settings .settings-home-item{min-height:66px;padding:9px 11px;gap:10px}
+ #settings .settings-app-icon{width:36px;height:36px;border-radius:11px}
+ #settings .settings-item-copy strong{font-size:12.5px}
+ #settings .settings-item-copy small{font-size:10px}
+ #settings .settings-subpage-title{font-size:24px}
+ #settings .settings-subpage .card{padding:13px!important}
+}
 </style></head><body>
 <div class="max-w-6xl mx-auto px-4 py-5 md:px-7">
 <header class="flex flex-wrap items-center justify-between gap-3 mb-5">
@@ -373,9 +417,64 @@ body.light .diagnostics-preview{background:rgba(20,35,55,.055)}
 <div class="card p-4"><h3 class="font-bold mb-2">Profile preview</h3><div id="profilePreview" class="subtle text-sm">No personal details saved yet.</div></div>
 </section>
 <section id="settings" class="tabview hidden space-y-4">
-  <div class="flex items-center justify-between gap-3"><div><h2 class="text-xl font-extrabold">Settings</h2><p class="subtle text-xs">Personalise Salary Pro and manage protection</p></div><span class="v3-chip"> Liquid Glass</span></div>
-  <div class="settings-search-wrap"><label class="subtle text-xs block mb-1" for="settingsSearch">Find a setting</label><input id="settingsSearch" class="input" type="search" placeholder="Search security, calendar, reminders…" oninput="filterSettings(this.value)" autocomplete="off"></div>
-  <div class="card p-4 settings-search-item" id="calendarSettingsCard">
+  <div id="settingsHome" class="space-y-4">
+    <div class="settings-page-hero flex items-center justify-between gap-3">
+      <div><h2 class="text-2xl font-extrabold">Settings</h2><p class="subtle text-xs mt-1">Manage your salary, privacy and app preferences</p></div>
+      <span class="settings-version-mark"></span>
+    </div>
+    <div class="settings-search-wrap">
+      <label class="subtle text-xs block mb-1" for="settingsSearch">Find a setting</label>
+      <input id="settingsSearch" class="input" type="search" placeholder="Search settings…" oninput="filterSettings(this.value)" autocomplete="off">
+    </div>
+    <div class="settings-home-group">
+      <div class="settings-group-title">Personal</div>
+      <button type="button" class="settings-home-item" data-settings-key="salary" onclick="openSettingsPage('salary')">
+        <span class="settings-app-icon salary">💰</span><span class="settings-item-copy"><strong>Salary & Leave</strong><small>Basic pay, overtime, allowances and leave rules</small></span><span class="settings-chevron">›</span>
+      </button>
+      <button type="button" class="settings-home-item" data-settings-key="appearance" onclick="openSettingsPage('appearance')">
+        <span class="settings-app-icon appearance">◐</span><span class="settings-item-copy"><strong>Appearance & Language</strong><small>Theme, display and app language</small></span><span class="settings-chevron">›</span>
+      </button>
+    </div>
+    <div class="settings-home-group">
+      <div class="settings-group-title">Connected Services</div>
+      <button type="button" class="settings-home-item" data-settings-key="calendar" onclick="openSettingsPage('calendar')">
+        <span class="settings-app-icon calendar">▦</span><span class="settings-item-copy"><strong>Google Calendar</strong><small>Connect, import events and choose months</small></span><span class="settings-chevron">›</span>
+      </button>
+    </div>
+    <div class="settings-home-group">
+      <div class="settings-group-title">Security & Privacy</div>
+      <button type="button" class="settings-home-item" data-settings-key="security" onclick="openSettingsPage('security')">
+        <span class="settings-app-icon security">🔐</span><span class="settings-item-copy"><strong>Security & Privacy</strong><small>App Lock, biometrics, OTP and encryption</small></span><span class="settings-chevron">›</span>
+      </button>
+    </div>
+    <div class="settings-home-group">
+      <div class="settings-group-title">Daily Use</div>
+      <button type="button" class="settings-home-item" data-settings-key="reminders" onclick="openSettingsPage('reminders')">
+        <span class="settings-app-icon reminders">🔔</span><span class="settings-item-copy"><strong>Smart Reminders</strong><small>Attendance, salary and OT notifications</small></span><span class="settings-chevron">›</span>
+      </button>
+    </div>
+    <div class="settings-home-group">
+      <div class="settings-group-title">Storage</div>
+      <button type="button" class="settings-home-item" data-settings-key="data" onclick="openSettingsPage('data')">
+        <span class="settings-app-icon data">☁</span><span class="settings-item-copy"><strong>Data & Backup</strong><small>Backup, restore, export and print</small></span><span class="settings-chevron">›</span>
+      </button>
+    </div>
+    <div class="settings-home-group">
+      <div class="settings-group-title">Developer</div>
+      <button type="button" class="settings-home-item" data-settings-key="developer" onclick="openSettingsPage('developer')">
+        <span class="settings-app-icon developer">⚙</span><span class="settings-item-copy"><strong>Developer Diagnostics</strong><small>Local technical logs and troubleshooting</small></span><span class="settings-chevron">›</span>
+      </button>
+    </div>
+    <p class="settings-footer-note">Salary Pro Ultimate · Settings</p>
+  </div>
+
+  <div id="settingsPage-salary" class="settings-subpage hidden space-y-4">
+    <div class="settings-subpage-header"><button class="settings-back-button" type="button" onclick="closeSettingsPage()">‹ <span>Settings</span></button><div><h2 class="settings-subpage-title">Salary & Leave</h2><p class="subtle text-xs">Salary, overtime, allowances and leave rules</p></div></div>
+    <div class="card p-4 settings-search-item"><div class="flex items-center gap-3 mb-3"><span class="text-2xl">💰</span><div><h3 class="font-bold">Salary Configuration</h3><p class="subtle text-xs">Salary, overtime, allowances and leave rules</p></div></div><div class="grid grid-cols-2 gap-3" id="settingsForm"></div><button class="btn primary mt-4 w-full" onclick="saveSettings()">Save salary settings</button></div>
+  </div>
+  <div id="settingsPage-calendar" class="settings-subpage hidden space-y-4">
+    <div class="settings-subpage-header"><button class="settings-back-button" type="button" onclick="closeSettingsPage()">‹ <span>Settings</span></button><div><h2 class="settings-subpage-title">Google Calendar</h2><p class="subtle text-xs">Connect and import your attendance events</p></div></div>
+    <div class="card p-4 settings-search-item" id="calendarSettingsCard">
     <div class="flex items-center gap-3"><span class="security-symbol">🗓️</span><div class="flex-1 min-w-0"><h3 class="font-bold">Google Calendar</h3><p class="subtle text-xs">Read-only connection for duty, leave and OT events</p></div><span class="security-badge">SYNC</span></div>
     <p class="subtle text-xs mt-2">Connect your Salary Pro account in Sync Center first. Then connect Google Calendar here. Only supported attendance and overtime events are imported.</p>
     <div class="compact-action-grid mt-3"><button class="btn primary" onclick="connectGoogleCalendar()">Connect Calendar</button><button class="btn" onclick="importCalendar()">Import Month</button><button class="btn" onclick="disconnectGoogleCalendar()">Disconnect</button></div>
@@ -393,8 +492,10 @@ body.light .diagnostics-preview{background:rgba(20,35,55,.055)}
       <div class="grid grid-cols-2 gap-2"><button class="btn" type="button" onclick="document.getElementById('calendarHistoryDialog').close()">Cancel</button><button class="btn primary" type="button" onclick="importSelectedCalendarMonths()">Import selected</button></div>
     </div>
   </dialog>
-  <div class="card p-4 settings-search-item"><div class="flex items-center gap-3 mb-3"><span class="text-2xl">💰</span><div><h3 class="font-bold">Salary Configuration</h3><p class="subtle text-xs">Salary, overtime, allowances and leave rules</p></div></div><div class="grid grid-cols-2 gap-3" id="settingsForm"></div><button class="btn primary mt-4 w-full" onclick="saveSettings()">Save salary settings</button></div>
-  <div class="security-glass space-y-4 settings-search-item">
+  </div>
+  <div id="settingsPage-security" class="settings-subpage hidden space-y-4">
+    <div class="settings-subpage-header"><button class="settings-back-button" type="button" onclick="closeSettingsPage()">‹ <span>Settings</span></button><div><h2 class="settings-subpage-title">Security & Privacy</h2><p class="subtle text-xs">Manage access, verification and encrypted storage</p></div></div>
+    <div class="security-glass space-y-4 settings-search-item">
     <div class="flex items-center gap-3"><div class="security-icon">🛡️</div><div class="flex-1"><h3 class="font-bold text-lg">Security Center</h3><p class="subtle text-xs">Your privacy. Your control.</p></div><span class="security-badge">DEVICE</span></div>
     <div class="security-card"><div class="security-row"><span class="security-symbol">🔐</span><div class="flex-1"><b class="text-sm">App Lock</b><p class="subtle text-xs">PIN and biometric protection</p></div><label class="ios-switch"><input type="checkbox" id="appLockToggle" onchange="toggleAppLock(this.checked)"><span></span></label></div><div class="security-separator"></div><div class="security-row"><span class="security-symbol">⏱️</span><div class="flex-1"><b class="text-sm">Auto Lock</b><p class="subtle text-xs">Lock after inactivity</p></div><label class="ios-switch"><input type="checkbox" id="autoLockToggle" onchange="toggleAutoLock(this.checked)"><span></span></label></div><label class="subtle text-xs block mt-3" for="autoLockMinutes">Lock After</label><select class="input mt-2" id="autoLockMinutes" onchange="saveAutoLockTime(this.value)"><option value="0.25">15 Seconds</option><option value="0.5">30 Seconds</option><option value="1">1 Minute</option><option value="2">2 Minutes</option><option value="5">5 Minutes</option><option value="10">10 Minutes</option><option value="15">15 Minutes</option><option value="30">30 Minutes</option><option value="60">60 Minutes</option></select></div>
     <div class="security-card"><div class="flex items-center gap-3 mb-3"><span class="security-symbol">🔑</span><div><b class="text-sm">Authentication</b><p class="subtle text-xs">Manage how you unlock your app</p></div></div><button class="security-action" onclick="setPin()"><span>🔢</span><span class="flex-1 text-left">Set / Change PIN</span><span>›</span></button><button class="security-action" onclick="enableBiometric()"><span>👆</span><span class="flex-1 text-left">Enable Face / Fingerprint</span><span>›</span></button><button class="security-action" onclick="disableBiometric()"><span>🔕</span><span class="flex-1 text-left">Turn Off Biometrics</span><span>›</span></button><button class="security-action" onclick="lockApp()"><span>🔒</span><span class="flex-1 text-left">Lock App Now</span><span>›</span></button></div>
@@ -402,10 +503,22 @@ body.light .diagnostics-preview{background:rgba(20,35,55,.055)}
     <div class="security-card"><div class="flex items-center gap-3"><span class="security-symbol">🔏</span><div class="flex-1"><b class="text-sm">Master Password & AES-256-GCM</b><p class="subtle text-xs">Encrypted local vault and encrypted cloud backup</p></div></div><div id="encryptionStatus" class="security-status mt-3">● Master Password setup required</div><button class="security-action mt-2" onclick="showEncryptionSetup()"><span>🔐</span><span class="flex-1 text-left">Configure / Change Master Password</span><span>›</span></button></div>
     <div class="security-card"><b class="text-sm">Security Information</b><p class="subtle text-xs mt-2">PIN and biometrics protect app access. Master Password encrypts the vault at rest. Cloud recovery uses a protected server-side recovery key; this means developer/admin recovery access is possible and this is not end-to-end encryption.</p></div>
   </div>
-  <div class="card p-4 settings-search-item"><h3 class="font-bold mb-2">Appearance & Language</h3><p class="subtle text-xs mb-3">Personalise the app display.</p><div class="flex flex-wrap gap-2"><button class="btn" onclick="toggleTheme()">◐ Change Appearance</button><button class="btn" onclick="toggleLang()">සිංහල / English</button></div></div>
-  <div class="card p-4 settings-search-item"><div class="flex items-center gap-3 mb-3"><span class="security-symbol">🔔</span><div class="flex-1"><h3 class="font-bold">Smart Reminders</h3><p class="subtle text-xs">On-device reminders. Work offline after scheduling.</p></div><span class="security-badge">LOCAL</span></div><div class="notification-grid"><div class="notification-option"><div class="flex items-center gap-2"><input id="notifyAttendanceEnabled" type="checkbox" checked><label for="notifyAttendanceEnabled">Daily attendance reminder</label></div><label class="subtle block mt-2" for="notifyAttendanceTime">Reminder time</label><input class="ios-time mt-1" type="time" id="notifyAttendanceTime" value="07:30"></div><div class="notification-option"><div class="flex items-center gap-2"><input id="notifySalaryEnabled" type="checkbox" checked><label for="notifySalaryEnabled">Salary / payday reminder</label></div><label class="subtle block mt-2" for="notifySalaryDay">Payday (day of month)</label><input class="ios-time mt-1" type="number" id="notifySalaryDay" min="1" max="28" value="25"></div><div class="notification-option"><div class="flex items-center gap-2"><input id="notifyOtEnabled" type="checkbox"><label for="notifyOtEnabled">OT payout reminder</label></div><label class="subtle block mt-2" for="notifyOtTime">Reminder time</label><input class="ios-time mt-1" type="time" id="notifyOtTime" value="18:00"></div><div class="notification-option"><div class="flex items-center gap-2"><input id="notifyWeeklyEnabled" type="checkbox"><label for="notifyWeeklyEnabled">Weekly record check</label></div><p class="subtle text-[10px] mt-2">Sunday reminder to review attendance and OT entries</p></div></div><div class="compact-action-grid mt-3"><button class="btn primary" onclick="saveNotificationSchedule()">Save & Schedule</button><button class="btn" onclick="sendTestNotification()">Test Notification</button><button class="btn" onclick="requestSalaryProNotificationPermission()">Allow Notifications</button><button class="btn" onclick="cancelNotificationSchedule()">Cancel Reminders</button></div><p id="notificationScheduleStatus" aria-live="polite">No schedule loaded.</p></div>
-  <div class="card p-4 settings-search-item"><h3 class="font-bold mb-3">Data Management</h3><p class="subtle text-xs mb-3">Create a backup before restoring or changing devices.</p><div class="flex flex-wrap gap-2"><button class="btn" onclick="backup()">Download JSON backup</button><button class="btn" onclick="document.getElementById('restoreFile').click()">Restore backup</button><input type="file" id="restoreFile" class="hidden" accept="application/json" onchange="restoreBackup(event)"><button class="btn" onclick="exportCSV()">Export CSV</button><button class="btn" onclick="window.print()">Print / Save PDF</button></div></div>
-  <div class="card p-4" id="developerDiagnosticsGate">
+  </div>
+  <div id="settingsPage-appearance" class="settings-subpage hidden space-y-4">
+    <div class="settings-subpage-header"><button class="settings-back-button" type="button" onclick="closeSettingsPage()">‹ <span>Settings</span></button><div><h2 class="settings-subpage-title">Appearance & Language</h2><p class="subtle text-xs">Personalise how Salary Pro looks and reads</p></div></div>
+    <div class="card p-4 settings-search-item"><h3 class="font-bold mb-2">Appearance & Language</h3><p class="subtle text-xs mb-3">Personalise the app display.</p><div class="flex flex-wrap gap-2"><button class="btn" onclick="toggleTheme()">◐ Change Appearance</button><button class="btn" onclick="toggleLang()">සිංහල / English</button></div></div>
+  </div>
+  <div id="settingsPage-reminders" class="settings-subpage hidden space-y-4">
+    <div class="settings-subpage-header"><button class="settings-back-button" type="button" onclick="closeSettingsPage()">‹ <span>Settings</span></button><div><h2 class="settings-subpage-title">Smart Reminders</h2><p class="subtle text-xs">Manage your local reminders and notifications</p></div></div>
+    <div class="card p-4 settings-search-item"><div class="flex items-center gap-3 mb-3"><span class="security-symbol">🔔</span><div class="flex-1"><h3 class="font-bold">Smart Reminders</h3><p class="subtle text-xs">On-device reminders. Work offline after scheduling.</p></div><span class="security-badge">LOCAL</span></div><div class="notification-grid"><div class="notification-option"><div class="flex items-center gap-2"><input id="notifyAttendanceEnabled" type="checkbox" checked><label for="notifyAttendanceEnabled">Daily attendance reminder</label></div><label class="subtle block mt-2" for="notifyAttendanceTime">Reminder time</label><input class="ios-time mt-1" type="time" id="notifyAttendanceTime" value="07:30"></div><div class="notification-option"><div class="flex items-center gap-2"><input id="notifySalaryEnabled" type="checkbox" checked><label for="notifySalaryEnabled">Salary / payday reminder</label></div><label class="subtle block mt-2" for="notifySalaryDay">Payday (day of month)</label><input class="ios-time mt-1" type="number" id="notifySalaryDay" min="1" max="28" value="25"></div><div class="notification-option"><div class="flex items-center gap-2"><input id="notifyOtEnabled" type="checkbox"><label for="notifyOtEnabled">OT payout reminder</label></div><label class="subtle block mt-2" for="notifyOtTime">Reminder time</label><input class="ios-time mt-1" type="time" id="notifyOtTime" value="18:00"></div><div class="notification-option"><div class="flex items-center gap-2"><input id="notifyWeeklyEnabled" type="checkbox"><label for="notifyWeeklyEnabled">Weekly record check</label></div><p class="subtle text-[10px] mt-2">Sunday reminder to review attendance and OT entries</p></div></div><div class="compact-action-grid mt-3"><button class="btn primary" onclick="saveNotificationSchedule()">Save & Schedule</button><button class="btn" onclick="sendTestNotification()">Test Notification</button><button class="btn" onclick="requestSalaryProNotificationPermission()">Allow Notifications</button><button class="btn" onclick="cancelNotificationSchedule()">Cancel Reminders</button></div><p id="notificationScheduleStatus" aria-live="polite">No schedule loaded.</p></div>
+  </div>
+  <div id="settingsPage-data" class="settings-subpage hidden space-y-4">
+    <div class="settings-subpage-header"><button class="settings-back-button" type="button" onclick="closeSettingsPage()">‹ <span>Settings</span></button><div><h2 class="settings-subpage-title">Data & Backup</h2><p class="subtle text-xs">Keep your information portable and protected</p></div></div>
+    <div class="card p-4 settings-search-item"><h3 class="font-bold mb-3">Data Management</h3><p class="subtle text-xs mb-3">Create a backup before restoring or changing devices.</p><div class="flex flex-wrap gap-2"><button class="btn" onclick="backup()">Download JSON backup</button><button class="btn" onclick="document.getElementById('restoreFile').click()">Restore backup</button><input type="file" id="restoreFile" class="hidden" accept="application/json" onchange="restoreBackup(event)"><button class="btn" onclick="exportCSV()">Export CSV</button><button class="btn" onclick="window.print()">Print / Save PDF</button></div></div>
+  </div>
+  <div id="settingsPage-developer" class="settings-subpage hidden space-y-4">
+    <div class="settings-subpage-header"><button class="settings-back-button" type="button" onclick="closeSettingsPage()">‹ <span>Settings</span></button><div><h2 class="settings-subpage-title">Developer Diagnostics</h2><p class="subtle text-xs">Local troubleshooting tools</p></div></div>
+    <div class="card p-4" id="developerDiagnosticsGate">
     <div class="flex items-center gap-3">
       <span class="security-symbol">🧪</span>
       <div class="flex-1 min-w-0"><h3 class="font-bold text-sm">Developer Diagnostics</h3><p class="subtle text-xs">Local technical event trace · JSON report for troubleshooting</p></div>
@@ -440,7 +553,7 @@ body.light .diagnostics-preview{background:rgba(20,35,55,.055)}
       <div class="flex justify-end"><button class="btn" type="button" onclick="lockDeveloperDiagnostics()">Close / Lock</button></div>
     </div>
   </dialog>
-  
+  </div>
 </section>
 <section id="about" class="tabview hidden space-y-4"><div><h2 class="text-xl font-extrabold">About Us</h2><p class="subtle text-xs">The people behind Salary Pro Ultimate</p></div>
   <div class="card p-5"><div class="flex items-center gap-4"><div class="security-icon" style="width:62px;height:62px;font-size:30px">🚆</div><div><h3 class="font-extrabold text-lg">Salary Pro Ultimate</h3><p class="subtle text-xs">Version 3.5 · Salary, attendance and overtime manager</p></div></div><p class="subtle text-sm mt-4">Salary Pro Ultimate is designed to help employees manage salary estimates, attendance, overtime, leave balances and paysheet records in one place. The app supports offline local storage, optional encrypted cloud backup, secure vault recovery, reminders, and read-only Google Calendar import.</p></div>
@@ -784,7 +897,10 @@ function renderChart(){
  points.forEach(p=>{ctx.beginPath();ctx.arc(p.x,p.y,4,0,Math.PI*2);ctx.fillStyle=accent;ctx.fill();ctx.strokeStyle=txt;ctx.lineWidth=1.5;ctx.stroke();});
  ctx.fillStyle=muted;ctx.textAlign='center';ctx.textBaseline='top';points.forEach(p=>ctx.fillText(p.label,p.x,height-bottom+10));
 }
-function tab(id,btn){if(id==='profile')loadProfile();if(id==='paysheet')renderPaysheets();document.querySelectorAll('.tabview').forEach(x=>x.classList.add('hidden'));const page=document.getElementById(id);if(!page)return;page.classList.remove('hidden');document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));(btn||document.querySelector('[data-tab='+id+']'))?.classList.add('active');if(id==='settings'){buildSettings();renderLockSettings();renderSecurityPreferences();renderCalendarSettings()}if(id==='syncCenter')renderSyncSettings()}
+function tab(id,btn){if(id==='profile')loadProfile();if(id==='paysheet')renderPaysheets();document.querySelectorAll('.tabview').forEach(x=>x.classList.add('hidden'));const page=document.getElementById(id);if(!page)return;page.classList.remove('hidden');document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));(btn||document.querySelector('[data-tab='+id+']'))?.classList.add('active');if(id==='settings'){closeSettingsPage();buildSettings();renderLockSettings();renderSecurityPreferences();renderCalendarSettings()}if(id==='syncCenter')renderSyncSettings()}
+function openSettingsPage(key){const page=document.getElementById('settingsPage-'+key);if(!page)return false;document.getElementById('settingsHome')?.classList.add('hidden');document.querySelectorAll('#settings .settings-subpage').forEach(x=>x.classList.add('hidden'));page.classList.remove('hidden');const search=document.getElementById('settingsSearch');if(search){search.value='';filterSettings('')}window.scrollTo?.({top:0,behavior:'smooth'});return true}
+function closeSettingsPage(){document.querySelectorAll('#settings .settings-subpage').forEach(x=>x.classList.add('hidden'));document.getElementById('settingsHome')?.classList.remove('hidden');const search=document.getElementById('settingsSearch');if(search&&search.value){search.value='';filterSettings('')}return true}
+function filterSettings(query){const q=String(query||'').trim().toLocaleLowerCase();document.querySelectorAll('#settings .settings-home-item').forEach(item=>{item.classList.toggle('hidden',!!q&&!item.textContent.toLocaleLowerCase().includes(q))});document.querySelectorAll('#settings .settings-home-group').forEach(group=>{group.classList.toggle('hidden',!group.querySelector('.settings-home-item:not(.hidden)'))});}
 function filterSettings(query){const q=String(query||"").trim().toLocaleLowerCase();document.querySelectorAll("#settings .settings-search-item").forEach(card=>{card.classList.toggle("hidden",!!q&&!card.textContent.toLocaleLowerCase().includes(q))});}
 function buildSettings(){const fields=[['basic','Basic salary'],['cola','COLA'],['inc','Base incentive'],['otRate','OT hourly rate'],['bataRate','Bata per entry'],['epfPct','Employee EPF %'],['employerEpfPct','Employer EPF %'],['etfPct','Employer ETF %'],['advance','Advance deduction'],['otDelay','OT payout delay (months)'],['annualCasualQuota','Annual Casual paid leave quota'],['annualMedicalQuota','Annual Medical paid leave quota'],['freeShort','Free short leave count'],['extraShort','Short leave multiplier'],['medQ','Medical unpaid-day divisor'],['casQ','Casual unpaid-day divisor']];document.getElementById('settingsForm').innerHTML=fields.map(([key,label])=>`<div><label class="text-xs subtle">${label}</label><input class="input" type="number" min="0" step="0.1" id="s_${key}" value="${state.settings[key]}"></div>`).join('')+`<div class="col-span-2"><label class="text-xs subtle">Incentive reduction tiers (monthly weighted leave:cut, comma separated)</label><input class="input" id="s_tiers" value="${esc(state.settings.tiers)}"></div>`;const cfg=document.getElementById('firebaseConfig');
 if(cfg&&localStorage.getItem('firebaseConfig')){
@@ -887,6 +1003,29 @@ function renderProfile(){let p=state.profile||{},name=p.name||'User';avatarInto(
 function toggleTheme(){document.body.classList.toggle('light');localStorage.salaryProTheme=document.body.classList.contains('light')?'light':'dark'}if(localStorage.salaryProTheme==='light')document.body.classList.add('light');
 // Robust bilingual UI: translate exact UI text nodes, including dynamically rendered rows.
 const SI_TEXT={
+  Object.assign(SI_TEXT,{
+   'Personalise Salary Pro and manage protection':'Salary Pro පුද්ගලීකරණය සහ ආරක්ෂාව කළමනාකරණය කරන්න',
+   'Manage your salary, privacy and app preferences':'ඔබේ වැටුප්, පෞද්ගලිකත්වය සහ යෙදුම් අභිරුචි කළමනාකරණය කරන්න',
+   'Find a setting':'සැකසුමක් සොයන්න','Search settings…':'සැකසුම් සොයන්න…',
+   'Personal':'පුද්ගලික','Connected Services':'සම්බන්ධිත සේවා','Security & Privacy':'ආරක්ෂාව සහ පෞද්ගලිකත්වය',
+   'Daily Use':'දෛනික භාවිතය','Storage':'දත්ත ගබඩාව','Developer':'සංවර්ධක',
+   'Salary & Leave':'වැටුප් සහ නිවාඩු','Basic pay, overtime, allowances and leave rules':'මූලික වැටුප, අතිකාල, දීමනා සහ නිවාඩු නීති',
+   'Appearance & Language':'පෙනුම සහ භාෂාව','Theme, display and app language':'තේමාව, පෙනුම සහ යෙදුමේ භාෂාව',
+   'Google Calendar':'Google දින දර්ශනය','Connect, import events and choose months':'සම්බන්ධ කරන්න, සිදුවීම් ආයාත කරන්න සහ මාස තෝරන්න',
+   'App Lock, biometrics, OTP and encryption':'App Lock, ජෛව හඳුනාගැනීම, OTP සහ සංකේතනය',
+   'Smart Reminders':'ස්මාර්ට් මතක් කිරීම්','Attendance, salary and OT notifications':'පැමිණීම, වැටුප් සහ OT දැනුම්දීම්',
+   'Data & Backup':'දත්ත සහ උපස්ථ','Backup, restore, export and print':'උපස්ථ, ප්‍රතිස්ථාපනය, අපනයනය සහ මුද්‍රණය',
+   'Developer Diagnostics':'සංවර්ධක දෝෂ පරීක්ෂාව','Local technical logs and troubleshooting':'මෙම උපාංගයේ තාක්ෂණික ලොග් සහ දෝෂ සොයා බැලීම',
+   'Settings':'සැකසුම්','Connect and import your attendance events':'ඔබේ පැමිණීමේ සිදුවීම් සම්බන්ධ කර ආයාත කරන්න',
+   'Salary, overtime, allowances and leave rules':'වැටුප්, අතිකාල, දීමනා සහ නිවාඩු නීති',
+   'Manage access, verification and encrypted storage':'ප්‍රවේශය, සත්‍යාපනය සහ සංකේතනය කළ දත්ත ගබඩාව කළමනාකරණය කරන්න',
+   'Personalise how Salary Pro looks and reads':'Salary Pro පෙනුම සහ භාෂාව ඔබට අවශ්‍ය ලෙස සකසන්න',
+   'Manage your local reminders and notifications':'ඔබගේ දේශීය මතක් කිරීම් සහ දැනුම්දීම් කළමනාකරණය කරන්න',
+   'Keep your information portable and protected':'ඔබගේ තොරතුරු උපස්ථ කර ආරක්ෂිතව තබාගන්න',
+   'Local troubleshooting tools':'දේශීය දෝෂ පරීක්ෂණ මෙවලම්',
+   'Salary Pro Ultimate · Settings':'Salary Pro Ultimate · සැකසුම්'
+  });
+
 'Dashboard':'පාලක පුවරුව','Attendance & OT':'පැමිණීම සහ අතිකාල','Salary History':'වැටුප් ඉතිහාසය','My Profile':'මගේ පැතිකඩ','Settings & Sync':'සැකසුම් සහ සමමුහුර්තකරණය','Monthly overview':'මාසික සාරාංශය','Salary and attendance overview':'වැටුප් සහ පැමිණීමේ සාරාංශය','Net salary / අතට ලැබෙන':'ශුද්ධ වැටුප / අතට ලැබෙන','After deductions':'අඩුකිරීම්වලින් පසු','Overtime / OT':'අතිකාල / OT','OT recorded':'සටහන් කළ OT','Incentive':'දිරි දීමනාව','Attendance based':'පැමිණීම මත පදනම්ව','Leave count':'නිවාඩු ගණන','Weighted leave total':'බරිත නිවාඩු එකතුව','Salary breakdown':'වැටුප් විස්තරය','Monthly salary trend':'මාසික වැටුප් ප්‍රවණතාව','OT payout tracking / ගෙවිය යුතු OT':'OT ගෙවීම් සටහන','Mark each month as paid when received':'ලැබුණු විට මාසය ගෙවා අවසන් ලෙස සලකුණු කරන්න','OT earned month':'OT උපයාගත් මාසය','Hours':'පැය','Amount':'මුදල','Expected payout':'අපේක්ෂිත ගෙවීම','Status':'තත්ත්වය','This month\'s entries':'මෙම මාසයේ සටහන්','Add Entry':'සටහනක් එක් කරන්න','Add entry':'සටහනක් එක් කරන්න','Attendance calendar / පැමිණීමේ දින දර්ශනය':'පැමිණීමේ දින දර්ශනය','Attendance & OT entries':'පැමිණීම සහ OT සටහන්','Edit or remove records any time':'ඕනෑම වේලාවක සටහන් සංස්කරණය හෝ මකා දැමිය හැක','Date':'දිනය','Type':'වර්ගය','Note':'සටහන','Actions':'ක්‍රියාමාර්ග','Saved salary months':'සුරැකි වැටුප් මාස','Save current month':'වත්මන් මාසය සුරකින්න','Save monthly snapshots to keep historical values':'පැරණි අගයන් තබාගැනීමට මාසික සාරාංශ සුරකින්න','Personal Details':'පුද්ගලික විස්තර','Change photo':'ඡායාරූපය වෙනස් කරන්න','Remove':'ඉවත් කරන්න','Full name / සම්පූර්ණ නම *':'සම්පූර්ණ නම *','NIC number / ජාතික හැඳුනුම්පත් අංකය *':'ජාතික හැඳුනුම්පත් අංකය *','Phone number / දුරකථන අංකය *':'දුරකථන අංකය *','Employee ID / සේවක අංකය *':'සේවක අංකය *','Workplace / සේවා ස්ථානය':'සේවා ස්ථානය','Job title / තනතුර':'තනතුර','Address / ලිපිනය':'ලිපිනය','Email / ඊමේල් (from your Google account)':'ඊමේල් (Google ගිණුමෙන්)','Save personal details':'පුද්ගලික විස්තර සුරකින්න','Clear fields':'හිස් කරන්න','Profile preview':'පැතිකඩ පෙරදසුන','Salary settings':'වැටුප් සැකසුම්','Save salary settings':'වැටුප් සැකසුම් සුරකින්න','Security & Cloud':'ආරක්ෂාව සහ Cloud','Sign in with Google to back up your data to the cloud and to import your Google Calendar. Your Firebase settings are already built in.':'ඔබගේ දත්ත Cloud වෙත උපස්ථ කිරීමට සහ Google Calendar ආයාත කිරීමට Google සමඟ ඇතුළු වන්න. Firebase සැකසුම් දැනටමත් ඇතුළත් කර ඇත.','Firebase web config (JSON)':'Firebase Web සැකසුම (JSON)','Save Firebase config':'Firebase සැකසුම සුරකින්න','Sign in with Google':'Google සමඟ ඇතුළු වන්න','Sync now':'දැන් සමමුහුර්ත කරන්න','Import selected month from Google Calendar':'Google Calendar වෙතින් තෝරාගත් මාසය ආයාත කරන්න','Set / Change PIN':'PIN සකසන්න / වෙනස් කරන්න','Lock now':'දැන් අගුළු දමන්න','Enable fingerprint / face':'ඇඟිලි සලකුණ / මුහුණ සක්‍රිය කරන්න','Turn off fingerprint / face':'ඇඟිලි සලකුණ / මුහුණ අක්‍රිය කරන්න','Backup / Export':'උපස්ථ / අපනයනය','Download JSON backup':'JSON උපස්ථය බාගන්න','Restore backup':'උපස්ථය නැවත ලබාගන්න','Export CSV':'CSV අපනයනය','Print / Save PDF':'මුද්‍රණය / PDF ලෙස සුරකින්න','Google Logout':'Google වෙතින් ඉවත් වන්න','Theme':'තේමාව','Google Login':'Google පිවිසුම','English':'English','සිංහල':'සිංහල','Medical leave':'වෛද්‍ය නිවාඩු','Casual leave':'අනියම් නිවාඩු','Half day':'අර්ධ දින නිවාඩු','Short leave':'කෙටි නිවාඩු','Duty leave':'රාජකාරි නිවාඩු','Overtime':'අතිකාල','Bata':'බටා','Edit':'සංස්කරණය','Delete':'මකන්න','View':'බලන්න','Paid':'ගෙවා ඇත','Pending':'බලාපොරොත්තුවෙන්','No records yet.':'තවම සටහන් නැත.','No saved months yet.':'සුරැකි මාස නැත.','No records for this month yet.':'මෙම මාසයට තවම සටහන් නැත.','No saved paysheets':'සුරැකි වැටුප් පත්‍රිකා නැත.',
 // Additional complete labels used by the current V3.5 screens and dialogs.
 'Personal payroll & attendance manager · V3.5':'පුද්ගලික වැටුප් සහ පැමිණීමේ කළමනාකරණය · V3.5',
