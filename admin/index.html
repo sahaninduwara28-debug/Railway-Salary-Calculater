@@ -40,7 +40,7 @@ label{display:block;color:var(--muted);font-size:12px;margin:13px 0 6px}
 .wrap{max-width:1450px;margin:auto;padding:22px}
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:22px}
 .brand{display:flex;align-items:center;gap:12px}
-.logo{width:48px;height:48px;border-radius:16px;display:block;object-fit:cover;box-shadow:0 8px 25px #2679ed44}
+.logo{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(135deg,#3985ff,#43d0dc);color:#061426;font-weight:950;font-size:19px;box-shadow:0 8px 25px #2679ed44}
 .brand h1{font-size:20px;margin:0}.brand p{font-size:12px;color:var(--muted);margin:3px 0}
 .topright{display:flex;align-items:center;gap:9px;flex-wrap:wrap;justify-content:flex-end}
 .panel{background:linear-gradient(145deg,#14263b,#101e30);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:0 12px 32px #0002}
@@ -100,7 +100,7 @@ pre{background:#071321;border:1px solid var(--line);border-radius:14px;padding:1
 
 <header class="topbar">
  <div class="brand">
-  <img class="logo" src="./dashboard-train.jpg" alt="Salary Pro S14 train" width="48" height="48">
+  <div class="logo">SP</div>
   <div><h1>Salary Pro Admin</h1><p>පරිපාලක පාලක පුවරුව</p></div>
  </div>
  <div id="topActions" class="topright hidden">
