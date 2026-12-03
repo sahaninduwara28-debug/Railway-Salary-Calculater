@@ -1,0 +1,64 @@
+name: Admin PWA and Worker Validation
+
+on:
+  push:
+    branches:
+      - admin-pwa-worker-url-v1
+    paths:
+      - "admin/**"
+      - "worker/**"
+      - ".github/workflows/admin-worker-validation.yml"
+  pull_request:
+    branches:
+      - admin-pwa-worker-url-v1
+    paths:
+      - "admin/**"
+      - "worker/**"
+      - ".github/workflows/admin-worker-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check Worker JavaScript syntax
+        run: node --check worker/src/index.js
+
+      - name: Check Admin PWA module syntax
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("admin/index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r'<script type="module">(.*?)</script>', html, re.S | re.I)
+          if len(scripts) != 1:
+              raise SystemExit(f"Expected one module script, found {len(scripts)}")
+          Path("/tmp/admin-pwa-module.mjs").write_text(scripts[0], encoding="utf-8")
+          PY
+          node --check /tmp/admin-pwa-module.mjs
+
+      - name: Verify Worker URL is configured
+        run: |
+          grep -F 'const WORKER_API_BASE="https://salarypro-admin-api.sahaninduwara28.workers.dev";' admin/index.html
+
+      - name: Secret hygiene check
+        shell: bash
+        run: |
+          set -euo pipefail
+          if grep -RInE --exclude-dir=.git --exclude='*.map' 'BEGIN (RSA )?PRIVATE KEY|sk-proj-[A-Za-z0-9_-]{20,}|FIREBASE_SERVICE_ACCOUNT_JSON[[:space:]]*=[[:space:]]*\{' admin worker; then
+            echo "Potential secret material found in tracked Admin/Worker source."
+            exit 1
+          fi
+          echo "No obvious private keys or API tokens found in Admin/Worker source."
