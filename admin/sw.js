@@ -1,10 +1,10 @@
 'use strict';
 
-const CACHE_NAME = 'salary-pro-admin-shell-v3';
+const CACHE_NAME = 'salary-pro-admin-shell-v4';
 const SHELL_URLS = [
   new URL('./index.html', self.registration.scope).href,
   new URL('./manifest.webmanifest', self.registration.scope).href,
-  new URL('./icon.svg', self.registration.scope).href
+  new URL('./icon-192.jpg', self.registration.scope).href
 ];
 const SHELL_PATHS = new Set(SHELL_URLS.map(url => new URL(url).pathname));
 
