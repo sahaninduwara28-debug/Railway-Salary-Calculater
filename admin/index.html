@@ -162,7 +162,7 @@ pre{background:#071321;border:1px solid var(--line);border-radius:14px;padding:1
    </div>
    <div id="userList" class="userlist"><div class="empty">දත්ත ලබාගනිමින්…</div></div>
    <div id="loadStatus" class="status"></div>
-   <div class="actions"><button id="exportUsers">Users CSV ↓</button></div>
+   <div class="actions"><button id="loadMoreUsers" class="hidden">තවත් පෙන්වන්න</button><button id="exportUsers">Users CSV ↓</button></div>
   </aside>
 
   <section class="panel">
@@ -206,7 +206,7 @@ const firebaseConfig={
 const ADMIN_UID="1X8eXTwV5Aa1JX8EzgOYdbF7Gpr2";
 const app=initializeApp(firebaseConfig),auth=getAuth(app),functions=getFunctions(app);
 const $=id=>document.getElementById(id);
-let users=[],selectedUser=null,activeTab="overview";
+let users=[],selectedUser=null,activeTab="overview",nextCursor=null;
 
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function arr(v){return Array.isArray(v)?v:(v&&typeof v==="object"?Object.values(v):[])}
@@ -344,17 +344,26 @@ $("exportUsers").addEventListener("click",()=>{
  users.forEach(u=>rows.push([u.__uid,nameOf(u),emailOf(u),employeeOf(u),dateText(syncOf(u)),consentYes(u)?"Accepted":"Not verified",u._dataLoaded?"Yes":"No"]));
  download("salary-pro-users.csv","\uFEFF"+rows.map(r=>r.map(csvCell).join(",")).join("\r\n"),"text/csv;charset=utf-8");
 });
-async function loadUsers(){
- $("refreshBtn").disabled=true;status("loadStatus","Consent තහවුරු කළ ගිණුම් ලබාගනිමින්…");
+async function loadUsers(reset=true){
+ if(reset){nextCursor=null;users=[];$("loadMoreUsers").classList.add("hidden");}
+ $("refreshBtn").disabled=true;$("loadMoreUsers").disabled=true;
+ status("loadStatus","Consent තහවුරු කළ ගිණුම් ලබාගනිමින්…");
  try{
   const listUsers=httpsCallable(functions,"adminListConsentUsers");
-  const result=await listUsers({});
-  users=Array.isArray(result.data.users)?result.data.users:[];
+  const result=await listUsers({cursor:reset?null:nextCursor});
+  const incoming=Array.isArray(result.data.users)?result.data.users:[];
+  if(reset)users=incoming;
+  else{
+   const seen=new Set(users.map(u=>u.__uid));
+   users.push(...incoming.filter(u=>!seen.has(u.__uid)));
+  }
+  nextCursor=result.data.nextCursor||null;
+  $("loadMoreUsers").classList.toggle("hidden",!nextCursor);
   if(selectedUser)selectedUser=users.find(u=>u.__uid===selectedUser.__uid)||null;
   renderStats();renderList();renderDetails();
-  status("loadStatus",users.length+" දෙනෙකුගේ තහවුරු කළ Cloud ගිණුම් පෙන්වයි."+(result.data.limited?" · පළමු 500 පමණයි; තවත් ගිණුම් තිබිය හැක.":""),"success");
+  status("loadStatus",users.length+" දෙනෙකුගේ තහවුරු කළ Cloud ගිණුම් පෙන්වයි."+(nextCursor?" · තවත් ගිණුම් තිබේ.":""),"success");
  }catch(e){console.error(e);status("loadStatus","දත්ත ලබාගැනීමට නොහැකි වුණා: "+e.message,"error")}
- finally{$("refreshBtn").disabled=false}
+ finally{$("refreshBtn").disabled=false;$("loadMoreUsers").disabled=false}
 }
 $("emailLogin").addEventListener("click",async()=>{
  status("loginStatus","පිවිසෙමින්…");
@@ -367,7 +376,8 @@ $("googleLogin").addEventListener("click",async()=>{
  catch(e){status("loginStatus",e.message,"error")}
 });
 $("logoutBtn").addEventListener("click",()=>signOut(auth));
-$("refreshBtn").addEventListener("click",loadUsers);
+$("refreshBtn").addEventListener("click",()=>loadUsers(true));
+$("loadMoreUsers").addEventListener("click",()=>loadUsers(false));
 $("searchInput").addEventListener("input",renderList);
 $("dateFilter").addEventListener("change",renderList);
 $("consentFilter").addEventListener("change",renderList);
