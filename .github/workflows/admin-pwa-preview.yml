@@ -6,6 +6,7 @@ on:
       - feature/centralized-diagnostics-v1
     paths:
       - 'admin/**'
+      - 'www/**'
       - '.github/workflows/admin-pwa-preview.yml'
   workflow_dispatch:
     inputs:
