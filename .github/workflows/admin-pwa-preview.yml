@@ -28,8 +28,10 @@ jobs:
   prepare:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout selected Admin PWA branch
+      - name: Checkout Admin PWA with Cloudflare Worker URL
         uses: actions/checkout@v4
+        with:
+          ref: admin-pwa-worker-url-v1
 
       - name: Validate Admin PWA shell
         run: |
