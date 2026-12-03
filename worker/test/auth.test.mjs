@@ -1,9 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { webcrypto } from "node:crypto";
 import worker from "../src/index.js";
-
-globalThis.crypto = webcrypto;
 
 const projectId = "railway-salary-calculato-1fd86";
 const adminUid = "1X8eXTwV5Aa1JX8EzgOYdbF7Gpr2";
