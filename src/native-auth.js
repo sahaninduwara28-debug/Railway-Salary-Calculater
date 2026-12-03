@@ -26,3 +26,7 @@ window.SalaryProSpeechRecognition = SpeechRecognition;
 // Bundle native Android/iOS text-to-speech for Sally's spoken replies.
 import { TextToSpeech } from '@capacitor-community/text-to-speech';
 window.SalaryProTextToSpeech = TextToSpeech;
+
+// Native Google account picker with server authorization-code support for Calendar.
+import { GoogleAuth } from '@shardev/capacitor-google-auth';
+window.SalaryProGoogleAuth = GoogleAuth;
