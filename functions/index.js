@@ -355,8 +355,6 @@ exports.adminListConsentUsers = onCall(async (request) => {
   if (cursor.length > 128) throw new HttpsError('invalid-argument', 'Invalid user-list cursor.');
   let query = db.collection('users')
     .where('privacyConsent.accepted', '==', true)
-    .where('privacyConsent.version', '==', 'salarypro-cloud-consent-v1')
-    .orderBy(admin.firestore.FieldPath.documentId())
     .limit(pageSize);
   if (cursor) {
     const cursorDoc = await db.collection('users').doc(cursor).get();
