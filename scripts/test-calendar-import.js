@@ -34,7 +34,7 @@ assert.match(monthPickMarkup, /id="dashboardCalendarDone"/, 'Dashboard Done shor
 assert.match(monthPickMarkup, /onclick="importDashboardCalendar\(\)"/, 'Dashboard Done shortcut must call its importer handler');
 assert.match(html, /async function importDashboardCalendar\(/, 'Dashboard shortcut must have an async handler');
 assert.match(html, /\.dashboard-month-actions \.dashboard-calendar-done\{[^}]*width:58px;[^}]*min-height:44px/, 'Dashboard Done shortcut must stay visually compact with an accessible touch height');
-const dashboardImportHandler = html.match(/async function importDashboardCalendar\(\)\{([\\s\\S]*?)\\n\}\\nasync function autoCalendarSync/);
+const dashboardImportHandler = html.match(/async function importDashboardCalendar\(\)\{([\s\S]*?)\n\}\nasync function autoCalendarSync/);
 assert.ok(dashboardImportHandler, 'Dashboard Calendar handler must be bounded before auto sync');
 assert.match(dashboardImportHandler[1], /const selectedMonth=month\(\)/, 'Dashboard shortcut must use the selected dashboard month');
 assert.match(dashboardImportHandler[1], /await importCalendar\(true\)/, 'Dashboard shortcut must run the Calendar import without a second confirmation prompt');
