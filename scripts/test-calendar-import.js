@@ -15,6 +15,23 @@ const end = html.indexOf('async function autoCalendarSync(', start);
 if (start < 0 || end < 0) throw new Error('Could not locate Calendar production functions');
 const source = html.slice(start, end);
 
+// UI wiring regression: Calendar connection belongs in Settings, not Sync Center,
+// and the status shown there must reflect the active account/device connection.
+const settingsStart = html.indexOf('<section id="settings"');
+const settingsEnd = html.indexOf('</section>', settingsStart);
+const syncStart = html.indexOf('<section id="syncCenter"');
+const syncEnd = html.indexOf('</section>', syncStart);
+if (settingsStart < 0 || settingsEnd < 0 || syncStart < 0 || syncEnd < 0) {
+  throw new Error('Could not locate Settings and Sync Center sections');
+}
+const settingsMarkup = html.slice(settingsStart, settingsEnd);
+const syncMarkup = html.slice(syncStart, syncEnd);
+assert.match(settingsMarkup, /id="calendarSettingsCard"/, 'Google Calendar card must be in Settings');
+assert.match(settingsMarkup, /id="calendarConnectionStatus"/, 'Calendar status must be visible in Settings');
+assert.doesNotMatch(syncMarkup, /id="calendarConnectionStatus"/, 'Sync Center must not contain a duplicate Calendar card');
+assert.match(html, /function renderCalendarSettings\(/, 'Account-aware Calendar status renderer must exist');
+assert.match(html, /renderCalendarSettings\(\)/, 'Settings tab must refresh Calendar connection status');
+
 function createContext(pages, initialEntries) {
   const store = new Map();
   const alerts = [];
