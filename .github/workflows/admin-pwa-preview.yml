@@ -1,6 +1,12 @@
 name: Admin PWA Preview
 
 on:
+  push:
+    branches:
+      - admin-pwa-secure-v1
+    paths:
+      - 'admin/**'
+      - '.github/workflows/admin-pwa-preview.yml'
   workflow_dispatch:
     inputs:
       publish_preview:
