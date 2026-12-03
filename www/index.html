@@ -413,8 +413,8 @@ button:disabled{opacity:.48;cursor:not-allowed;transform:none!important}
 <script>
 const SALLY_GEMINI_MODEL='gemini-3.8-flash';
 const SALLY_GEMINI_FALLBACK_MODEL='gemini-3.5-flash-lite';
-const SALLY_GEMINI_PRIMARY_TIMEOUT_MS=12000;
-const SALLY_GEMINI_FALLBACK_TIMEOUT_MS=18000;
+const SALLY_GEMINI_PRIMARY_TIMEOUT_MS=10000;
+const SALLY_GEMINI_FALLBACK_TIMEOUT_MS=8000;
 const DEFAULTS={basic:50000,cola:15000,inc:3000,otRate:150,bataRate:700,epfPct:8,employerEpfPct:12,etfPct:3,advance:0,otDelay:2,freeLeaves:2,freeShort:2,extraShort:0.5,medQ:24,casQ:21,annualCasualQuota:21,annualMedicalQuota:24,tiers:'3:10,4:25,5:50,6:100'};
 const ENTRY_TYPES=new Set(['med','cas','half','short','duty','ot','bata']);
 function isPlainObject(v){return !!v&&typeof v==='object'&&!Array.isArray(v)}
@@ -1278,7 +1278,7 @@ async function emailSignUp(){
  catch(e){setEmailAuthStatus('Account creation failed: '+friendlyAuthError(e),true);}
 }
 async function emailResetPassword(){if(!auth&&!await loadFirebase())return;const email=document.getElementById('emailAuthEmail').value.trim();if(!email)return setEmailAuthStatus('Enter your email address first.',true);try{await window._authMod.sendPasswordResetEmail(auth,email);setEmailAuthStatus('Password reset email sent. Check your inbox.')}catch(e){setEmailAuthStatus('Could not send reset email: '+friendlyAuthError(e),true)}}
-function friendlyAuthError(e){const code=String(e&&e.code||''),message=String(e&&e.message||'');if(code==='10'||/^10:\s*$/.test(message))return 'Google Sign-In configuration error (DEVELOPER_ERROR 10). Check that this exact APK signing SHA-1 is registered in Firebase, then download the updated google-services.json and rebuild.';const m=code||message||'unknown error';return ({'auth/invalid-email':'Invalid email address.','auth/user-not-found':'No account found for this email.','auth/wrong-password':'Incorrect password.','auth/invalid-credential':'Email or password is incorrect.','auth/email-already-in-use':'This email already has an account.','auth/weak-password':'Choose a stronger password (at least 6 characters).','auth/too-many-requests':'Too many attempts. Try again later.','auth/network-request-failed':'Network connection failed. Check your internet.'})[m]||m}
+function friendlyAuthError(e){const code=String(e&&e.code||''),message=String(e&&e.message||'');if(code==='10'||/^10:\s*$/.test(message))return 'Google Sign-In configuration error (DEVELOPER_ERROR 10). Check that this exact APK signing SHA-1 is registered in Firebase, then download the updated google-services.json and rebuild.';if(code==='functions/internal')return 'The Calendar Cloud Function failed internally. Check the Firebase Functions logs for the exact server-side cause, including OAuth secret configuration.';if(code.startsWith('functions/')&&message)return message+' ('+code+')';const m=code||message||'unknown error';return ({'auth/invalid-email':'Invalid email address.','auth/user-not-found':'No account found for this email.','auth/wrong-password':'Incorrect password.','auth/invalid-credential':'Email or password is incorrect.','auth/email-already-in-use':'This email already has an account.','auth/weak-password':'Choose a stronger password (at least 6 characters).','auth/too-many-requests':'Too many attempts. Try again later.','auth/network-request-failed':'Network connection failed. Check your internet.'})[m]||message||m}
 // Firebase SDK loaded dynamically only after configuration; Firestore sync stores user-scoped app state.
 async function loadFirebase(){
  const cfgText=localStorage.getItem('firebaseConfig')||JSON.stringify(DEFAULT_FIREBASE_CONFIG);if(!cfgText){const el=document.getElementById('cloudStatus');if(el)el.textContent='Cloud: Firebase config not added';return false}
@@ -2046,7 +2046,7 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 // ===== Sally V1 · on-device salary intelligence and safe actions =====
-let sallyPendingAction=null,sallyAwaitingOTDate=null,sallyRecognition=null,sallyVoiceEnabled=false,sallyMicActive=false,sallyBusy=false;
+let sallyPendingAction=null,sallyAwaitingOTDate=null,sallyRecognition=null,sallyVoiceEnabled=false,sallyMicActive=false,sallyBusy=false,sallyRequestController=null,sallyRequestId=0;
 function sallyIsSinhala(q){return lang==='si'||/[\u0D80-\u0DFF]/.test(String(q||''))}
 function sallyReply(q,si,en){const out=sallyIsSinhala(q)?si:en;sallyAddMessage('assistant',out);sallySpeak(out);sallySetStatus('Ready · ඔබේ ප්‍රශ්නය අහන්න.');return out}
 function sallyAddMessage(role,message){
@@ -2089,6 +2089,8 @@ async function sallySpeak(message){
 function sallySetStatus(t){const el=document.getElementById('sallyStatus');if(el)el.textContent=t}
 function sallyClearConversation(){
  const log=document.getElementById('sallyChatLog');if(!log)return;
+ sallyRequestId++;
+ if(sallyRequestController){try{sallyRequestController.abort()}catch{}sallyRequestController=null;}
  sallyPendingAction=null;sallyAwaitingOTDate=null;
  try{sallyRecognition?.stop?.()}catch{}
  try{window.SalaryProSpeechRecognition?.stop?.()}catch{}
@@ -2301,6 +2303,10 @@ function sallyIsRetryableGeminiError(error){
 }
 async function sallyAskCloudAI(question){
  const started=Date.now();
+ const requestId=sallyRequestId;
+ const controller=new AbortController();
+ sallyRequestController=controller;
+ const isCurrent=()=>requestId===sallyRequestId&&!controller.signal.aborted;
  let modelUsed=SALLY_GEMINI_MODEL;
  const recordUsage=(success)=>{if(user)recordSallyGeminiUsage(success,Date.now()-started,modelUsed).catch(e=>console.warn('Sally usage metadata was not saved:',e?.code||e?.message||'unknown'));};
  try{
@@ -2314,32 +2320,38 @@ async function sallyAskCloudAI(question){
   let result;
   try{
    sallySetStatus('Connecting to Gemini Cloud AI…');
-   result=await model.generateContent(prompt);
+   result=await model.generateContent(prompt,{signal:controller.signal});
   }catch(primaryError){
+   if(!isCurrent())return;
    if(!sallyIsRetryableGeminiError(primaryError)||!window._sallyGeminiFallbackModel)throw primaryError;
-   sallySetStatus(sallyIsSinhala(question)?'Gemini කාර්යබහුලයි. සැහැල්ලු Flash Lite model එකෙන් නැවත උත්සාහ කරනවා…':'Gemini is busy or slow. Trying the lighter Flash Lite model…');
+   sallySetStatus(sallyIsSinhala(question)?'Gemini ප්‍රමාදයි. Flash Lite model එකෙන් ඉක්මන් නැවත උත්සාහයක් කරනවා…':'Gemini is taking too long. Retrying once with Flash Lite…');
    modelUsed=SALLY_GEMINI_FALLBACK_MODEL;
    try{
-    result=await window._sallyGeminiFallbackModel.generateContent(prompt);
+    result=await window._sallyGeminiFallbackModel.generateContent(prompt,{signal:controller.signal});
    }catch(fallbackError){
-    throw new Error('Gemini 3.8 Flash was overloaded or timed out; Flash Lite fallback also failed: '+(fallbackError?.message||'unknown error'));
+    if(!isCurrent())return;
+    throw new Error('Gemini 3.8 Flash and the Flash Lite fallback did not respond in time: '+(fallbackError?.message||'unknown error'));
    }
   }
+  if(!isCurrent())return;
   const reply=String(result?.response?.text?.()||'').trim();
   if(!reply)throw new Error('Gemini returned an empty reply.');
-  // Show the answer immediately. Usage analytics must never delay Sally's reply.
+  // Display the reply immediately; analytics are deliberately non-blocking.
   sallyAddMessage('assistant',reply);sallySpeak(reply);
   sallySetStatus(modelUsed===SALLY_GEMINI_FALLBACK_MODEL
    ?'Gemini reply received using Flash Lite fallback · Salary Pro records stayed on this device.'
    :'Gemini reply received · Only your general question was sent; Salary Pro records stayed on this device.');
   recordUsage(true);
  }catch(error){
+  if(!isCurrent()||error?.name==='AbortError')return;
   recordUsage(false);
   console.warn('Sally Gemini Cloud AI unavailable:',error?.code||error?.message||'unknown');
   const diag=window._sallyAppCheckDiag;
-  const diagText=diag?'\nApp Check diagnostic: token '+(diag.tokenReceived?'received':'missing')+', JWT parts '+diag.jwtParts+', expires in '+diag.expiresInSeconds+'s.':'\nApp Check diagnostic: '+(fbAppCheckError||'Native token diagnostics were not recorded.');
-  sallyAddMessage('assistant',sallyIsSinhala(question)?'Gemini Cloud AI භාවිත කළ නොහැක: '+(error?.message||'ගැටලුවක් ඇති වුණා')+diagText+'\nOffline Sally භාවිත කරගෙන යන්න.':'Gemini Cloud AI is unavailable: '+(error?.message||'Something went wrong')+diagText+'\nOffline Sally is still available.');
+  const diagText=diag?'\\nApp Check diagnostic: token '+(diag.tokenReceived?'received':'missing')+', JWT parts '+diag.jwtParts+', expires in '+diag.expiresInSeconds+'s.':'\\nApp Check diagnostic: '+(fbAppCheckError||'Native token diagnostics were not recorded.');
+  sallyAddMessage('assistant',sallyIsSinhala(question)?'Gemini Cloud AI භාවිත කළ නොහැක: '+(error?.message||'ගැටලුවක් ඇති වුණා')+diagText+'\\nOffline Sally භාවිත කරගෙන යන්න.':'Gemini Cloud AI is unavailable: '+(error?.message||'Something went wrong')+diagText+'\\nOffline Sally is still available.');
   sallySetStatus('Gemini Cloud AI unavailable · Offline Sally is still ready.');
+ }finally{
+  if(sallyRequestController===controller)sallyRequestController=null;
  }
 }
 // ===== Sally Hybrid ML V1 · private on-device learning =====
@@ -2582,7 +2594,7 @@ async function sallySend(){
  if(!box||sallyBusy)return;
  const q=box.value.trim();if(!q)return;
  if(q.length>1000){sallySetStatus('Message is too long.');return}
- sallyBusy=true;if(send)send.disabled=true;
+ sallyBusy=true;sallyRequestId++;if(send)send.disabled=true;
  box.value='';sallyAddMessage('user',q);sallySetStatus('Sally is checking your saved records…');
  try{await sallyHandleMessage(q)}
  catch(e){console.error('Sally assistant error:',e);sallyReply(q,'සමාවෙන්න, මේ ප්‍රශ්නය සැකසීමේදී ගැටලුවක් ඇති වුණා. නැවත කෙටියෙන් අහන්න.','Sorry, I ran into a problem processing that. Please try again.')}
