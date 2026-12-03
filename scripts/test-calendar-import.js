@@ -51,6 +51,7 @@ function createContext(pages, initialEntries) {
     render: () => {},
     localDateString: () => '2026-12-02',
     alert: message => alerts.push(String(message)),
+    confirm: message => { context.lastPreview = String(message); return true; },
     console: { warn: () => {}, error: () => {} },
     encodeURIComponent,
     Date,
@@ -100,7 +101,26 @@ async function test(name, fn) {
     assert(entries.some(x => x.id === 'cal-event-description-med-2026-01-13' && x.type === 'med'), 'description-only supported event is imported');
     assert.equal(c.localStorage.getItem('salaryProCalendarLastSync'), '2026-12-02');
     assert(alerts.some(x => x.includes('entries imported')));
+    assert.match(c.lastPreview, /Google Calendar preview/);
+    assert.match(c.lastPreview, /Import these entries now/);
     assert.match(c.calendarStatus.textContent, /Calendar synced successfully/);
+  });
+
+  await check('cancelled Calendar preview leaves saved records unchanged', async () => {
+    const original = [{ id: 'manual-keep', date: '2026-01-02', type: 'cas', hours: 0, note: 'keep me' }];
+    const { context: c, calendarStatus } = createContext([{ items: [{ id: 'cancel-preview', summary: 'Duty roster', start: { date: '2026-01-08' }, end: { date: '2026-01-09' } }] }], original);
+    c.confirm = () => false;
+    const result = await c.importCalendar(false);
+    assert.equal(result, false);
+    assert.deepEqual(JSON.parse(JSON.stringify(c.state.entries)), original);
+    assert.match(calendarStatus.textContent, /preview cancelled/);
+  });
+
+  await check('duplicate Calendar event IDs are collapsed before saving', async () => {
+    const repeated = { id: 'duplicate-api-event', summary: 'Casual leave', start: { date: '2026-01-08' }, end: { date: '2026-01-09' } };
+    const { context: c } = createContext([{ items: [repeated, repeated] }], []);
+    await c.importCalendar(false);
+    assert.equal(c.state.entries.filter(x => x.id === 'cal-duplicate-api-event-2026-01-08').length, 1);
   });
 
   await check('repeated import creates stable IDs instead of duplicate Calendar entries', async () => {
