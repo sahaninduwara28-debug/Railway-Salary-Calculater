@@ -5,6 +5,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#081321">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Salary Pro · Admin</title>
 <style>
 :root{
@@ -189,7 +193,6 @@ pre{background:#071321;border:1px solid var(--line);border-radius:14px;padding:1
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/11.2.0/firebase-app.js";
 import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,signOut}from"https://www.gstatic.com/firebasejs/11.2.0/firebase-auth.js";
-import{getFirestore,collection,getDocs}from"https://www.gstatic.com/firebasejs/11.2.0/firebase-firestore.js";
 import{getFunctions,httpsCallable}from"https://www.gstatic.com/firebasejs/11.2.0/firebase-functions.js";
 
 const firebaseConfig={
@@ -201,7 +204,7 @@ const firebaseConfig={
  appId:"1:991198165482:web:60a20d85414c8702679a93"
 };
 const ADMIN_UID="1X8eXTwV5Aa1JX8EzgOYdbF7Gpr2";
-const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),functions=getFunctions(app);
+const app=initializeApp(firebaseConfig),auth=getAuth(app),functions=getFunctions(app);
 const $=id=>document.getElementById(id);
 let users=[],selectedUser=null,activeTab="overview";
 
@@ -215,9 +218,9 @@ function settingsOf(u){return obj(stateOf(u).settings)}
 function entriesOf(u){return arr(stateOf(u).entries)}
 function historyOf(u){return arr(stateOf(u).history)}
 function slipsOf(u){return arr(stateOf(u).paysheets)}
-function nameOf(u){return val(profileOf(u),["name","fullName","displayName"])||"නම සඳහන් නැත"}
+function nameOf(u){return u.displayName||val(profileOf(u),["name","fullName","displayName"])||"නම සඳහන් නැත"}
 function emailOf(u){return val(profileOf(u),["email"])||u.email||"—"}
-function employeeOf(u){return val(profileOf(u),["employeeId"])||"—"}
+function employeeOf(u){return u.employeeId||val(profileOf(u),["employeeId"])||"—"}
 function consentOf(u){return obj(u.privacyConsent)}
 function consentYes(u){return consentOf(u).accepted===true&&consentOf(u).version==="salarypro-cloud-consent-v1"&&consentOf(u).userUid===u.__uid}
 function dateOf(v){
@@ -284,14 +287,14 @@ function renderStats(){
 }
 async function selectUser(uid){
  selectedUser=users.find(u=>u.__uid===uid)||null;activeTab="overview";renderList();renderDetails();
- if(!selectedUser?.encryptedBackup)return;
- status("loadStatus","Encrypted backup එක ආරක්ෂිත callable function එකෙන් විවෘත කරමින්…");
+ if(!selectedUser)return;
+ status("loadStatus","අවසර සහිත දත්ත ආරක්ෂිතව ලබාගනිමින්…");
  try{
   const readUser=httpsCallable(functions,"adminReadUserData");
   const result=await readUser({uid:selectedUser.__uid});
   if(selectedUser&&selectedUser.__uid===uid){selectedUser._decryptedState=result.data.state;renderDetails();}
-  status("loadStatus","Encrypted backup එක audit log සමඟ සාර්ථකව විවෘත කළා.","success");
- }catch(e){console.error(e);status("loadStatus","Encrypted backup විවෘත කළ නොහැක: "+e.message,"error");}
+  status("loadStatus","Consent තහවුරු කළ දත්ත audit log සමඟ ලබාගත්තා.","success");
+ }catch(e){console.error(e);status("loadStatus","දත්ත ලබාගත නොහැක: "+e.message,"error");}
 }
 function renderDetails(){
  if(!selectedUser){$("detail").classList.add("hidden");$("detailEmpty").classList.remove("hidden");return}
@@ -336,13 +339,14 @@ $("exportUsers").addEventListener("click",()=>{
  download("salary-pro-users.csv","\uFEFF"+rows.map(r=>r.map(csvCell).join(",")).join("\r\n"),"text/csv;charset=utf-8");
 });
 async function loadUsers(){
- $("refreshBtn").disabled=true;status("loadStatus","Cloud දත්ත ලබාගනිමින්…");
+ $("refreshBtn").disabled=true;status("loadStatus","Consent තහවුරු කළ ගිණුම් ලබාගනිමින්…");
  try{
-  const snap=await getDocs(collection(db,"users"));
-  users=snap.docs.map(d=>({...d.data(),__uid:d.id}));
+  const listUsers=httpsCallable(functions,"adminListConsentUsers");
+  const result=await listUsers({});
+  users=Array.isArray(result.data.users)?result.data.users:[];
   if(selectedUser)selectedUser=users.find(u=>u.__uid===selectedUser.__uid)||null;
   renderStats();renderList();renderDetails();
-  status("loadStatus",users.length+" දෙනෙකුගේ Cloud දත්ත ලබාගත්තා.","success");
+  status("loadStatus",users.length+" දෙනෙකුගේ තහවුරු කළ Cloud ගිණුම් පෙන්වයි.","success");
  }catch(e){console.error(e);status("loadStatus","දත්ත ලබාගැනීමට නොහැකි වුණා: "+e.message,"error")}
  finally{$("refreshBtn").disabled=false}
 }
@@ -362,6 +366,10 @@ $("searchInput").addEventListener("input",renderList);
 $("dateFilter").addEventListener("change",renderList);
 $("consentFilter").addEventListener("change",renderList);
 document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{activeTab=b.dataset.tab;renderDetails()}));
+
+if("serviceWorker" in navigator){
+ navigator.serviceWorker.register("./sw.js").catch(error=>console.warn("Admin PWA service worker unavailable:",error));
+}
 
 onAuthStateChanged(auth,async user=>{
  if(!user){
