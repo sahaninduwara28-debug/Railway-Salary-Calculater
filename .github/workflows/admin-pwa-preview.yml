@@ -3,7 +3,7 @@ name: Admin PWA Preview
 on:
   push:
     branches:
-      - admin-pwa-secure-v1
+      - admin-pwa-worker-url-v1
     paths:
       - 'admin/**'
       - '.github/workflows/admin-pwa-preview.yml'
@@ -28,10 +28,8 @@ jobs:
   prepare:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout isolated Admin PWA branch
+      - name: Checkout selected Admin PWA branch
         uses: actions/checkout@v4
-        with:
-          ref: admin-pwa-secure-v1
 
       - name: Validate Admin PWA shell
         run: |
