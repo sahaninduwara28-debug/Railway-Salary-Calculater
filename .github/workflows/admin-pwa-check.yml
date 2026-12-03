@@ -75,6 +75,9 @@ jobs:
           PY
           node --check --input-type=module < /tmp/admin-pwa-module.mjs
 
+      - name: Check service worker JavaScript syntax
+        run: node --check admin/sw.js
+
       - name: Verify PWA shell files
         run: |
           test -s admin/index.html
