@@ -36,6 +36,17 @@ assert.match(html, /window\.SalaryProGoogleAuth/, 'Android Calendar must use the
 assert.match(html, /serverAuthCode/, 'Android Calendar must exchange a server authorization code');
 assert.doesNotMatch(html, /SalaryProCalendarAuth/, 'The custom Java CalendarAuth bridge must not be used');
 
+const cloudFunctions = fs.readFileSync(path.join(__dirname, '..', 'functions', 'index.js'), 'utf8');
+assert.match(cloudFunctions, /redirect_uri:\s*''/, 'Android server auth-code exchange must include an empty redirect URI');
+assert.match(cloudFunctions, /function getCalendarOAuthCredentials\(/, 'Calendar OAuth secrets must be validated before token exchange');
+assert.match(cloudFunctions, /GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET/, 'Missing Calendar secrets must produce an actionable Functions error');
+assert.match(cloudFunctions, /Google rejected the Calendar authorization:/, 'Google OAuth errors must be returned with safe diagnostics');
+assert.match(html, /SALLY_GEMINI_PRIMARY_TIMEOUT_MS=10000/, 'Primary Sally Cloud AI request must have a bounded wait');
+assert.match(html, /SALLY_GEMINI_FALLBACK_TIMEOUT_MS=8000/, 'Sally fallback request must have a bounded wait');
+assert.match(html, /generateContent\(prompt,\{signal:controller\.signal\}\)/, 'Sally Cloud AI requests must support cancellation');
+assert.match(html, /sallyRequestController\.abort\(\)/, 'Clearing Sally conversation must abort an in-flight Gemini request');
+assert.match(html, /code==='functions\/internal'/, 'Calendar internal errors must display a diagnostic guidance message');
+
 function createContext(pages, initialEntries) {
   const store = new Map();
   const alerts = [];
