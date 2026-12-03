@@ -3,13 +3,13 @@ name: Admin Worker Checks
 on:
   push:
     branches:
-      - admin-cloudflare-worker-v1
+      - admin-pwa-cloudflare-integration-v1
     paths:
       - 'worker/**'
       - '.github/workflows/admin-worker-check.yml'
   pull_request:
     branches:
-      - admin-cloudflare-worker-v1
+      - admin-pwa-cloudflare-integration-v1
     paths:
       - 'worker/**'
       - '.github/workflows/admin-worker-check.yml'
@@ -28,6 +28,18 @@ jobs:
           node-version: 22
       - name: Syntax check
         run: node --check worker/src/index.js
+      - name: Syntax check Admin PWA module
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path('admin/index.html').read_text(encoding='utf-8')
+          scripts = re.findall(r'<script type="module">(.*?)</script>', html, re.S)
+          if not scripts:
+              raise SystemExit('Admin module script not found')
+          Path('/tmp/admin-pwa.mjs').write_text(scripts[-1], encoding='utf-8')
+          PY
+          node --check /tmp/admin-pwa.mjs
       - name: Verify worker configuration and secret hygiene
         run: |
           test -s worker/wrangler.toml
