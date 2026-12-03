@@ -303,6 +303,19 @@ button:disabled{opacity:.48;cursor:not-allowed;transform:none!important}
    <button class="btn" type="button" onclick="sallyQuick('ඔයාට කරන්න පුළුවන් දේවල් මොනවාද?')">Help</button>
   </div>
  </div>
+ <div class="card p-3" id="sallyInternetLearning">
+  <div class="flex items-center justify-between gap-2 flex-wrap mb-2"><b class="text-sm">Sally Internet Research · Knowledge Memory</b><span class="pill">Opt-in · Free sources</span></div>
+  <p class="subtle text-xs mb-3">When enabled, Sally searches Wikipedia only when you ask. Review sources before saving. Saved notes stay on this device and are available offline. No Salary Pro records are sent.</p>
+  <label class="flex items-start gap-3 p-3 rounded-xl mb-3" style="background:var(--panel2);border:1px solid var(--line)">
+   <input id="sallyResearchConsent" type="checkbox" class="mt-1" style="width:18px;height:18px;accent-color:var(--accent)">
+   <span class="text-xs"><b>Allow Sally to research the internet · අන්තර්ජාලයෙන් සෙවීමට අවසර දෙන්න</b><span class="block subtle mt-1">Off by default. Searches happen only after you ask. Search terms are sent to Wikipedia. You can turn this off or clear saved knowledge at any time.</span></span>
+  </label>
+  <div class="grid grid-cols-2 gap-2">
+   <button class="btn" type="button" onclick="sallyQuick('research online: railway electrification')">🌐 Research online</button>
+   <button class="btn" type="button" onclick="sallyQuick('show Sally knowledge')">📚 My knowledge</button>
+  </div>
+  <div class="flex justify-between items-center gap-2 mt-2"><span id="sallyKnowledgeStatus" class="subtle text-xs">Internet research is off.</span><button class="btn" type="button" onclick="sallyClearKnowledge()">Clear saved knowledge</button></div>
+ </div>
  <div class="card p-3">
   <div class="flex items-center justify-between gap-2 flex-wrap mb-2"><b class="text-sm">Sally Learning · Hybrid ML</b><span class="pill">On-device learning · Local data only</span></div>
   <p class="subtle text-xs mb-3">Machine-learning insights use your saved Salary Pro records on this device. Cloud AI is separate and never receives these records.</p>
@@ -2415,6 +2428,63 @@ function sallyMLFeedbackSummary(q){
  const en='Your Sally Learning feedback summary\n👍 Useful: '+(fb.positive||0)+'\n👎 Needs improvement: '+(fb.negative||0)+'\n'+lines.join('\n')+'\n\nOnly aggregate feedback counts are saved in app state; original payroll and attendance records remain separate.';
  return sallyMLReply(q,si,en,'recommendations');
 }
+// ===== Sally Internet Research & Knowledge Memory V1 =====
+// Explicit, user-triggered Wikipedia research. No background crawling or model training.
+// Only user-approved summaries and source metadata are stored locally.
+const SALLY_KNOWLEDGE_KEY='salaryProSallyKnowledgeV1';
+const SALLY_RESEARCH_CONSENT_KEY='salaryProSallyResearchConsent';
+function sallyResearchEnabled(){return localStorage.getItem(SALLY_RESEARCH_CONSENT_KEY)==='1'}
+function sallyKnowledgeRead(){try{const v=JSON.parse(localStorage.getItem(SALLY_KNOWLEDGE_KEY)||'[]');return Array.isArray(v)?v.filter(x=>x&&typeof x.title==='string'&&typeof x.extract==='string'&&typeof x.url==='string').slice(0,40):[]}catch{return []}}
+function sallyKnowledgeStatus(message){const el=document.getElementById('sallyKnowledgeStatus');if(el)el.textContent=message}
+function sallyRenderKnowledgeSummary(){const items=sallyKnowledgeRead();sallyKnowledgeStatus(items.length+' saved knowledge note(s) · local device only.');return items}
+function sallyClearKnowledge(){if(!confirm('Clear all Sally knowledge notes saved on this device? This cannot be undone.'))return;localStorage.removeItem(SALLY_KNOWLEDGE_KEY);sallyKnowledgeStatus('Saved knowledge cleared from this device.');sallyReply('clear knowledge','මෙම උපාංගයේ සුරැකි Sally දැනුම් සටහන් මකා දැමුවා.','Saved Sally knowledge notes have been cleared from this device.')}
+function sallySaveKnowledge(item,host){
+ const items=sallyKnowledgeRead(),key=String(item.pageid||item.url),filtered=items.filter(x=>String(x.pageid||x.url)!==key);
+ filtered.unshift({...item,savedAt:new Date().toISOString()});
+ try{localStorage.setItem(SALLY_KNOWLEDGE_KEY,JSON.stringify(filtered.slice(0,40)));sallyKnowledgeStatus(Math.min(40,filtered.length)+' saved knowledge note(s) · local device only.')}
+ catch(e){sallyReply('save knowledge','ගබඩා ඉඩ ප්‍රමාණවත් නැහැ. පැරණි දැනුම් සටහන් කිහිපයක් මකා නැවත උත්සාහ කරන්න.','Device storage is full. Clear a few older knowledge notes and try again.');return}
+ if(host){host.disabled=true;host.textContent='✓ Saved locally'}
+}
+function sallyShowKnowledge(q){
+ const items=sallyRenderKnowledgeSummary();
+ if(!items.length){sallyReply(q,'තවම Sallyගේ දැනුම් මතකයේ සුරැකි සටහන් නැහැ. Internet Research සක්‍රිය කර “අන්තර්ජාලයෙන් [මාතෘකාව] සොයන්න” කියන්න.','Sally has no saved knowledge notes yet. Enable Internet Research and ask “research online: [topic]”.');return}
+ const node=sallyAddMessage('assistant',sallyIsSinhala(q)?'Sallyගේ උපාංගයේ සුරැකි දැනුම ('+items.length+')':'Sally’s saved device knowledge ('+items.length+')');
+ if(!node)return;
+ items.forEach(item=>{const card=document.createElement('div');card.className='sally-knowledge-item p-2 mt-2 rounded-xl';card.style.border='1px solid var(--line)';const title=document.createElement('b');title.textContent=item.title;const body=document.createElement('p');body.className='text-xs mt-1';body.textContent=String(item.extract).slice(0,650);const meta=document.createElement('p');meta.className='sally-meta mt-1';meta.textContent='Wikipedia · '+(item.language||'en')+' · saved '+(item.savedAt?new Date(item.savedAt).toLocaleDateString():'');const link=document.createElement('a');link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open source ↗';link.className='text-xs underline';card.append(title,body,meta,link);node.appendChild(card)})
+}
+function sallyFindSavedKnowledge(query){
+ const terms=String(query||'').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(x=>x.length>2);
+ if(!terms.length)return [];
+ return sallyKnowledgeRead().map(item=>({item,score:terms.reduce((n,t)=>n+((item.title+' '+item.extract).toLowerCase().includes(t)?1:0),0)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,3).map(x=>x.item)
+}
+async function sallyResearchOnline(query){
+ if(!sallyResearchEnabled()){sallyReply(query,'අන්තර්ජාල පර්යේෂණය දැනට අක්‍රියයි. Sally Internet Research කොටසේ අවසර checkbox එක සක්‍රිය කර නැවත අහන්න.','Internet research is off. Enable the consent checkbox in Sally Internet Research, then ask again.');return}
+ const topic=String(query||'').replace(/^(research online|search internet|search online|අන්තර්ජාලයෙන් සොයන්න|අන්තර්ජාලයෙන්|සොයා බලන්න)\s*[:：-]?\s*/i,'').trim().slice(0,160);
+ if(topic.length<2){sallyReply(query,'සෙවීමට මාතෘකාවක් කියන්න. උදා: අන්තර්ජාලයෙන් railway electrification ගැන සොයන්න.','Please give me a topic to research, e.g. “research online: railway electrification”.');return}
+ const language=/[\u0D80-\u0DFF]/.test(topic)?'si':'en';
+ sallySetStatus('Searching Wikipedia for “'+topic+'”…');
+ const url='https://'+language+'.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch='+encodeURIComponent(topic)+'&gsrlimit=4&prop=extracts&exintro=1&explaintext=1&format=json&origin=*';
+ try{
+  const controller=typeof AbortController!=='undefined'?new AbortController():null;
+  const timeout=controller?setTimeout(()=>controller.abort(),12000):null;let response;
+  try{response=await fetch(url,{method:'GET',headers:{Accept:'application/json'},signal:controller?.signal})}finally{if(timeout)clearTimeout(timeout)}
+  if(!response.ok)throw new Error('Research source returned HTTP '+response.status);
+  const data=await response.json(),pages=Object.values(data?.query?.pages||{}).sort((a,b)=>(a.index||999)-(b.index||999));
+  const results=pages.filter(p=>p&&p.title&&p.extract).slice(0,4).map(p=>({pageid:p.pageid,title:String(p.title).slice(0,180),extract:String(p.extract).replace(/\s+/g,' ').trim().slice(0,3500),url:'https://'+language+'.wikipedia.org/?curid='+encodeURIComponent(p.pageid),language,retrievedAt:new Date().toISOString()}));
+  if(!results.length)throw new Error('No useful Wikipedia summaries were found. Try a shorter or different search phrase.');
+  const node=sallyAddMessage('assistant',sallyIsSinhala(query)?'අන්තර්ජාලයෙන් සොයාගත් තොරතුරු. පහත මූලාශ්‍ර පරීක්ෂා කර අවශ්‍ය දේ පමණක් Sallyගේ දේශීය දැනුම් මතකයට සුරකින්න.':'Internet research results. Review the sources below and save only the notes you want Sally to remember locally.');
+  if(node)results.forEach(item=>{const card=document.createElement('div');card.className='sally-knowledge-item p-3 mt-2 rounded-xl';card.style.border='1px solid var(--line)';const title=document.createElement('b');title.textContent=item.title;const extract=document.createElement('p');extract.className='text-sm mt-2';extract.textContent=item.extract;const meta=document.createElement('p');meta.className='sally-meta mt-2';meta.textContent='Wikipedia · '+language.toUpperCase()+' · retrieved '+new Date(item.retrievedAt).toLocaleString();const actions=document.createElement('div');actions.className='flex gap-3 mt-2 items-center';const save=document.createElement('button');save.type='button';save.className='btn';save.textContent='＋ Save to Sally memory';save.addEventListener('click',()=>sallySaveKnowledge(item,save));const link=document.createElement('a');link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='View source ↗';link.className='text-xs underline';actions.append(save,link);card.append(title,extract,meta,actions);node.appendChild(card)});
+  sallyKnowledgeStatus('Found '+results.length+' result(s). Save selected notes to use them offline.');sallySetStatus('Research complete · '+results.length+' source summaries found.')
+ }catch(e){console.warn('Sally internet research unavailable:',e);const msg=e?.name==='AbortError'?'The research request timed out. Please try again.':String(e?.message||'Network error');sallyReply(query,sallyIsSinhala(query)?'අන්තර්ජාල සෙවීම සාර්ථක වුණේ නැහැ: '+msg+'\nOffline Sally සහ කලින් සුරැකි දැනුම තවම භාවිතා කළ හැකියි.':'Internet research failed: '+msg+'\nOffline Sally and previously saved knowledge are still available.')}
+ finally{sallySetStatus('Ready · ඔබේ ප්‍රශ්නය අහන්න.')}
+}
+function sallyKnowledgeIntent(query){
+ if(/^(show|list|open) (sally )?(saved )?(knowledge|memory)|^(මතකයේ ඇති දැනුම|සුරැකි දැනුම|දැනුම් මතකය)/i.test(query)){sallyShowKnowledge(query);return true}
+ if(/^(research online|search internet|search online|අන්තර්ජාලයෙන් සොයන්න|අන්තර්ජාලයෙන්|සොයා බලන්න)\s*[:：-]?\s*.+/i.test(query)){sallyResearchOnline(query);return true}
+ const lookup=query.match(/^(use|ask from|search my) (sally )?(saved )?(knowledge|memory)\s*[:：-]?\s*(.+)$/i);
+ if(lookup){const matches=sallyFindSavedKnowledge(lookup[5]);if(!matches.length){sallyReply(query,'ඒ මාතෘකාවට ගැළපෙන සුරැකි දැනුමක් හමු වුණේ නැහැ.','I could not find saved knowledge matching that topic.');return true}const node=sallyAddMessage('assistant',sallyIsSinhala(query)?'සුරැකි මූලාශ්‍ර මත පදනම් වූ තොරතුරු:':'Information from your saved sources:');matches.forEach(item=>{const p=document.createElement('p');p.className='text-sm mt-2';p.textContent=item.title+' — '+item.extract.slice(0,1200);node?.appendChild(p)});return true}
+ return false
+}
 function sallyHandleMLIntent(query){
  if(/salary forecast|predict salary|forecast salary|වැටුප් පුරෝකථන|වැටුප.*අනාවැකි|ඊළඟ මාස.*වැටුප/i.test(query)){sallyMLSalaryForecast(query);return true}
  if(/work patterns|working pattern|attendance pattern|වැඩ රටා|සේවා රටා/i.test(query)){sallyMLWorkPatterns(query);return true}
@@ -2441,6 +2511,7 @@ async function sallyHandleMessage(q){
   sallyReply(query,'OT පැය ගණන කියන්න. උදාහරණය: පැය 2.5','Please tell me the OT hours, e.g. 2.5 hours.');return;
  }
  if(sallyNavigate(query))return;
+ if(sallyKnowledgeIntent(query))return;
  if(sallyHandleMLIntent(query))return;
  if(/(?:reminders?|reminder list|මතක් කිරීම්|මතක් කිරීම් බලන්න)/i.test(query)&&!/remind me|මතක් කරන්න/i.test(query)){
   let list=[];try{list=JSON.parse(localStorage.getItem('salaryProSallyReminders')||'[]')}catch{}
@@ -2565,6 +2636,18 @@ function initSally(){
  mic?.addEventListener('click',()=>{if(sallyMicActive){try{sallyRecognition?.stop()}catch{}}else sallyStartMic()});
  sallyVoiceEnabled=localStorage.getItem('salaryProSallyVoiceEnabled')==='1';
  if(voice){voice.textContent=sallyVoiceEnabled?'🔊 Voice on':'🔇 Voice off';voice.setAttribute('aria-pressed',String(sallyVoiceEnabled));voice.addEventListener('click',sallyToggleVoice)}
+ const researchToggle=document.getElementById('sallyResearchConsent');
+ if(researchToggle){
+  researchToggle.checked=sallyResearchEnabled();
+  researchToggle.addEventListener('change',()=>{
+   if(researchToggle.checked){
+    if(confirm('Allow Sally to send your search terms to Wikipedia when you explicitly request internet research? No Salary Pro records are sent.')){
+     localStorage.setItem(SALLY_RESEARCH_CONSENT_KEY,'1');sallyKnowledgeStatus('Internet research enabled · searches only when you ask.');
+    }else{researchToggle.checked=false;localStorage.removeItem(SALLY_RESEARCH_CONSENT_KEY);sallyKnowledgeStatus('Internet research is off.');}
+   }else{localStorage.removeItem(SALLY_RESEARCH_CONSENT_KEY);sallyKnowledgeStatus('Internet research disabled. Saved notes remain on this device.');}
+  });
+  sallyRenderKnowledgeSummary();
+ }
  const cloudToggle=document.getElementById('sallyCloudAiToggle');
  if(cloudToggle){
   cloudToggle.checked=sallyCloudAIEnabled();
