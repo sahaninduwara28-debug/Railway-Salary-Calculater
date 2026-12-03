@@ -2093,7 +2093,7 @@ function sallyMonthFromText(q){
    {n:7,en:['july','jul'],si:['ජූලි','ජුලි']},
    {n:8,en:['august','aug'],si:['අගෝස්තු']},
    {n:9,en:['september','sept','sep'],si:['සැප්තැම්බර්','සැප්තැම්බර']},
-   {n:10,en:['october','oct'],si:['ඔක්තෝබර්','ඔක්තොම්බර්']},
+   {n:10,en:['october','oct'],si:['ඔක්තෝබර්','ඔක්තෝම්බර්','ඔක්තොබර්','ඔක්තොම්බර්']},
    {n:11,en:['november','nov'],si:['නොවැම්බර්']},
    {n:12,en:['december','dec'],si:['දෙසැම්බර්']}
   ];
@@ -2115,7 +2115,27 @@ function sallyMonthFromText(q){
   else if(/next month|ඊළඟ මාස|ඉදිරි මාස/i.test(text))d.setMonth(d.getMonth()+1);
   return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
  }
-function sallySalaryData(m){
+function sallyYearFromText(q){
+  const explicit=String(q||'').match(/\b(20\d{2})\b/);
+  return explicit?explicit[1]:month().slice(0,4);
+ }
+ function sallyAnnualLeaveData(year,cutoffMonth){
+  const cutoff=validMonthString(cutoffMonth)?cutoffMonth:String(year)+'-12';
+  const rows=(state.entries||[]).filter(e=>String(e.date||'').startsWith(String(year))&&String(e.date||'').slice(0,7)<=cutoff);
+  const count=type=>rows.filter(e=>e.type===type).length;
+  const casualUsed=count('cas')+count('half')*.5,medicalUsed=count('med');
+  const casualQuota=Number(state.settings.annualCasualQuota)||21,medicalQuota=Number(state.settings.annualMedicalQuota)||24;
+  return {year:String(year),through:cutoff,casualEntries:count('cas'),medicalEntries:count('med'),halfDays:count('half'),shortLeaves:count('short'),
+   casualUsed,medicalUsed,casualQuota,medicalQuota,casualRemaining:Math.max(0,casualQuota-casualUsed),medicalRemaining:Math.max(0,medicalQuota-medicalUsed)};
+ }
+ function sallyBuildAnnualLeaveAnswer(q,year){
+  const cutoff=String(year)===month().slice(0,4)?month():String(year)+'-12';
+  const d=sallyAnnualLeaveData(year,cutoff);
+  const si=year+' වාර්ෂික නිවාඩු සාරාංශය ('+cutoff+' දක්වා)\nCasual: '+d.casualUsed.toFixed(1)+'/'+d.casualQuota+' භාවිතා කර ඇත · ඉතිරි '+d.casualRemaining.toFixed(1)+'\nMedical: '+d.medicalUsed.toFixed(1)+'/'+d.medicalQuota+' භාවිතා කර ඇත · ඉතිරි '+d.medicalRemaining.toFixed(1)+'\nHalf-day: '+d.halfDays+' · Short leave: '+d.shortLeaves+'\nසටහන් කළ Casual entries: '+d.casualEntries+' · Medical entries: '+d.medicalEntries+'\n\nමෙය Salary Pro තුළ '+cutoff+' දක්වා සුරැකි වාර්තා මත පමණක් පදනම් වේ.';
+  const en=year+' annual leave summary (records through '+cutoff+')\nCasual: '+d.casualUsed.toFixed(1)+'/'+d.casualQuota+' used · '+d.casualRemaining.toFixed(1)+' remaining\nMedical: '+d.medicalUsed.toFixed(1)+'/'+d.medicalQuota+' used · '+d.medicalRemaining.toFixed(1)+' remaining\nHalf-days: '+d.halfDays+' · Short leaves: '+d.shortLeaves+'\nSaved Casual entries: '+d.casualEntries+' · Medical entries: '+d.medicalEntries+'\n\nBased only on records saved in Salary Pro through '+cutoff+'.';
+  sallyReply(q,si,en);
+ }
+ function sallySalaryData(m){
  const snap=(state.history||[]).find(x=>x.month===m);
  if(snap)return {month:m,net:Number(snap.net)||0,otPay:Number(snap.ot)||0,inc:Number(snap.inc)||0,leave:Number(snap.leave)||0,calc:snap.breakdown||null,saved:true};
  const c=calc(m);return {month:m,net:c.net,otPay:c.otPay,inc:c.inc,leave:c.leave,calc:c,saved:false};
@@ -2454,6 +2474,9 @@ async function sallyHandleMessage(q){
  if(/overtime|\bot\b|අතිකාල|ඕටී|ot rate/i.test(query)){
   const m=sallyMonthFromText(query),r=(state.entries||[]).filter(e=>String(e.date||'').startsWith(m)&&e.type==='ot'),h=r.reduce((n,e)=>n+(Number(e.hours)||0),0),rate=Number(state.settings.otRate)||0;
   sallyReply(query,m+' OT විස්තර\nසුරැකි OT records: '+r.length+'\nඑකතුව: '+h.toFixed(2)+' පැය\nHourly rate: '+money(rate)+'\nඇස්තමේන්තු OT pay: '+money(h*rate)+'\nPayout delay: '+Number(state.settings.otDelay||0)+' මාස','OT details for '+m+'\nSaved OT records: '+r.length+'\nTotal: '+h.toFixed(2)+' hours\nHourly rate: '+money(rate)+'\nEstimated OT pay: '+money(h*rate)+'\nPayout delay: '+Number(state.settings.otDelay||0)+' month(s)');return;
+ }
+ if(/leave|නිවාඩු|casual|medical/i.test(query)&&(/this year|year to date|annual|yearly|වසරේ|වසරට|අවුරුද්දේ|අවුරුද්දට|මේ වසර|මේ අවුරුද්ද|වාර්ෂික|\b20\d{2}\b/i.test(query))){
+  sallyBuildAnnualLeaveAnswer(query,sallyYearFromText(query));return;
  }
  if(/leave|නිවාඩු|casual|medical/i.test(query)){
   const m=sallyMonthFromText(query),c=calc(m),r=(state.entries||[]).filter(e=>String(e.date||'').startsWith(m));
