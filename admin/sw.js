@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'salary-pro-admin-shell-v1';
+const CACHE_NAME = 'salary-pro-admin-shell-v2';
 const SHELL = ['./index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', event => {
@@ -37,7 +37,8 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  if (url.pathname.startsWith('/admin/')) {
+  const scopePath = new URL('./', self.registration.scope).pathname;
+  if (url.pathname.startsWith(scopePath)) {
     event.respondWith((async () => {
       const cached = await caches.match(request);
       if (cached) return cached;
