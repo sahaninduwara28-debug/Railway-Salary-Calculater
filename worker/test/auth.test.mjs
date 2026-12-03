@@ -126,6 +126,30 @@ function mockGoogleAndFirestore() {
       });
     }
 
+    if (path.endsWith("/diagnosticConsents") && method === "POST") {
+      const body = JSON.parse(init.body || "{}");
+      const uid = new URL(url).searchParams.get("documentId");
+      consents.set(uid, Object.fromEntries(Object.entries(body.fields || {}).map(([k, v]) => [k, decodeTestValue(v)])));
+      return new Response(JSON.stringify({ name: path + "/" + uid }), {
+        status: 200, headers: { "content-type": "application/json" }
+      });
+    }
+
+    if (path.endsWith("/diagnosticEvents") && method === "POST") {
+      const body = JSON.parse(init.body || "{}");
+      const id = new URL(url).searchParams.get("documentId");
+      events.set(id, Object.fromEntries(Object.entries(body.fields || {}).map(([k, v]) => [k, decodeTestValue(v)])));
+      return new Response(JSON.stringify({ name: path + "/" + id }), {
+        status: 200, headers: { "content-type": "application/json" }
+      });
+    }
+
+    if (path.endsWith("/diagnosticUsers") && method === "POST") {
+      return new Response(JSON.stringify({ name: path }), {
+        status: 200, headers: { "content-type": "application/json" }
+      });
+    }
+
     if (path.endsWith(":runQuery")) {
       const body = JSON.parse(init.body || "{}");
       const query = body.structuredQuery || {};
