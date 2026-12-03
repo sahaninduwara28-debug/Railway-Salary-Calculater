@@ -382,12 +382,13 @@ $("exportUsers").addEventListener("click",()=>{
 async function loadUsers(){
  $("refreshBtn").disabled=true;status("loadStatus","Cloud දත්ත ලබාගනිමින්…");
  try{
-  const snap=await getDocs(collection(db,"users"));
-  users=snap.docs.map(d=>({...d.data(),__uid:d.id}));
+  const listConsentedUsers=httpsCallable(functions,"adminListConsentedUsers");
+  const result=await listConsentedUsers({});
+  users=Array.isArray(result.data?.users)?result.data.users:[];
   if(selectedUser)selectedUser=users.find(u=>u.__uid===selectedUser.__uid)||null;
   renderStats();renderList();renderDetails();
   await loadSallyAiAnalytics();
-  status("loadStatus",users.length+" දෙනෙකුගේ Cloud දත්ත ලබාගත්තා.","success");
+  status("loadStatus",users.length+" දෙනෙකුගේ වලංගු Cloud Consent සහිත දත්ත පමණක් ලබාගත්තා.","success");
  }catch(e){console.error(e);status("loadStatus","දත්ත ලබාගැනීමට නොහැකි වුණා: "+e.message,"error")}
  finally{$("refreshBtn").disabled=false}
 }
