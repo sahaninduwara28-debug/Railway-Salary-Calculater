@@ -1003,29 +1003,6 @@ function renderProfile(){let p=state.profile||{},name=p.name||'User';avatarInto(
 function toggleTheme(){document.body.classList.toggle('light');localStorage.salaryProTheme=document.body.classList.contains('light')?'light':'dark'}if(localStorage.salaryProTheme==='light')document.body.classList.add('light');
 // Robust bilingual UI: translate exact UI text nodes, including dynamically rendered rows.
 const SI_TEXT={
-  Object.assign(SI_TEXT,{
-   'Personalise Salary Pro and manage protection':'Salary Pro පුද්ගලීකරණය සහ ආරක්ෂාව කළමනාකරණය කරන්න',
-   'Manage your salary, privacy and app preferences':'ඔබේ වැටුප්, පෞද්ගලිකත්වය සහ යෙදුම් අභිරුචි කළමනාකරණය කරන්න',
-   'Find a setting':'සැකසුමක් සොයන්න','Search settings…':'සැකසුම් සොයන්න…',
-   'Personal':'පුද්ගලික','Connected Services':'සම්බන්ධිත සේවා','Security & Privacy':'ආරක්ෂාව සහ පෞද්ගලිකත්වය',
-   'Daily Use':'දෛනික භාවිතය','Storage':'දත්ත ගබඩාව','Developer':'සංවර්ධක',
-   'Salary & Leave':'වැටුප් සහ නිවාඩු','Basic pay, overtime, allowances and leave rules':'මූලික වැටුප, අතිකාල, දීමනා සහ නිවාඩු නීති',
-   'Appearance & Language':'පෙනුම සහ භාෂාව','Theme, display and app language':'තේමාව, පෙනුම සහ යෙදුමේ භාෂාව',
-   'Google Calendar':'Google දින දර්ශනය','Connect, import events and choose months':'සම්බන්ධ කරන්න, සිදුවීම් ආයාත කරන්න සහ මාස තෝරන්න',
-   'App Lock, biometrics, OTP and encryption':'App Lock, ජෛව හඳුනාගැනීම, OTP සහ සංකේතනය',
-   'Smart Reminders':'ස්මාර්ට් මතක් කිරීම්','Attendance, salary and OT notifications':'පැමිණීම, වැටුප් සහ OT දැනුම්දීම්',
-   'Data & Backup':'දත්ත සහ උපස්ථ','Backup, restore, export and print':'උපස්ථ, ප්‍රතිස්ථාපනය, අපනයනය සහ මුද්‍රණය',
-   'Developer Diagnostics':'සංවර්ධක දෝෂ පරීක්ෂාව','Local technical logs and troubleshooting':'මෙම උපාංගයේ තාක්ෂණික ලොග් සහ දෝෂ සොයා බැලීම',
-   'Settings':'සැකසුම්','Connect and import your attendance events':'ඔබේ පැමිණීමේ සිදුවීම් සම්බන්ධ කර ආයාත කරන්න',
-   'Salary, overtime, allowances and leave rules':'වැටුප්, අතිකාල, දීමනා සහ නිවාඩු නීති',
-   'Manage access, verification and encrypted storage':'ප්‍රවේශය, සත්‍යාපනය සහ සංකේතනය කළ දත්ත ගබඩාව කළමනාකරණය කරන්න',
-   'Personalise how Salary Pro looks and reads':'Salary Pro පෙනුම සහ භාෂාව ඔබට අවශ්‍ය ලෙස සකසන්න',
-   'Manage your local reminders and notifications':'ඔබගේ දේශීය මතක් කිරීම් සහ දැනුම්දීම් කළමනාකරණය කරන්න',
-   'Keep your information portable and protected':'ඔබගේ තොරතුරු උපස්ථ කර ආරක්ෂිතව තබාගන්න',
-   'Local troubleshooting tools':'දේශීය දෝෂ පරීක්ෂණ මෙවලම්',
-   'Salary Pro Ultimate · Settings':'Salary Pro Ultimate · සැකසුම්'
-  });
-
 'Dashboard':'පාලක පුවරුව','Attendance & OT':'පැමිණීම සහ අතිකාල','Salary History':'වැටුප් ඉතිහාසය','My Profile':'මගේ පැතිකඩ','Settings & Sync':'සැකසුම් සහ සමමුහුර්තකරණය','Monthly overview':'මාසික සාරාංශය','Salary and attendance overview':'වැටුප් සහ පැමිණීමේ සාරාංශය','Net salary / අතට ලැබෙන':'ශුද්ධ වැටුප / අතට ලැබෙන','After deductions':'අඩුකිරීම්වලින් පසු','Overtime / OT':'අතිකාල / OT','OT recorded':'සටහන් කළ OT','Incentive':'දිරි දීමනාව','Attendance based':'පැමිණීම මත පදනම්ව','Leave count':'නිවාඩු ගණන','Weighted leave total':'බරිත නිවාඩු එකතුව','Salary breakdown':'වැටුප් විස්තරය','Monthly salary trend':'මාසික වැටුප් ප්‍රවණතාව','OT payout tracking / ගෙවිය යුතු OT':'OT ගෙවීම් සටහන','Mark each month as paid when received':'ලැබුණු විට මාසය ගෙවා අවසන් ලෙස සලකුණු කරන්න','OT earned month':'OT උපයාගත් මාසය','Hours':'පැය','Amount':'මුදල','Expected payout':'අපේක්ෂිත ගෙවීම','Status':'තත්ත්වය','This month\'s entries':'මෙම මාසයේ සටහන්','Add Entry':'සටහනක් එක් කරන්න','Add entry':'සටහනක් එක් කරන්න','Attendance calendar / පැමිණීමේ දින දර්ශනය':'පැමිණීමේ දින දර්ශනය','Attendance & OT entries':'පැමිණීම සහ OT සටහන්','Edit or remove records any time':'ඕනෑම වේලාවක සටහන් සංස්කරණය හෝ මකා දැමිය හැක','Date':'දිනය','Type':'වර්ගය','Note':'සටහන','Actions':'ක්‍රියාමාර්ග','Saved salary months':'සුරැකි වැටුප් මාස','Save current month':'වත්මන් මාසය සුරකින්න','Save monthly snapshots to keep historical values':'පැරණි අගයන් තබාගැනීමට මාසික සාරාංශ සුරකින්න','Personal Details':'පුද්ගලික විස්තර','Change photo':'ඡායාරූපය වෙනස් කරන්න','Remove':'ඉවත් කරන්න','Full name / සම්පූර්ණ නම *':'සම්පූර්ණ නම *','NIC number / ජාතික හැඳුනුම්පත් අංකය *':'ජාතික හැඳුනුම්පත් අංකය *','Phone number / දුරකථන අංකය *':'දුරකථන අංකය *','Employee ID / සේවක අංකය *':'සේවක අංකය *','Workplace / සේවා ස්ථානය':'සේවා ස්ථානය','Job title / තනතුර':'තනතුර','Address / ලිපිනය':'ලිපිනය','Email / ඊමේල් (from your Google account)':'ඊමේල් (Google ගිණුමෙන්)','Save personal details':'පුද්ගලික විස්තර සුරකින්න','Clear fields':'හිස් කරන්න','Profile preview':'පැතිකඩ පෙරදසුන','Salary settings':'වැටුප් සැකසුම්','Save salary settings':'වැටුප් සැකසුම් සුරකින්න','Security & Cloud':'ආරක්ෂාව සහ Cloud','Sign in with Google to back up your data to the cloud and to import your Google Calendar. Your Firebase settings are already built in.':'ඔබගේ දත්ත Cloud වෙත උපස්ථ කිරීමට සහ Google Calendar ආයාත කිරීමට Google සමඟ ඇතුළු වන්න. Firebase සැකසුම් දැනටමත් ඇතුළත් කර ඇත.','Firebase web config (JSON)':'Firebase Web සැකසුම (JSON)','Save Firebase config':'Firebase සැකසුම සුරකින්න','Sign in with Google':'Google සමඟ ඇතුළු වන්න','Sync now':'දැන් සමමුහුර්ත කරන්න','Import selected month from Google Calendar':'Google Calendar වෙතින් තෝරාගත් මාසය ආයාත කරන්න','Set / Change PIN':'PIN සකසන්න / වෙනස් කරන්න','Lock now':'දැන් අගුළු දමන්න','Enable fingerprint / face':'ඇඟිලි සලකුණ / මුහුණ සක්‍රිය කරන්න','Turn off fingerprint / face':'ඇඟිලි සලකුණ / මුහුණ අක්‍රිය කරන්න','Backup / Export':'උපස්ථ / අපනයනය','Download JSON backup':'JSON උපස්ථය බාගන්න','Restore backup':'උපස්ථය නැවත ලබාගන්න','Export CSV':'CSV අපනයනය','Print / Save PDF':'මුද්‍රණය / PDF ලෙස සුරකින්න','Google Logout':'Google වෙතින් ඉවත් වන්න','Theme':'තේමාව','Google Login':'Google පිවිසුම','English':'English','සිංහල':'සිංහල','Medical leave':'වෛද්‍ය නිවාඩු','Casual leave':'අනියම් නිවාඩු','Half day':'අර්ධ දින නිවාඩු','Short leave':'කෙටි නිවාඩු','Duty leave':'රාජකාරි නිවාඩු','Overtime':'අතිකාල','Bata':'බටා','Edit':'සංස්කරණය','Delete':'මකන්න','View':'බලන්න','Paid':'ගෙවා ඇත','Pending':'බලාපොරොත්තුවෙන්','No records yet.':'තවම සටහන් නැත.','No saved months yet.':'සුරැකි මාස නැත.','No records for this month yet.':'මෙම මාසයට තවම සටහන් නැත.','No saved paysheets':'සුරැකි වැටුප් පත්‍රිකා නැත.',
 // Additional complete labels used by the current V3.5 screens and dialogs.
 'Personal payroll & attendance manager · V3.5':'පුද්ගලික වැටුප් සහ පැමිණීමේ කළමනාකරණය · V3.5',
@@ -1055,6 +1032,29 @@ const SI_TEXT={
 };
 Object.assign(SI_TEXT,{"Sally":"සැලි","Monthly salary":"මාසික වැටුප","OT details":"OT විස්තර","Leave balance":"නිවාඩු ශේෂය","Analyze this month":"මෙම මාසය විශ්ලේෂණය කරන්න","Help":"උදව්",
 "Import last 12 months":"පසුගිය මාස 12 ආයාත කරන්න","Choose months":"මාස තෝරන්න","Historical Calendar Import":"පැරණි දින දර්ශන තොරතුරු ආයාත කිරීම","Choose months to import from Google Calendar":"Google Calendar වෙතින් ආයාත කිරීමට මාස තෝරන්න","The list shows the current month and previous 11 months. Existing manual records are kept.":"ලැයිස්තුවේ වත්මන් මාසය සහ පෙර මාස 11 ඇතුළත් වේ. ඔබ විසින් අතින් ඇතුළත් කළ සටහන් ආරක්ෂා වේ.","Select all":"සියල්ල තෝරන්න","Clear selection":"තේරීම ඉවත් කරන්න","Cancel":"අවලංගු කරන්න","Import selected":"තෝරාගත් මාස ආයාත කරන්න","Close":"වසන්න","Historical import includes this month and the previous 11 calendar months. You can also select individual months.":"මෙම මාසය සහ පෙර දින දර්ශන මාස 11 ආයාත කළ හැක. අවශ්‍ය මාස පමණක්ද තෝරාගත හැක."});
+
+Object.assign(SI_TEXT,{
+ 'Personalise Salary Pro and manage protection':'Salary Pro පුද්ගලීකරණය සහ ආරක්ෂාව කළමනාකරණය කරන්න',
+ 'Manage your salary, privacy and app preferences':'ඔබේ වැටුප්, පෞද්ගලිකත්වය සහ යෙදුම් අභිරුචි කළමනාකරණය කරන්න',
+ 'Find a setting':'සැකසුමක් සොයන්න','Search settings…':'සැකසුම් සොයන්න…',
+ 'Personal':'පුද්ගලික','Connected Services':'සම්බන්ධිත සේවා','Security & Privacy':'ආරක්ෂාව සහ පෞද්ගලිකත්වය',
+ 'Daily Use':'දෛනික භාවිතය','Storage':'දත්ත ගබඩාව','Developer':'සංවර්ධක',
+ 'Salary & Leave':'වැටුප් සහ නිවාඩු','Basic pay, overtime, allowances and leave rules':'මූලික වැටුප, අතිකාල, දීමනා සහ නිවාඩු නීති',
+ 'Appearance & Language':'පෙනුම සහ භාෂාව','Theme, display and app language':'තේමාව, පෙනුම සහ යෙදුමේ භාෂාව',
+ 'Google Calendar':'Google දින දර්ශනය','Connect, import events and choose months':'සම්බන්ධ කරන්න, සිදුවීම් ආයාත කරන්න සහ මාස තෝරන්න',
+ 'App Lock, biometrics, OTP and encryption':'App Lock, ජෛව හඳුනාගැනීම, OTP සහ සංකේතනය',
+ 'Smart Reminders':'ස්මාර්ට් මතක් කිරීම්','Attendance, salary and OT notifications':'පැමිණීම, වැටුප් සහ OT දැනුම්දීම්',
+ 'Data & Backup':'දත්ත සහ උපස්ථ','Backup, restore, export and print':'උපස්ථ, ප්‍රතිස්ථාපනය, අපනයනය සහ මුද්‍රණය',
+ 'Developer Diagnostics':'සංවර්ධක දෝෂ පරීක්ෂාව','Local technical logs and troubleshooting':'මෙම උපාංගයේ තාක්ෂණික ලොග් සහ දෝෂ සොයා බැලීම',
+ 'Settings':'සැකසුම්','Connect and import your attendance events':'ඔබේ පැමිණීමේ සිදුවීම් සම්බන්ධ කර ආයාත කරන්න',
+ 'Salary, overtime, allowances and leave rules':'වැටුප්, අතිකාල, දීමනා සහ නිවාඩු නීති',
+ 'Manage access, verification and encrypted storage':'ප්‍රවේශය, සත්‍යාපනය සහ සංකේතනය කළ දත්ත ගබඩාව කළමනාකරණය කරන්න',
+ 'Personalise how Salary Pro looks and reads':'Salary Pro පෙනුම සහ භාෂාව ඔබට අවශ්‍ය ලෙස සකසන්න',
+ 'Manage your local reminders and notifications':'ඔබගේ දේශීය මතක් කිරීම් සහ දැනුම්දීම් කළමනාකරණය කරන්න',
+ 'Keep your information portable and protected':'ඔබගේ තොරතුරු උපස්ථ කර ආරක්ෂිතව තබාගන්න',
+ 'Local troubleshooting tools':'දේශීය දෝෂ පරීක්ෂණ මෙවලම්',
+ 'Salary Pro Ultimate · Settings':'Salary Pro Ultimate · සැකසුම්'
+});
 const LANG_NODE_ORIGINAL=new WeakMap();
 const LANG_ATTR_ORIGINAL=new WeakMap();
 let applyingLanguage=false;
