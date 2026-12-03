@@ -1280,12 +1280,24 @@ async function loadFirebase(){
    if(isNativeCapacitor()){
     if(!window.FirebaseAppCheck?.initialize)throw new Error('Native Firebase App Check plugin is missing from this APK. Rebuild the Android app.');
     if(!fbNativeAppCheckInitialized){await window.FirebaseAppCheck.initialize({isTokenAutoRefreshEnabled:true});fbNativeAppCheckInitialized=true;}
+    // Obtain a fresh native Play Integrity token before wiring it into the JS SDK.
+    // Record only non-secret JWT metadata; never log or display the token itself.
+    const nativeTokenResult=await window.FirebaseAppCheck.getToken({forceRefresh:true});
+    const nativeToken=String(nativeTokenResult?.token||'');
+    const nativeTokenParts=nativeToken.split('.');
+    if(nativeTokenParts.length!==3)throw new Error('Native App Check did not return a valid JWT-shaped token.');
+    if(!Number.isFinite(Number(nativeTokenResult?.expireTimeMillis))||Number(nativeTokenResult.expireTimeMillis)<=Date.now())throw new Error('Native App Check returned an expired or invalid token expiry.');
+    let nativeClaims={};try{const payload=nativeTokenParts[1].replace(/-/g,'+').replace(/_/g,'/');nativeClaims=JSON.parse(decodeURIComponent(Array.from(atob(payload.padEnd(Math.ceil(payload.length/4)*4,'='))).map(ch=>'%'+ch.charCodeAt(0).toString(16).padStart(2,'0')).join('')));}catch(_){}
+    const expectedAndroidAppId='1:991198165482:android:57330e12b1b0735c679a93';
+    const tokenSubject=String(nativeClaims.sub||nativeClaims.app_id||nativeClaims.appId||'');
+    window._sallyAppCheckDiag={tokenReceived:true,jwtParts:nativeTokenParts.length,expiresInSeconds:Math.floor((Number(nativeTokenResult.expireTimeMillis)-Date.now())/1000),projectAudience:Array.isArray(nativeClaims.aud)?nativeClaims.aud.join(','):String(nativeClaims.aud||''),tokenSubject,androidAppIdMatch:tokenSubject===expectedAndroidAppId,issuer:String(nativeClaims.iss||'')};
+    console.info('Sally native App Check preflight (no token value):',window._sallyAppCheckDiag);
     // Play Integrity tokens belong to the Android Firebase app identity, not the separate Web app identity.
     // Keep the existing Web app for Auth/Firestore and use an Android-configured app for AI Logic + App Check.
-    const nativeAiConfig={...c,appId:'1:991198165482:android:57330e12b1b0735c679a93'};
+    const nativeAiConfig={...c,appId:expectedAndroidAppId};
     let nativeAiApp=appMod.getApps().find(a=>a.name==='salarypro-ai-native');
     if(!nativeAiApp)nativeAiApp=appMod.initializeApp(nativeAiConfig,'salarypro-ai-native');
-    const nativeProvider=new appCheckMod.CustomProvider({getToken:async()=>{const result=await window.FirebaseAppCheck.getToken({forceRefresh:false});if(!result?.token)throw new Error('Native App Check returned an empty token.');return {token:result.token,expireTimeMillis:result.expireTimeMillis};}});
+    const nativeProvider=new appCheckMod.CustomProvider({getToken:async()=>{const result=await window.FirebaseAppCheck.getToken({forceRefresh:false});if(!result?.token)throw new Error('Native App Check returned an empty token.');if(!Number.isFinite(Number(result.expireTimeMillis))||Number(result.expireTimeMillis)<=Date.now())throw new Error('Native App Check returned an expired token.');return {token:result.token,expireTimeMillis:Number(result.expireTimeMillis)};}});
     await appCheckMod.initializeAppCheck(nativeAiApp,{provider:nativeProvider,isTokenAutoRefreshEnabled:true});
     window._sallyAIApp=nativeAiApp;
     fbAppCheckReady=true;fbAppCheckError='';
@@ -2222,7 +2234,8 @@ async function sallyAskCloudAI(question){
  }catch(error){
   if(!recorded&&user)await recordSallyGeminiUsage(false,Date.now()-started);
   console.warn('Sally Gemini Cloud AI unavailable:',error?.code||error?.message||'unknown');
-  sallyAddMessage('assistant',sallyIsSinhala(question)?'Gemini Cloud AI භාවිත කළ නොහැක: '+(error?.message||'ගැටලුවක් ඇති වුණා')+'\nOffline Sally භාවිත කරගෙන යන්න.':'Gemini Cloud AI is unavailable: '+(error?.message||'Something went wrong')+'\nOffline Sally is still available.');
+  const diag=window._sallyAppCheckDiag;const diagText=diag?'\nApp Check diagnostic: token '+(diag.tokenReceived?'received':'missing')+', JWT parts '+diag.jwtParts+', Android app ID match '+(diag.androidAppIdMatch?'yes':'no')+', expires in '+diag.expiresInSeconds+'s.':'';
+  sallyAddMessage('assistant',sallyIsSinhala(question)?'Gemini Cloud AI භාවිත කළ නොහැක: '+(error?.message||'ගැටලුවක් ඇති වුණා')+diagText+'\nOffline Sally භාවිත කරගෙන යන්න.':'Gemini Cloud AI is unavailable: '+(error?.message||'Something went wrong')+diagText+'\nOffline Sally is still available.');
   sallySetStatus('Gemini Cloud AI unavailable · Offline Sally is still ready.');
  }
 }
