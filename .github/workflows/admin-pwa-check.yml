@@ -1,0 +1,92 @@
+name: Admin PWA and Functions Checks
+
+on:
+  push:
+    branches:
+      - admin-pwa-secure-v1
+    paths:
+      - 'admin/**'
+      - 'functions/**'
+      - '.github/workflows/admin-pwa-check.yml'
+  pull_request:
+    branches:
+      - admin-pwa-secure-v1
+    paths:
+      - 'admin/**'
+      - 'functions/**'
+      - '.github/workflows/admin-pwa-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Functions dependencies
+        working-directory: functions
+        run: npm install --package-lock=false --ignore-scripts --no-audit --no-fund
+
+      - name: Check Cloud Functions JavaScript syntax
+        working-directory: functions
+        run: node --check index.js
+
+      - name: Check Admin PWA module syntax
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+
+          class ModuleExtractor(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.capture = False
+                  self.parts = []
+
+              def handle_starttag(self, tag, attrs):
+                  if tag == "script" and dict(attrs).get("type") == "module":
+                      self.capture = True
+
+              def handle_endtag(self, tag):
+                  if tag == "script" and self.capture:
+                      self.capture = False
+
+              def handle_data(self, data):
+                  if self.capture:
+                      self.parts.append(data)
+
+          parser = ModuleExtractor()
+          parser.feed(Path("admin/index.html").read_text(encoding="utf-8"))
+          source = "\n".join(parser.parts)
+          if not source.strip():
+              raise SystemExit("No module script found in admin/index.html")
+          Path("/tmp/admin-pwa-module.mjs").write_text(source, encoding="utf-8")
+          print("Extracted Admin PWA module script.")
+          PY
+          node --check --input-type=module < /tmp/admin-pwa-module.mjs
+
+      - name: Verify PWA shell files
+        run: |
+          test -s admin/index.html
+          test -s admin/manifest.webmanifest
+          test -s admin/sw.js
+          test -s admin/icon.svg
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          manifest = json.loads(Path("admin/manifest.webmanifest").read_text(encoding="utf-8"))
+          assert manifest.get("name") == "Salary Pro Admin"
+          assert manifest.get("start_url")
+          assert manifest.get("display") == "standalone"
+          print("PWA manifest and shell files are valid.")
+          PY
