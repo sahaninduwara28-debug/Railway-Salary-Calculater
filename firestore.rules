@@ -20,9 +20,9 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      // Users can read only their own backup. Admin can read all user backups.
-      allow get, list: if signedIn()
-        && (request.auth.uid == userId || isAdmin());
+      // User clients can read only their own backup. Admin access is server-mediated
+      // through consent-checking callable functions; direct admin reads are denied.
+      allow get, list: if signedIn() && request.auth.uid == userId;
 
       // Every user write must carry explicit cloud-consent metadata.
       allow create, update: if signedIn()
