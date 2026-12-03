@@ -25,17 +25,22 @@ function denied(fn) { assert.throws(fn, /Cloud Sync consent or signed-in account
 
 check('Sally AI usage rule matches the shared model constant used by app generation and telemetry', () => {
   const appModel = html.match(/const SALLY_GEMINI_MODEL='([^']+)'/);
-  const ruleModel = firestoreRules.match(/data\.model == '([^']+)'/);
+  const fallbackModel = html.match(/const SALLY_GEMINI_FALLBACK_MODEL='([^']+)'/);
+  const ruleModels = firestoreRules.match(/data\.model in \[([^\]]+)\]/);
   const usageStart = html.indexOf('async function recordSallyGeminiUsage(');
   const usageEnd = html.indexOf('async function sallyAskCloudAI(', usageStart);
-  assert(appModel, 'A shared Sally Gemini model constant must be present');
-  assert(ruleModel, 'Firestore must constrain the Sally usage model');
+  assert(appModel, 'A shared primary Sally Gemini model constant must be present');
+  assert(fallbackModel, 'A shared fallback Sally Gemini model constant must be present');
+  assert(ruleModels, 'Firestore must constrain the allowed Sally usage models');
   assert(usageStart >= 0 && usageEnd > usageStart, 'Sally usage transaction must be present');
   const usageSource = html.slice(usageStart, usageEnd);
-  assert.match(html, /model:SALLY_GEMINI_MODEL/, 'Gemini generation must use the shared model constant');
-  assert.equal((usageSource.match(/model:SALLY_GEMINI_MODEL/g) || []).length, 2,
-    'Both new and existing daily usage documents must be written with the current model');
-  assert.equal(ruleModel[1], appModel[1], 'Firestore usage rule and app model constant must match');
+  assert.match(html, /model:SALLY_GEMINI_MODEL/, 'Gemini generation must use the shared primary model constant');
+  assert.match(usageSource, /modelUsed=SALLY_GEMINI_MODEL/, 'Usage telemetry must default to the primary model');
+  assert.equal((usageSource.match(/model:modelUsed/g) || []).length, 2,
+    'Both new and existing daily usage documents must record the model that actually responded');
+  const allowedModels = [...ruleModels[1].matchAll(/'([^']+)'/g)].map(match => match[1]).sort();
+  assert.deepEqual(allowedModels, [appModel[1], fallbackModel[1]].sort(),
+    'Firestore must allow only the primary and fallback model constants');
 });
 
 store.set('consent:user-A', true);
