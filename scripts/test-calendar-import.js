@@ -36,7 +36,7 @@ assert.match(html, /window\.SalaryProGoogleAuth/, 'Android Calendar must use the
 assert.match(html, /serverAuthCode/, 'Android Calendar must exchange a server authorization code');
 assert.doesNotMatch(html, /SalaryProCalendarAuth/, 'The custom Java CalendarAuth bridge must not be used');
 
-assert.match(html, /firebasejs\\/12\\.8\\.0\\//, 'Firebase JS SDK must support request AbortSignal for Sally cancellation');
+assert.ok(html.includes('firebasejs/12.8.0/'), 'Firebase JS SDK must support request AbortSignal for Sally cancellation');
 const packageJson = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
 assert.equal(packageJson.dependencies.firebase, '^11.2.0', 'root Firebase dependency must stay compatible with Capacitor Firebase App Check 7.x');
 assert.equal(packageJson.dependencies['@capacitor-firebase/app-check'], '7.5.0', 'Capacitor 7 App Check native plugin must be preserved');
