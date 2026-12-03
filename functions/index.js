@@ -376,7 +376,7 @@ function getCalendarOAuthCredentials() {
 
 function calendarGoogleError(payload, status) {
   const code = String(payload?.error || 'unknown_error').slice(0, 80);
-  const description = String(payload?.error_description || '').replace(/[\\r\\n]+/g, ' ').slice(0, 180);
+  const description = String(payload?.error_description || '').replace(/[\r\n]+/g, ' ').slice(0, 180);
   return code + (description ? ': ' + description : '') + ' (HTTP ' + Number(status || 0) + ')';
 }
 
@@ -440,7 +440,7 @@ exports.getGoogleCalendarEvents = onCall({ secrets: [GOOGLE_OAUTH_CLIENT_ID, GOO
   const startDate = new Date(start);
   const endDate = new Date(end);
   if (!Number.isFinite(startDate.getTime()) || !Number.isFinite(endDate.getTime()) ||
-      !/^\\d{4}-\\d{2}-\\d{2}T/.test(start) || !/^\\d{4}-\\d{2}-\\d{2}T/.test(end) ||
+      !/^\d{4}-\d{2}-\d{2}T/.test(start) || !/^\d{4}-\d{2}-\d{2}T/.test(end) ||
       startDate >= endDate) {
     throw new HttpsError('invalid-argument', 'Select a valid Calendar date range.');
   }
