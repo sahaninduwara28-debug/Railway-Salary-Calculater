@@ -5,7 +5,7 @@ import re
 import sys
 
 PLUGIN_CLASS = "SalaryProCalendarAuthorizationPlugin"
-PLAY_SERVICES_AUTH = "com.google.android.gms:play-services-auth:22.0.0"
+PLAY_SERVICES_AUTH = "com.google.android.gms:play-services-auth:21.6.0"
 
 PLUGIN_SOURCE = r"""package __PACKAGE__;
 

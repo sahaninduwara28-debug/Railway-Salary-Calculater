@@ -46,7 +46,7 @@ class NativeCalendarPatchTests(unittest.TestCase):
             main = (source / "MainActivity.java").read_text(encoding="utf-8")
             self.assertIn("registerPlugin(SalaryProCalendarAuthorizationPlugin.class);", main)
             self.assertIn("super.onCreate(savedInstanceState);", main)
-            self.assertIn("play-services-auth:22.0.0", gradle.read_text(encoding="utf-8"))
+            self.assertIn("play-services-auth:21.6.0", gradle.read_text(encoding="utf-8"))
 
     def test_is_idempotent(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -57,7 +57,7 @@ class NativeCalendarPatchTests(unittest.TestCase):
             main = (source / "MainActivity.java").read_text(encoding="utf-8")
             self.assertEqual(main.count("registerPlugin(SalaryProCalendarAuthorizationPlugin.class);"), 1)
             self.assertEqual(main.count("super.onCreate(savedInstanceState);"), 1)
-            self.assertEqual(gradle.read_text(encoding="utf-8").count("play-services-auth:22.0.0"), 1)
+            self.assertEqual(gradle.read_text(encoding="utf-8").count("play-services-auth:21.6.0"), 1)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
