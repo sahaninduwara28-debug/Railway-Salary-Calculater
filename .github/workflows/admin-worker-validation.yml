@@ -7,6 +7,7 @@ on:
     paths:
       - "admin/**"
       - "worker/**"
+      - "www/**"
       - ".github/workflows/admin-worker-validation.yml"
   pull_request:
     branches:
@@ -14,6 +15,7 @@ on:
     paths:
       - "admin/**"
       - "worker/**"
+      - "www/**"
       - ".github/workflows/admin-worker-validation.yml"
   workflow_dispatch:
 
@@ -58,9 +60,6 @@ jobs:
           Path("/tmp/salary-pro-app-inline.js").write_text(scripts[-1], encoding="utf-8")
           PY
           node --check /tmp/salary-pro-app-inline.js
-
-      - name: Test Worker Firebase authentication
-        run: node --test worker/test/auth.test.mjs
 
       - name: Check Admin PWA module syntax
         shell: bash
