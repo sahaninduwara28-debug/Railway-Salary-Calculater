@@ -35,6 +35,9 @@ jobs:
       - name: Check Worker JavaScript syntax
         run: node --check worker/src/index.js
 
+      - name: Test Worker Firebase authentication
+        run: node --test worker/test/auth.test.mjs
+
       - name: Check Admin PWA module syntax
         shell: bash
         run: |
