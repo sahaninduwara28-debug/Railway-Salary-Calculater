@@ -140,6 +140,39 @@ function decryptEnvelope(envelope, key) {
   }
 }
 
+function hasValidCloudConsent(record, uid) {
+  const consent = record && record.privacyConsent;
+  return !!consent && typeof consent === 'object'
+    && consent.accepted === true
+    && consent.version === 'salarypro-cloud-consent-v1'
+    && consent.userUid === uid
+    && typeof consent.acceptedAt === 'string'
+    && consent.acceptedAt.length > 0;
+}
+
+// Admin may discover only users with a valid, matching cloud-consent record.
+// This is intentionally server-mediated: Firestore client rules do not grant
+// the Admin account blanket read access to /users.
+exports.adminListConsentedUsers = onCall(async (request) => {
+  const adminUid = requireAuth(request);
+  if (adminUid !== ADMIN_UID) throw new HttpsError('permission-denied', 'Admin access is not permitted.');
+
+  const snapshot = await db.collection('users').get();
+  const users = snapshot.docs
+    .filter((doc) => hasValidCloudConsent(doc.data(), doc.id))
+    .map((doc) => ({ ...doc.data(), __uid: doc.id }));
+
+  await db.collection('adminVaultAudit').add({
+    adminUid,
+    action: 'list_consented_users',
+    resultCount: users.length,
+    scannedCount: snapshot.size,
+    createdAt: admin.firestore.FieldValue.serverTimestamp()
+  });
+
+  return { users, count: users.length };
+});
+
 exports.startVaultTotpEnrollment = onCall({ secrets: [OTP_PEPPER] }, async (request) => {
   const uid = requireAuth(request);
   await assertVaultRecoveryEnabled(uid);
@@ -347,6 +380,9 @@ exports.adminReadUserData = onCall({ secrets: [VAULT_RECOVERY_PRIVATE_KEY] }, as
   const snap = await db.collection('users').doc(targetUid).get();
   if (!snap.exists) throw new HttpsError('not-found', 'User backup not found.');
   const record = snap.data();
+  if (!hasValidCloudConsent(record, targetUid)) {
+    throw new HttpsError('permission-denied', 'This user has not granted valid cloud-data access consent. No data was opened.');
+  }
   let state = record.state || null;
   if (record.encryptedBackup) {
     const key = decryptDataKey(record.encryptedBackup, VAULT_RECOVERY_PRIVATE_KEY.value());
