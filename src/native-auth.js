@@ -19,10 +19,6 @@ window.SalaryProCamera = Camera;
 import { LocalNotifications } from '@capacitor/local-notifications';
 window.SalaryProLocalNotifications = LocalNotifications;
 
-// Native Google Calendar permission authorization through Android AuthorizationClient.
-import { registerPlugin } from '@capacitor/core';
-window.SalaryProCalendarAuth = registerPlugin('SalaryProCalendarAuth');
-
 // Bundle native Android/iOS speech recognition for Sally voice input.
 import { SpeechRecognition } from '@capacitor-community/speech-recognition';
 window.SalaryProSpeechRecognition = SpeechRecognition;
