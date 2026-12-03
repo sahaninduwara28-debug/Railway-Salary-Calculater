@@ -350,11 +350,20 @@ function hasVerifiedCloudConsent(record, uid) {
 exports.adminListConsentUsers = onCall(async (request) => {
   const adminUid = requireAuth(request);
   if (adminUid !== ADMIN_UID) throw new HttpsError('permission-denied', 'Admin access is not permitted.');
-  const snap = await db.collection('users')
+  const pageSize = 100;
+  const cursor = String(request.data?.cursor || '');
+  if (cursor.length > 128) throw new HttpsError('invalid-argument', 'Invalid user-list cursor.');
+  let query = db.collection('users')
     .where('privacyConsent.accepted', '==', true)
     .where('privacyConsent.version', '==', 'salarypro-cloud-consent-v1')
-    .limit(500)
-    .get();
+    .orderBy(admin.firestore.FieldPath.documentId())
+    .limit(pageSize);
+  if (cursor) {
+    const cursorDoc = await db.collection('users').doc(cursor).get();
+    if (!cursorDoc.exists) throw new HttpsError('invalid-argument', 'User-list cursor is no longer available. Refresh the list.');
+    query = query.startAfter(cursorDoc);
+  }
+  const snap = await query.get();
   const users = [];
   for (const doc of snap.docs) {
     const record = doc.data();
@@ -371,11 +380,14 @@ exports.adminListConsentUsers = onCall(async (request) => {
       encryptedBackup: !!record.encryptedBackup
     });
   }
+  const lastDoc = snap.docs[snap.docs.length - 1];
+  const nextCursor = snap.size === pageSize && lastDoc ? lastDoc.id : null;
   await db.collection('adminVaultAudit').add({
     adminUid, action: 'list_consent_verified_users', resultCount: users.length,
+    pageSize, hasNextPage: !!nextCursor,
     createdAt: admin.firestore.FieldValue.serverTimestamp()
   });
-  return { users, limited: snap.size === 500 };
+  return { users, nextCursor };
 });
 
 exports.adminReadUserData = onCall({ secrets: [VAULT_RECOVERY_PRIVATE_KEY] }, async (request) => {
