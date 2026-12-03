@@ -45,6 +45,20 @@ assert.match(settingsMarkup, /id="restoreFile"/, 'Backup restore control must be
 assert.match(settingsMarkup, /id="developerDiagnosticsDialog"/, 'Developer diagnostics dialog must be preserved');
 assert.match(html, /iOS Settings-inspired navigation and grouped subpages/, 'iOS-inspired Settings styling must be included');
 assert.match(html, /Object\.assign\(SI_TEXT,\{[\s\S]*?'Salary & Leave':'වැටුප් සහ නිවාඩු'/, 'New Settings labels must have Sinhala translations');
+assert.match(settingsMarkup, /id="calendarWeekStart"/, 'Appearance settings must include calendar week start preference');
+assert.match(settingsMarkup, /id="reducedMotionToggle"/, 'Appearance settings must include reduced motion preference');
+assert.match(settingsMarkup, /id="hapticFeedbackToggle"/, 'Appearance settings must include haptic feedback preference');
+assert.match(settingsMarkup, /id="confirmDeleteToggle"/, 'Data settings must include delete confirmation preference');
+assert.match(html, /function renderAppPreferences\(\)/, 'App preferences renderer must exist');
+assert.match(html, /function setAppPreference\(name,enabled\)/, 'App preferences must be persisted');
+assert.match(html, /salaryProConfirmDelete.*confirm\('Delete this record\?'\)/, 'Delete confirmation preference must control attendance record deletion');
+assert.match(html, /salaryProReducedMotion/, 'Reduced motion preference must be persisted');
+assert.match(html, /navigator\.vibrate\(8\)/, 'Haptic feedback must be supported on compatible devices');
+assert.match(html, /function saveCalendarWeekStart\(value\)/, 'Calendar week-start preference handler must exist');
+assert.match(html, /weekStart\+7\)%7/, 'Attendance calendar must offset dates for chosen first weekday');
+assert.match(html, /attendanceCalendarWeekdays/, 'Attendance calendar weekday labels must be dynamically rendered');
+assert.match(html, /'Haptic Feedback':'ස්පර්ශ කම්පන ප්‍රතිචාර'/, 'New app preference labels must be translated into Sinhala');
+
 
 assert.match(settingsMarkup, /id="calendarConnectionStatus"/, 'Calendar status must be visible in Settings');
 const monthPickIndex = html.indexOf('id="monthPick"');
