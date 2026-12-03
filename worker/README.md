@@ -10,9 +10,10 @@ Both endpoints require a Firebase ID token in `Authorization: Bearer <idToken>`.
 
 ## Required Worker secrets
 Set with `wrangler secret put` (do not commit values):
-- `FIREBASE_API_KEY`
 - `FIREBASE_SERVICE_ACCOUNT_JSON` — service account JSON with least-privilege Firestore access
 - `VAULT_RECOVERY_PRIVATE_KEY` — PEM PKCS#8 RSA private key matching the public key used to wrap backup data keys
+
+Firebase Admin ID tokens are now verified locally with RS256 using Google's rotating Firebase signing-key set. The Worker checks the signature, project audience, issuer, expiry, issue time, auth time, and the allow-listed Admin UID. The public JWKS is cached according to its Cache-Control max-age; `FIREBASE_API_KEY` is no longer required for this verification flow. An existing Cloudflare secret with that name may remain unused until you choose to remove it.
 
 ## Worker variables
 - `FIREBASE_PROJECT_ID` = `railway-salary-calculato-1fd86`
