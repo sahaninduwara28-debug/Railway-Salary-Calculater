@@ -1,0 +1,126 @@
+name: Admin PWA and Worker Validation
+
+on:
+  push:
+    branches:
+      - feature/centralized-diagnostics-v1
+    paths:
+      - "admin/**"
+      - "worker/**"
+      - ".github/workflows/admin-worker-validation.yml"
+  pull_request:
+    branches:
+      - feature/centralized-diagnostics-v1
+    paths:
+      - "admin/**"
+      - "worker/**"
+      - ".github/workflows/admin-worker-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check Worker JavaScript syntax
+        run: node --check worker/src/index.js
+
+      - name: Test Worker authentication and diagnostics consent
+        run: node --test worker/test/auth.test.mjs
+
+      - name: Check main app diagnostics module syntax
+        run: node --check www/diagnostics-cloud.js
+
+      - name: Check app service worker syntax
+        run: node --check www/sw.js
+
+      - name: Check Firebase app HTML inline script syntax
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("www/index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script>(.*?)</script>", html, re.S | re.I)
+          scripts = [s for s in scripts if s.strip()]
+          if not scripts:
+              raise SystemExit("No inline scripts found in www/index.html")
+          Path("/tmp/salary-pro-app-inline.js").write_text(scripts[-1], encoding="utf-8")
+          PY
+          node --check /tmp/salary-pro-app-inline.js
+
+      - name: Test Worker Firebase authentication
+        run: node --test worker/test/auth.test.mjs
+
+      - name: Check Admin PWA module syntax
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("admin/index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r'<script type="module">(.*?)</script>', html, re.S | re.I)
+          if len(scripts) != 1:
+              raise SystemExit(f"Expected one module script, found {len(scripts)}")
+          Path("/tmp/admin-pwa-module.mjs").write_text(scripts[0], encoding="utf-8")
+          PY
+          node --check /tmp/admin-pwa-module.mjs
+
+      - name: Verify Worker URL and diagnostics consent UI
+        run: |
+          grep -F 'const WORKER_API_BASE="https://salarypro-admin-api.sahaninduwara28.workers.dev";' admin/index.html
+          grep -F 'salaryProDiagnosticsSharing' www/diagnostics-cloud.js
+          grep -F 'diagnostics/consent' www/diagnostics-cloud.js
+          grep -F '/admin/diagnostics' admin/index.html
+
+      - name: Secret hygiene check
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          import sys
+
+          # Detect real PEM payloads, not code that merely contains marker strings.
+          checks = {
+              "private key PEM block": re.compile(
+                  r"-----BEGIN (?:RSA )?PRIVATE KEY-----[\s\S]{40,}?-----END (?:RSA )?PRIVATE KEY-----"
+              ),
+              "OpenAI API key": re.compile(r"sk-proj-[A-Za-z0-9_-]{20,}"),
+              "embedded service-account JSON": re.compile(
+                  r"FIREBASE_SERVICE_ACCOUNT_JSON\s*=\s*\{"
+              ),
+          }
+
+          findings = []
+          for root in (Path("admin"), Path("worker")):
+              if not root.exists():
+                  continue
+              for path in root.rglob("*"):
+                  if not path.is_file() or ".git" in path.parts or path.suffix == ".map":
+                      continue
+                  try:
+                      source = path.read_text(encoding="utf-8")
+                  except UnicodeDecodeError:
+                      continue
+                  for label, pattern in checks.items():
+                      if pattern.search(source):
+                          findings.append(f"{path}: possible {label}")
+
+          if findings:
+              print("\n".join(findings))
+              print("Potential secret material found in tracked Admin/Worker source.")
+              sys.exit(1)
+
+          print("No embedded private-key blocks, API tokens, or service-account JSON found.")
+          PY
