@@ -50,6 +50,8 @@ jobs:
         run: node scripts/test-cloud-consent.js
       - name: Run Sally month-language regression tests
         run: node scripts/test-sally-month-parser.js
+      - name: Run Sally internet knowledge safety tests
+        run: node scripts/test-sally-knowledge.js
       - name: Run encrypted restore safety tests
         run: node scripts/test-vault-restore.js
       - name: Run encrypted durable-save safety tests
