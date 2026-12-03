@@ -2224,23 +2224,34 @@ async function recordSallyGeminiUsage(success,latencyMs){
  }catch(e){console.warn('Sally usage metadata was not saved:',e?.code||e?.message||'unknown');}
 }
 async function sallyAskCloudAI(question){
- const started=Date.now();let recorded=false;
+ const started=Date.now();
+ const recordUsage=(success)=>{if(user)recordSallyGeminiUsage(success,Date.now()-started).catch(e=>console.warn('Sally usage metadata was not saved:',e?.code||e?.message||'unknown'));};
  try{
   if(!sallyCloudAIEnabled())throw new Error('Gemini Cloud AI is turned off. Offline Sally is still available.');
   if(sallyCloudQuestionIsPrivate(question))throw new Error(sallyIsSinhala(question)?'මෙම ප්‍රශ්නයේ පුද්ගලික වැටුප්/පැමිණීමේ තොරතුරු තිබිය හැකියි. ඒවා Cloud වෙත නොයවන නිසා මේ ප්‍රශ්නය Offline Sally වෙතින් අහන්න.':'This looks like personal salary, attendance, leave or account information. It will not be sent to Gemini. Please ask Offline Sally instead.');
   if(!user)throw new Error('Sign in to your Salary Pro account before using Gemini Cloud AI.');
-  if(!fbAppCheckReady)throw new Error('Firebase App Check is not ready. Check Play Integrity registration and rebuild the Android APK.');
+  if(!fbAppCheckReady)throw new Error('Firebase App Check is not ready. Check Play Integrity registration and rebuild the Android APK. '+(fbAppCheckError||''));
   const model=window._sallyGeminiModel;
   if(!model)throw new Error('Gemini is not initialized. Reconnect Firebase and try again.');
-  const result=await model.generateContent(String(question||'').slice(0,1000));
+  sallySetStatus('Connecting to Gemini Cloud AI…');
+  let timeoutId;
+  const timeout=new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(new Error('Gemini request timed out after 45 seconds. Check internet access and App Check token diagnostics.')),45000);});
+  let result;
+  try{
+   sallySetStatus('Waiting for Gemini response…');
+   result=await Promise.race([model.generateContent(String(question||'').slice(0,1000)),timeout]);
+  }finally{clearTimeout(timeoutId);}
   const reply=String(result?.response?.text?.()||'').trim();
   if(!reply)throw new Error('Gemini returned an empty reply.');
-  await recordSallyGeminiUsage(true,Date.now()-started);recorded=true;
-  sallyAddMessage('assistant',reply);sallySpeak(reply);sallySetStatus('Gemini reply received · Only your general question was sent; Salary Pro records stayed on this device.');
+  // Show the answer immediately. Usage analytics must never delay Sally's reply.
+  sallyAddMessage('assistant',reply);sallySpeak(reply);
+  sallySetStatus('Gemini reply received · Only your general question was sent; Salary Pro records stayed on this device.');
+  recordUsage(true);
  }catch(error){
-  if(!recorded&&user)await recordSallyGeminiUsage(false,Date.now()-started);
+  recordUsage(false);
   console.warn('Sally Gemini Cloud AI unavailable:',error?.code||error?.message||'unknown');
-  const diag=window._sallyAppCheckDiag;const diagText=diag?'\nApp Check diagnostic: token '+(diag.tokenReceived?'received':'missing')+', JWT parts '+diag.jwtParts+', Android app ID match '+(diag.androidAppIdMatch?'yes':'no')+', expires in '+diag.expiresInSeconds+'s.':'';
+  const diag=window._sallyAppCheckDiag;
+  const diagText=diag?'\nApp Check diagnostic: token '+(diag.tokenReceived?'received':'missing')+', JWT parts '+diag.jwtParts+', expires in '+diag.expiresInSeconds+'s.':'\nApp Check diagnostic: '+(fbAppCheckError||'Native token diagnostics were not recorded.');
   sallyAddMessage('assistant',sallyIsSinhala(question)?'Gemini Cloud AI භාවිත කළ නොහැක: '+(error?.message||'ගැටලුවක් ඇති වුණා')+diagText+'\nOffline Sally භාවිත කරගෙන යන්න.':'Gemini Cloud AI is unavailable: '+(error?.message||'Something went wrong')+diagText+'\nOffline Sally is still available.');
   sallySetStatus('Gemini Cloud AI unavailable · Offline Sally is still ready.');
  }
