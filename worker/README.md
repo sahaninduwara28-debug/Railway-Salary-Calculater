@@ -13,7 +13,7 @@ Diagnostics consent is separate from the existing `salarypro-cloud-consent-v1` C
 
 Only the following fields are stored/returned: account UID, event ID/type, error name/code, short sanitized message, app version, platform, language, online state, occurred time and received time. Stack traces, source paths, raw URLs, salary, attendance, leave, OT, paysheets, profile details, NIC, phone, passwords, tokens and cookies are not accepted. The Worker sanitizes messages again before storage and before returning them.
 
-The app keeps a local queue of up to 300 events. It uploads only after the user explicitly enables remote diagnostics sharing. Turning sharing off immediately blocks new uploads on the device and sends a server-side revoke; an offline revoke is retried when the account reconnects. Revoking does not automatically erase reports already received by the developer.
+The app keeps a local queue of up to 300 events and the Worker retains at most the latest 300 remote events per account. It uploads only after the user explicitly enables remote diagnostics sharing. Turning sharing off immediately blocks new uploads on the device and sends a server-side revoke; an offline revoke is retried when the account reconnects. Revoking does not automatically erase reports already received by the developer.
 
 ## Admin-only endpoints
 
