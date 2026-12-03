@@ -74,6 +74,7 @@
     const id = "err_" + (window.crypto?.randomUUID?.() || (Date.now().toString(36) + Math.random().toString(36).slice(2, 14)));
     queue.push({
       id: id.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 80),
+      localOwnerUid: currentUser()?.uid || null,
       eventType: ["window_error", "unhandled_rejection", "manual_error"].includes(eventType) ? eventType : "window_error",
       errorName: shortToken(errorName, "Error"),
       errorCode: shortToken(errorCode, ""),
@@ -201,8 +202,9 @@
     const user = currentUser();
     if (!user || !isSharingEnabled(user.uid) || !navigator.onLine || busy) return false;
     const queue = readQueue();
-    if (!queue.length) {
-      setStatus("Diagnostics sharing is enabled. No pending error events.");
+    const eligible = queue.filter(event => !event.localOwnerUid || event.localOwnerUid === user.uid);
+    if (!eligible.length) {
+      setStatus(queue.length ? "No pending errors for this signed-in account. Other local account events remain on this device." : "Diagnostics sharing is enabled. No pending error events.");
       updateUI();
       return true;
     }
@@ -212,7 +214,7 @@
     try {
       await flushPendingRevoke();
       if (!isSharingEnabled(user.uid)) return false;
-      const batch = queue.slice(0, BATCH_SIZE).map(event => ({
+      const batch = eligible.slice(0, BATCH_SIZE).map(event => ({
         id: event.id,
         eventType: event.eventType,
         errorName: event.errorName,
@@ -290,7 +292,7 @@
   });
 
   window.addEventListener("salarypro-firebase-ready", bindAuth);
-  window.addEventListener("online", () => uploadNow());
+  window.addEventListener("online", async () => { await flushPendingRevoke(); await uploadNow(); });
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") uploadNow();
   });
