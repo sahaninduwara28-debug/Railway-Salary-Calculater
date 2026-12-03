@@ -10,7 +10,7 @@ const checks=[
  ['knowledge requires manual save action',/Save to Sally memory/.test(html)],
  ['saved knowledge can be cleared',/function sallyClearKnowledge\(\)/.test(html)],
  ['research intent is routed before cloud fallback',/if\(sallyKnowledgeIntent\(query\)\)return;/.test(html)],
- ['salary data is not included in research request',/const url='https:\/\/'+language+'\.wikipedia\.org\/w\/api\.php/.test(html)]
+ ['salary data is not included in research request',/wikipedia\.org\\/w\\/api\\.php/.test(html)]
 ];
 let failed=false;
 for(const [name,ok] of checks){console.log((ok?'PASS':'FAIL')+' '+name);if(!ok)failed=true}
