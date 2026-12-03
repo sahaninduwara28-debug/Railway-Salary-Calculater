@@ -117,6 +117,12 @@ function mockGoogleAndFirestore() {
       }
     }
 
+    if (path.includes("/diagnosticEvents/") && method === "DELETE") {
+      const id = decodeURIComponent(path.split("/").pop());
+      events.delete(id);
+      return new Response(null, { status: 204 });
+    }
+
     if (path.includes("/diagnosticEvents/") && (method === "PATCH" || method === "POST")) {
       const id = decodeURIComponent(path.split("/").pop());
       const body = JSON.parse(init.body || "{}");
@@ -321,4 +327,31 @@ test("revoked diagnostics consent blocks later uploads", async () => {
     events: [{ id: "event-test-004", eventType: "window_error", message: "blocked" }]
   }), env);
   assert.equal(response.status, 403);
+});
+
+test("keeps at most 300 remote diagnostics events per account", async () => {
+  mockGoogleAndFirestore();
+  const token = await makeIdToken(userUid);
+  await worker.fetch(makeRequest("/diagnostics/consent", token, "POST", { accepted: true }));
+  let lastResult = null;
+  for (let batchNo = 0; batchNo < 16; batchNo += 1) {
+    const batch = Array.from({ length: 20 }, (_, index) => {
+      const sequence = batchNo * 20 + index;
+      return {
+        id: "retention-event-" + String(sequence).padStart(3, "0"),
+        eventType: "window_error",
+        message: "Test error " + sequence,
+        appVersion: "3.5.0",
+        platform: "android",
+        language: "en",
+        occurredAt: new Date((now - 400 + sequence) * 1000).toISOString()
+      };
+    });
+    const response = await worker.fetch(makeRequest("/diagnostics/events", token, "POST", { events: batch }));
+    assert.equal(response.status, 200);
+    lastResult = await response.json();
+  }
+  assert.equal(events.size, 300);
+  assert.equal(lastResult.pruned, 20);
+  assert.ok(events.has(userUid + "_retention-event-319"));
 });
