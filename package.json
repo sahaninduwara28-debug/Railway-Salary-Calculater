@@ -19,7 +19,8 @@
     "firebase": "^11.2.0",
     "@capacitor-community/speech-recognition": "7.0.1",
     "@capacitor-community/text-to-speech": "6.1.0",
-    "@capacitor-firebase/app-check": "7.5.0"
+    "@capacitor-firebase/app-check": "7.5.0",
+    "@shardev/capacitor-google-auth": "1.0.6"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.0.0",
