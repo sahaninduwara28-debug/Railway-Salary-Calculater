@@ -2347,8 +2347,8 @@ async function sallyAskCloudAI(question){
   recordUsage(false);
   console.warn('Sally Gemini Cloud AI unavailable:',error?.code||error?.message||'unknown');
   const diag=window._sallyAppCheckDiag;
-  const diagText=diag?'\\nApp Check diagnostic: token '+(diag.tokenReceived?'received':'missing')+', JWT parts '+diag.jwtParts+', expires in '+diag.expiresInSeconds+'s.':'\\nApp Check diagnostic: '+(fbAppCheckError||'Native token diagnostics were not recorded.');
-  sallyAddMessage('assistant',sallyIsSinhala(question)?'Gemini Cloud AI භාවිත කළ නොහැක: '+(error?.message||'ගැටලුවක් ඇති වුණා')+diagText+'\\nOffline Sally භාවිත කරගෙන යන්න.':'Gemini Cloud AI is unavailable: '+(error?.message||'Something went wrong')+diagText+'\\nOffline Sally is still available.');
+  const diagText=diag?'\nApp Check diagnostic: token '+(diag.tokenReceived?'received':'missing')+', JWT parts '+diag.jwtParts+', expires in '+diag.expiresInSeconds+'s.':'\nApp Check diagnostic: '+(fbAppCheckError||'Native token diagnostics were not recorded.');
+  sallyAddMessage('assistant',sallyIsSinhala(question)?'Gemini Cloud AI භාවිත කළ නොහැක: '+(error?.message||'ගැටලුවක් ඇති වුණා')+diagText+'\nOffline Sally භාවිත කරගෙන යන්න.':'Gemini Cloud AI is unavailable: '+(error?.message||'Something went wrong')+diagText+'\nOffline Sally is still available.');
   sallySetStatus('Gemini Cloud AI unavailable · Offline Sally is still ready.');
  }finally{
   if(sallyRequestController===controller)sallyRequestController=null;
