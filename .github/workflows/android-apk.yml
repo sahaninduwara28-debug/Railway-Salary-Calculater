@@ -59,6 +59,8 @@ jobs:
         run: node scripts/test-vault-durable-save.js
       - name: Run offline-first startup safety tests
         run: node scripts/test-offline-startup.js
+      - name: Run Developer Diagnostics privacy and storage tests
+        run: node scripts/test-developer-diagnostics.js
 
       - name: Add Android platform
         run: |
