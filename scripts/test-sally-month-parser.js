@@ -12,7 +12,7 @@ if (start < 0 || end < 0) throw new Error('Could not locate Sally month/year hel
 
 const context = {
   month: () => '2026-12',
-  validMonthString: value => /^\\d{4}-(0[1-9]|1[0-2])$/.test(String(value || '')),
+  validMonthString: value => /^\d{4}-(0[1-9]|1[0-2])$/.test(String(value || '')),
   state: {
     settings: { annualCasualQuota: 21, annualMedicalQuota: 24 },
     entries: [
