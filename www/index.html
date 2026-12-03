@@ -296,7 +296,7 @@ button:disabled{opacity:.48;cursor:not-allowed;transform:none!important}
  </div>
  <div class="card p-3">
   <div class="flex flex-wrap gap-2 sally-quick">
-   <button class="btn" type="button" onclick="sallyQuick('මේ මාසේ වැටුප විස්තර කරන්න')">Monthly salary</button>
+   <button class="btn" type="button" onclick="sallyQuick('අද දවසේ සාරාංශය')">Today summary</button><button class="btn" type="button" onclick="sallyQuick('මේ මාසේ වැටුප විස්තර කරන්න')">Monthly salary</button>
    <button class="btn" type="button" onclick="sallyQuick('මේ මාසේ OT විස්තර කියන්න')">OT details</button>
    <button class="btn" type="button" onclick="sallyQuick('මගේ නිවාඩු ශේෂය කියන්න')">Leave balance</button>
    <button class="btn" type="button" onclick="sallyQuick('මේ මාසය විශ්ලේෂණය කරන්න')">Analyze this month</button>
@@ -2294,8 +2294,16 @@ function sallyHandleMLIntent(query){
  return false;
 }
 
+function sallyDailySummary(q){
+ const today=localDateString(),m=month(),rows=(state.entries||[]).filter(e=>e.date===today),c=calc(m),ot=rows.filter(e=>e.type==='ot').reduce((n,e)=>n+(Number(e.hours)||0),0),types={duty:'Duty',cas:'Casual leave',med:'Medical leave',half:'Half-day',short:'Short leave',bata:'Bata',ot:'Overtime'};
+ const todaySummary=rows.length?rows.map(e=>(types[e.type]||e.type)+(e.type==='ot'?' · '+Number(e.hours||0).toFixed(1)+'h':'')).join(', '):'අදට සටහන් කළ records නැහැ.';
+ const si='අද දවසේ සාරාංශය · '+today+'\n'+todaySummary+'\n\nමේ මාසයේ ඇස්තමේන්තු net salary: '+money(c.net)+'\nOT: '+c.ot.toFixed(1)+' පැය · '+money(c.otPay)+'\nCasual ඉතිරි: '+c.casualRemaining.toFixed(1)+' දින\nMedical ඉතිරි: '+c.medicalRemaining.toFixed(1)+' දින\n\nමෙය app එකේ දැනට සුරැකි records මත පමණක් පදනම් වේ.';
+ const en='Today summary · '+today+'\n'+(rows.length?todaySummary:'No records have been saved for today.')+'\n\nEstimated net salary this month: '+money(c.net)+'\nOT: '+c.ot.toFixed(1)+' hours · '+money(c.otPay)+'\nCasual leave remaining: '+c.casualRemaining.toFixed(1)+' days\nMedical leave remaining: '+c.medicalRemaining.toFixed(1)+' days\n\nBased only on records currently saved in this app.';
+ sallyReply(q,si,en);
+}
 async function sallyHandleMessage(q){
  const query=String(q||'').trim();if(!query)return;
+ if(/daily summary|today summary|අද.*(සාරාංශ|summary)|අද දවස/i.test(query)){sallyDailySummary(query);return;}
  if(sallyPendingAction&&/cancel|අවලංගු|එපා/i.test(query)){sallyPendingAction=null;document.querySelectorAll('#sallyChatLog .sally-action-card').forEach(x=>x.remove());sallyReply(query,'හරි, pending ක්‍රියාව අවලංගු කළා.','Okay, the pending action has been cancelled.');return;}
  if(sallyAwaitingOTDate){
   const rawHours=Number(query.replace(',','.')),h=sallyHoursFromText(query)||(Number.isFinite(rawHours)?rawHours:0);if(h>0){const date=sallyAwaitingOTDate;sallyAwaitingOTDate=null;sallyShowActionPreview({kind:'entry',type:'ot',date,hours:h,source:query});return}
