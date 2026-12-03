@@ -48,6 +48,8 @@ jobs:
         run: node scripts/test-backup-restore.js
       - name: Run Cloud Sync and Sally AI usage-rule tests
         run: node scripts/test-cloud-consent.js
+      - name: Run Sally month-language regression tests
+        run: node scripts/test-sally-month-parser.js
       - name: Run encrypted restore safety tests
         run: node scripts/test-vault-restore.js
       - name: Run encrypted durable-save safety tests
