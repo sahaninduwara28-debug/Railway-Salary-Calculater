@@ -6,9 +6,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#081321">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="icon" href="./icon-192.jpg" type="image/jpeg">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="SP Admin">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Salary Pro · Admin</title>
 <style>
 :root{
@@ -40,7 +40,7 @@ label{display:block;color:var(--muted);font-size:12px;margin:13px 0 6px}
 .wrap{max-width:1450px;margin:auto;padding:22px}
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:22px}
 .brand{display:flex;align-items:center;gap:12px}
-.logo{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(135deg,#3985ff,#43d0dc);color:#061426;font-weight:950;font-size:19px;box-shadow:0 8px 25px #2679ed44}
+.logo{width:48px;height:48px;border-radius:16px;display:block;object-fit:cover;box-shadow:0 8px 25px #2679ed44}
 .brand h1{font-size:20px;margin:0}.brand p{font-size:12px;color:var(--muted);margin:3px 0}
 .topright{display:flex;align-items:center;gap:9px;flex-wrap:wrap;justify-content:flex-end}
 .panel{background:linear-gradient(145deg,#14263b,#101e30);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:0 12px 32px #0002}
@@ -100,7 +100,7 @@ pre{background:#071321;border:1px solid var(--line);border-radius:14px;padding:1
 
 <header class="topbar">
  <div class="brand">
-  <div class="logo">SP</div>
+  <img class="logo" src="./dashboard-train.jpg" alt="Salary Pro S14 train" width="48" height="48">
   <div><h1>Salary Pro Admin</h1><p>පරිපාලක පාලක පුවරුව</p></div>
  </div>
  <div id="topActions" class="topright hidden">
@@ -125,15 +125,15 @@ pre{background:#071321;border:1px solid var(--line);border-radius:14px;padding:1
 <main id="appPanel" class="hidden">
  <section class="stats">
   <div class="panel stat"><small>Cloud Users</small><strong id="userCount">0</strong><div class="sub">Cloud ගිණුම්</div></div>
-  <div class="panel stat"><small>Attendance Records</small><strong id="entryCount">0</strong><div class="sub">පැමිණීමේ වාර්තා</div></div>
-  <div class="panel stat"><small>OT Hours</small><strong id="otHours">0</strong><div class="sub">මුළු OT පැය</div></div>
-  <div class="panel stat"><small>Payslips</small><strong id="slipCount">0</strong><div class="sub">වැටුප් පත්‍රිකා</div></div>
+  <div class="panel stat"><small>Loaded Attendance</small><strong id="entryCount">0</strong><div class="sub">පැමිණීමේ වාර්තා</div></div>
+  <div class="panel stat"><small>Loaded OT Hours</small><strong id="otHours">0</strong><div class="sub">මුළු OT පැය</div></div>
+  <div class="panel stat"><small>Loaded Payslips</small><strong id="slipCount">0</strong><div class="sub">වැටුප් පත්‍රිකා</div></div>
  </section>
 
  <section class="stats">
   <div class="panel stat"><small>Latest Sync</small><strong id="latestSync" style="font-size:16px">—</strong><div class="sub">අවසන් Cloud Sync</div></div>
   <div class="panel stat"><small>Consent Accepted</small><strong id="consentCount">0</strong><div class="sub">අවසර තහවුරු කළ ගිණුම්</div></div>
-  <div class="panel stat"><small>Salary History</small><strong id="historyCount">0</strong><div class="sub">වැටුප් ඉතිහාස වාර්තා</div></div>
+  <div class="panel stat"><small>Loaded Salary History</small><strong id="historyCount">0</strong><div class="sub">වැටුප් ඉතිහාස වාර්තා</div></div>
   <div class="panel stat"><small>Last Refreshed</small><strong id="refreshTime" style="font-size:16px">—</strong><div class="sub">Dashboard යාවත්කාලීන කිරීම</div></div>
  </section>
 
@@ -142,19 +142,21 @@ pre{background:#071321;border:1px solid var(--line);border-radius:14px;padding:1
   <div id="syncChart" class="barlist"></div>
  </section>
 
- <section class="panel section-gap">
-  <div class="headrow"><h2 class="section-title">Sally AI Analytics · සැලි AI සංඛ්‍යාලේඛන</h2><span class="badge">METADATA ONLY · NO PROMPTS</span></div>
-  <p class="muted small">Gemini භාවිත සංඛ්‍යාලේඛන පමණි. ප්‍රශ්න, පිළිතුරු, වැටුප්, OT හෝ පැමිණීමේ දත්ත මෙහි ගබඩා නොවේ. Metrics are client-reported and are not billing records.</p>
-  <div class="stats section-gap">
-   <div class="panel stat"><small>Total Gemini Requests</small><strong id="sallyAiTotal">0</strong><div class="sub">මුළු ඉල්ලීම්</div></div>
-   <div class="panel stat"><small>Active AI Users · 30d</small><strong id="sallyAiUsers">0</strong><div class="sub">දින 30 තුළ භාවිතා කළ අය</div></div>
-   <div class="panel stat"><small>Average Response</small><strong id="sallyAiLatency">—</strong><div class="sub">සාමාන්‍ය ප්‍රතිචාර කාලය</div></div>
-   <div class="panel stat"><small>Failed Requests</small><strong id="sallyAiErrors">0</strong><div class="sub">අසාර්ථක ඉල්ලීම්</div></div>
+ <section class="panel section-gap" id="developerDiagnosticsPanel">
+  <div class="headrow">
+   <div><h2 class="section-title">Developer Diagnostics</h2><p class="muted small">Opt-in sanitized app error events · Admin-only</p></div>
+   <span class="badge" id="diagFeedBadge">REMOTE ERROR FEED</span>
   </div>
-  <div class="headrow"><h3 class="section-title">Daily requests · පසුගිය දින 14</h3><button id="refreshSallyAi">↻ Refresh AI</button></div>
-  <div id="sallyAiChart" class="barlist"><div class="empty">AI සංඛ්‍යාලේඛන ලබාගනිමින්…</div></div>
-  <div id="sallyAiStatus" class="status"></div>
+  <div class="filters" style="grid-template-columns:minmax(0,1fr) auto auto;align-items:center">
+   <input id="diagUidFilter" placeholder="Filter by Firebase UID (optional)" aria-label="Filter diagnostics by UID">
+   <button id="diagRefreshBtn">↻ Refresh</button>
+   <button id="diagExportBtn">CSV ↓</button>
+  </div>
+  <p id="diagStatus" class="status" role="status" aria-live="polite">Diagnostics feed is loaded only by the authorized Admin account.</p>
+  <div id="diagEventsTable" class="tablewrap"><div class="empty">Refresh to load diagnostic events.</div></div>
+  <p class="muted small mt-3">Only users who separately enable Developer Diagnostics sharing appear here. Records contain redacted error metadata, not salary or attendance records.</p>
  </section>
+
  <div class="layout section-gap">
   <aside class="panel">
    <div class="headrow"><h2 class="section-title">පරිශීලකයන්</h2><button id="refreshBtn">↻ Refresh</button></div>
@@ -170,12 +172,12 @@ pre{background:#071321;border:1px solid var(--line);border-radius:14px;padding:1
     <select id="consentFilter">
      <option value="all">සියලු Consent තත්ත්ව</option>
      <option value="yes">Consent Accepted</option>
-     <option value="no">Consent තහවුරු නැත</option>
+     
     </select>
    </div>
    <div id="userList" class="userlist"><div class="empty">දත්ත ලබාගනිමින්…</div></div>
    <div id="loadStatus" class="status"></div>
-   <div class="actions"><button id="exportUsers">Users CSV ↓</button></div>
+   <div class="actions"><button id="loadMoreUsers" class="hidden">තවත් පෙන්වන්න</button><button id="exportUsers">Users CSV ↓</button></div>
   </aside>
 
   <section class="panel">
@@ -204,10 +206,8 @@ pre{background:#071321;border:1px solid var(--line);border-radius:14px;padding:1
 </div>
 
 <script type="module">
-import{initializeApp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,signOut}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-import{getFirestore,collection,getDocs,collectionGroup,query,where,Timestamp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
-import{getFunctions,httpsCallable}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-functions.js";
+import{initializeApp}from"https://www.gstatic.com/firebasejs/11.2.0/firebase-app.js";
+import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,signOut}from"https://www.gstatic.com/firebasejs/11.2.0/firebase-auth.js";
 
 const firebaseConfig={
  apiKey:"AIzaSyBSH3lIizj6C-nvhabq_vnZ_ZvcunOvhbc",
@@ -218,9 +218,20 @@ const firebaseConfig={
  appId:"1:991198165482:web:60a20d85414c8702679a93"
 };
 const ADMIN_UID="1X8eXTwV5Aa1JX8EzgOYdbF7Gpr2";
-const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),functions=getFunctions(app);
+const app=initializeApp(firebaseConfig),auth=getAuth(app);
+const WORKER_API_BASE="https://salarypro-admin-api.sahaninduwara28.workers.dev";
 const $=id=>document.getElementById(id);
-let users=[],selectedUser=null,activeTab="overview";
+let users=[],selectedUser=null,activeTab="overview",nextCursor=null;
+let diagnosticEvents=[];
+async function workerRequest(path,options={}){
+ if(!WORKER_API_BASE)throw new Error("Cloudflare Worker URL එක තවම සකසා නැත.");
+ const user=auth.currentUser;if(!user)throw new Error("කරුණාකර නැවත Login වන්න.");
+ const token=await user.getIdToken();
+ const response=await fetch(WORKER_API_BASE+path,{...options,headers:{"Authorization":"Bearer "+token,"Content-Type":"application/json",...(options.headers||{})}});
+ let data={};try{data=await response.json()}catch(e){}
+ if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
+ return data;
+}
 
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function arr(v){return Array.isArray(v)?v:(v&&typeof v==="object"?Object.values(v):[])}
@@ -232,9 +243,9 @@ function settingsOf(u){return obj(stateOf(u).settings)}
 function entriesOf(u){return arr(stateOf(u).entries)}
 function historyOf(u){return arr(stateOf(u).history)}
 function slipsOf(u){return arr(stateOf(u).paysheets)}
-function nameOf(u){return val(profileOf(u),["name","fullName","displayName"])||"නම සඳහන් නැත"}
+function nameOf(u){return u.displayName||val(profileOf(u),["name","fullName","displayName"])||"නම සඳහන් නැත"}
 function emailOf(u){return val(profileOf(u),["email"])||u.email||"—"}
-function employeeOf(u){return val(profileOf(u),["employeeId"])||"—"}
+function employeeOf(u){return u.employeeId||val(profileOf(u),["employeeId"])||"—"}
 function consentOf(u){return obj(u.privacyConsent)}
 function consentYes(u){return consentOf(u).accepted===true&&consentOf(u).version==="salarypro-cloud-consent-v1"&&consentOf(u).userUid===u.__uid}
 function dateOf(v){
@@ -247,6 +258,45 @@ function dateText(v){const d=dateOf(v);return d?d.toLocaleString():"—"}
 function number(v){const n=Number(v);return Number.isFinite(n)?n:0}
 function totalOT(u){return entriesOf(u).filter(e=>e.type==="ot").reduce((n,e)=>n+number(e.hours),0)}
 function status(id,msg,type=""){const el=$(id);el.textContent=msg;el.className="status "+type}
+
+function diagnosticsTableHTML(events){
+ if(!events.length)return '<div class="empty">No diagnostics received. Only users who opt in can send error events.</div>';
+ const rows=events.map(event=>'<tr>'+
+  '<td>'+esc(dateText(event.occurredAt))+'</td>'+
+  '<td><code>'+esc(event.uid)+'</code></td>'+
+  '<td>'+esc(event.appVersion)+'<br><span class="muted">'+esc(event.platform)+' · '+esc(event.language)+'</span></td>'+
+  '<td>'+esc(event.eventType)+'<br><b>'+esc(event.errorName)+'</b><br><span class="muted">'+esc(event.errorCode||"")+'</span></td>'+
+  '<td>'+esc(event.message)+'</td>'+
+ '</tr>').join("");
+ return '<table><thead><tr><th>Time</th><th>User UID</th><th>App / Device</th><th>Error</th><th>Redacted Message</th></tr></thead><tbody>'+rows+'</tbody></table>';
+}
+function renderDiagnostics(){
+ $("diagEventsTable").innerHTML=diagnosticsTableHTML(diagnosticEvents);
+ $("diagFeedBadge").textContent=diagnosticEvents.length+" EVENTS";
+}
+async function loadDiagnostics(){
+ $("diagRefreshBtn").disabled=true;
+ status("diagStatus","Loading sanitized diagnostics from the server…");
+ try{
+  const uid=$("diagUidFilter").value.trim();
+  const query=new URLSearchParams({limit:"100"});
+  if(uid)query.set("uid",uid);
+  const result=await workerRequest("/admin/diagnostics?"+query.toString());
+  diagnosticEvents=Array.isArray(result.events)?result.events:[];
+  renderDiagnostics();
+  status("diagStatus",diagnosticEvents.length+" sanitized diagnostic events loaded. Server access is audit-logged.","success");
+ }catch(error){
+  console.error("Diagnostics feed failed:",error);
+  status("diagStatus","Could not load diagnostics: "+error.message,"error");
+ }
+ finally{$("diagRefreshBtn").disabled=false;}
+}
+function exportDiagnostics(){
+ const rows=[["Time","UID","App Version","Platform","Language","Event Type","Error Name","Error Code","Message"]];
+ for(const event of diagnosticEvents)rows.push([dateText(event.occurredAt),event.uid,event.appVersion,event.platform,event.language,event.eventType,event.errorName,event.errorCode,event.message]);
+ download("salary-pro-developer-diagnostics.csv","\\uFEFF"+rows.map(row=>row.map(csvCell).join(",")).join("\\r\\n"),"text/csv;charset=utf-8");
+}
+
 function kv(label,value){return `<div class="kv"><small>${esc(label)}</small><b>${esc(value??"—")}</b></div>`}
 function objectHTML(o){
  const entries=Object.entries(obj(o));
@@ -265,7 +315,7 @@ function filtered(){
   const hay=[nameOf(u),emailOf(u),u.__uid,employeeOf(u)].join(" ").toLowerCase();
   if(q&&!hay.includes(q))return false;
   if(c==="yes"&&!consentYes(u))return false;
-  if(c==="no"&&consentYes(u))return false;
+  
   const d=dateOf(syncOf(u));
   if(f==="never"&&d)return false;
   if(f==="today"&&(!d||d.toDateString()!==now.toDateString()))return false;
@@ -283,11 +333,17 @@ function renderList(){
  document.querySelectorAll(".user").forEach(el=>el.addEventListener("click",()=>selectUser(el.dataset.uid)));
 }
 function renderStats(){
+ const loaded=users.filter(u=>u._dataLoaded===true);
+ const hasLoaded=loaded.length>0;
  $("userCount").textContent=users.length;
- $("entryCount").textContent=users.reduce((n,u)=>n+entriesOf(u).length,0);
- $("otHours").textContent=users.reduce((n,u)=>n+totalOT(u),0).toFixed(1);
- $("slipCount").textContent=users.reduce((n,u)=>n+slipsOf(u).length,0);
- $("historyCount").textContent=users.reduce((n,u)=>n+historyOf(u).length,0);
+ $("entryCount").textContent=hasLoaded?loaded.reduce((n,u)=>n+entriesOf(u).length,0):"—";
+ $("otHours").textContent=hasLoaded?loaded.reduce((n,u)=>n+totalOT(u),0).toFixed(1):"—";
+ $("slipCount").textContent=hasLoaded?loaded.reduce((n,u)=>n+slipsOf(u).length,0):"—";
+ $("historyCount").textContent=hasLoaded?loaded.reduce((n,u)=>n+historyOf(u).length,0):"—";
+ $("entryCount").parentElement.querySelector(".sub").textContent=hasLoaded?`තෝරා බැලූ ${loaded.length} ගිණුම්වල එකතුව`:"විස්තර බැලූ පසු පෙන්වයි";
+ $("otHours").parentElement.querySelector(".sub").textContent=hasLoaded?`තෝරා බැලූ ${loaded.length} ගිණුම්වල එකතුව`:"විස්තර බැලූ පසු පෙන්වයි";
+ $("slipCount").parentElement.querySelector(".sub").textContent=hasLoaded?`තෝරා බැලූ ${loaded.length} ගිණුම්වල එකතුව`:"විස්තර බැලූ පසු පෙන්වයි";
+ $("historyCount").parentElement.querySelector(".sub").textContent=hasLoaded?`තෝරා බැලූ ${loaded.length} ගිණුම්වල එකතුව`:"විස්තර බැලූ පසු පෙන්වයි";
  $("consentCount").textContent=users.filter(consentYes).length;
  const ds=users.map(u=>dateOf(syncOf(u))).filter(Boolean).sort((a,b)=>b-a);
  $("latestSync").textContent=ds[0]?ds[0].toLocaleDateString():"—";
@@ -299,43 +355,15 @@ function renderStats(){
  const max=Math.max(1,...counts.map(x=>x.n));
  $("syncChart").innerHTML=counts.map(x=>`<div class="barrow"><span>${esc(x.label)}</span><div class="track"><div class="fill" style="width:${x.n/max*100}%"></div></div><b>${x.n}</b></div>`).join("");
 }
-async function loadSallyAiAnalytics(){
- const statusEl=$("sallyAiStatus");
- try{
-  const since=new Date(Date.now()-30*86400000);
-  const usageQuery=query(collectionGroup(db,"daily"),where("updatedAt",">=",Timestamp.fromDate(since)));
-  const snap=await getDocs(usageQuery);
-  const rows=snap.docs.map(d=>({...d.data(),__userId:d.ref.parent.parent?.id||""}));
-  const total=rows.reduce((n,x)=>n+number(x.totalRequests),0);
-  const successes=rows.reduce((n,x)=>n+number(x.successCount),0);
-  const errors=rows.reduce((n,x)=>n+number(x.errorCount),0);
-  const latency=rows.reduce((n,x)=>n+number(x.totalLatencyMs),0);
-  const active=new Set(rows.filter(x=>number(x.totalRequests)>0).map(x=>x.__userId).filter(Boolean)).size;
-  $("sallyAiTotal").textContent=total.toLocaleString();
-  $("sallyAiUsers").textContent=active.toLocaleString();
-  $("sallyAiLatency").textContent=successes?Math.round(latency/Math.max(1,successes))+" ms":"—";
-  $("sallyAiErrors").textContent=errors.toLocaleString();
-  const daily=Array.from({length:14},(_,i)=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(13-i));const key=d.toLocaleDateString("en-CA");return{key,label:d.toLocaleDateString(undefined,{month:"short",day:"numeric"}),n:rows.filter(x=>x.dayKey===key).reduce((sum,x)=>sum+number(x.totalRequests),0)}});
-  const max=Math.max(1,...daily.map(x=>x.n));
-  $("sallyAiChart").innerHTML=daily.map(x=>'<div class="barrow"><span>'+esc(x.label)+'</span><div class="track"><div class="fill" style="width:'+(x.n/max*100)+'%"></div></div><b>'+x.n+'</b></div>').join("");
-  if(statusEl)statusEl.textContent="Last 30 days · "+rows.length+" per-user daily metric documents · No prompts or responses are stored.";
- }catch(e){
-  console.error("Sally AI analytics load failed:",e);
-  if(statusEl)statusEl.textContent="AI analytics unavailable: "+e.message;
- }
-}
-$("refreshSallyAi")?.addEventListener("click",loadSallyAiAnalytics);
-
 async function selectUser(uid){
  selectedUser=users.find(u=>u.__uid===uid)||null;activeTab="overview";renderList();renderDetails();
- if(!selectedUser?.encryptedBackup)return;
- status("loadStatus","Encrypted backup එක ආරක්ෂිත callable function එකෙන් විවෘත කරමින්…");
+ if(!selectedUser)return;
+ status("loadStatus","අවසර සහිත දත්ත ආරක්ෂිතව ලබාගනිමින්…");
  try{
-  const readUser=httpsCallable(functions,"adminReadUserData");
-  const result=await readUser({uid:selectedUser.__uid});
-  if(selectedUser&&selectedUser.__uid===uid){selectedUser._decryptedState=result.data.state;renderDetails();}
-  status("loadStatus","Encrypted backup එක audit log සමඟ සාර්ථකව විවෘත කළා.","success");
- }catch(e){console.error(e);status("loadStatus","Encrypted backup විවෘත කළ නොහැක: "+e.message,"error");}
+  const result=await workerRequest("/admin/user",{method:"POST",body:JSON.stringify({uid:selectedUser.__uid})});
+  if(selectedUser&&selectedUser.__uid===uid){selectedUser._decryptedState=result.state;selectedUser._dataLoaded=true;renderStats();renderDetails();}
+  status("loadStatus","Consent තහවුරු කළ දත්ත audit log සමඟ ලබාගත්තා.","success");
+ }catch(e){console.error(e);status("loadStatus","දත්ත ලබාගත නොහැක: "+e.message,"error");}
 }
 function renderDetails(){
  if(!selectedUser){$("detail").classList.add("hidden");$("detailEmpty").classList.remove("hidden");return}
@@ -356,7 +384,7 @@ function tabHTML(){
   const c=consentOf(u);
   return`<h3>Cloud Privacy Consent</h3><div class="grid">${kv("Consent Status",consentYes(u)?"Accepted":"Not verified")}${kv("Consent Version",c.version||"—")}${kv("Consent UID",c.userUid||"—")}${kv("Accepted At",dateText(c.acceptedAt))}${kv("Document Updated",dateText(syncOf(u)))}</div><div class="notice">මෙය Firestore Document එකේ තිබෙන Consent තොරතුරු මත පදනම් වේ. Dashboard එකෙන් Consent එක වෙනස් කළ නොහැක.</div>`;
  }
- if(activeTab==="raw")return`<h3>Complete Firestore Document</h3><pre>${esc(JSON.stringify(s?u:u,null,2))}</pre>`;
+ if(activeTab==="raw")return`<h3>Available User Data</h3><pre>${esc(JSON.stringify(s?u:u,null,2))}</pre>`;
  return`<h3>පරිශීලක සාරාංශය</h3><div class="grid">
  ${kv("නම",nameOf(u))}${kv("Email",emailOf(u))}${kv("Employee ID",employeeOf(u))}
  ${kv("දුරකථන අංකය",p.phone||"—")}${kv("NIC",p.nic||"—")}${kv("Workplace",p.workplace||"—")}
@@ -375,21 +403,30 @@ $("downloadUser").addEventListener("click",()=>{
 });
 function csvCell(v){return'"'+String(v??"").replace(/"/g,'""')+'"'}
 $("exportUsers").addEventListener("click",()=>{
- const rows=[["UID","Name","Email","Employee ID","Phone","Attendance","OT Hours","Payslips","History","Last Sync","Consent"]];
- users.forEach(u=>rows.push([u.__uid,nameOf(u),emailOf(u),employeeOf(u),profileOf(u).phone||"",entriesOf(u).length,totalOT(u),slipsOf(u).length,historyOf(u).length,dateText(syncOf(u)),consentYes(u)?"Accepted":"Not verified"]));
+ const rows=[["UID","Name","Email","Employee ID","Last Sync","Consent","Details Loaded"]];
+ users.forEach(u=>rows.push([u.__uid,nameOf(u),emailOf(u),employeeOf(u),dateText(syncOf(u)),consentYes(u)?"Accepted":"Not verified",u._dataLoaded?"Yes":"No"]));
  download("salary-pro-users.csv","\uFEFF"+rows.map(r=>r.map(csvCell).join(",")).join("\r\n"),"text/csv;charset=utf-8");
 });
-async function loadUsers(){
- $("refreshBtn").disabled=true;status("loadStatus","Cloud දත්ත ලබාගනිමින්…");
+async function loadUsers(reset=true){
+ if(reset){nextCursor=null;$("loadMoreUsers").classList.add("hidden");}
+ $("refreshBtn").disabled=true;$("loadMoreUsers").disabled=true;
+ status("loadStatus","Consent තහවුරු කළ ගිණුම් ලබාගනිමින්…");
  try{
-  const snap=await getDocs(collection(db,"users"));
-  users=snap.docs.map(d=>({...d.data(),__uid:d.id}));
+  const query=reset||!nextCursor?"":("?cursor="+encodeURIComponent(nextCursor));
+  const result=await workerRequest("/admin/users"+query);
+  const incoming=Array.isArray(result.users)?result.users:[];
+  if(reset)users=incoming;
+  else{
+   const seen=new Set(users.map(u=>u.__uid));
+   users.push(...incoming.filter(u=>!seen.has(u.__uid)));
+  }
+  nextCursor=result.nextCursor||null;
+  $("loadMoreUsers").classList.toggle("hidden",!nextCursor);
   if(selectedUser)selectedUser=users.find(u=>u.__uid===selectedUser.__uid)||null;
   renderStats();renderList();renderDetails();
-  await loadSallyAiAnalytics();
-  status("loadStatus",users.length+" දෙනෙකුගේ Cloud දත්ත ලබාගත්තා.","success");
+  status("loadStatus",users.length+" දෙනෙකුගේ තහවුරු කළ Cloud ගිණුම් පෙන්වයි."+(nextCursor?" · තවත් ගිණුම් තිබේ.":""),"success");
  }catch(e){console.error(e);status("loadStatus","දත්ත ලබාගැනීමට නොහැකි වුණා: "+e.message,"error")}
- finally{$("refreshBtn").disabled=false}
+ finally{$("refreshBtn").disabled=false;$("loadMoreUsers").disabled=false}
 }
 $("emailLogin").addEventListener("click",async()=>{
  status("loginStatus","පිවිසෙමින්…");
@@ -402,15 +439,24 @@ $("googleLogin").addEventListener("click",async()=>{
  catch(e){status("loginStatus",e.message,"error")}
 });
 $("logoutBtn").addEventListener("click",()=>signOut(auth));
-$("refreshBtn").addEventListener("click",loadUsers);
+$("refreshBtn").addEventListener("click",()=>loadUsers(true));
+$("loadMoreUsers").addEventListener("click",()=>loadUsers(false));
 $("searchInput").addEventListener("input",renderList);
 $("dateFilter").addEventListener("change",renderList);
 $("consentFilter").addEventListener("change",renderList);
 document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{activeTab=b.dataset.tab;renderDetails()}));
+$("diagRefreshBtn").addEventListener("click",loadDiagnostics);
+$("diagExportBtn").addEventListener("click",exportDiagnostics);
+$("diagUidFilter").addEventListener("keydown",event=>{if(event.key==="Enter")loadDiagnostics()});
+
+
+if("serviceWorker" in navigator){
+ navigator.serviceWorker.register("./sw.js").catch(error=>console.warn("Admin PWA service worker unavailable:",error));
+}
 
 onAuthStateChanged(auth,async user=>{
  if(!user){
-  users=[];selectedUser=null;
+  users=[];selectedUser=null;diagnosticEvents=[];renderDiagnostics();
   $("loginPanel").classList.remove("hidden");$("appPanel").classList.add("hidden");$("topActions").classList.add("hidden");
   return;
  }
@@ -421,16 +467,8 @@ onAuthStateChanged(auth,async user=>{
  }
  $("loginPanel").classList.add("hidden");$("appPanel").classList.remove("hidden");$("topActions").classList.remove("hidden");
  $("adminEmail").textContent=user.email||"Admin";
- await loadUsers();
+ await Promise.allSettled([loadUsers(),loadDiagnostics()]);
 });
-</script>
-<script>
-if ("serviceWorker" in navigator && location.protocol === "https:") {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js", { scope: "./" })
-      .catch(error => console.error("Admin PWA service worker registration failed:", error));
-  });
-}
 </script>
 </body>
 </html>
