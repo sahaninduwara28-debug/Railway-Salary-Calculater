@@ -1,6 +1,6 @@
 # Salary Pro Admin Worker
 
-This Worker is an isolated backend prototype for the Admin PWA. It keeps Firebase Authentication and Firestore, but replaces Firebase callable Functions for the two admin read endpoints.
+This Cloudflare Worker provides an Admin PWA API and a separate opt-in Developer Diagnostics channel. Firebase Authentication is verified using Google's rotating RS256 signing keys, while Firestore access uses a server-side service-account OAuth token.
 
 ## Endpoints
 
@@ -15,7 +15,7 @@ Admin-only endpoints (Firebase ID token for the allow-listed Admin UID):
 
 Diagnostics consent is independent from the existing Cloud Sync consent. The app stores a capped local queue, but uploads only after a user separately opts in. The server re-checks consent on every upload. Only error type/name/code, a short sanitized message, app version, platform, language, online state and timestamps are stored. Stack traces, salary/attendance/leave values, NIC, phone, profile details, tokens and raw URLs are not accepted or returned. Users can revoke consent; revocation blocks future uploads.
 
-Both endpoints require a Firebase ID token in `Authorization: Bearer <idToken>`. The Worker validates it with Firebase Identity Toolkit and enforces the configured Admin UID. Firestore access uses a service-account OAuth token generated server-side. Never expose the service-account JSON or private key to the browser.
+All routes require a Firebase ID token in `Authorization: Bearer <idToken>`. User diagnostics routes derive the UID from the verified token and cannot submit events for another account. Admin routes additionally enforce the single allow-listed Admin UID. Firestore access uses a service-account OAuth token generated server-side. Never expose the service-account JSON or private key to the browser.
 
 ## Required Worker secrets
 Set with `wrangler secret put` (do not commit values):
@@ -30,6 +30,9 @@ Firebase Admin ID tokens are now verified locally with RS256 using Google's rota
 
 ## Important safety notes
 - Do not deploy until the service account has only the Firestore permissions needed and the RSA private key is verified to match the app's configured public key.
-- The current prototype intentionally implements only the Admin PWA list/read endpoints. OTP delivery and Google Calendar token broker are not migrated.
+- Diagnostics data is stored separately from the `users` backup documents and is not part of Cloud Sync. It remains off until each user opts in. Revocation blocks later uploads; already received diagnostics are retained until a separate deletion process is implemented.
+- Diagnostics events are capped at 20 per request and contain only allow-listed error metadata. The app keeps at most 300 local events; the server returns at most 100 per Admin request.
+- The Worker permits only exact configured web origins plus exact Capacitor localhost origins; do not replace this with a wildcard.
+- OTP delivery and Google Calendar token broker are not migrated.
 - Review Firestore REST query behavior, document field shapes, encryption compatibility, CORS origins, and Cloudflare Free CPU limits before production.
 - This Worker does not change Firestore Rules, Firebase billing, the main branch, or the existing Admin PWA branch.
