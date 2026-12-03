@@ -125,15 +125,15 @@ pre{background:#071321;border:1px solid var(--line);border-radius:14px;padding:1
 <main id="appPanel" class="hidden">
  <section class="stats">
   <div class="panel stat"><small>Cloud Users</small><strong id="userCount">0</strong><div class="sub">Cloud ගිණුම්</div></div>
-  <div class="panel stat"><small>Attendance Records</small><strong id="entryCount">0</strong><div class="sub">පැමිණීමේ වාර්තා</div></div>
-  <div class="panel stat"><small>OT Hours</small><strong id="otHours">0</strong><div class="sub">මුළු OT පැය</div></div>
-  <div class="panel stat"><small>Payslips</small><strong id="slipCount">0</strong><div class="sub">වැටුප් පත්‍රිකා</div></div>
+  <div class="panel stat"><small>Loaded Attendance</small><strong id="entryCount">0</strong><div class="sub">පැමිණීමේ වාර්තා</div></div>
+  <div class="panel stat"><small>Loaded OT Hours</small><strong id="otHours">0</strong><div class="sub">මුළු OT පැය</div></div>
+  <div class="panel stat"><small>Loaded Payslips</small><strong id="slipCount">0</strong><div class="sub">වැටුප් පත්‍රිකා</div></div>
  </section>
 
  <section class="stats">
   <div class="panel stat"><small>Latest Sync</small><strong id="latestSync" style="font-size:16px">—</strong><div class="sub">අවසන් Cloud Sync</div></div>
   <div class="panel stat"><small>Consent Accepted</small><strong id="consentCount">0</strong><div class="sub">අවසර තහවුරු කළ ගිණුම්</div></div>
-  <div class="panel stat"><small>Salary History</small><strong id="historyCount">0</strong><div class="sub">වැටුප් ඉතිහාස වාර්තා</div></div>
+  <div class="panel stat"><small>Loaded Salary History</small><strong id="historyCount">0</strong><div class="sub">වැටුප් ඉතිහාස වාර්තා</div></div>
   <div class="panel stat"><small>Last Refreshed</small><strong id="refreshTime" style="font-size:16px">—</strong><div class="sub">Dashboard යාවත්කාලීන කිරීම</div></div>
  </section>
 
@@ -157,7 +157,7 @@ pre{background:#071321;border:1px solid var(--line);border-radius:14px;padding:1
     <select id="consentFilter">
      <option value="all">සියලු Consent තත්ත්ව</option>
      <option value="yes">Consent Accepted</option>
-     <option value="no">Consent තහවුරු නැත</option>
+     
     </select>
    </div>
    <div id="userList" class="userlist"><div class="empty">දත්ත ලබාගනිමින්…</div></div>
@@ -251,7 +251,7 @@ function filtered(){
   const hay=[nameOf(u),emailOf(u),u.__uid,employeeOf(u)].join(" ").toLowerCase();
   if(q&&!hay.includes(q))return false;
   if(c==="yes"&&!consentYes(u))return false;
-  if(c==="no"&&consentYes(u))return false;
+  
   const d=dateOf(syncOf(u));
   if(f==="never"&&d)return false;
   if(f==="today"&&(!d||d.toDateString()!==now.toDateString()))return false;
@@ -269,11 +269,17 @@ function renderList(){
  document.querySelectorAll(".user").forEach(el=>el.addEventListener("click",()=>selectUser(el.dataset.uid)));
 }
 function renderStats(){
+ const loaded=users.filter(u=>u._dataLoaded===true);
+ const hasLoaded=loaded.length>0;
  $("userCount").textContent=users.length;
- $("entryCount").textContent=users.reduce((n,u)=>n+entriesOf(u).length,0);
- $("otHours").textContent=users.reduce((n,u)=>n+totalOT(u),0).toFixed(1);
- $("slipCount").textContent=users.reduce((n,u)=>n+slipsOf(u).length,0);
- $("historyCount").textContent=users.reduce((n,u)=>n+historyOf(u).length,0);
+ $("entryCount").textContent=hasLoaded?loaded.reduce((n,u)=>n+entriesOf(u).length,0):"—";
+ $("otHours").textContent=hasLoaded?loaded.reduce((n,u)=>n+totalOT(u),0).toFixed(1):"—";
+ $("slipCount").textContent=hasLoaded?loaded.reduce((n,u)=>n+slipsOf(u).length,0):"—";
+ $("historyCount").textContent=hasLoaded?loaded.reduce((n,u)=>n+historyOf(u).length,0):"—";
+ $("entryCount").parentElement.querySelector(".sub").textContent=hasLoaded?`තෝරා බැලූ ${loaded.length} ගිණුම්වල එකතුව`:"විස්තර බැලූ පසු පෙන්වයි";
+ $("otHours").parentElement.querySelector(".sub").textContent=hasLoaded?`තෝරා බැලූ ${loaded.length} ගිණුම්වල එකතුව`:"විස්තර බැලූ පසු පෙන්වයි";
+ $("slipCount").parentElement.querySelector(".sub").textContent=hasLoaded?`තෝරා බැලූ ${loaded.length} ගිණුම්වල එකතුව`:"විස්තර බැලූ පසු පෙන්වයි";
+ $("historyCount").parentElement.querySelector(".sub").textContent=hasLoaded?`තෝරා බැලූ ${loaded.length} ගිණුම්වල එකතුව`:"විස්තර බැලූ පසු පෙන්වයි";
  $("consentCount").textContent=users.filter(consentYes).length;
  const ds=users.map(u=>dateOf(syncOf(u))).filter(Boolean).sort((a,b)=>b-a);
  $("latestSync").textContent=ds[0]?ds[0].toLocaleDateString():"—";
@@ -292,7 +298,7 @@ async function selectUser(uid){
  try{
   const readUser=httpsCallable(functions,"adminReadUserData");
   const result=await readUser({uid:selectedUser.__uid});
-  if(selectedUser&&selectedUser.__uid===uid){selectedUser._decryptedState=result.data.state;renderDetails();}
+  if(selectedUser&&selectedUser.__uid===uid){selectedUser._decryptedState=result.data.state;selectedUser._dataLoaded=true;renderStats();renderDetails();}
   status("loadStatus","Consent තහවුරු කළ දත්ත audit log සමඟ ලබාගත්තා.","success");
  }catch(e){console.error(e);status("loadStatus","දත්ත ලබාගත නොහැක: "+e.message,"error");}
 }
@@ -315,7 +321,7 @@ function tabHTML(){
   const c=consentOf(u);
   return`<h3>Cloud Privacy Consent</h3><div class="grid">${kv("Consent Status",consentYes(u)?"Accepted":"Not verified")}${kv("Consent Version",c.version||"—")}${kv("Consent UID",c.userUid||"—")}${kv("Accepted At",dateText(c.acceptedAt))}${kv("Document Updated",dateText(syncOf(u)))}</div><div class="notice">මෙය Firestore Document එකේ තිබෙන Consent තොරතුරු මත පදනම් වේ. Dashboard එකෙන් Consent එක වෙනස් කළ නොහැක.</div>`;
  }
- if(activeTab==="raw")return`<h3>Complete Firestore Document</h3><pre>${esc(JSON.stringify(s?u:u,null,2))}</pre>`;
+ if(activeTab==="raw")return`<h3>Available User Data</h3><pre>${esc(JSON.stringify(s?u:u,null,2))}</pre>`;
  return`<h3>පරිශීලක සාරාංශය</h3><div class="grid">
  ${kv("නම",nameOf(u))}${kv("Email",emailOf(u))}${kv("Employee ID",employeeOf(u))}
  ${kv("දුරකථන අංකය",p.phone||"—")}${kv("NIC",p.nic||"—")}${kv("Workplace",p.workplace||"—")}
@@ -334,8 +340,8 @@ $("downloadUser").addEventListener("click",()=>{
 });
 function csvCell(v){return'"'+String(v??"").replace(/"/g,'""')+'"'}
 $("exportUsers").addEventListener("click",()=>{
- const rows=[["UID","Name","Email","Employee ID","Phone","Attendance","OT Hours","Payslips","History","Last Sync","Consent"]];
- users.forEach(u=>rows.push([u.__uid,nameOf(u),emailOf(u),employeeOf(u),profileOf(u).phone||"",entriesOf(u).length,totalOT(u),slipsOf(u).length,historyOf(u).length,dateText(syncOf(u)),consentYes(u)?"Accepted":"Not verified"]));
+ const rows=[["UID","Name","Email","Employee ID","Last Sync","Consent","Details Loaded"]];
+ users.forEach(u=>rows.push([u.__uid,nameOf(u),emailOf(u),employeeOf(u),dateText(syncOf(u)),consentYes(u)?"Accepted":"Not verified",u._dataLoaded?"Yes":"No"]));
  download("salary-pro-users.csv","\uFEFF"+rows.map(r=>r.map(csvCell).join(",")).join("\r\n"),"text/csv;charset=utf-8");
 });
 async function loadUsers(){
@@ -346,7 +352,7 @@ async function loadUsers(){
   users=Array.isArray(result.data.users)?result.data.users:[];
   if(selectedUser)selectedUser=users.find(u=>u.__uid===selectedUser.__uid)||null;
   renderStats();renderList();renderDetails();
-  status("loadStatus",users.length+" දෙනෙකුගේ තහවුරු කළ Cloud ගිණුම් පෙන්වයි.","success");
+  status("loadStatus",users.length+" දෙනෙකුගේ තහවුරු කළ Cloud ගිණුම් පෙන්වයි."+(result.data.limited?" · පළමු 500 පමණයි; තවත් ගිණුම් තිබිය හැක.":""),"success");
  }catch(e){console.error(e);status("loadStatus","දත්ත ලබාගැනීමට නොහැකි වුණා: "+e.message,"error")}
  finally{$("refreshBtn").disabled=false}
 }
