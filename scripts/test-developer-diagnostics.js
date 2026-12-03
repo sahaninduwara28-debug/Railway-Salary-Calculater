@@ -69,7 +69,7 @@ assert(!exported.includes('abcdefghijklmnopqrstuvwxyz1234567890'), 'Long tokens 
 const beforeDisabled = report.events.length;
 api.setEnabled(false);
 api.record('error', 'test.should.not.be.saved', { result: 'disabled' });
-assert.equal(api.getReport().events.length, beforeDisabled + 1, 'Disabling capture may record its own final state change only');
+assert.equal(api.getReport().events.length, beforeDisabled, 'Disabled capture must not record subsequent events');
 assert(!api.getReport().events.some(event => event.event === 'test.should.not.be.saved'));
 api.setEnabled(true);
 
