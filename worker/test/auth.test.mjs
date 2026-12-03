@@ -24,10 +24,10 @@ const servicePair = await crypto.subtle.generateKey(
 const servicePrivateDer = new Uint8Array(await crypto.subtle.exportKey("pkcs8", servicePair.privateKey));
 let binary = "";
 for (const byte of servicePrivateDer) binary += String.fromCharCode(byte);
-const servicePemStart = "-----" + "BEGIN PRIVATE KEY" + "-----\\n";
-const servicePemEnd = "\\n-----" + "END PRIVATE KEY" + "-----";
+const servicePemStart = "-----" + "BEGIN PRIVATE KEY" + "-----\n";
+const servicePemEnd = "\n-----" + "END PRIVATE KEY" + "-----";
 const servicePrivatePem = servicePemStart +
-  btoa(binary).match(/.{1,64}/g).join("\\n") +
+  btoa(binary).match(/.{1,64}/g).join("\n") +
   servicePemEnd;
 
 const env = {
