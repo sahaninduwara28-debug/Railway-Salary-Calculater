@@ -469,7 +469,7 @@ body.light .diagnostics-preview{background:rgba(20,35,55,.055)}
   text=text.replace(/(api[_ -]?key|client[_ -]?secret|password|passwd|access[_ -]?token|refresh[_ -]?token|authorization|serverAuthCode|otp|secret)\s*[:=]\s*[^\s,;&]+/gi,'$1=[redacted]');
   text=text.replace(/\b(?:LKR|RS\.?|රු\.?)\s*[\d,]+(?:\.\d+)?/gi,'[amount-removed]');
   text=text.replace(/\b\d{8,}\b/g,'[number-removed]');
-  text=text.replace(/\b[A-Za-z0-9_-]{36,}\b/g,'[long-value-removed]');
+  text=text.replace(/\b[A-Za-z0-9_-]{20,}\b/g,'[long-value-removed]');
   text=text.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,' ');
   return text.trim().slice(0,max);
  }
@@ -1727,7 +1727,6 @@ async function saveMasterPassword(){
  }catch(e){status.textContent=e.message;}
 }
 async function completeAppStartup(){
- window.SalaryProDiagnostics?.record('info','app.startup.completed',{phase:'completeAppStartup'});
  appReady=true;buildSettings();loadProfile();render();renderPaysheets();renderLockSettings();renderSecurityPreferences();renderSyncSettings();renderCloudConsent();if(user)adoptGoogle();
  if(localStorage.getItem('salaryProOnboardingV1')!=='1')document.getElementById('firstRunOnboarding')?.classList.remove('hidden');
  if(startupDataError){const w=document.getElementById('startupWarning'),t=document.getElementById('startupWarningText');if(w)w.classList.remove('hidden');if(t)t.textContent=startupDataError;}
@@ -1737,6 +1736,7 @@ async function completeAppStartup(){
   setTimeout(()=>{if(appReady&&!lockOverlay.classList.contains('hidden'))unlockBio()},350);
  }
  await refreshNotificationScheduleOnStartup();
+ window.SalaryProDiagnostics?.record('info','app.startup.completed',{phase:'completeAppStartup'});
 }
 async function startApp(){
  // Start local/offline features first. Network SDK loading must never block
