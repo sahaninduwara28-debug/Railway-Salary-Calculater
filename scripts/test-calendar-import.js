@@ -32,9 +32,15 @@ assert.doesNotMatch(syncMarkup, /id="calendarConnectionStatus"/, 'Sync Center mu
 assert.match(html, /function renderCalendarSettings\(/, 'Account-aware Calendar status renderer must exist');
 assert.match(html, /renderCalendarSettings\(\)/, 'Settings tab must refresh Calendar connection status');
 
-assert.match(html, /window\.SalaryProGoogleAuth/, 'Android Calendar must use the main-branch GoogleAuth plugin bridge');
-assert.match(html, /serverAuthCode/, 'Android Calendar must exchange a server authorization code');
-assert.doesNotMatch(html, /SalaryProCalendarAuth/, 'The custom Java CalendarAuth bridge must not be used');
+assert.match(html, /window\.SalaryProCalendarAuthorization/, 'Android Calendar must use the on-device authorization bridge');
+assert.match(html, /getCalendarAccessToken/, 'Silent Calendar sync must use non-interactive authorization');
+assert.match(html, /calendar\.events\.readonly/, 'Calendar must request the narrow read-only events scope');
+assert.doesNotMatch(html, /window\.SalaryProGoogleAuth/, 'The legacy server-auth-code bridge must not be used');
+const connectStart = html.indexOf('async function connectGoogleCalendar(){');
+const disconnectStart = html.indexOf('async function disconnectGoogleCalendar(){', connectStart);
+assert(connectStart >= 0 && disconnectStart > connectStart, 'Calendar connect/disconnect functions must exist');
+const connectSource = html.slice(connectStart, disconnectStart);
+assert.doesNotMatch(connectSource, /httpsCallable|serverAuthCode|GOOGLE_WEB_CLIENT_ID/, 'Android Calendar connect must not use Firebase Functions or server auth codes');
 
 assert.ok(html.includes('firebasejs/12.8.0/'), 'Firebase JS SDK must support request AbortSignal for Sally cancellation');
 const packageJson = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
@@ -58,15 +64,23 @@ function createContext(pages, initialEntries) {
   const alerts = [];
   const calendarStatus = { textContent: 'Calendar not connected.' };
   const cloudCalls = [];
+  const fetchCalls = [];
   let page = 0;
   const context = {
     CAL_KW: undefined,
     document: { getElementById: id => id === 'calendarConnectionStatus' ? calendarStatus : null },
-    window: { _fnMod: { httpsCallable: (fn, name) => async payload => {
-      cloudCalls.push({ name, payload });
-      if (name === 'getGoogleCalendarEvents') return { data: { items: pages.flatMap(item => item.items || []) } };
-      return { data: { connected: true } };
-    } } },
+    window: {
+      _fnMod: { httpsCallable: (fn, name) => async payload => {
+        cloudCalls.push({ name, payload });
+        if (name === 'getGoogleCalendarEvents') return { data: { items: pages.flatMap(item => item.items || []) } };
+        return { data: { connected: true } };
+      } },
+      SalaryProCalendarAuthorization: {
+        authorizeCalendar: async () => ({ authorized: true, accessToken: 'native-mock-token' }),
+        getCalendarAccessToken: async () => ({ authorized: true, accessToken: 'native-mock-token' }),
+        disconnectCalendar: async () => ({ disconnected: true }),
+      },
+    },
     functions: {},
     auth: {},
     user: { uid: 'test-user' },
@@ -85,7 +99,8 @@ function createContext(pages, initialEntries) {
       const d = new Date(value + 'T00:00:00Z');
       return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
     },
-    fetch: async () => {
+    fetch: async (url, options = {}) => {
+      fetchCalls.push({ url: String(url), options });
       const item = pages[Math.min(page++, pages.length - 1)];
       return { status: item.status || 200, ok: (item.status || 200) >= 200 && (item.status || 200) < 300,
         json: async () => ({ items: item.items || [], nextPageToken: item.nextPageToken }) };
@@ -107,7 +122,7 @@ function createContext(pages, initialEntries) {
   context.calendarStatus = calendarStatus;
   vm.createContext(context);
   vm.runInContext(source, context);
-  return { context, alerts, store, calendarStatus, cloudCalls, getPage: () => page };
+  return { context, alerts, store, calendarStatus, cloudCalls, fetchCalls, getPage: () => page };
 }
 
 async function test(name, fn) {
@@ -185,25 +200,40 @@ async function test(name, fn) {
     assert(alerts.some(x => x.includes('Connect Google Calendar first')));
   });
 
-  await check('native Calendar import uses the secure Firebase refresh-token function without a custom Java bridge', async () => {
+  await check('native Calendar import obtains a device token and calls Google Calendar directly', async () => {
     const pages = [{ items: [
       { id: 'native-duty', summary: 'Duty roster', start: { date: '2026-01-05' }, end: { date: '2026-01-06' } },
       { id: 'native-ot', summary: 'OT 2.5 hours', start: { dateTime: '2026-01-07T08:00:00+05:30' } }
     ] }];
-    const { context: c, cloudCalls, calendarStatus, getPage } = createContext(pages, []);
+    const { context: c, cloudCalls, calendarStatus, fetchCalls, getPage } = createContext(pages, []);
     c.isNativeCapacitor = () => true;
     c.localStorage.setItem('salaryProNativeCalendarConnected', '1');
     c.localStorage.setItem('salaryProCalendarUserUid', 'test-user');
-    c.acquireCalendarAccessToken = async () => { throw new Error('Native flow must not request a local access token.'); };
+    c.acquireCalendarAccessToken = async () => { throw new Error('Native flow must use the Android authorization bridge.'); };
     await c.importCalendar(false);
-    assert.equal(cloudCalls.length, 1);
-    assert.equal(cloudCalls[0].name, 'getGoogleCalendarEvents');
-    assert.match(cloudCalls[0].payload.timeMin, /^2026-01-01T/);
-    assert.match(cloudCalls[0].payload.timeMax, /^2026-02-01T/);
-    assert.equal(getPage(), 0, 'native import must not call Google Calendar directly from the WebView');
+    assert.equal(cloudCalls.length, 0, 'Native Calendar must not call Firebase Functions');
+    assert.equal(getPage(), 1, 'Native Calendar must call Google Calendar API directly');
+    assert.match(fetchCalls[0].url, /calendar\/v3\/calendars\/primary\/events/);
+    assert.equal(fetchCalls[0].options.headers.Authorization, 'Bearer native-mock-token');
     assert(c.state.entries.some(x => x.id === 'cal-native-duty-2026-01-05'));
     assert(c.state.entries.some(x => x.id === 'cal-native-ot-2026-01-07' && x.hours === 2.5));
     assert.match(calendarStatus.textContent, /Calendar synced successfully/);
+  });
+
+  await check('silent native Calendar sync avoids a consent prompt when renewed permission is required', async () => {
+    const original = [{ id: 'manual-stay', date: '2026-01-02', type: 'cas', hours: 0, note: 'keep me' }];
+    const { context: c, fetchCalls, calendarStatus } = createContext([{ items: [] }], original);
+    c.isNativeCapacitor = () => true;
+    c.localStorage.setItem('salaryProNativeCalendarConnected', '1');
+    c.localStorage.setItem('salaryProCalendarUserUid', 'test-user');
+    let prompts = 0;
+    c.window.SalaryProCalendarAuthorization.getCalendarAccessToken = async () => ({ authorized: false, requiresConsent: true });
+    c.window.SalaryProCalendarAuthorization.authorizeCalendar = async () => { prompts++; return { accessToken: 'unexpected-token' }; };
+    await c.importCalendar(true);
+    assert.equal(prompts, 0, 'Automatic sync must never launch a consent prompt');
+    assert.equal(fetchCalls.length, 0, 'Calendar API must not be called without permission');
+    assert.deepEqual(JSON.parse(JSON.stringify(c.state.entries)), original);
+    assert.match(calendarStatus.textContent, /permission needs approval/);
   });
 
   await check('pagination limit failure leaves saved entries unchanged', async () => {
