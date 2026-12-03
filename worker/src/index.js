@@ -242,6 +242,7 @@ async function listConsentUsers(env, token, cursor) {
 const DIAGNOSTICS_CONSENT_VERSION = "salarypro-diagnostics-consent-v1";
 const DIAGNOSTICS_BATCH_LIMIT = 20;
 const DIAGNOSTICS_QUERY_LIMIT = 100;
+const DIAGNOSTICS_RETENTION_PER_USER = 300;
 
 function sanitizeDiagnosticText(value, maxLength = 220) {
   let text = String(value ?? "");
@@ -314,6 +315,31 @@ function isDiagnosticConsentAccepted(consent, uid) {
     consent.acceptedAt.length > 0;
 }
 
+async function pruneDiagnosticEvents(env, token, uid) {
+  const rows = await firestoreRequest(firestoreRoot(env) + ":runQuery", token, {
+    method: "POST",
+    body: JSON.stringify({
+      structuredQuery: {
+        from: [{ collectionId: "diagnosticEvents" }],
+        where: { fieldFilter: { field: { fieldPath: "uid" }, op: "EQUAL", value: { stringValue: uid } } },
+        limit: DIAGNOSTICS_RETENTION_PER_USER + DIAGNOSTICS_BATCH_LIMIT
+      }
+    })
+  });
+  const docs = rows.map(row => row.document).filter(Boolean);
+  if (docs.length <= DIAGNOSTICS_RETENTION_PER_USER) return 0;
+  docs.sort((a, b) => {
+    const aTime = Date.parse(decodeFields(a.fields || {}).occurredAt || 0) || 0;
+    const bTime = Date.parse(decodeFields(b.fields || {}).occurredAt || 0) || 0;
+    return bTime - aTime;
+  });
+  const remove = docs.slice(DIAGNOSTICS_RETENTION_PER_USER);
+  for (const doc of remove) {
+    await firestoreRequest(doc.name, token, { method: "DELETE" });
+  }
+  return remove.length;
+}
+
 async function uploadDiagnosticEvents(env, token, uid, body) {
   const consent = await getDiagnosticConsent(env, token, uid);
   if (!isDiagnosticConsentAccepted(consent, uid)) throw new Error("diagnostics_consent_required");
@@ -360,22 +386,24 @@ async function uploadDiagnosticEvents(env, token, uid, body) {
     saved.push({ id });
   }
 
+  const pruned = await pruneDiagnosticEvents(env, token, uid);
   await upsertFirestoreDocument(env, token, "diagnosticUsers", uid, {
     uid,
     lastEventAt: new Date(now).toISOString(),
     lastAppVersion: safeDiagnosticToken(events[events.length - 1]?.appVersion, "unknown", 32),
     lastPlatform: ["android", "ios", "web"].includes(events[events.length - 1]?.platform)
       ? events[events.length - 1].platform : "unknown",
-    lastEventCount: saved.length
+    lastEventCount: saved.length,
+    lastPrunedCount: pruned
   });
-  return { accepted: saved.length, ids: saved.map(item => item.id) };
+  return { accepted: saved.length, pruned, ids: saved.map(item => item.id) };
 }
 
 async function listDiagnosticEvents(env, token, uidFilter, requestedLimit) {
   const limit = Math.max(1, Math.min(Number(requestedLimit) || 50, DIAGNOSTICS_QUERY_LIMIT));
   const structuredQuery = {
     from: [{ collectionId: "diagnosticEvents" }],
-    limit
+    limit: uidFilter ? DIAGNOSTICS_RETENTION_PER_USER : limit
   };
   if (uidFilter) {
     if (!/^[A-Za-z0-9_-]{1,128}$/.test(uidFilter)) throw new Error("invalid_uid");
@@ -391,7 +419,7 @@ async function listDiagnosticEvents(env, token, uidFilter, requestedLimit) {
   });
   const events = rows.map(row => row.document).filter(Boolean).map(doc => decodeFields(doc.fields || {}));
   events.sort((a, b) => Date.parse(b.occurredAt || 0) - Date.parse(a.occurredAt || 0));
-  const safeEvents = events.map(event => ({
+  const safeEvents = events.slice(0, limit).map(event => ({
     uid: event.uid || "",
     eventId: event.eventId || "",
     eventType: event.eventType || "window_error",
