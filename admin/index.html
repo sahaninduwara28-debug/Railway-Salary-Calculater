@@ -345,7 +345,7 @@ $("exportUsers").addEventListener("click",()=>{
  download("salary-pro-users.csv","\uFEFF"+rows.map(r=>r.map(csvCell).join(",")).join("\r\n"),"text/csv;charset=utf-8");
 });
 async function loadUsers(reset=true){
- if(reset){nextCursor=null;users=[];$("loadMoreUsers").classList.add("hidden");}
+ if(reset){nextCursor=null;$("loadMoreUsers").classList.add("hidden");}
  $("refreshBtn").disabled=true;$("loadMoreUsers").disabled=true;
  status("loadStatus","Consent තහවුරු කළ ගිණුම් ලබාගනිමින්…");
  try{
