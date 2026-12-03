@@ -375,19 +375,22 @@ async function listDiagnosticEvents(env, token, uidFilter, requestedLimit) {
   const limit = Math.max(1, Math.min(Number(requestedLimit) || 50, DIAGNOSTICS_QUERY_LIMIT));
   const structuredQuery = {
     from: [{ collectionId: "diagnosticEvents" }],
-    orderBy: [{ field: { fieldPath: "occurredAt" }, direction: "DESCENDING" }],
     limit
   };
   if (uidFilter) {
     if (!/^[A-Za-z0-9_-]{1,128}$/.test(uidFilter)) throw new Error("invalid_uid");
+    // Equality-only query uses Firestore's single-field index; sort this user's page in the Worker.
     structuredQuery.where = {
       fieldFilter: { field: { fieldPath: "uid" }, op: "EQUAL", value: { stringValue: uidFilter } }
     };
+  } else {
+    structuredQuery.orderBy = [{ field: { fieldPath: "occurredAt" }, direction: "DESCENDING" }];
   }
   const rows = await firestoreRequest(firestoreRoot(env) + ":runQuery", token, {
     method: "POST", body: JSON.stringify({ structuredQuery })
   });
   const events = rows.map(row => row.document).filter(Boolean).map(doc => decodeFields(doc.fields || {}));
+  events.sort((a, b) => Date.parse(b.occurredAt || 0) - Date.parse(a.occurredAt || 0));
   const safeEvents = events.map(event => ({
     uid: event.uid || "",
     eventId: event.eventId || "",
@@ -445,7 +448,9 @@ export default {
       if (request.method === "POST" && ["/diagnostics/consent", "/diagnostics/events"].includes(url.pathname)) {
         const uid = await authenticateUser(request, env);
         const token = await serviceAccessToken(env);
-        const body = await request.json();
+        const rawBody = await request.text();
+        if (rawBody.length > 32000) throw new Error("invalid_diagnostics_batch");
+        const body = JSON.parse(rawBody || "{}");
         if (url.pathname === "/diagnostics/consent") {
           return json(await setDiagnosticConsent(env, token, uid, body.accepted), 200, cors);
         }
