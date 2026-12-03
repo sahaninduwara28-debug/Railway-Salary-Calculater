@@ -44,6 +44,8 @@ jobs:
 
       - name: Run Google Calendar import integration tests
         run: node scripts/test-calendar-import.js
+      - name: Run native Calendar bridge integration tests
+        run: node scripts/test-native-calendar-bridge.js
       - name: Run backup validation tests
         run: node scripts/test-backup-restore.js
       - name: Run Cloud Sync and Sally AI usage-rule tests
@@ -81,6 +83,9 @@ jobs:
 
       - name: Sync Capacitor Android plugins
         run: npx cap sync android
+
+      - name: Configure native Google Calendar authorization
+        run: python3 scripts/patch-android-calendar-auth.py
 
 
       - name: Configure Firebase and Android permissions
