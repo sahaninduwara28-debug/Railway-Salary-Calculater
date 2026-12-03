@@ -135,6 +135,12 @@ function mockGoogleAndFirestore() {
       });
     }
 
+    if (path.includes("/diagnosticUsers/") && method === "PATCH") {
+      return new Response(JSON.stringify({ name: path }), {
+        status: 200, headers: { "content-type": "application/json" }
+      });
+    }
+
     if (path.endsWith("/diagnosticEvents") && method === "POST") {
       const body = JSON.parse(init.body || "{}");
       const id = new URL(url).searchParams.get("documentId");
