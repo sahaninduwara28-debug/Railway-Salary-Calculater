@@ -332,7 +332,7 @@ test("revoked diagnostics consent blocks later uploads", async () => {
 test("keeps at most 300 remote diagnostics events per account", async () => {
   mockGoogleAndFirestore();
   const token = await makeIdToken(userUid);
-  await worker.fetch(makeRequest("/diagnostics/consent", token, "POST", { accepted: true }));
+  await worker.fetch(makeRequest("/diagnostics/consent", token, "POST", { accepted: true }), env);
   let lastResult = null;
   for (let batchNo = 0; batchNo < 16; batchNo += 1) {
     const batch = Array.from({ length: 20 }, (_, index) => {
@@ -347,7 +347,7 @@ test("keeps at most 300 remote diagnostics events per account", async () => {
         occurredAt: new Date((now - 400 + sequence) * 1000).toISOString()
       };
     });
-    const response = await worker.fetch(makeRequest("/diagnostics/events", token, "POST", { events: batch }));
+    const response = await worker.fetch(makeRequest("/diagnostics/events", token, "POST", { events: batch }), env);
     assert.equal(response.status, 200);
     lastResult = await response.json();
   }
