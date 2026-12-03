@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'www', 'index.html'), 'utf8');
 const start = html.indexOf('function sallyMonthFromText(');
-const end = html.indexOf('\nfunction sallySalaryData(', start);
+const end = html.indexOf('function sallySalaryData(', start);
 if (start < 0 || end < 0) throw new Error('Could not locate Sally month/year helpers');
 
 const context = {
