@@ -124,6 +124,10 @@ dialog::backdrop{background:rgba(2,7,15,.72);backdrop-filter:blur(8px)}
 #settings .notification-option input[type=checkbox]{accent-color:#4389f5;width:18px;height:18px}
 #settings .notification-option label{font-size:12px;font-weight:650}
 #calendarConnectionStatus,#notificationScheduleStatus{font-size:11px;color:var(--muted);margin-top:8px}
+.dashboard-month-actions{display:flex;align-items:center;gap:7px;flex:none}
+.dashboard-month-actions .input{width:150px;max-width:calc(100vw - 105px);min-width:0;min-height:39px;padding:7px 9px}
+.dashboard-calendar-done{min-width:62px;min-height:39px;padding:8px 13px;border-radius:13px;font-size:12px;font-weight:800;letter-spacing:.02em;white-space:nowrap;box-shadow:0 5px 14px rgba(57,126,234,.20)}
+.dashboard-calendar-done:disabled{opacity:.58;cursor:wait;transform:none}
 .compact-action-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .compact-action-grid .btn{min-width:0}
 #calendarHistoryMonthList .notification-option{display:flex;align-items:center;gap:8px;min-height:42px}
@@ -279,7 +283,7 @@ body.light .diagnostics-preview{background:rgba(20,35,55,.055)}
 <div class="flex items-center gap-2 flex-wrap"><button id="homeProfile" class="btn" style="padding:6px 12px;gap:10px;display:none" onclick="tab('profile',document.querySelector('[data-tab=profile]'))"><span id="hpAv" class="w-9 h-9 rounded-full overflow-hidden grid place-items-center bg-blue-500/20 text-blue-300 font-extrabold flex-none">👤</span><span style="text-align:left;line-height:1.2"><b id="hpName" style="display:block;font-size:13px"></b><span id="hpId" class="subtle" style="font-size:11px"></span></span></button><div id="livePanel" aria-live="off"><span class="live-dot"></span><div><div id="liveClock" class="font-extrabold text-lg">--:--:--</div><div id="liveDate" class="subtle text-[11px]">Loading date…</div></div></div><button class="btn" onclick="toggleTheme()">◐ Theme</button><button class="btn" onclick="toggleLang()" id="langBtn">සිංහල</button><button class="btn" onclick="loginGoogle()" id="authBtn">Google Login</button></div></header>
 <div class="flex flex-wrap gap-2 mb-5"><button class="navbtn active" data-tab="dashboard" onclick="tab('dashboard',this)">Dashboard</button><button class="navbtn" data-tab="entries" onclick="tab('entries',this)">Attendance & OT</button><button class="navbtn" data-tab="sally" onclick="tab('sally',this)">Sally</button><button class="navbtn" data-tab="history" onclick="tab('history',this)">Salary History</button><button class="navbtn" data-tab="profile" onclick="tab('profile',this)">My Profile</button><button class="navbtn" data-tab="paysheet" onclick="tab('paysheet',this)">Paysheet Scan</button><button class="navbtn" data-tab="settings" onclick="tab('settings',this)">Settings</button><button class="navbtn" data-tab="syncCenter" onclick="tab('syncCenter',this)">Sync Center</button><button class="navbtn" data-tab="about" onclick="tab('about',this)">About Us</button></div>
 <section id="dashboard" class="tabview">
-<div class="flex items-center justify-between gap-3 mb-4 flex-wrap"><div><h2 class="text-xl font-bold" data-en="Monthly overview" data-si="මාසික සාරාංශය">Monthly overview</h2><p class="subtle text-sm">Salary and attendance overview</p></div><input class="input max-w-[190px" style="max-width:190px" type="month" id="monthPick" onchange="render()"></div>
+<div class="flex items-center justify-between gap-3 mb-4 flex-wrap"><div><h2 class="text-xl font-bold" data-en="Monthly overview" data-si="මාසික සාරාංශය">Monthly overview</h2><p class="subtle text-sm">Salary and attendance overview</p></div><div class="dashboard-month-actions"><input class="input" type="month" id="monthPick" onchange="render()" aria-label="Select dashboard month"><button id="dashboardCalendarDone" class="btn primary dashboard-calendar-done" type="button" onclick="importDashboardCalendar()" aria-label="Import Google Calendar events for selected month">Done</button></div></div><p id="dashboardCalendarImportStatus" class="subtle text-[10px] mt-1 mb-3 text-right hidden" role="status" aria-live="polite"></p>
 <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4"><div class="card stat"><div class="label">Net salary / අතට ලැබෙන</div><div class="value" id="net">Rs. 0</div><div class="hint">After deductions</div></div><div class="card stat"><div class="label">Overtime / OT</div><div class="value" id="otTotal">Rs. 0</div><div class="hint" id="otHint">OT recorded</div></div><div class="card stat"><div class="label">Incentive</div><div class="value" id="incentive">Rs. 0</div><div class="hint">Attendance based</div></div><div class="card stat"><div class="label">Leave count</div><div class="value" id="leaveCount">0</div><div class="hint">Weighted leave total</div></div></div>
 <div class="card p-4 mb-4" id="smartInsightsCard"><div class="flex flex-wrap items-center justify-between gap-2 mb-3"><div><h3 class="font-bold">Smart insights</h3><p class="subtle text-xs">A live overview from your saved records</p></div><span class="pill">Live</span></div><div id="smartInsightsGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-2" aria-live="polite"></div></div><div id="startupWarning" class="hidden card p-4 mb-4 border border-amber-400/50"><b class="text-amber-400">Saved data needs recovery</b><p id="startupWarningText" class="subtle text-sm mt-1"></p><button class="btn mt-2" onclick="downloadRawRecovery()">Download raw recovery copy</button></div><div class="card p-4 mb-4" id="annualLeaveCard"><div class="flex flex-wrap items-center justify-between gap-2 mb-3"><h3 class="font-bold">Annual paid leave balance / වාර්ෂික වැටුප් සහිත නිවාඩු</h3><span class="pill" id="annualLeaveQuotaLabel">21 Casual + 24 Medical</span></div><div id="annualLeaveSummary" class="grid sm:grid-cols-2 gap-3"><div class="subtle">Loading leave balances…</div></div><p class="subtle text-xs mt-3">Half-day counts as 0.5 Casual day. Salary is not reduced within each annual entitlement; only the excess is treated as unpaid. Incentive tiers remain a separate attendance rule.</p></div><div class="grid lg:grid-cols-3 gap-3"><div class="card p-4 lg:col-span-2"><h3 class="font-bold mb-3">Salary breakdown</h3><div class="grid sm:grid-cols-2 gap-2 text-sm" id="breakdown"></div></div><div class="card p-4"><h3 class="font-bold mb-3">Monthly salary trend</h3><canvas id="salaryChart" height="220"></canvas></div><div class="card p-4 lg:col-span-3"><div class="flex flex-wrap items-center justify-between gap-2 mb-3"><h3 class="font-bold">OT payout tracking / ගෙවිය යුතු OT</h3><span class="subtle text-xs">Mark each month as paid when received</span></div><div class="overflow-x-auto"><table><thead><tr><th>OT earned month</th><th>Hours</th><th>Amount</th><th>Expected payout</th><th>Status</th><th></th></tr></thead><tbody id="otLedgerRows"></tbody></table></div></div><div class="card p-4 lg:col-span-3"><div class="flex justify-between items-center mb-2"><h3 class="font-bold">This month's entries</h3><button class="btn primary" onclick="openEntry()">＋ Add Entry</button></div><div class="overflow-x-auto"><table><thead><tr><th>Date</th><th>Type</th><th>Hours</th><th>Notes</th><th></th></tr></thead><tbody id="dashEntries"></tbody></table></div></div></div>
 </section>
@@ -1726,6 +1730,31 @@ async function importCalendar(silent=false){
   console.warn('Google Calendar import failed:',error);
   window.SalaryProDiagnostics?.recordError('calendar.import.failed',error,{operation:'import'});
   setCalendarStatus(message);if(!silent)alert(message);return false;
+ }
+}
+async function importDashboardCalendar(){
+ const button=document.getElementById('dashboardCalendarDone');
+ const status=document.getElementById('dashboardCalendarImportStatus');
+ if(button?.disabled)return false;
+ const selectedMonth=month();
+ if(button){button.disabled=true;button.textContent='…';}
+ if(status){status.classList.remove('hidden');status.textContent='Importing Google Calendar for '+selectedMonth+'…';}
+ try{
+  // Import only the month currently selected in the Dashboard Month Picker.
+  // Silent mode avoids a second confirmation dialog and never opens an unexpected consent prompt.
+  const result=await importCalendar(true);
+  if(status){
+   const settingsMessage=document.getElementById('calendarConnectionStatus')?.textContent||'';
+   status.textContent=result
+    ? 'Calendar imported for '+selectedMonth+'.'
+    : (settingsMessage&&settingsMessage!=='Calendar not connected.'?settingsMessage:'Calendar import did not complete. Check Settings > Google Calendar.');
+  }
+  return result;
+ }catch(error){
+  if(status)status.textContent='Calendar import failed: '+(error?.message||'Unknown error');
+  return false;
+ }finally{
+  if(button){button.disabled=false;button.textContent='Done';}
  }
 }
 async function autoCalendarSync(force=false){

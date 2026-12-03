@@ -28,6 +28,11 @@ const settingsMarkup = html.slice(settingsStart, settingsEnd);
 const syncMarkup = html.slice(syncStart, syncEnd);
 assert.match(settingsMarkup, /id="calendarSettingsCard"/, 'Google Calendar card must be in Settings');
 assert.match(settingsMarkup, /id="calendarConnectionStatus"/, 'Calendar status must be visible in Settings');
+const monthPickIndex = html.indexOf('id="monthPick"');
+const monthPickMarkup = html.slice(monthPickIndex - 260, monthPickIndex + 420);
+assert.match(monthPickMarkup, /id="dashboardCalendarDone"/, 'Dashboard Done shortcut must sit beside the month picker');
+assert.match(monthPickMarkup, /onclick="importDashboardCalendar\(\)"/, 'Dashboard Done shortcut must call its importer handler');
+assert.match(html, /async function importDashboardCalendar\(/, 'Dashboard shortcut must have an async handler');
 assert.match(settingsMarkup, /onclick="importLastTwelveCalendarMonths\(\)"/, 'Settings must expose last-12-month import');
 assert.match(settingsMarkup, /onclick="openCalendarMonthPicker\(\)"/, 'Settings must expose selectable historical months');
 assert.match(html, /function buildCalendarHistoryEntries\(/, 'Historical importer must parse events across selected months');
@@ -68,12 +73,18 @@ function createContext(pages, initialEntries) {
   const store = new Map();
   const alerts = [];
   const calendarStatus = { textContent: 'Calendar not connected.' };
+  const dashboardDoneButton = { disabled: false, textContent: 'Done' };
+  const dashboardStatus = { textContent: '', classList: { remove: () => {} } };
   const cloudCalls = [];
   const fetchCalls = [];
   let page = 0;
   const context = {
     CAL_KW: undefined,
-    document: { getElementById: id => id === 'calendarConnectionStatus' ? calendarStatus : null },
+    document: { getElementById: id => ({
+      calendarConnectionStatus: calendarStatus,
+      dashboardCalendarDone: dashboardDoneButton,
+      dashboardCalendarImportStatus: dashboardStatus,
+    })[id] || null },
     window: {
       _fnMod: { httpsCallable: (fn, name) => async payload => {
         cloudCalls.push({ name, payload });
@@ -129,7 +140,7 @@ function createContext(pages, initialEntries) {
   context.calendarStatus = calendarStatus;
   vm.createContext(context);
   vm.runInContext(source, context);
-  return { context, alerts, store, calendarStatus, cloudCalls, fetchCalls, getPage: () => page };
+  return { context, alerts, store, calendarStatus, dashboardDoneButton, dashboardStatus, cloudCalls, fetchCalls, getPage: () => page };
 }
 
 async function test(name, fn) {
@@ -140,6 +151,24 @@ async function test(name, fn) {
 (async () => {
   let passed = 0;
   async function check(name, fn) { await test(name, fn); passed++; }
+
+  await check('Dashboard Done button imports only the month selected in Month Picker without a second confirmation', async () => {
+    const { context: c, fetchCalls, dashboardDoneButton, dashboardStatus, alerts } = createContext([{
+      items: [{ id: 'dashboard-shortcut-event', summary: 'Duty roster', start: { date: '2025-11-06' }, end: { date: '2025-11-07' } }]
+    }], []);
+    c.month = () => '2025-11';
+    const result = await c.importDashboardCalendar();
+    assert.equal(result, true);
+    assert.equal(fetchCalls.length, 1);
+    assert.match(decodeURIComponent(fetchCalls[0].url), /timeMin=2025-11-01T/);
+    assert.match(decodeURIComponent(fetchCalls[0].url), /timeMax=2025-12-01T/);
+    assert(c.state.entries.some(x => x.id === 'cal-dashboard-shortcut-event-2025-11-06'));
+    assert.equal(c.lastPreview, undefined, 'Done should not require a second preview confirmation');
+    assert.equal(alerts.length, 0, 'Dashboard shortcut reports through the dashboard status line');
+    assert.equal(dashboardDoneButton.disabled, false);
+    assert.equal(dashboardDoneButton.textContent, 'Done');
+    assert.match(dashboardStatus.textContent, /Calendar imported for 2025-11/);
+  });
 
   await check('Calendar import replaces only imported records in selected month and preserves manual/other-month records', async () => {
     const initial = [
