@@ -36,6 +36,7 @@ assert.match(html, /window\.SalaryProGoogleAuth/, 'Android Calendar must use the
 assert.match(html, /serverAuthCode/, 'Android Calendar must exchange a server authorization code');
 assert.doesNotMatch(html, /SalaryProCalendarAuth/, 'The custom Java CalendarAuth bridge must not be used');
 
+assert.match(html, /firebasejs\\/12\\.8\\.0\\//, 'Firebase JS SDK must support request AbortSignal for Sally cancellation');
 const cloudFunctions = fs.readFileSync(path.join(__dirname, '..', 'functions', 'index.js'), 'utf8');
 new vm.Script(cloudFunctions, { filename: 'functions/index.js' });
 
