@@ -1284,9 +1284,9 @@ async function loadFirebase(){
  const cfgText=localStorage.getItem('firebaseConfig')||JSON.stringify(DEFAULT_FIREBASE_CONFIG);if(!cfgText){const el=document.getElementById('cloudStatus');if(el)el.textContent='Cloud: Firebase config not added';return false}
  try{
   const c=JSON.parse(cfgText);if(!isPlainObject(c)||!c.apiKey||!c.authDomain||!c.projectId||!c.appId)throw new Error('Firebase config needs apiKey, authDomain, projectId and appId');
-  const [appMod,authMod,dbMod,fnMod]=await Promise.all([import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js'),import('https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js'),import('https://www.gstatic.com/firebasejs/11.10.0/firebase-functions.js')]);let aiMod=null;try{aiMod=await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-ai.js');}catch(aiError){console.warn('Firebase AI Logic SDK is unavailable; Offline Sally and other Firebase features will continue:',aiError);}
+  const [appMod,authMod,dbMod,fnMod]=await Promise.all([import('https://www.gstatic.com/firebasejs/12.8.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/12.8.0/firebase-auth.js'),import('https://www.gstatic.com/firebasejs/12.8.0/firebase-firestore.js'),import('https://www.gstatic.com/firebasejs/12.8.0/firebase-functions.js')]);let aiMod=null;try{aiMod=await import('https://www.gstatic.com/firebasejs/12.8.0/firebase-ai.js');}catch(aiError){console.warn('Firebase AI Logic SDK is unavailable; Offline Sally and other Firebase features will continue:',aiError);}
   let appCheckMod=null;
-  try{appCheckMod=await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app-check.js');}
+  try{appCheckMod=await import('https://www.gstatic.com/firebasejs/12.8.0/firebase-app-check.js');}
   catch(appCheckError){console.warn('Firebase App Check SDK is unavailable; core Firebase and Sally Cloud Functions will continue:',appCheckError);}
   let existing=appMod.getApps().find(a=>a.name==='salarypro');
   if(existing&&fbAppliedConfig&&fbAppliedConfig!==cfgText){await appMod.deleteApp(existing);existing=null;auth=null;db=null;fbAuthListener=null;fbAppCheckReady=false;fbAppCheckError='';fbNativeAppCheckInitialized=false}
