@@ -42,7 +42,7 @@ jobs:
           test -s admin/index.html
           test -s admin/manifest.webmanifest
           test -s admin/sw.js
-          test -s admin/icon.svg
+          test -s admin/icon-192.jpg
           python3 - <<'PY'
           import json
           from pathlib import Path
