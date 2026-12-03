@@ -37,6 +37,8 @@ assert.match(html, /serverAuthCode/, 'Android Calendar must exchange a server au
 assert.doesNotMatch(html, /SalaryProCalendarAuth/, 'The custom Java CalendarAuth bridge must not be used');
 
 const cloudFunctions = fs.readFileSync(path.join(__dirname, '..', 'functions', 'index.js'), 'utf8');
+new vm.Script(cloudFunctions, { filename: 'functions/index.js' });
+
 assert.match(cloudFunctions, /redirect_uri:\s*''/, 'Android server auth-code exchange must include an empty redirect URI');
 assert.match(cloudFunctions, /function getCalendarOAuthCredentials\(/, 'Calendar OAuth secrets must be validated before token exchange');
 assert.match(cloudFunctions, /GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET/, 'Missing Calendar secrets must produce an actionable Functions error');
