@@ -5,6 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const html = fs.readFileSync(path.join(__dirname, '..', 'www', 'index.html'), 'utf8');
+const firestoreRules = fs.readFileSync(path.join(__dirname, '..', 'firestore.rules'), 'utf8');
 const start = html.indexOf('function assertCloudSyncAllowed(');
 const end = html.indexOf('\nfunction renderCloudConsent', start);
 if (start < 0 || end < 0) throw new Error('Could not locate production Cloud Sync guard');
@@ -21,6 +22,14 @@ const guard = context.__guard;
 let passed = 0;
 function check(name, fn) { fn(); passed++; process.stdout.write('PASS ' + name + '\\n'); }
 function denied(fn) { assert.throws(fn, /Cloud Sync consent or signed-in account changed|Automatic Cloud Sync is disabled/); }
+
+check('Sally AI usage rule permits the same Gemini model configured by the app', () => {
+  const appModel = html.match(/_sallyGeminiModel=aiMod\.getGenerativeModel\(geminiAI,\{model:'([^']+)'/);
+  const ruleModel = firestoreRules.match(/data\.model == '([^']+)'/);
+  assert(appModel, 'Gemini model configuration must be present in the app');
+  assert(ruleModel, 'Firestore must constrain the Sally usage model');
+  assert.equal(ruleModel[1], appModel[1], 'Firestore usage rule and app telemetry model must match');
+});
 
 store.set('consent:user-A', true);
 store.set('salaryProAutoSync', '1');
