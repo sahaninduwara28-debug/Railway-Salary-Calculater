@@ -1367,44 +1367,34 @@ async function importCalendar(silent=false){
   if(native&&localStorage.getItem('salaryProNativeCalendarConnected')!=='1')throw new Error('Connect Google Calendar first: open Settings > Google Calendar and tap Connect Calendar.');
   if(native&&localStorage.getItem('salaryProCalendarUserUid')!==user.uid)throw new Error('Google Calendar was connected to a different Salary Pro account. Disconnect and reconnect it for this account.');
   if(native&&window.Capacitor?.getPlatform?.()==='ios')throw new Error('Native Calendar authorization is currently configured for Android. Use the web app on iOS.');
-  await acquireCalendarAccessToken();
 
   const m=month(),[y,mo]=m.split('-').map(Number);
   const timeMin=new Date(y,mo-1,1).toISOString();
   const timeMax=new Date(y,mo,1).toISOString();
   let ev=[],pageToken='';
-  for(let i=0;i<20;i++){
-   const url='https://www.googleapis.com/calendar/v3/calendars/primary/events?singleEvents=true&orderBy=startTime&maxResults=250&timeMin='+encodeURIComponent(timeMin)+'&timeMax='+encodeURIComponent(timeMax)+(pageToken?'&pageToken='+encodeURIComponent(pageToken):'');
-   const response=await fetch(url,{headers:{Authorization:'Bearer '+calToken}});
-   if(response.status===401&&native){
-    const expiredToken=calToken;
-    if(expiredToken&&window.SalaryProCalendarAuth?.clearAccessToken){
-     try{await window.SalaryProCalendarAuth.clearAccessToken({accessToken:expiredToken});}catch(e){console.warn('Calendar token cache clear failed:',e);}
+  if(native){
+   if(!functions||typeof window._fnMod?.httpsCallable!=='function')throw new Error('Secure Calendar service is unavailable. Check Firebase and try again.');
+   const getEvents=window._fnMod.httpsCallable(functions,'getGoogleCalendarEvents');
+   const response=await getEvents({timeMin,timeMax});
+   ev=Array.isArray(response?.data?.items)?response.data.items:[];
+  }else{
+   await acquireCalendarAccessToken();
+   for(let i=0;i<20;i++){
+    const url='https://www.googleapis.com/calendar/v3/calendars/primary/events?singleEvents=true&orderBy=startTime&maxResults=250&timeMin='+encodeURIComponent(timeMin)+'&timeMax='+encodeURIComponent(timeMax)+(pageToken?'&pageToken='+encodeURIComponent(pageToken):'');
+    const response=await fetch(url,{headers:{Authorization:'Bearer '+calToken}});
+    if(response.status===401){
+     calToken=null;
+     throw new Error('Calendar access expired. Reconnect Google Calendar and try again.');
     }
-    calToken=null;
-    await acquireCalendarAccessToken();
-    const retry=await fetch(url,{headers:{Authorization:'Bearer '+calToken}});
-    if(retry.status===401)throw new Error('Calendar access expired. Reconnect Google Calendar and try again.');
-    if(!retry.ok)throw new Error('Calendar API error '+retry.status+'. Check that Google Calendar API is enabled and access was allowed.');
-    const retryData=await retry.json();
-    ev=ev.concat(retryData.items||[]);
-    pageToken=retryData.nextPageToken||'';
+    if(!response.ok)throw new Error('Calendar API error '+response.status+'. Check that Google Calendar API is enabled and access was allowed.');
+    const data=await response.json();
+    ev=ev.concat(data.items||[]);
+    pageToken=data.nextPageToken||'';
     if(!pageToken)break;
-    continue;
    }
-   if(response.status===401){
-    calToken=null;
-    throw new Error('Calendar access expired. Reconnect Google Calendar and try again.');
-   }
-   if(!response.ok)throw new Error('Calendar API error '+response.status+'. Check that Google Calendar API is enabled and access was allowed.');
-   const data=await response.json();
-   ev=ev.concat(data.items||[]);
-   pageToken=data.nextPageToken||'';
-   if(!pageToken)break;
+   if(pageToken)throw new Error('This month has more than 5,000 Calendar events. Import stopped before changing your saved records. Narrow the month or try again later.');
   }
-  if(pageToken)throw new Error('This month has more than 5,000 Calendar events. Import stopped before changing your saved records. Narrow the month or try again later.');
-
-  const out=[];
+ const out=[];
   for(const e of ev){
    if(!e||e.status==='cancelled'||!e.id)continue;
    const title=e.summary||'',desc=e.description||'',type=calType(title,desc),st=e.start||{},sd=(st.date||st.dateTime||'').slice(0,10);
@@ -1906,14 +1896,11 @@ async function refreshNotificationScheduleOnStartup(){
   if(count<10){loadNotificationSettings();await saveNotificationSchedule(true);}
  }}catch(e){console.warn('Could not refresh scheduled reminders:',e);}
 }
+const GOOGLE_WEB_CLIENT_ID='991198165482-35lm14qubv7o4tq3uqoj22kik3egcfdj.apps.googleusercontent.com';
 const GOOGLE_CALENDAR_SCOPE='https://www.googleapis.com/auth/calendar.readonly';
 async function acquireCalendarAccessToken(){
- if(isNativeCapacitor()){
-  const plugin=window.SalaryProCalendarAuth;
-  if(!plugin||typeof plugin.authorize!=='function')throw new Error('Native Google Calendar authorization is missing. Build a new Android APK with the latest project files.');
-  const result=await plugin.authorize({scopes:[GOOGLE_CALENDAR_SCOPE]});
-  calToken=result?.accessToken||null;
- }else if(!calToken){
+ if(isNativeCapacitor())throw new Error('Native Calendar authorization is handled securely by Google sign-in. Tap Connect Calendar first.');
+ if(!calToken){
   const result=await window._authMod.signInWithPopup(auth,googleProvider());
   const credential=window._authMod.GoogleAuthProvider.credentialFromResult(result);
   calToken=credential?.accessToken||null;
@@ -1925,24 +1912,43 @@ async function connectGoogleCalendar(){
  const status=document.getElementById('calendarConnectionStatus');
  try{
   if(!user||!auth)throw new Error('Sign in to Salary Pro first.');
-  if(isNativeCapacitor()&&window.Capacitor?.getPlatform?.()==='ios')throw new Error('Native Calendar authorization is currently configured for Android. Use the web app on iOS.');
-  await acquireCalendarAccessToken();
-  localStorage.setItem('salaryProCalendarAuto','1');
-  localStorage.setItem('salaryProCalendarUserUid',user.uid);
   if(isNativeCapacitor()){
+   if(window.Capacitor?.getPlatform?.()==='ios')throw new Error('Native Calendar server authorization is configured for Android. Use the web app on iOS until the iOS OAuth client and callback scheme are added.');
+   const g=window.SalaryProGoogleAuth;
+   if(!g)throw new Error('Native Google Calendar sign-in plugin is not installed. Rebuild the Android app after syncing dependencies.');
+   if(!window.salaryProGoogleAuthReady){
+    await g.initialize({clientId:GOOGLE_WEB_CLIENT_ID,serverClientId:GOOGLE_WEB_CLIENT_ID,scopes:[GOOGLE_CALENDAR_SCOPE],requestServerAuthCode:true});
+    window.salaryProGoogleAuthReady=true;
+   }
+   const result=await g.login({scopes:[GOOGLE_CALENDAR_SCOPE]});
+   const email=result?.account?.email||result?.email;
+   if(email&&user.email&&email.toLowerCase()!==user.email.toLowerCase())throw new Error('Choose the same Google account you use for Salary Pro cloud sync.');
+   if(!result?.serverAuthCode)throw new Error('Google did not return a server authorization code. Check the Web OAuth Client ID and SHA fingerprints.');
+   if(!functions||typeof window._fnMod?.httpsCallable!=='function')throw new Error('Secure Calendar service is unavailable. Check Firebase and try again.');
+   const fn=window._fnMod.httpsCallable(functions,'connectGoogleCalendar');
+   await fn({serverAuthCode:result.serverAuthCode});
    localStorage.setItem('salaryProNativeCalendarConnected','1');
-   if(status)status.textContent='Google Calendar connected on this device. Use the Google account that contains your duty and OT events.';
+   localStorage.setItem('salaryProCalendarUserUid',user.uid);
+   localStorage.setItem('salaryProCalendarAuto','1');
+   if(status)status.textContent='Google Calendar connected securely. The refresh token stays on the Firebase server.';
   }else{
+   await acquireCalendarAccessToken();
+   localStorage.setItem('salaryProCalendarAuto','1');
    localStorage.setItem('salaryProCalendarWebUserUid',user.uid);
    if(status)status.textContent='Google Calendar connected for this browser session. Reconnect after reopening the app.';
   }
+  renderCalendarSettings();
  }catch(e){if(status)status.textContent='Calendar connection failed: '+friendlyAuthError(e);}
 }
 async function disconnectGoogleCalendar(){
  const status=document.getElementById('calendarConnectionStatus');
  try{
-  if(isNativeCapacitor()&&calToken&&window.SalaryProCalendarAuth?.clearAccessToken){
-   try{await window.SalaryProCalendarAuth.clearAccessToken({accessToken:calToken});}catch(e){console.warn('Could not clear cached Calendar token:',e);}
+  if(user&&functions&&typeof window._fnMod?.httpsCallable==='function'){
+   const fn=window._fnMod.httpsCallable(functions,'disconnectGoogleCalendar');
+   await fn({});
+  }
+  if(isNativeCapacitor()&&window.SalaryProGoogleAuth?.disconnect){
+   try{await window.SalaryProGoogleAuth.disconnect();}catch(e){console.warn('Google Calendar sign-out:',e);}
   }
   localStorage.removeItem('salaryProNativeCalendarConnected');
   localStorage.removeItem('salaryProCalendarAuto');
@@ -1950,6 +1956,7 @@ async function disconnectGoogleCalendar(){
   localStorage.removeItem('salaryProCalendarWebUserUid');
   calToken=null;
   if(status)status.textContent='Google Calendar disconnected from Salary Pro on this device.';
+  renderCalendarSettings();
  }catch(e){if(status)status.textContent='Could not disconnect Calendar: '+e.message;}
 }
 
