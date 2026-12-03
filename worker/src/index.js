@@ -335,7 +335,10 @@ async function pruneDiagnosticEvents(env, token, uid) {
   });
   const remove = docs.slice(DIAGNOSTICS_RETENTION_PER_USER);
   for (const doc of remove) {
-    await firestoreRequest(doc.name, token, { method: "DELETE" });
+    const documentId = String(doc.name || "").split("/").pop();
+    if (!/^[A-Za-z0-9_-]{1,220}$/.test(documentId)) continue;
+    const deleteUrl = firestoreRoot(env) + "/diagnosticEvents/" + encodeURIComponent(documentId);
+    await firestoreRequest(deleteUrl, token, { method: "DELETE" });
   }
   return remove.length;
 }
