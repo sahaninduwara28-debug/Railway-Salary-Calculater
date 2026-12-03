@@ -27,6 +27,25 @@ if (settingsStart < 0 || settingsEnd < 0 || syncStart < 0 || syncEnd < 0) {
 const settingsMarkup = html.slice(settingsStart, settingsEnd);
 const syncMarkup = html.slice(syncStart, syncEnd);
 assert.match(settingsMarkup, /id="calendarSettingsCard"/, 'Google Calendar card must be in Settings');
+const settingsPages = ['salary','calendar','security','appearance','reminders','data','developer'];
+for (const page of settingsPages) {
+  assert.match(settingsMarkup, new RegExp('id="settingsPage-' + page + '"'), 'Settings must include the ' + page + ' subpage');
+  assert.match(settingsMarkup, new RegExp("openSettingsPage\\('" + page + "'\\)"), 'Settings home must navigate to the ' + page + ' subpage');
+}
+assert.match(settingsMarkup, /class="settings-home-group"/, 'Settings home must use grouped iOS-style categories');
+assert.match(settingsMarkup, /class="settings-back-button"[^>]*onclick="closeSettingsPage\(\)"/, 'Every subpage must provide a back-to-Settings control');
+assert.match(html, /function openSettingsPage\(key\)/, 'Settings subpage navigation handler must exist');
+assert.match(html, /function closeSettingsPage\(\)/, 'Settings back navigation handler must exist');
+assert.equal((html.match(/function filterSettings\(/g) || []).length, 1, 'Only one Settings search filter may exist');
+assert.match(settingsMarkup, /id="settingsForm"/, 'Salary configuration form must be preserved');
+assert.match(settingsMarkup, /id="calendarHistoryDialog"/, 'Historical Calendar month picker must be preserved');
+assert.match(settingsMarkup, /id="appLockToggle"/, 'App Lock control must be preserved');
+assert.match(settingsMarkup, /id="notifyAttendanceEnabled"/, 'Reminder preferences must be preserved');
+assert.match(settingsMarkup, /id="restoreFile"/, 'Backup restore control must be preserved');
+assert.match(settingsMarkup, /id="developerDiagnosticsDialog"/, 'Developer diagnostics dialog must be preserved');
+assert.match(html, /iOS Settings-inspired navigation and grouped subpages/, 'iOS-inspired Settings styling must be included');
+assert.match(html, /Object\.assign\(SI_TEXT,\{[\s\S]*?'Salary & Leave':'වැටුප් සහ නිවාඩු'/, 'New Settings labels must have Sinhala translations');
+
 assert.match(settingsMarkup, /id="calendarConnectionStatus"/, 'Calendar status must be visible in Settings');
 const monthPickIndex = html.indexOf('id="monthPick"');
 const monthPickMarkup = html.slice(monthPickIndex - 260, monthPickIndex + 420);
