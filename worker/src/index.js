@@ -40,19 +40,89 @@ function toBase64(value) {
 function pemBytes(pem) {
   return fromBase64(pem.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, ""));
 }
+const FIREBASE_JWKS_URL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
+let firebaseJwksCache = null;
+let firebaseJwksExpiresAt = 0;
+
+function decodeJwtPart(value) {
+  try {
+    return JSON.parse(new TextDecoder().decode(fromB64(value)));
+  } catch {
+    throw new Error("unauthenticated");
+  }
+}
+
+async function getFirebaseJwks(forceRefresh = false) {
+  if (!forceRefresh && firebaseJwksCache && Date.now() < firebaseJwksExpiresAt) {
+    return firebaseJwksCache;
+  }
+  const response = await fetch(FIREBASE_JWKS_URL, {
+    headers: { accept: "application/json" },
+    cf: { cacheTtl: 300, cacheEverything: true }
+  });
+  if (!response.ok) throw new Error("auth_verification_unavailable");
+  const data = await response.json();
+  if (!Array.isArray(data.keys) || data.keys.length === 0) {
+    throw new Error("auth_verification_unavailable");
+  }
+  const cacheControl = response.headers.get("cache-control") || "";
+  const maxAge = Number(/max-age=(\d+)/i.exec(cacheControl)?.[1] || 300);
+  firebaseJwksCache = data.keys;
+  firebaseJwksExpiresAt = Date.now() + Math.max(60, Math.min(maxAge, 3600)) * 1000;
+  return firebaseJwksCache;
+}
+
+async function verifyFirebaseIdToken(idToken, projectId) {
+  const parts = idToken.split(".");
+  if (parts.length !== 3 || parts.some(part => !part)) throw new Error("unauthenticated");
+
+  const header = decodeJwtPart(parts[0]);
+  const claims = decodeJwtPart(parts[1]);
+  if (header.alg !== "RS256" || typeof header.kid !== "string" || !header.kid) {
+    throw new Error("unauthenticated");
+  }
+
+  const now = Math.floor(Date.now() / 1000);
+  if (claims.aud !== projectId ||
+      claims.iss !== \`https://securetoken.google.com/\${projectId}\` ||
+      typeof claims.sub !== "string" || !claims.sub ||
+      !Number.isFinite(claims.exp) || claims.exp <= now ||
+      !Number.isFinite(claims.iat) || claims.iat > now + 60 ||
+      !Number.isFinite(claims.auth_time) || claims.auth_time > now + 60) {
+    throw new Error("unauthenticated");
+  }
+
+  let keys = await getFirebaseJwks();
+  let jwk = keys.find(key => key.kid === header.kid && key.kty === "RSA" && key.alg === "RS256");
+  if (!jwk) {
+    keys = await getFirebaseJwks(true);
+    jwk = keys.find(key => key.kid === header.kid && key.kty === "RSA" && key.alg === "RS256");
+  }
+  if (!jwk) throw new Error("unauthenticated");
+
+  try {
+    const publicKey = await crypto.subtle.importKey(
+      "jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]
+    );
+    const valid = await crypto.subtle.verify(
+      "RSASSA-PKCS1-v1_5", publicKey, fromB64(parts[2]),
+      new TextEncoder().encode(parts[0] + "." + parts[1])
+    );
+    if (!valid) throw new Error("unauthenticated");
+  } catch (error) {
+    if (error?.message === "unauthenticated") throw error;
+    throw new Error("unauthenticated");
+  }
+  return claims.sub;
+}
+
 async function authenticateAdmin(request, env) {
   const header = request.headers.get("Authorization") || "";
   const match = /^Bearer\s+(.+)$/i.exec(header);
   if (!match) throw new Error("unauthenticated");
-  const response = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(env.FIREBASE_API_KEY)}`, {
-    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ idToken: match[1] })
-  });
-  if (!response.ok) throw new Error("unauthenticated");
-  const result = await response.json();
-  const user = result.users?.[0];
-  if (!user?.localId) throw new Error("unauthenticated");
-  if (user.localId !== ADMIN_UID) throw new Error("forbidden");
-  return user.localId;
+  const uid = await verifyFirebaseIdToken(match[1], env.FIREBASE_PROJECT_ID);
+  if (uid !== ADMIN_UID) throw new Error("forbidden");
+  return uid;
 }
 async function serviceAccessToken(env) {
   const sa = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);
@@ -203,8 +273,9 @@ export default {
     } catch (error) {
       const message = error.message || "internal_error";
       const status = message === "unauthenticated" ? 401 :
+        (message === "auth_verification_unavailable" ? 503 :
         (message === "forbidden" || message === "consent_not_verified" ? 403 :
-        (message === "invalid_uid" || message === "invalid_encrypted_backup" ? 400 : 500));
+        (message === "invalid_uid" || message === "invalid_encrypted_backup" ? 400 : 500)));
       return json({ error: status === 500 ? "internal_error" : message }, status, cors);
     }
   }
