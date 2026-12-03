@@ -338,6 +338,46 @@ exports.recoverVaultKey = onCall({ secrets: [VAULT_RECOVERY_PRIVATE_KEY] }, asyn
   });
 });
 
+function hasVerifiedCloudConsent(record, uid) {
+  const consent = record?.privacyConsent || {};
+  return consent.accepted === true
+    && consent.version === 'salarypro-cloud-consent-v1'
+    && consent.userUid === uid
+    && typeof consent.acceptedAt === 'string'
+    && consent.acceptedAt.length > 0;
+}
+
+exports.adminListConsentUsers = onCall(async (request) => {
+  const adminUid = requireAuth(request);
+  if (adminUid !== ADMIN_UID) throw new HttpsError('permission-denied', 'Admin access is not permitted.');
+  const snap = await db.collection('users')
+    .where('privacyConsent.accepted', '==', true)
+    .where('privacyConsent.version', '==', 'salarypro-cloud-consent-v1')
+    .limit(500)
+    .get();
+  const users = [];
+  for (const doc of snap.docs) {
+    const record = doc.data();
+    if (!hasVerifiedCloudConsent(record, doc.id)) continue;
+    const state = record.state && typeof record.state === 'object' ? record.state : {};
+    const profile = state.profile && typeof state.profile === 'object' ? state.profile : {};
+    users.push({
+      __uid: doc.id,
+      email: profile.email || record.email || null,
+      displayName: profile.name || profile.fullName || profile.displayName || null,
+      employeeId: profile.employeeId || null,
+      updatedAt: record.updatedAt || record.lastUpdated || record.lastSync || record.syncedAt || null,
+      privacyConsent: record.privacyConsent,
+      encryptedBackup: !!record.encryptedBackup
+    });
+  }
+  await db.collection('adminVaultAudit').add({
+    adminUid, action: 'list_consent_verified_users', resultCount: users.length,
+    createdAt: admin.firestore.FieldValue.serverTimestamp()
+  });
+  return { users, limited: snap.size === 500 };
+});
+
 exports.adminReadUserData = onCall({ secrets: [VAULT_RECOVERY_PRIVATE_KEY] }, async (request) => {
   const adminUid = requireAuth(request);
   if (adminUid !== ADMIN_UID) throw new HttpsError('permission-denied', 'Admin access is not permitted.');
@@ -346,12 +386,18 @@ exports.adminReadUserData = onCall({ secrets: [VAULT_RECOVERY_PRIVATE_KEY] }, as
   const snap = await db.collection('users').doc(targetUid).get();
   if (!snap.exists) throw new HttpsError('not-found', 'User backup not found.');
   const record = snap.data();
+  if (!hasVerifiedCloudConsent(record, targetUid)) {
+    throw new HttpsError('permission-denied', 'This user has not granted verified cloud-data access consent.');
+  }
   let state = record.state || null;
   if (record.encryptedBackup) {
     const key = decryptDataKey(record.encryptedBackup, VAULT_RECOVERY_PRIVATE_KEY.value());
     state = decryptEnvelope(record.encryptedBackup, key);
   }
-  await db.collection('adminVaultAudit').add({ adminUid, targetUid, action: 'read_user_backup', createdAt: admin.firestore.FieldValue.serverTimestamp() });
+  await db.collection('adminVaultAudit').add({
+    adminUid, targetUid, action: 'read_user_backup',
+    createdAt: admin.firestore.FieldValue.serverTimestamp()
+  });
   return { uid: targetUid, email: record.email || null, state, encrypted: !!record.encryptedBackup, updatedAt: record.updatedAt || null };
 });
 
