@@ -23,12 +23,19 @@ let passed = 0;
 function check(name, fn) { fn(); passed++; process.stdout.write('PASS ' + name + '\\n'); }
 function denied(fn) { assert.throws(fn, /Cloud Sync consent or signed-in account changed|Automatic Cloud Sync is disabled/); }
 
-check('Sally AI usage rule permits the same Gemini model configured by the app', () => {
-  const appModel = html.match(/_sallyGeminiModel=aiMod\.getGenerativeModel\(geminiAI,\{model:'([^']+)'/);
+check('Sally AI usage rule matches the shared model constant used by app generation and telemetry', () => {
+  const appModel = html.match(/const SALLY_GEMINI_MODEL='([^']+)'/);
   const ruleModel = firestoreRules.match(/data\.model == '([^']+)'/);
-  assert(appModel, 'Gemini model configuration must be present in the app');
+  const usageStart = html.indexOf('async function recordSallyGeminiUsage(');
+  const usageEnd = html.indexOf('async function sallyAskCloudAI(', usageStart);
+  assert(appModel, 'A shared Sally Gemini model constant must be present');
   assert(ruleModel, 'Firestore must constrain the Sally usage model');
-  assert.equal(ruleModel[1], appModel[1], 'Firestore usage rule and app telemetry model must match');
+  assert(usageStart >= 0 && usageEnd > usageStart, 'Sally usage transaction must be present');
+  const usageSource = html.slice(usageStart, usageEnd);
+  assert.match(html, /model:SALLY_GEMINI_MODEL/, 'Gemini generation must use the shared model constant');
+  assert.equal((usageSource.match(/model:SALLY_GEMINI_MODEL/g) || []).length, 2,
+    'Both new and existing daily usage documents must be written with the current model');
+  assert.equal(ruleModel[1], appModel[1], 'Firestore usage rule and app model constant must match');
 });
 
 store.set('consent:user-A', true);
