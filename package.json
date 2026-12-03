@@ -16,7 +16,7 @@
     "@capacitor/local-notifications": "^7.0.0",
     "@capacitor-firebase/authentication": "7.5.0",
     "@aparajita/capacitor-biometric-auth": "9.1.2",
-    "firebase": "^11.2.0",
+    "firebase": "^12.8.0",
     "@capacitor-community/speech-recognition": "7.0.1",
     "@capacitor-community/text-to-speech": "6.1.0",
     "@capacitor-firebase/app-check": "7.5.0",
