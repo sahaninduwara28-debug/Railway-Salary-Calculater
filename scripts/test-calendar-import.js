@@ -32,15 +32,25 @@ assert.doesNotMatch(syncMarkup, /id="calendarConnectionStatus"/, 'Sync Center mu
 assert.match(html, /function renderCalendarSettings\(/, 'Account-aware Calendar status renderer must exist');
 assert.match(html, /renderCalendarSettings\(\)/, 'Settings tab must refresh Calendar connection status');
 
+assert.match(html, /window\.SalaryProGoogleAuth/, 'Android Calendar must use the main-branch GoogleAuth plugin bridge');
+assert.match(html, /serverAuthCode/, 'Android Calendar must exchange a server authorization code');
+assert.doesNotMatch(html, /SalaryProCalendarAuth/, 'The custom Java CalendarAuth bridge must not be used');
+
 function createContext(pages, initialEntries) {
   const store = new Map();
   const alerts = [];
   const calendarStatus = { textContent: 'Calendar not connected.' };
+  const cloudCalls = [];
   let page = 0;
   const context = {
     CAL_KW: undefined,
     document: { getElementById: id => id === 'calendarConnectionStatus' ? calendarStatus : null },
-    window: {},
+    window: { _fnMod: { httpsCallable: (fn, name) => async payload => {
+      cloudCalls.push({ name, payload });
+      if (name === 'getGoogleCalendarEvents') return { data: { items: pages.flatMap(item => item.items || []) } };
+      return { data: { connected: true } };
+    } } },
+    functions: {},
     auth: {},
     user: { uid: 'test-user' },
     calToken: null,
@@ -80,7 +90,7 @@ function createContext(pages, initialEntries) {
   context.calendarStatus = calendarStatus;
   vm.createContext(context);
   vm.runInContext(source, context);
-  return { context, alerts, store, calendarStatus, getPage: () => page };
+  return { context, alerts, store, calendarStatus, cloudCalls, getPage: () => page };
 }
 
 async function test(name, fn) {
@@ -156,6 +166,27 @@ async function test(name, fn) {
     assert.deepEqual(JSON.parse(JSON.stringify(c.state.entries)), original);
     assert.match(calendarStatus.textContent, /Connect Google Calendar first/);
     assert(alerts.some(x => x.includes('Connect Google Calendar first')));
+  });
+
+  await check('native Calendar import uses the secure Firebase refresh-token function without a custom Java bridge', async () => {
+    const pages = [{ items: [
+      { id: 'native-duty', summary: 'Duty roster', start: { date: '2026-01-05' }, end: { date: '2026-01-06' } },
+      { id: 'native-ot', summary: 'OT 2.5 hours', start: { dateTime: '2026-01-07T08:00:00+05:30' } }
+    ] }];
+    const { context: c, cloudCalls, calendarStatus, getPage } = createContext(pages, []);
+    c.isNativeCapacitor = () => true;
+    c.localStorage.setItem('salaryProNativeCalendarConnected', '1');
+    c.localStorage.setItem('salaryProCalendarUserUid', 'test-user');
+    c.acquireCalendarAccessToken = async () => { throw new Error('Native flow must not request a local access token.'); };
+    await c.importCalendar(false);
+    assert.equal(cloudCalls.length, 1);
+    assert.equal(cloudCalls[0].name, 'getGoogleCalendarEvents');
+    assert.match(cloudCalls[0].payload.timeMin, /^2026-01-01T/);
+    assert.match(cloudCalls[0].payload.timeMax, /^2026-02-01T/);
+    assert.equal(getPage(), 0, 'native import must not call Google Calendar directly from the WebView');
+    assert(c.state.entries.some(x => x.id === 'cal-native-duty-2026-01-05'));
+    assert(c.state.entries.some(x => x.id === 'cal-native-ot-2026-01-07' && x.hours === 2.5));
+    assert.match(calendarStatus.textContent, /Calendar synced successfully/);
   });
 
   await check('pagination limit failure leaves saved entries unchanged', async () => {
