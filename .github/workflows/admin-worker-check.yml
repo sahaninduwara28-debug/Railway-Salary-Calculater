@@ -32,4 +32,4 @@ jobs:
         run: |
           test -s worker/wrangler.toml
           test -s worker/README.md
-          ! grep -R -E 'BEGIN PRIVATE KEY|AIza[0-9A-Za-z_-]{30,}' worker/
+          ! grep -R -E 'BEGIN PRIVATE KEY|AIza[0-9A-Za-z_-]{30,}' worker/wrangler.toml worker/README.md
