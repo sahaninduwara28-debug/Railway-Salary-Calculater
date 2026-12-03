@@ -40,6 +40,7 @@ function toBase64(value) {
 function pemBytes(pem) {
   return fromBase64(pem.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, ""));
 }
+// Firebase ID tokens are verified with Google's rotating public JWK set.
 const FIREBASE_JWKS_URL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
 let firebaseJwksCache = null;
 let firebaseJwksExpiresAt = 0;
