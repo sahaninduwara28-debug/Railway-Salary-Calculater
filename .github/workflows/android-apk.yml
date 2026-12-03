@@ -28,6 +28,7 @@ jobs:
         run: |
           python3 scripts/patch-native-auth.py
           npm run build:native-auth
+          npm run build:calendar-auth
 
       - name: Add Android platform
         run: |
