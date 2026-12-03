@@ -126,6 +126,8 @@ dialog::backdrop{background:rgba(2,7,15,.72);backdrop-filter:blur(8px)}
 #calendarConnectionStatus,#notificationScheduleStatus{font-size:11px;color:var(--muted);margin-top:8px}
 .compact-action-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .compact-action-grid .btn{min-width:0}
+#calendarHistoryMonthList .notification-option{display:flex;align-items:center;gap:8px;min-height:42px}
+#calendarHistoryMonthList input{width:18px;height:18px;accent-color:var(--accent);flex:none}
 @media(max-width:640px){
  #settings .security-glass{padding:12px;border-radius:23px}
  #settings .security-card{padding:12px;border-radius:18px}
@@ -368,8 +370,20 @@ body.light .diagnostics-preview{background:rgba(20,35,55,.055)}
     <div class="flex items-center gap-3"><span class="security-symbol">🗓️</span><div class="flex-1 min-w-0"><h3 class="font-bold">Google Calendar</h3><p class="subtle text-xs">Read-only connection for duty, leave and OT events</p></div><span class="security-badge">SYNC</span></div>
     <p class="subtle text-xs mt-2">Connect your Salary Pro account in Sync Center first. Then connect Google Calendar here. Only supported attendance and overtime events are imported.</p>
     <div class="compact-action-grid mt-3"><button class="btn primary" onclick="connectGoogleCalendar()">Connect Calendar</button><button class="btn" onclick="importCalendar()">Import Month</button><button class="btn" onclick="disconnectGoogleCalendar()">Disconnect</button></div>
+    <div class="grid grid-cols-2 gap-2 mt-2"><button class="btn primary" type="button" onclick="importLastTwelveCalendarMonths()">Import last 12 months</button><button class="btn" type="button" onclick="openCalendarMonthPicker()">Choose months</button></div>
+    <p class="subtle text-[10px] mt-2">Historical import includes this month and the previous 11 calendar months. You can also select individual months.</p>
     <p id="calendarConnectionStatus" class="subtle text-xs mt-2" role="status" aria-live="polite">Calendar not connected.</p>
   </div>
+  <dialog id="calendarHistoryDialog" class="w-full">
+    <div class="p-4 space-y-3">
+      <div class="flex items-center justify-between gap-2"><div><h3 class="font-bold text-lg">Historical Calendar Import</h3><p class="subtle text-xs">Choose months to import from Google Calendar</p></div><button class="btn" type="button" onclick="document.getElementById('calendarHistoryDialog').close()">Close</button></div>
+      <p class="subtle text-xs">The list shows the current month and previous 11 months. Existing manual records are kept.</p>
+      <div class="flex gap-2"><button class="btn" type="button" onclick="selectCalendarHistoryMonths(true)">Select all</button><button class="btn" type="button" onclick="selectCalendarHistoryMonths(false)">Clear selection</button></div>
+      <div id="calendarHistoryMonthList" class="grid grid-cols-2 gap-2 max-h-[42dvh] overflow-y-auto"></div>
+      <p id="calendarHistoryPickerStatus" class="subtle text-xs" role="status" aria-live="polite"></p>
+      <div class="grid grid-cols-2 gap-2"><button class="btn" type="button" onclick="document.getElementById('calendarHistoryDialog').close()">Cancel</button><button class="btn primary" type="button" onclick="importSelectedCalendarMonths()">Import selected</button></div>
+    </div>
+  </dialog>
   <div class="card p-4 settings-search-item"><div class="flex items-center gap-3 mb-3"><span class="text-2xl">💰</span><div><h3 class="font-bold">Salary Configuration</h3><p class="subtle text-xs">Salary, overtime, allowances and leave rules</p></div></div><div class="grid grid-cols-2 gap-3" id="settingsForm"></div><button class="btn primary mt-4 w-full" onclick="saveSettings()">Save salary settings</button></div>
   <div class="security-glass space-y-4 settings-search-item">
     <div class="flex items-center gap-3"><div class="security-icon">🛡️</div><div class="flex-1"><h3 class="font-bold text-lg">Security Center</h3><p class="subtle text-xs">Your privacy. Your control.</p></div><span class="security-badge">DEVICE</span></div>
@@ -891,7 +905,8 @@ const SI_TEXT={
 'No personal details saved yet.':'තවම පුද්ගලික විස්තර සුරැකී නැත.','No records for this month yet.':'මෙම මාසයට තවම සටහන් නැත.','No records yet.':'තවම සටහන් නැත.',
 'Google: Signed in':'Google: පිවිස ඇත','Cloud: not configured':'Cloud: සකසා නැත','Cloud: configured, signed out':'Cloud: සකසා ඇත, පිවිසී නැත','Email / Password sign in':'ඊමේල් / මුරපදය මඟින් පිවිසීම','Email address':'ඊමේල් ලිපිනය','Password (minimum 8 characters)':'මුරපදය (අවම අකුරු 6)','Sign in':'පිවිසෙන්න','Create account':'ගිණුමක් සාදන්න','Forgot password?':'මුරපදය අමතකද?','Sign out':'ඉවත් වන්න','Personal payroll & attendance manager · V3.5':'පුද්ගලික වැටුප් සහ පැමිණීමේ කළමනාකරණය · V3.5','Paysheet Scan':'වැටුප් පත්‍රිකා පරීක්ෂාව','Monthly overview':'මාසික සාරාංශය','21 Casual + 24 Medical':'අනියම් දින 21 + වෛද්‍ය දින 24','Salary breakdown':'වැටුප් විස්තරය','Monthly salary trend':'මාසික වැටුප් ප්‍රවණතාව','Mark each month as paid when received':'ගෙවීම ලැබුණු විට මාසය ගෙවා අවසන් ලෙස සලකුණු කරන්න','OT earned month':'OT උපයාගත් මාසය','Expected payout':'අපේක්ෂිත ගෙවීම',"This month's entries":'මෙම මාසයේ සටහන්','Saved salary months':'සුරැකි වැටුප් මාස','Save monthly snapshots to keep historical values':'පැරණි අගයන් තබාගැනීමට මාසික සාරාංශ සුරකින්න','Save current month':'වත්මන් මාසය සුරකින්න','Paysheet photo OCR':'වැටුප් පත්‍රිකා ඡායාරූප OCR','Upload or capture a paysheet photo. Review OCR results before saving.':'වැටුප් පත්‍රිකාවේ ඡායාරූපයක් උඩුගත කරන්න හෝ ගන්න. සුරැකීමට පෙර ප්‍රතිඵල පරීක්ෂා කරන්න.','Scan photo':'ඡායාරූපය පරීක්ෂා කරන්න','OCR text':'OCR පෙළ','Verify values':'අගයන් තහවුරු කරන්න','Net salary':'ශුද්ධ වැටුප','Incentive':'දිරි දීමනාව','Medical':'වෛද්‍ය','Casual':'අනියම්','Half day':'අර්ධ දින','Short leave':'කෙටි නිවාඩු','Duty leave':'රාජකාරි නිවාඩු','Overtime':'අතිකාල','Basic salary':'මූලික වැටුප','Base incentive':'මූලික දිරි දීමනාව','OT hourly rate':'OT පැයක ගාස්තුව','Bata per entry':'එක් සටහනකට බටා','Employee EPF %':'සේවක EPF %','Employer EPF %':'සේවායෝජක EPF %','Employer ETF %':'සේවායෝජක ETF %','Advance deduction':'අත්තිකාරම් අඩු කිරීම','OT payout delay (months)':'OT ගෙවීමේ ප්‍රමාදය (මාස)','Annual Casual paid leave quota':'වාර්ෂික වැටුප් සහිත අනියම් නිවාඩු','Annual Medical paid leave quota':'වාර්ෂික වැටුප් සහිත වෛද්‍ය නිවාඩු','Free short leave count':'නොමිලේ කෙටි නිවාඩු ගණන','Short leave multiplier':'කෙටි නිවාඩු ගුණකය','Medical unpaid-day divisor':'වෛද්‍ය වැටුප් රහිත දින බෙදුම් අගය','Casual unpaid-day divisor':'අනියම් වැටුප් රහිත දින බෙදුම් අගය','Casual Leave':'අනියම් නිවාඩු','Medical Leave':'වෛද්‍ය නිවාඩු','days left':'දින ඉතිරිව ඇත','Used:':'භාවිතා කර ඇත:','Paid quota:':'වැටුප් සහිත හිමිකම:','Gross pay':'දළ වැටුප','Employee EPF deduction':'සේවක EPF අඩු කිරීම','Employer EPF (informational)':'සේවායෝජක EPF (තොරතුරු)','ETF employer (informational)':'සේවායෝජක ETF (තොරතුරු)','Advance':'අත්තිකාරම්','Unpaid leave deduction':'වැටුප් රහිත නිවාඩු අඩු කිරීම','Add OT entries to start tracking payouts.':'OT ගෙවීම් සටහන් කිරීමට OT සටහන් එක් කරන්න.','Mark paid':'ගෙවා ඇත ලෙස සලකුණු කරන්න','Undo paid':'ගෙවූ ලෙස සලකුණු කිරීම ඉවත් කරන්න','No saved months yet.':'සුරැකි මාස නැත.','No records for this month yet.':'මෙම මාසයට තවම සටහන් නැත.','No records yet.':'තවම සටහන් නැත.','No saved paysheets':'සුරැකි වැටුප් පත්‍රිකා නැත.','For':'සඳහා','App net':'යෙදුමේ ශුද්ධ වැටුප','vs paysheet net':'වැටුප් පත්‍රිකාවේ ශුද්ධ වැටුප සමඟ සැසඳීම','not entered':'ඇතුළත් කර නැත' 
 };
-Object.assign(SI_TEXT,{"Sally":"සැලි","Monthly salary":"මාසික වැටුප","OT details":"OT විස්තර","Leave balance":"නිවාඩු ශේෂය","Analyze this month":"මෙම මාසය විශ්ලේෂණය කරන්න","Help":"උදව්"});
+Object.assign(SI_TEXT,{"Sally":"සැලි","Monthly salary":"මාසික වැටුප","OT details":"OT විස්තර","Leave balance":"නිවාඩු ශේෂය","Analyze this month":"මෙම මාසය විශ්ලේෂණය කරන්න","Help":"උදව්",
+"Import last 12 months":"පසුගිය මාස 12 ආයාත කරන්න","Choose months":"මාස තෝරන්න","Historical Calendar Import":"පැරණි දින දර්ශන තොරතුරු ආයාත කිරීම","Choose months to import from Google Calendar":"Google Calendar වෙතින් ආයාත කිරීමට මාස තෝරන්න","The list shows the current month and previous 11 months. Existing manual records are kept.":"ලැයිස්තුවේ වත්මන් මාසය සහ පෙර මාස 11 ඇතුළත් වේ. ඔබ විසින් අතින් ඇතුළත් කළ සටහන් ආරක්ෂා වේ.","Select all":"සියල්ල තෝරන්න","Clear selection":"තේරීම ඉවත් කරන්න","Cancel":"අවලංගු කරන්න","Import selected":"තෝරාගත් මාස ආයාත කරන්න","Close":"වසන්න","Historical import includes this month and the previous 11 calendar months. You can also select individual months.":"මෙම මාසය සහ පෙර දින දර්ශන මාස 11 ආයාත කළ හැක. අවශ්‍ය මාස පමණක්ද තෝරාගත හැක."});
 const LANG_NODE_ORIGINAL=new WeakMap();
 const LANG_ATTR_ORIGINAL=new WeakMap();
 let applyingLanguage=false;
@@ -1480,76 +1495,217 @@ async function loginGoogle(){
  }catch(e){if(e.code==='auth/popup-closed-by-user'||e.code==='auth/cancelled-popup-request')return;alert('Google sign-in failed: '+friendlyAuthError(e));}
  finally{authActionBusy=false;if(button)button.disabled=false;}
 }
-const CAL_KW={duty:'duty',med:'medical',cas:'casual',half:'half',short:'short',ot:'ot',bata:'bata,trail,trial'};
-function calType(title,desc){const a=String(title||'').toLowerCase(),b=String(desc||'').toLowerCase(),has=(x,l)=>l.split(',').some(k=>k.length<=2?new RegExp('\\b'+k+'\\b').test(x):x.includes(k));for(const k of ['ot','duty','med','cas','half','short'])if(has(a,CAL_KW[k]))return k;for(const k of ['ot','med','cas','half','short'])if(has(b,CAL_KW[k]))return k;if(has(a+' '+b,CAL_KW.bata))return 'bata';if(has(b,CAL_KW.duty))return 'duty';return null}
-async function importCalendar(silent=false){
- const status=document.getElementById('calendarConnectionStatus');
- const setCalendarStatus=message=>{if(status)status.textContent=message};
- if(!auth||!user){
-  const message='Sign in to Salary Pro before connecting Google Calendar.';
-  setCalendarStatus(message);
-  if(!silent)alert(message);
+const CAL_KW={
+ duty:'duty,රාජකාරි,රාජකාරිය,වැඩමුර,සේවා මුරය',
+ med:'medical,sick,වෛද්‍ය,අසනීප,රෝගී නිවාඩු',
+ cas:'casual,අනියම් නිවාඩු',
+ half:'half,අර්ධ දින,අඩ දින',
+ short:'short,කෙටි නිවාඩු',
+ ot:'ot,overtime,අතිකාල',
+ bata:'bata,trail,trial,බටා,ගමන් දීමනා'
+};
+function calendarHasKeyword(text,list){
+ const source=String(text||'').toLowerCase();
+ return list.split(',').some(k=>k.length<=2?new RegExp('\\b'+k+'\\b','i').test(source):source.includes(k));
+}
+function calType(title,desc){
+ const a=String(title||'').toLowerCase(),b=String(desc||'').toLowerCase();
+ for(const k of ['ot','duty','med','cas','half','short'])if(calendarHasKeyword(a,CAL_KW[k]))return k;
+ for(const k of ['ot','med','cas','half','short'])if(calendarHasKeyword(b,CAL_KW[k]))return k;
+ if(calendarHasKeyword(a+' '+b,CAL_KW.bata))return 'bata';
+ if(calendarHasKeyword(b,CAL_KW.duty))return 'duty';
+ return null;
+}
+function calendarEventHours(title,desc,type){
+ if(type!=='ot')return 0;
+ const text=String(title||'')+' '+String(desc||'');
+ const match=/([0-9]+(?:\.[0-9]+)?)\s*(?:hours?|hrs?|h|පැය)/i.exec(text)
+  ||/(?:\bot\b|overtime|අතිකාල)\s*(?:(?:hours?|hrs?|h|පැය)\s*)?[:=\-]?\s*([0-9]+(?:\.[0-9]+)?)/i.exec(text);
+ return match?Number(match[1])||0:0;
+}
+function calendarUiText(english,sinhala){
+ return typeof lang!=='undefined'&&lang==='si'?sinhala:english;
+}
+function calendarRecentMonths(anchor=monthNow,count=12){
+ if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(anchor||'')))throw new Error('Choose a valid Calendar month.');
+ const [year,monthNumber]=anchor.split('-').map(Number),out=[];
+ for(let offset=count-1;offset>=0;offset--){
+  const d=new Date(year,monthNumber-1-offset,1);
+  out.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'));
+ }
+ return out;
+}
+function openCalendarMonthPicker(){
+ const dialog=document.getElementById('calendarHistoryDialog'),host=document.getElementById('calendarHistoryMonthList'),status=document.getElementById('calendarHistoryPickerStatus');
+ if(!dialog||!host)return;
+ const months=calendarRecentMonths(monthNow,12).reverse();
+ const locale=typeof lang!=='undefined'&&lang==='si'?'si-LK':'en-LK';
+ host.innerHTML=months.map(m=>{
+  const [y,mo]=m.split('-').map(Number),label=new Intl.DateTimeFormat(locale,{month:'long',year:'numeric'}).format(new Date(y,mo-1,1));
+  return '<label class="notification-option"><input type="checkbox" data-calendar-history-month value="'+m+'" checked><span class="text-xs">'+label+'</span></label>';
+ }).join('');
+ if(status)status.textContent=calendarUiText('12 months selected. Uncheck any month you do not need.','මාස 12ම තෝරා ඇත. අවශ්‍ය නැති මාසවල තේරීම ඉවත් කරන්න.');
+ dialog.showModal();
+ if(typeof applyLanguage==='function'&&typeof lang!=='undefined'&&lang==='si')applyLanguage();
+}
+function selectCalendarHistoryMonths(selected){
+ const dialog=document.getElementById('calendarHistoryDialog');
+ if(!dialog)return;
+ dialog.querySelectorAll('[data-calendar-history-month]').forEach(input=>{input.checked=!!selected});
+ const status=document.getElementById('calendarHistoryPickerStatus');
+ if(status)status.textContent=selected?calendarUiText('All 12 months selected.','මාස 12ම තෝරා ඇත.'):calendarUiText('Selection cleared. Choose at least one month.','තේරීම ඉවත් කළා. අවම වශයෙන් මාසයක් තෝරන්න.');
+}
+function importSelectedCalendarMonths(){
+ const dialog=document.getElementById('calendarHistoryDialog');
+ if(!dialog)return false;
+ const months=Array.from(dialog.querySelectorAll('[data-calendar-history-month]:checked')).map(input=>input.value);
+ if(!months.length){
+  const status=document.getElementById('calendarHistoryPickerStatus');
+  if(status)status.textContent=calendarUiText('Choose at least one month.','අවම වශයෙන් මාසයක් තෝරන්න.');
   return false;
  }
+ dialog.close();
+ return importCalendarMonths(months,false);
+}
+function importLastTwelveCalendarMonths(){
+ return importCalendarMonths(calendarRecentMonths(monthNow,12),false);
+}
+async function fetchCalendarEventsForRange(timeMin,timeMax,silent=false){
+ const native=isNativeCapacitor();
+ if(native){
+  const calendarAuth=window.SalaryProCalendarAuthorization;
+  if(!calendarAuth)throw new Error('The on-device Google Calendar authorization bridge is unavailable. Install the latest Salary Pro APK.');
+  const authorization=silent?await calendarAuth.getCalendarAccessToken():await calendarAuth.authorizeCalendar();
+  if(!authorization?.accessToken){
+   if(authorization?.requiresConsent)throw new Error('Google Calendar permission needs approval. Open Settings > Google Calendar and tap Connect Calendar.');
+   throw new Error('Google Calendar access could not be renewed. Open Settings > Google Calendar and tap Connect Calendar.');
+  }
+  calToken=authorization.accessToken;
+ }else{
+  await acquireCalendarAccessToken();
+ }
+ let events=[],pageToken='';
+ for(let page=0;page<10;page++){
+  const url='https://www.googleapis.com/calendar/v3/calendars/primary/events?singleEvents=true&orderBy=startTime&maxResults=2500&timeMin='+encodeURIComponent(timeMin)+'&timeMax='+encodeURIComponent(timeMax)+(pageToken?'&pageToken='+encodeURIComponent(pageToken):'');
+  const response=await fetch(url,{headers:{Authorization:'Bearer '+calToken}});
+  if(response.status===401){calToken=null;throw new Error('Calendar access expired. Reconnect Google Calendar and try again.');}
+  if(!response.ok)throw new Error('Calendar API error '+response.status+'. Check that Google Calendar API is enabled and access was allowed.');
+  const data=await response.json();
+  events=events.concat(data.items||[]);
+  pageToken=data.nextPageToken||'';
+  if(!pageToken)break;
+ }
+ if(pageToken)throw new Error('This date range contains more than 25,000 Calendar events. Import stopped before changing your saved records. Select fewer months and try again.');
+ return events;
+}
+function calendarEventDaysInRange(event,rangeStart,rangeEnd){
+ const start=event?.start||{},startText=String(start.date||start.dateTime||'').slice(0,10);
+ if(!validDateString(startText))return [];
+ if(start.date&&event?.end?.date){
+  const endText=String(event.end.date).slice(0,10);
+  if(!validDateString(endText))return [];
+  let cursor=new Date(startText+'T00:00:00Z'),end=new Date(endText+'T00:00:00Z');
+  const lower=new Date(rangeStart+'T00:00:00Z'),upper=new Date(rangeEnd+'T00:00:00Z');
+  if(cursor<lower)cursor=lower;if(end>upper)end=upper;
+  const dates=[];
+  while(cursor<end&&dates.length<370){dates.push(cursor.toISOString().slice(0,10));cursor=new Date(cursor.getTime()+86400000);}
+  return dates;
+ }
+ return startText>=rangeStart&&startText<rangeEnd?[startText]:[];
+}
+function buildCalendarHistoryEntries(events,selectedMonths){
+ const monthSet=new Set(selectedMonths),sorted=selectedMonths.slice().sort();
+ const first=sorted[0],last=sorted[sorted.length-1],[ly,lm]=last.split('-').map(Number);
+ const next=new Date(ly,lm,1),rangeEnd=next.getFullYear()+'-'+String(next.getMonth()+1).padStart(2,'0')+'-01';
+ const rangeStart=first+'-01',result=[],seen=new Set(),skippedIds=new Set();
+ let eventsFound=0,supportedEvents=0,skippedEvents=0;
+ for(const event of events||[]){
+  if(!event||event.status==='cancelled'||!event.id)continue;
+  const eventId=String(event.id);if(seen.has(eventId))continue;seen.add(eventId);
+  const rawStart=String(event.start?.date||event.start?.dateTime||'').slice(0,10);
+  const days=calendarEventDaysInRange(event,rangeStart,rangeEnd).filter(day=>monthSet.has(day.slice(0,7)));
+  const startsInSelected=monthSet.has(rawStart.slice(0,7));
+  if(!days.length&&!startsInSelected)continue;
+  eventsFound++;
+  const title=event.summary||'',description=event.description||'',type=calType(title,description);
+  const startDateValid=validDateString(rawStart),hours=calendarEventHours(title,description,type);
+  if(!type||!startDateValid||!days.length||(type==='ot'&&!(hours>0))){skippedEvents++;skippedIds.add(eventId);continue;}
+  supportedEvents++;
+  for(const day of days)result.push({id:('cal-'+eventId+'-'+day).replace(/[^A-Za-z0-9_-]/g,'').slice(0,80),date:day,type,hours,note:(title+(description?' - '+description:'')).slice(0,300)});
+ }
+ const uniqueEntries=[...new Map(result.map(item=>[item.id,item])).values()];
+ return {entries:uniqueEntries,eventsFound,supportedEvents,skippedEvents,skippedIds:[...skippedIds]};
+}
+async function importCalendarMonths(months,silent=false){
+ const status=document.getElementById('calendarConnectionStatus'),setStatus=message=>{if(status)status.textContent=message};
+ if(!auth||!user){const message='Sign in to Salary Pro before connecting Google Calendar.';setStatus(message);if(!silent)alert(message);return {success:false,error:'not-signed-in'};}
+ const selectedMonths=[...new Set((months||[]).filter(m=>/^\d{4}-(0[1-9]|1[0-2])$/.test(String(m||''))))].sort();
+ if(!selectedMonths.length||selectedMonths.length>12){
+  const message=calendarUiText('Select between 1 and 12 valid months.','වලංගු මාස 1ත් 12ත් අතර ගණනක් තෝරන්න.');
+  setStatus(message);if(!silent)alert(message);return {success:false,error:'invalid-month-selection'};
+ }
+ const native=isNativeCapacitor();
+ try{
+  if(native&&localStorage.getItem('salaryProNativeCalendarConnected')!=='1')throw new Error('Connect Google Calendar first in Settings.');
+  if(native&&localStorage.getItem('salaryProCalendarUserUid')!==user.uid)throw new Error('Google Calendar is connected to a different Salary Pro account. Disconnect and reconnect it.');
+  if(native&&window.Capacitor?.getPlatform?.()==='ios')throw new Error('Native Calendar authorization is currently configured for Android.');
+  const sorted=selectedMonths.slice().sort(),first=sorted[0],last=sorted[sorted.length-1],[ly,lm]=last.split('-').map(Number);
+  const rangeEnd=new Date(ly,lm,1);
+  const timeMin=new Date(Number(first.slice(0,4)),Number(first.slice(5,7))-1,1).toISOString(),timeMax=rangeEnd.toISOString();
+  setStatus(calendarUiText('Reading Google Calendar for '+selectedMonths.length+' selected month(s)…','තෝරාගත් මාස '+selectedMonths.length+' සඳහා Google Calendar තොරතුරු ලබාගනිමින්…'));
+  const events=await fetchCalendarEventsForRange(timeMin,timeMax,silent);
+  const parsed=buildCalendarHistoryEntries(events,selectedMonths),previousEntries=state.entries||[],selectedSet=new Set(selectedMonths);
+  const oldImported=previousEntries.filter(x=>x&&String(x.id||'').startsWith('cal-')&&selectedSet.has(String(x.date||'').slice(0,7)));
+  if(parsed.eventsFound===0){
+   const message=calendarUiText('No Calendar events were found in the selected months. Existing records were left unchanged.','තෝරාගත් මාසවල Calendar Events හමු වුණේ නැහැ. දැනට ඇති සටහන් වෙනස් කළේ නැහැ.');
+   setStatus(message);if(!silent)alert(message);return {success:true,entries:0,eventsFound:0,skippedEvents:0,unchanged:true};
+  }
+  if(parsed.supportedEvents===0){
+   const message=calendarUiText('Found '+parsed.eventsFound+' events, but none matched supported duty/leave/OT names. Existing records were left unchanged.','Events '+parsed.eventsFound+'ක් හමු වුණා. හඳුනාගත හැකි රාජකාරි/නිවාඩු/OT නම් නොමැති නිසා දැනට ඇති සටහන් වෙනස් කළේ නැහැ.');
+   setStatus(message);if(!silent)alert(message);
+   window.SalaryProDiagnostics?.record('warning','calendar.history_import.no_supported_events',{monthCount:selectedMonths.length,eventsFound:parsed.eventsFound,skippedEvents:parsed.skippedEvents});
+   return {success:false,entries:0,eventsFound:parsed.eventsFound,skippedEvents:parsed.skippedEvents,unchanged:true};
+  }
+  const newIds=new Set(parsed.entries.map(x=>x.id)),oldIds=new Set(oldImported.map(x=>x.id));
+  const updatedEntries=parsed.entries.filter(x=>oldIds.has(x.id)).length,newEntries=parsed.entries.length-updatedEntries;
+  const removedStale=oldImported.filter(x=>!newIds.has(x.id)).length;
+  const preview=['Historical Google Calendar preview',selectedMonths.join(', '),'Events found: '+parsed.eventsFound,'Supported events: '+parsed.supportedEvents,'Entries to add: '+newEntries,'Existing imported entries to refresh: '+updatedEntries,'Unsupported / skipped events: '+parsed.skippedEvents,'Old imported entries no longer returned by Google: '+removedStale,'','Manual entries and entries in unselected months will be kept.','Import these Calendar entries now?'].join('\n');
+  if(!silent&&typeof confirm==='function'&&!confirm(preview)){
+   setStatus(calendarUiText('Historical import cancelled. No records were changed.','පැරණි දත්ත ආයාත කිරීම අවලංගු කළා. සටහන් වෙනස් කළේ නැහැ.'));
+   return {success:false,cancelled:true};
+  }
+  state.entries=previousEntries.filter(x=>!(x&&String(x.id||'').startsWith('cal-')&&selectedSet.has(String(x.date||'').slice(0,7)))).concat(parsed.entries);
+  if(!await persistAndConfirm()){state.entries=previousEntries;render();throw new Error('Historical Calendar entries could not be saved. Existing records were restored.');}
+  render();localStorage.setItem('salaryProCalendarLastSync',localDateString());localStorage.setItem('salaryProCalendarHistoryLastSync',localDateString());
+  const report={success:true,monthCount:selectedMonths.length,eventsFound:parsed.eventsFound,supportedEvents:parsed.supportedEvents,entries:parsed.entries.length,newEntries,updatedEntries,removedStale,skippedEvents:parsed.skippedEvents};
+  window.SalaryProDiagnostics?.record('info','calendar.history_import.succeeded',report);
+  const message=calendarUiText('Historical Calendar import complete: '+report.entries+' entries ('+newEntries+' new, '+updatedEntries+' refreshed), '+parsed.skippedEvents+' skipped events.','පැරණි Calendar තොරතුරු ආයාත කිරීම සම්පූර්ණයි: සටහන් '+report.entries+'යි ('+newEntries+' අලුත්, '+updatedEntries+' යාවත්කාලීන), මඟහැරුණු Events '+parsed.skippedEvents+'යි.');
+  setStatus(message);if(!silent)alert(message);return report;
+ }catch(error){
+  const message='Historical Calendar import failed: '+(error?.message||'Unknown error');
+  console.warn(message,error);
+  window.SalaryProDiagnostics?.recordError('calendar.history_import.failed',error,{monthCount:selectedMonths.length,operation:'history-import'});
+  setStatus(message);if(!silent)alert(message);return {success:false,error:error?.message||'unknown'};
+ }
+}
+async function importCalendar(silent=false){
+ const status=document.getElementById('calendarConnectionStatus'),setCalendarStatus=message=>{if(status)status.textContent=message};
+ if(!auth||!user){const message='Sign in to Salary Pro before connecting Google Calendar.';setCalendarStatus(message);if(!silent)alert(message);return false;}
  const native=isNativeCapacitor();
  try{
   if(native&&localStorage.getItem('salaryProNativeCalendarConnected')!=='1')throw new Error('Connect Google Calendar first: open Settings > Google Calendar and tap Connect Calendar.');
   if(native&&localStorage.getItem('salaryProCalendarUserUid')!==user.uid)throw new Error('Google Calendar was connected to a different Salary Pro account. Disconnect and reconnect it for this account.');
   if(native&&window.Capacitor?.getPlatform?.()==='ios')throw new Error('Native Calendar authorization is currently configured for Android. Use the web app on iOS.');
-
-  const m=month(),[y,mo]=m.split('-').map(Number);
-  const timeMin=new Date(y,mo-1,1).toISOString();
-  const timeMax=new Date(y,mo,1).toISOString();
-  let ev=[],pageToken='';
-  if(native){
-   const calendarAuth=window.SalaryProCalendarAuthorization;
-   if(!calendarAuth)throw new Error('The on-device Google Calendar authorization bridge is unavailable. Install the latest Salary Pro APK.');
-   const authorization=silent
-    ? await calendarAuth.getCalendarAccessToken()
-    : await calendarAuth.authorizeCalendar();
-   if(!authorization?.accessToken){
-    if(authorization?.requiresConsent)throw new Error('Google Calendar permission needs approval. Open Settings > Google Calendar and tap Connect Calendar.');
-    throw new Error('Google Calendar access could not be renewed. Open Settings > Google Calendar and tap Connect Calendar.');
-   }
-   calToken=authorization.accessToken;
-  }else{
-   await acquireCalendarAccessToken();
-  }
-  for(let i=0;i<20;i++){
-   const url='https://www.googleapis.com/calendar/v3/calendars/primary/events?singleEvents=true&orderBy=startTime&maxResults=250&timeMin='+encodeURIComponent(timeMin)+'&timeMax='+encodeURIComponent(timeMax)+(pageToken?'&pageToken='+encodeURIComponent(pageToken):'');
-   const response=await fetch(url,{headers:{Authorization:'Bearer '+calToken}});
-   if(response.status===401){
-    calToken=null;
-    throw new Error('Calendar access expired. Reconnect Google Calendar and try again.');
-   }
-   if(!response.ok)throw new Error('Calendar API error '+response.status+'. Check that Google Calendar API is enabled and access was allowed.');
-   const data=await response.json();
-   ev=ev.concat(data.items||[]);
-   pageToken=data.nextPageToken||'';
-   if(!pageToken)break;
-  }
-  if(pageToken)throw new Error('This month has more than 5,000 Calendar events. Import stopped before changing your saved records. Narrow the month or try again later.');
- const out=[];
+  const m=month(),[y,mo]=m.split('-').map(Number),timeMin=new Date(y,mo-1,1).toISOString(),timeMax=new Date(y,mo,1).toISOString();
+  const ev=await fetchCalendarEventsForRange(timeMin,timeMax,silent),out=[];
   for(const e of ev){
    if(!e||e.status==='cancelled'||!e.id)continue;
    const title=e.summary||'',desc=e.description||'',type=calType(title,desc),st=e.start||{},sd=(st.date||st.dateTime||'').slice(0,10);
    if(!type||!validDateString(sd))continue;
    let days=[sd];
-   if(st.date&&e.end&&e.end.date){
-    days=[];
-    let d=new Date(sd+'T00:00:00Z');
-    const endDate=new Date(e.end.date+'T00:00:00Z');
-    while(d<endDate&&days.length<31){days.push(d.toISOString().slice(0,10));d=new Date(d.getTime()+864e5);}
-   }
-   const hoursMatch=title.match(/(\d+(?:\.\d+)?)/),hours=type==='ot'?(hoursMatch?+hoursMatch[1]:0):0;
-   if(type==='ot'&&!(hours>0))continue;
-   days.forEach(day=>{
-    if(day.startsWith(m))out.push({
-     id:('cal-'+String(e.id)+'-'+day).replace(/[^A-Za-z0-9_-]/g,'').slice(0,80),
-     date:day,type,hours,
-     note:(title+(desc?' - '+desc:'')).slice(0,300)
-    });
-   });
+   if(st.date&&e.end&&e.end.date){days=[];let d=new Date(sd+'T00:00:00Z'),endDate=new Date(e.end.date+'T00:00:00Z');while(d<endDate&&days.length<31){days.push(d.toISOString().slice(0,10));d=new Date(d.getTime()+864e5);}}
+   const hours=calendarEventHours(title,desc,type);if(type==='ot'&&!(hours>0))continue;
+   days.forEach(day=>{if(day.startsWith(m))out.push({id:('cal-'+String(e.id)+'-'+day).replace(/[^A-Za-z0-9_-]/g,'').slice(0,80),date:day,type,hours,note:(title+(desc?' - '+desc:'')).slice(0,300)});});
   }
   const uniqueEvents=[...new Map(out.map(item=>[item.id,item])).values()];
   const previewLines=uniqueEvents.slice(0,5).map(item=>item.date+' · '+item.type.toUpperCase()+(item.type==='ot'?' · '+item.hours+'h':'')+' · '+item.note.split(' - ')[0]);
@@ -1559,25 +1715,17 @@ async function importCalendar(silent=false){
   }
   const previousEntries=state.entries||[];
   state.entries=previousEntries.filter(x=>!(x&&String(x.id||'').startsWith('cal-')&&String(x.date||'').startsWith(m))).concat(uniqueEvents);
-  if(!await persistAndConfirm()){
-   state.entries=previousEntries;
-   render();
-   throw new Error('Imported Calendar entries could not be durably saved. Existing records were restored.');
-  }
-  render();
-  localStorage.setItem('salaryProCalendarLastSync',localDateString());
+  if(!await persistAndConfirm()){state.entries=previousEntries;render();throw new Error('Imported Calendar entries could not be durably saved. Existing records were restored.');}
+  render();localStorage.setItem('salaryProCalendarLastSync',localDateString());
   window.SalaryProDiagnostics?.record('info','calendar.import.succeeded',{count:uniqueEvents.length,result:'saved'});
   const message='Calendar synced successfully: '+uniqueEvents.length+' supported entries for '+m+'.';
-  setCalendarStatus(message);
-  if(!silent)alert(uniqueEvents.length+' entries imported for '+m+' from Google Calendar.');
+  setCalendarStatus(message);if(!silent)alert(uniqueEvents.length+' entries imported for '+m+' from Google Calendar.');
   return true;
- }catch(e){
-  const message='Calendar import failed: '+(e?.message||'Unknown error');
-  console.warn('Google Calendar import failed:',e);
-  window.SalaryProDiagnostics?.recordError('calendar.import.failed',e,{operation:'import'});
-  setCalendarStatus(message);
-  if(!silent)alert(message);
-  return false;
+ }catch(error){
+  const message='Calendar import failed: '+(error?.message||'Unknown error');
+  console.warn('Google Calendar import failed:',error);
+  window.SalaryProDiagnostics?.recordError('calendar.import.failed',error,{operation:'import'});
+  setCalendarStatus(message);if(!silent)alert(message);return false;
  }
 }
 async function autoCalendarSync(force=false){

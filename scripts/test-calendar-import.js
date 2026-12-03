@@ -28,6 +28,11 @@ const settingsMarkup = html.slice(settingsStart, settingsEnd);
 const syncMarkup = html.slice(syncStart, syncEnd);
 assert.match(settingsMarkup, /id="calendarSettingsCard"/, 'Google Calendar card must be in Settings');
 assert.match(settingsMarkup, /id="calendarConnectionStatus"/, 'Calendar status must be visible in Settings');
+assert.match(settingsMarkup, /onclick="importLastTwelveCalendarMonths\(\)"/, 'Settings must expose last-12-month import');
+assert.match(settingsMarkup, /onclick="openCalendarMonthPicker\(\)"/, 'Settings must expose selectable historical months');
+assert.match(html, /function buildCalendarHistoryEntries\(/, 'Historical importer must parse events across selected months');
+assert.match(html, /function calendarRecentMonths\(/, 'Historical importer must create the rolling month list');
+assert.match(html, /maxResults=2500/, 'Calendar import must request the documented maximum page size');
 assert.doesNotMatch(syncMarkup, /id="calendarConnectionStatus"/, 'Sync Center must not contain a duplicate Calendar card');
 assert.match(html, /function renderCalendarSettings\(/, 'Account-aware Calendar status renderer must exist');
 assert.match(html, /renderCalendarSettings\(\)/, 'Settings tab must refresh Calendar connection status');
@@ -94,6 +99,8 @@ function createContext(pages, initialEntries) {
     isNativeCapacitor: () => false,
     acquireCalendarAccessToken: async () => { context.calToken = 'mock-token'; },
     month: () => '2026-01',
+    monthNow: '2026-01',
+    lang: 'en',
     validDateString: value => {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
       const d = new Date(value + 'T00:00:00Z');
@@ -236,14 +243,67 @@ async function test(name, fn) {
     assert.match(calendarStatus.textContent, /permission needs approval/);
   });
 
+  await check('historical import fetches selected months once, imports Sinhala events, refreshes duplicates and preserves manual/unselected entries', async () => {
+    const original = [
+      { id: 'cal-old-2025-11-04', date: '2025-11-04', type: 'duty', hours: 0, note: 'old import' },
+      { id: 'cal-history-jan-med-2026-01-12', date: '2026-01-12', type: 'med', hours: 0, note: 'old medical import' },
+      { id: 'cal-unselected-2025-12-06', date: '2025-12-06', type: 'duty', hours: 0, note: 'unselected month' },
+      { id: 'manual-2026-01-20', date: '2026-01-20', type: 'cas', hours: 0, note: 'manual record' }
+    ];
+    const pages = [{ items: [
+      { id: 'history-nov-duty', summary: 'Duty roster', start: { date: '2025-11-03' }, end: { date: '2025-11-06' } },
+      { id: 'history-jan-med', summary: 'වෛද්‍ය නිවාඩු', start: { date: '2026-01-12' }, end: { date: '2026-01-13' } },
+      { id: 'history-jan-ot', summary: 'අතිකාල පැය 3.5', start: { dateTime: '2026-01-16T08:00:00+05:30' } },
+      { id: 'history-unsupported', summary: 'Personal reminder', start: { date: '2026-01-18' }, end: { date: '2026-01-19' } },
+      { id: 'history-gap-month', summary: 'Duty roster', start: { date: '2025-12-06' }, end: { date: '2025-12-07' } }
+    ] }];
+    const { context: c, cloudCalls, fetchCalls } = createContext(pages, original);
+    const result = await c.importCalendarMonths(['2026-01', '2025-11'], false);
+    assert.equal(result.success, true);
+    assert.equal(result.monthCount, 2);
+    assert.equal(result.supportedEvents, 3);
+    assert.equal(result.eventsFound, 4);
+    assert.equal(result.skippedEvents, 1);
+    assert.equal(result.updatedEntries, 1);
+    assert(result.newEntries >= 3);
+    assert.equal(cloudCalls.length, 0, 'Calendar history import must not call Firebase Functions');
+    assert.equal(fetchCalls.length, 1, 'Selected months should be fetched in a single date-range request');
+    assert.match(fetchCalls[0].url, /timeMin=/);
+    assert.match(fetchCalls[0].url, /timeMax=/);
+    assert.equal(fetchCalls[0].options.headers.Authorization, 'Bearer mock-token');
+    assert(c.state.entries.some(x => x.id === 'cal-unselected-2025-12-06'), 'Records in unselected months are preserved');
+    assert(c.state.entries.some(x => x.id === 'manual-2026-01-20'), 'Manual entries are preserved');
+    assert(!c.state.entries.some(x => x.id === 'cal-old-2025-11-04'), 'Stale selected-month imports are refreshed');
+    assert(c.state.entries.some(x => x.id === 'cal-history-jan-med-2026-01-12' && x.type === 'med'), 'Sinhala medical event is imported');
+    assert(c.state.entries.some(x => x.id === 'cal-history-jan-ot-2026-01-16' && x.hours === 3.5), 'Sinhala OT hours are extracted');
+    assert.equal(c.localStorage.getItem('salaryProCalendarHistoryLastSync'), '2026-12-02');
+  });
+
+  await check('unsupported-only historical ranges do not delete previously imported records', async () => {
+    const original = [{ id: 'cal-existing-2025-11-02', date: '2025-11-02', type: 'duty', hours: 0, note: 'keep old import' }];
+    const events = [{ id: 'new-personal', summary: 'Personal reminder', start: { date: '2025-11-03' }, end: { date: '2025-11-04' } }];
+    const { context: c } = createContext([{ items: events }], original);
+    const result = await c.importCalendarMonths(['2025-11'], false);
+    assert.equal(result.success, false);
+    assert.equal(result.unchanged, true);
+    assert.deepEqual(JSON.parse(JSON.stringify(c.state.entries)), original);
+  });
+
+  await check('rolling month list includes the anchor month and previous 11 months', async () => {
+    assert.deepEqual(JSON.parse(JSON.stringify(c.calendarRecentMonths('2026-01', 12))), [
+      '2025-02','2025-03','2025-04','2025-05','2025-06','2025-07',
+      '2025-08','2025-09','2025-10','2025-11','2025-12','2026-01'
+    ]);
+  });
+
   await check('pagination limit failure leaves saved entries unchanged', async () => {
     const original = [{ id: 'manual-stay', date: '2026-01-02', type: 'cas', hours: 0, note: 'keep me' }];
-    const pages = Array.from({ length: 20 }, (_, i) => ({ items: [], nextPageToken: 'page-' + (i + 1) }));
+    const pages = Array.from({ length: 10 }, (_, i) => ({ items: [], nextPageToken: 'page-' + (i + 1) }));
     const { context: c, alerts, getPage } = createContext(pages, original);
     await c.importCalendar(false);
     assert.deepEqual(JSON.parse(JSON.stringify(c.state.entries)), original);
-    assert.equal(getPage(), 20);
-    assert(alerts.some(x => x.includes('more than 5,000')));
+    assert.equal(getPage(), 10);
+    assert(alerts.some(x => x.includes('more than 25,000')));
   });
 
   process.stdout.write('\\n' + passed + ' Calendar import integration tests passed.\\n');
