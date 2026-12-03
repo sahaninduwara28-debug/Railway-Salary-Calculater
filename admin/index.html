@@ -204,7 +204,7 @@ const firebaseConfig={
 };
 const ADMIN_UID="1X8eXTwV5Aa1JX8EzgOYdbF7Gpr2";
 const app=initializeApp(firebaseConfig),auth=getAuth(app);
-const WORKER_API_BASE=""; // Set after Cloudflare Worker deployment
+const WORKER_API_BASE="https://salarypro-admin-api.sahaninduwara28.workers.dev";
 const $=id=>document.getElementById(id);
 let users=[],selectedUser=null,activeTab="overview",nextCursor=null;
 async function workerRequest(path,options={}){
