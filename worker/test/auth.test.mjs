@@ -46,7 +46,7 @@ function base64url(value) {
 async function makeIdToken(sub, options = {}) {
   const header = base64url(JSON.stringify({ alg: "RS256", typ: "JWT", kid: firebaseKid }));
   const claims = {
-    iss: \`https://securetoken.google.com/\${projectId}\`,
+    iss: `https://securetoken.google.com/${projectId}`,
     aud: projectId,
     sub,
     iat: now - 10,
