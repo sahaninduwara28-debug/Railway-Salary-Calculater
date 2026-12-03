@@ -1,28 +1,22 @@
 name: Deploy Admin PWA
 
 on:
+  # Production Hosting deployment is manual. Firestore Rules and Functions
+  # are deliberately excluded so an Admin UI publish cannot change security policy.
   workflow_dispatch:
-  push:
-    branches:
-      - feature/sally-ai-v2
-    paths:
-      - "admin/**"
-      - "firebase.json"
-      - "firestore.rules"
-      - ".firebaserc"
-      - ".github/workflows/deploy-admin-pwa.yml"
 
 permissions:
   contents: read
 
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/rebuild/salary-pro-build-197'
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout feature branch
+      - name: Checkout selected rebuild branch
         uses: actions/checkout@v4
         with:
-          ref: feature/sally-ai-v2
+          ref: ${{ github.ref }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -45,9 +39,9 @@ jobs:
           firebase hosting:sites:get salarypro-admin-1fd86 --project railway-salary-calculato-1fd86 >/dev/null 2>&1 || \
             firebase hosting:sites:create salarypro-admin-1fd86 --project railway-salary-calculato-1fd86
 
-      - name: Deploy Admin PWA only
+      - name: Deploy Admin Hosting only
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: |
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-service-account.json"
-          firebase deploy --only hosting:admin,firestore:rules,firestore:indexes --project railway-salary-calculato-1fd86 --non-interactive
+          firebase deploy --only hosting:admin --project railway-salary-calculato-1fd86 --non-interactive
