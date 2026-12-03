@@ -1410,7 +1410,7 @@ async function importCalendar(silent=false){
   localStorage.setItem('salaryProCalendarLastSync',localDateString());
   const message='Calendar synced successfully: '+uniqueEvents.length+' supported entries for '+m+'.';
   setCalendarStatus(message);
-  if(!silent)alert(out.length+' entries imported for '+m+' from Google Calendar.');
+  if(!silent)alert(uniqueEvents.length+' entries imported for '+m+' from Google Calendar.');
   return true;
  }catch(e){
   const message='Calendar import failed: '+(e?.message||'Unknown error');
