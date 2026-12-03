@@ -47,7 +47,7 @@ jobs:
         run: node scripts/test-native-calendar-bridge.js
       - name: Run backup validation tests
         run: node scripts/test-backup-restore.js
-      - name: Run Cloud Sync consent guard tests
+      - name: Run Cloud Sync and Sally AI usage-rule tests
         run: node scripts/test-cloud-consent.js
       - name: Run encrypted restore safety tests
         run: node scripts/test-vault-restore.js
