@@ -27,9 +27,9 @@ const servicePair = await crypto.subtle.generateKey(
 const servicePrivateDer = new Uint8Array(await crypto.subtle.exportKey("pkcs8", servicePair.privateKey));
 let binary = "";
 for (const byte of servicePrivateDer) binary += String.fromCharCode(byte);
-const servicePrivatePem = "-----BEGIN PRIVATE KEY-----\\n" +
-  btoa(binary).match(/.{1,64}/g).join("\\n") +
-  "\\n-----END PRIVATE KEY-----";
+const servicePrivatePem = "-----BEGIN PRIVATE KEY-----\n" +
+  btoa(binary).match(/.{1,64}/g).join("\n") +
+  "\n-----END PRIVATE KEY-----";
 
 const env = {
   FIREBASE_PROJECT_ID: projectId,
