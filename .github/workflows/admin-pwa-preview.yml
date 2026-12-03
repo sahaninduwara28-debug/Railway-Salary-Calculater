@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - admin-pwa-worker-url-v1
+      - admin-dashboard-train-logo-v1
     paths:
       - 'admin/**'
       - '.github/workflows/admin-pwa-preview.yml'
