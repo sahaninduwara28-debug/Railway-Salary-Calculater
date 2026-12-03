@@ -1,4 +1,4 @@
-name = "salary-pro-admin-api"
+name = "salarypro-admin-api"
 main = "src/index.js"
 compatibility_date = "2026-12-03"
 
