@@ -2079,12 +2079,41 @@ function sallyClearConversation(){
  sallySetStatus('Conversation cleared · ඔබේ දත්ත උපාංගයේම පවතී.');
 }
 function sallyMonthFromText(q){
- const m=String(q||'').match(/\b(20\d{2})[-/](0?[1-9]|1[0-2])\b/);if(m)return m[1]+'-'+String(Number(m[2])).padStart(2,'0');
- const base=month().split('-').map(Number),d=new Date(base[0],base[1]-1,1);
- if(/last month|previous month|පසුගිය මාස|ගිය මාස|කලින් මාස/i.test(q))d.setMonth(d.getMonth()-1);
- else if(/next month|ඊළඟ මාස/i.test(q))d.setMonth(d.getMonth()+1);
- return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
-}
+  const text=String(q||'').toLowerCase();
+  const numeric=text.match(/\b(20\d{2})[-/](0?[1-9]|1[0-2])\b/);
+  if(numeric)return numeric[1]+'-'+String(Number(numeric[2])).padStart(2,'0');
+  const monthNames=[
+   {n:1,en:['january','jan'],si:['ජනවාරි']},
+   {n:2,en:['february','feb'],si:['පෙබරවාරි']},
+   {n:3,en:['march','mar'],si:['මාර්තු']},
+   {n:4,en:['april','apr'],si:['අප්‍රේල්','අප්රේල්']},
+   {n:5,en:['may'],si:['මැයි']},
+   {n:6,en:['june','jun'],si:['ජූනි','ජුනි']},
+   {n:7,en:['july','jul'],si:['ජූලි','ජුලි']},
+   {n:8,en:['august','aug'],si:['අගෝස්තු']},
+   {n:9,en:['september','sept','sep'],si:['සැප්තැම්බර්','සැප්තැම්බර']},
+   {n:10,en:['october','oct'],si:['ඔක්තෝබර්','ඔක්තොම්බර්']},
+   {n:11,en:['november','nov'],si:['නොවැම්බර්']},
+   {n:12,en:['december','dec'],si:['දෙසැම්බර්']}
+  ];
+  const named=monthNames.find(entry=>entry.en.some(name=>new RegExp('\\b'+name+'\\b','i').test(text))||entry.si.some(name=>text.includes(name)));
+  const base=month().split('-').map(Number),d=new Date(base[0],base[1]-1,1);
+  if(named){
+   const explicitYear=text.match(/\b(20\d{2})\b/);
+   let year=explicitYear?Number(explicitYear[1]):base[0];
+   const next=/next|upcoming|ඊළඟ|ඉදිරි/i.test(text);
+   const lastYear=/last year|previous year|ගිය අවුරුද්ද|පසුගිය අවුරුද්ද/i.test(text);
+   if(!explicitYear){
+    if(next&&named.n<=base[1])year++;
+    else if(!next&&named.n>base[1])year--;
+    if(lastYear)year--;
+   }
+   return year+'-'+String(named.n).padStart(2,'0');
+  }
+  if(/last month|previous month|පසුගිය මාස|ගිය මාස|කලින් මාස/i.test(text))d.setMonth(d.getMonth()-1);
+  else if(/next month|ඊළඟ මාස|ඉදිරි මාස/i.test(text))d.setMonth(d.getMonth()+1);
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+ }
 function sallySalaryData(m){
  const snap=(state.history||[]).find(x=>x.month===m);
  if(snap)return {month:m,net:Number(snap.net)||0,otPay:Number(snap.ot)||0,inc:Number(snap.inc)||0,leave:Number(snap.leave)||0,calc:snap.breakdown||null,saved:true};
