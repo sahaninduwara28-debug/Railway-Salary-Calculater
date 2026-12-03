@@ -28,10 +28,14 @@ jobs:
   prepare:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Admin PWA with Cloudflare Worker URL
+      - name: Checkout selected Admin PWA branch
+        uses: actions/checkout@v4
+
+      - name: Checkout main Salary Pro web app
         uses: actions/checkout@v4
         with:
-          ref: admin-pwa-worker-url-v1
+          ref: main
+          path: main-site
 
       - name: Validate Admin PWA shell
         run: |
@@ -49,11 +53,24 @@ jobs:
           print("Admin PWA preview files validated.")
           PY
 
+      - name: Prepare combined Salary Pro site with separate Admin path
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s main-site/www/index.html
+          mkdir -p pages-site/admin
+          cp -a main-site/www/. pages-site/
+          cp -a admin/. pages-site/admin/
+          test -s pages-site/index.html
+          test -s pages-site/admin/index.html
+          test -s pages-site/admin/manifest.webmanifest
+          echo "Main Salary Pro site stays at /; Admin PWA is isolated at /admin/."
+
       - name: Upload Admin PWA preview artifact
         uses: actions/upload-artifact@v4
         with:
           name: salary-pro-admin-pwa-preview
-          path: admin/
+          path: pages-site/
           if-no-files-found: error
           retention-days: 7
 
