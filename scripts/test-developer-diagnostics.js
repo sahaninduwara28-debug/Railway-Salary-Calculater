@@ -1,0 +1,110 @@
+#!/usr/bin/env node
+// Local-only Developer Diagnostics regression tests. No app data or network access.
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+
+const html = fs.readFileSync(path.join(__dirname, '..', 'www', 'index.html'), 'utf8');
+const settingsStart = html.indexOf('<section id="settings"');
+const aboutStart = html.indexOf('<section id="about"');
+const gateStart = html.indexOf('<div class="card p-4" id="developerDiagnosticsGate">');
+assert(settingsStart >= 0 && aboutStart > settingsStart, 'Settings and About sections must exist');
+assert(gateStart > settingsStart && gateStart < aboutStart, 'Developer Diagnostics gate must be at the bottom of Settings');
+const dataManagement = html.indexOf('>Data Management<', settingsStart);
+assert(dataManagement > settingsStart && gateStart > dataManagement, 'Developer Diagnostics must follow Data Management');
+assert.match(html, /id="developerDiagnosticsDialog"/, 'Password-gated diagnostics dialog must exist');
+assert.match(html, /id="developerDiagnosticsPasscode"[^>]*maxlength="6"/, 'Access code input must be six digits');
+assert.match(html, /iterations:180000,hash:'SHA-256'/, 'Access code must be verified using a slow PBKDF2 hash');
+assert.ok(html.includes('XgwbK3R217fojLPRi3wQEa6eJsYKbNl201wMjFDQiE4='), 'PBKDF2 verifier hash must be present');
+assert.ok(!html.includes('091628'), 'Plain access code must never be embedded in the shipped app');
+assert.match(html, /developerDiagnosticsFailures>=5/, 'Repeated invalid access attempts must be rate-limited');
+assert.match(html, /Download ChatGPT JSON/, 'ChatGPT-ready JSON export must exist');
+assert.match(html, /Logs are not uploaded automatically/, 'Diagnostics must remain local unless manually exported');
+
+const moduleStart = html.indexOf('/* ===== Developer diagnostics: local-only');
+const moduleEnd = html.indexOf('const SALLY_GEMINI_MODEL', moduleStart);
+assert(moduleStart >= 0 && moduleEnd > moduleStart, 'Diagnostics runtime module must exist');
+const source = html.slice(moduleStart, moduleEnd);
+
+const store = new Map();
+const listeners = {};
+const localStorage = {
+  getItem: key => store.has(key) ? store.get(key) : null,
+  setItem: (key, value) => store.set(key, String(value)),
+  removeItem: key => store.delete(key)
+};
+const window = {
+  localStorage,
+  crypto: { randomUUID: () => 'test-session-id' },
+  Capacitor: { getPlatform: () => 'android' },
+  addEventListener: (name, callback) => { (listeners[name] ||= []).push(callback); }
+};
+const document = {
+  documentElement: { lang: 'en' },
+  querySelector: () => ({ content: '3.5.0' })
+};
+const navigator = { onLine: true, userAgent: 'SalaryPro-Test/1.0' };
+vm.runInNewContext(source, {
+  window, localStorage, document, navigator,
+  Date, Math, JSON, String, Number, Array, Object, Error, Uint8Array,
+  console
+});
+
+const api = window.SalaryProDiagnostics;
+assert(api, 'Diagnostics API must be installed');
+api.record('info', 'test.feature.succeeded', { operation: 'test', result: 'ok', count: 1 });
+api.recordError('test.feature.failed', new Error('password=hunter2 email=user@example.com Rs. 45000 account 123456789012 token=abcdefghijklmnopqrstuvwxyz1234567890'));
+let report = api.getReport();
+assert.equal(report.schema, 'salary-pro-diagnostics/v1');
+assert.equal(report.app.platform, 'android');
+assert(report.events.some(event => event.event === 'test.feature.succeeded'));
+let exported = JSON.stringify(report);
+assert(!exported.includes('user@example.com'), 'Email addresses must be scrubbed');
+assert(!exported.includes('hunter2'), 'Password values must be scrubbed');
+assert(!exported.includes('45000'), 'Currency amounts must be scrubbed');
+assert(!exported.includes('123456789012'), 'Long identifiers must be scrubbed');
+assert(!exported.includes('abcdefghijklmnopqrstuvwxyz1234567890'), 'Long tokens must be scrubbed');
+
+const beforeDisabled = report.events.length;
+api.setEnabled(false);
+api.record('error', 'test.should.not.be.saved', { result: 'disabled' });
+assert.equal(api.getReport().events.length, beforeDisabled + 1, 'Disabling capture may record its own final state change only');
+assert(!api.getReport().events.some(event => event.event === 'test.should.not.be.saved'));
+api.setEnabled(true);
+
+// The bounded event buffer retains only the newest 300 events.
+for (let i = 0; i < 350; i++) api.record('info', 'test.buffer.' + i, { count: i });
+report = api.getReport();
+assert.equal(report.events.length, 300, 'Event buffer must be capped at 300 entries');
+assert.equal(report.events[report.events.length - 1].event, 'test.buffer.349');
+assert.equal(report.events[0].event, 'test.buffer.50');
+
+// Global error and unhandled-rejection listeners capture technical failures.
+assert(listeners.error?.length, 'Global JavaScript error listener must be registered');
+assert(listeners.unhandledrejection?.length, 'Unhandled Promise rejection listener must be registered');
+listeners.error[0]({ message: 'simulated error', error: new Error('Simulated runtime failure'), filename: 'app.js?secret=remove' });
+listeners.unhandledrejection[0]({ reason: new Error('Simulated rejected promise') });
+report = api.getReport();
+assert(report.events.some(event => event.event === 'runtime.javascript_error'));
+assert(report.events.some(event => event.event === 'runtime.unhandled_rejection'));
+assert(!JSON.stringify(report).includes('?secret=remove'), 'URL query parameters must be removed');
+
+// A clean pagehide marks the session as closed, avoiding false crash reports.
+listeners.pagehide[0]();
+const session = JSON.parse(localStorage.getItem('salaryProDiagnosticsSessionV1'));
+assert.equal(session.active, false, 'Clean pagehide must mark the session as closed');
+
+for (const requiredEvent of [
+  'calendar.connection.failed',
+  'calendar.import.failed',
+  'cloud.sync.failed',
+  'sally.cloud.request.failed',
+  'backup.restore.failed',
+  'attendance.entry.saved',
+  'settings.salary.saved',
+  'firebase.initialization.failed'
+]) {
+  assert(html.includes(requiredEvent), 'Expected event instrumentation: ' + requiredEvent);
+}
+process.stdout.write('PASS Developer Diagnostics access gate, privacy filters, bounded local storage, global error capture and feature-event coverage\n');
