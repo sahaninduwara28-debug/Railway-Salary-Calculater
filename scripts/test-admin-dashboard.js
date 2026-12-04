@@ -26,4 +26,27 @@ assert.match(functions, /function requireRecentAdminAuth\([\s\S]*?token\?\.auth_
 assert.match(functions, /exports\.adminReadUserData = onCall[\s\S]*?requireRecentAdminAuth\(request\)/,
   'Private user backup reads must enforce recent Admin authentication');
 
+
+const listHandler = functions.slice(functions.indexOf('exports.adminListConsentedUsers'), functions.indexOf('exports.startVaultTotpEnrollment'));
+assert.match(listHandler, /requireRecentAdminAuth\(request\)/,
+  'Admin user directory must require recent authentication');
+assert.match(listHandler, /\.where\('privacyConsent\.accepted', '==', true\)/,
+  'User directory must query only accepted cloud-consent records');
+assert.match(listHandler, /\.where\('privacyConsent\.version', '==', 'salarypro-cloud-consent-v1'\)/,
+  'User directory must require the current consent version');
+assert.match(listHandler, /\.limit\(pageSize \+ 1\)/,
+  'User directory must use bounded pagination');
+assert.match(listHandler, /nextCursor/,
+  'User directory must return a pagination cursor');
+assert.doesNotMatch(listHandler, /\.map\(\(doc\) => \(\{ \.\.\.doc\.data\(\)/,
+  'User directory must not return entire Firestore user documents');
+assert.match(listHandler, /encryptedBackup: !!record\.encryptedBackup/,
+  'User directory may return only an encrypted-backup presence flag');
+assert.match(html, /id="loadMoreUsers"/,
+  'Admin UI must expose the next user-directory page');
+assert.match(html, /result\.data\.state\|\|\{\}/,
+  'Selected user data must load through the private read callable');
+assert.match(html, /const rows=\[\["UID","Email","Last Sync","Consent"\]\]/,
+  'User CSV must be limited to directory metadata');
+
 process.stdout.write('PASS Admin dashboard structure, release guidance, cache version and server authorization guards\n');
