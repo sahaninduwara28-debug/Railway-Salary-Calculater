@@ -487,6 +487,12 @@ export default {
           adminOriginsConfigured: !!env.ADMIN_ALLOWED_ORIGINS
         }, 200, cors);
       }
+      if (request.method === "GET" && url.pathname === "/__preview/firestore-check" &&
+          url.hostname === "feature-centralized-diagnostics-v1-refresh-salarypro-admin-api.sahaninduwara28.workers.dev") {
+        const token = await serviceAccessToken(env);
+        await firestoreRequest(`${firestoreRoot(env)}/diagnosticEvents?pageSize=1`, token);
+        return json({ previewOnly: true, serviceAccountConfigured: true, firestoreReadOk: true }, 200, cors);
+      }
       if (request.method === "POST" && ["/diagnostics/consent", "/diagnostics/events"].includes(url.pathname)) {
         const uid = await authenticateUser(request, env);
         const token = await serviceAccessToken(env);
