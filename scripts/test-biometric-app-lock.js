@@ -24,7 +24,12 @@ assert.match(html, /<div id="appBootGate"[^>]*role="status"/, 'A secure boot gat
 assert.match(html, /<div id="appShell"[^>]*style="visibility:hidden"/, 'Dashboard and app content must be hidden in the static HTML before startup checks');
 assert.match(html, /const lockPending=isAppLockEnabled\(\)&&!lockOverlay\.classList\.contains\('hidden'\);[\s\S]*?appShell\.style\.visibility=lockPending\?'hidden':'visible'/, 'Startup must keep the app shell hidden while App Lock is pending');
 assert.match(html, /function finishAppUnlock\(\)[\s\S]*?appShell\.style\.visibility='visible'[\s\S]*?bootGate\.style\.display='none'/, 'Only successful unlock may reveal the app shell');
-assert.doesNotMatch(html, /unlockVaultAtStartup\(\)[\s\S]*?shell\.style\.visibility='';[\s\S]*?completeAppStartup\(\)/, 'Vault unlock must not reveal Dashboard before App Lock is resolved');
+const vaultUnlockStart=html.indexOf('async function unlockVaultAtStartup(){');
+const vaultUnlockEnd=html.indexOf('async function lockVaultForInactivity', vaultUnlockStart);
+assert(vaultUnlockStart>=0 && vaultUnlockEnd>vaultUnlockStart, 'Vault startup unlock function must exist');
+const vaultUnlockSource=html.slice(vaultUnlockStart,vaultUnlockEnd);
+assert.match(vaultUnlockSource, /await completeAppStartup\(\)/, 'Vault unlock must continue through the shared secure startup gate');
+assert.doesNotMatch(vaultUnlockSource, /style\.visibility\s*=\s*['"](?:visible|)['"]/, 'Vault unlock must not reveal Dashboard before App Lock is resolved');
 
 const start = html.indexOf('let bioBusy=false,bioAutoPromptTimer=null,bioAutoPromptedForLock=false;');
 const end = html.indexOf('const b64u=', start);
