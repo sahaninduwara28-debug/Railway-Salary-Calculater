@@ -69,6 +69,9 @@ jobs:
       - name: Run App Updates release-check regression tests
         run: node scripts/test-app-updates.js
 
+      - name: Run Admin dashboard regression tests
+        run: node scripts/test-admin-dashboard.js
+
       - name: Add Android platform
         run: |
           if [ ! -d android ]; then npx cap add android; fi
