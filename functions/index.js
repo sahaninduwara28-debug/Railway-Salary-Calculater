@@ -41,6 +41,20 @@ function requireRecentAdminAuth(request, maxAgeSeconds = 10 * 60) {
       'For security, sign out and sign in again before opening private user data.');
   }
 }
+
+// Enforce Firebase Identity Platform TOTP after the Admin account enrolls a factor.
+// Until enrollment is complete, access remains available so the Admin cannot be locked out.
+async function requireAdminMfa(request) {
+  const account = await admin.auth().getUser(ADMIN_UID);
+  const enrolled = account.multiFactor?.enrolledFactors || [];
+  if (!enrolled.length) return false;
+  const secondFactor = String(request.auth?.token?.firebase?.sign_in_second_factor || '');
+  if (secondFactor !== 'totp') {
+    throw new HttpsError('failed-precondition',
+      'Admin Authenticator verification is required. Sign out and sign in again with your six-digit code.');
+  }
+  return true;
+}
 function hmac(value, pepper) {
   return crypto.createHmac('sha256', pepper).update(value).digest('hex');
 }
@@ -168,6 +182,7 @@ exports.adminListConsentedUsers = onCall(async (request) => {
   const adminUid = requireAuth(request);
   if (adminUid !== ADMIN_UID) throw new HttpsError('permission-denied', 'Admin access is not permitted.');
   requireRecentAdminAuth(request);
+  await requireAdminMfa(request);
 
   const requestedLimit = Number(request.data?.limit || 25);
   const pageSize = Number.isInteger(requestedLimit) ? Math.min(50, Math.max(1, requestedLimit)) : 25;
@@ -418,6 +433,7 @@ exports.adminReadUserData = onCall({ secrets: [VAULT_RECOVERY_PRIVATE_KEY] }, as
   const adminUid = requireAuth(request);
   if (adminUid !== ADMIN_UID) throw new HttpsError('permission-denied', 'Admin access is not permitted.');
   requireRecentAdminAuth(request);
+  await requireAdminMfa(request);
   const targetUid = String(request.data?.uid || '');
   if (!targetUid || targetUid.length > 128) throw new HttpsError('invalid-argument', 'A valid user ID is required.');
   const snap = await db.collection('users').doc(targetUid).get();
