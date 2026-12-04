@@ -74,10 +74,11 @@ assert.equal(biometricCalls, 1, 'Automatic retries must not repeat within the sa
 
 // If the app is unlocked before the timer fires, its delayed prompt must be cancelled by the visibility guard.
 context.__bioTest.resetForNewLock();
-isHidden = true;
+isHidden = false;
 context.__bioTest.schedule(350);
+isHidden = true; // app becomes hidden while the timer is pending
 runNextTimer();
-assert.equal(biometricCalls, 1, 'A delayed prompt must not fire after the lock overlay is no longer visible');
+assert.equal(biometricCalls, 1, 'A delayed prompt must not fire after the app becomes hidden');
 isHidden = false;
 context.__bioTest.schedule(350);
 runNextTimer();
