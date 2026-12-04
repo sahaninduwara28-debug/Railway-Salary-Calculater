@@ -168,20 +168,50 @@ exports.adminListConsentedUsers = onCall(async (request) => {
   const adminUid = requireAuth(request);
   if (adminUid !== ADMIN_UID) throw new HttpsError('permission-denied', 'Admin access is not permitted.');
 
-  const snapshot = await db.collection('users').get();
-  const users = snapshot.docs
+  const requestedLimit = Number(request.data?.limit || 25);
+  const pageSize = Number.isInteger(requestedLimit) ? Math.min(50, Math.max(1, requestedLimit)) : 25;
+  const cursor = String(request.data?.cursor || '');
+  if (cursor.length > 128) throw new HttpsError('invalid-argument', 'Invalid user-list cursor.');
+
+  let userQuery = db.collection('users')
+    .where('privacyConsent.accepted', '==', true)
+    .where('privacyConsent.version', '==', 'salarypro-cloud-consent-v1')
+    .orderBy(admin.firestore.FieldPath.documentId())
+    .limit(pageSize + 1);
+  if (cursor) userQuery = userQuery.startAfter(cursor);
+
+  const snapshot = await userQuery.get();
+  const pageDocs = snapshot.docs.slice(0, pageSize);
+  const users = pageDocs
     .filter((doc) => hasValidCloudConsent(doc.data(), doc.id))
-    .map((doc) => ({ ...doc.data(), __uid: doc.id }));
+    .map((doc) => {
+      const record = doc.data();
+      // Never expose salary state or encrypted backup envelopes in the directory response.
+      return {
+        __uid: doc.id,
+        email: typeof record.email === 'string' ? record.email : null,
+        updatedAt: record.updatedAt || record.lastUpdated || record.lastSync || record.syncedAt || null,
+        privacyConsent: {
+          accepted: true,
+          version: record.privacyConsent.version,
+          userUid: record.privacyConsent.userUid,
+          acceptedAt: record.privacyConsent.acceptedAt
+        },
+        encryptedBackup: !!record.encryptedBackup
+      };
+    });
+  const hasMore = snapshot.docs.length > pageSize;
+  const nextCursor = hasMore && pageDocs.length ? pageDocs[pageDocs.length - 1].id : null;
 
   await db.collection('adminVaultAudit').add({
     adminUid,
     action: 'list_consented_users',
     resultCount: users.length,
-    scannedCount: snapshot.size,
+    hasMore,
     createdAt: admin.firestore.FieldValue.serverTimestamp()
   });
 
-  return { users, count: users.length };
+  return { users, count: users.length, hasMore, nextCursor, pageSize };
 });
 
 exports.startVaultTotpEnrollment = onCall({ secrets: [OTP_PEPPER] }, async (request) => {
