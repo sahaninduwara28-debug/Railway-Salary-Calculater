@@ -68,10 +68,12 @@ assert.match(monthPickMarkup, /onclick="importDashboardCalendar\(\)"/, 'Dashboar
 assert.match(html, /async function importDashboardCalendar\(/, 'Dashboard shortcut must have an async handler');
 assert.match(html, /let calendarImportBusy=false/, 'Current-month and historical Calendar imports must share a concurrency guard');
 assert.match(html, /calendarConnectBusy=false/, 'Repeated Calendar connect taps must be ignored while a request is active');
-const connectionHandler = html.match(/async function connectGoogleCalendar\\(\\)\\{([\\s\\S]*?)\\n\\}\\nasync function disconnectGoogleCalendar/);
-assert.ok(connectionHandler, 'Calendar connect handler must be bounded before disconnect');
-assert.match(connectionHandler[1], /stage='native-calendar-authorization'/, 'Native Calendar authorization must report its diagnostic stage');
-assert.match(connectionHandler[1], /recordError\\('calendar\\.connection\\.failed',[\\s\\S]*stage/, 'Calendar connect failures must include their failing stage');
+const connectHandlerStart = html.indexOf('async function connectGoogleCalendar(){');
+const disconnectHandlerStart = html.indexOf('async function disconnectGoogleCalendar(){', connectHandlerStart);
+assert(connectHandlerStart >= 0 && disconnectHandlerStart > connectHandlerStart, 'Calendar connect handler must be bounded before disconnect');
+const connectionHandler = html.slice(connectHandlerStart, disconnectHandlerStart);
+assert(connectionHandler.includes("stage='native-calendar-authorization'"), 'Native Calendar authorization must report its diagnostic stage');
+assert(connectionHandler.includes("recordError('calendar.connection.failed',e,{operation:'connect',stage"), 'Calendar connect failures must include their failing stage');
 
 assert.match(html, /\.dashboard-month-actions \.dashboard-calendar-done\{[^}]*width:58px;[^}]*min-height:44px/, 'Dashboard Done shortcut must stay visually compact with an accessible touch height');
 const dashboardImportHandler = html.match(/async function importDashboardCalendar\(\)\{([\s\S]*?)\n\}\nasync function autoCalendarSync/);
