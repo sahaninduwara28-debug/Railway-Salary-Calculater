@@ -33,19 +33,19 @@ app_text = app_gradle.read_text()
 # have an increasing versionCode and a matching versionName.
 package_data = json.loads((root / 'package.json').read_text(encoding='utf-8'))
 version_text = str(package_data.get('version', '')).strip()
-version_match = re.fullmatch(r'(\\d+)\\.(\\d+)\\.(\\d+)', version_text)
+version_match = re.fullmatch(r'(\d+)\.(\d+)\.(\d+)', version_text)
 if not version_match:
     raise SystemExit(f'ERROR: package.json version must be MAJOR.MINOR.PATCH; got {version_text!r}')
 major, minor, patch = (int(part) for part in version_match.groups())
 version_code = major * 1000000 + minor * 1000 + patch
 if version_code > 2100000000:
     raise SystemExit('ERROR: Computed Android versionCode is out of range.')
-default_config = re.search(r'(defaultConfig\\s*\\{)(.*?)(\\n\\s*\\})', app_text, flags=re.S)
+default_config = re.search(r'(defaultConfig\s*\{)(.*?)(\n\s*\})', app_text, flags=re.S)
 if not default_config:
     raise SystemExit('ERROR: Could not locate android defaultConfig block.')
 config_body = default_config.group(2)
 for key, value in (('versionCode', str(version_code)), ('versionName', f'"{version_text}"')):
-    pattern = rf'(?m)^(\\s*){key}\\s+.*if 'com.google.gms.google-services' not in app_text:
+    pattern = rf'(?m)^(\s*){key}\s+.*if 'com.google.gms.google-services' not in app_text:
     app_text += "\n\napply plugin: 'com.google.gms.google-services'\n"
 
 # Pin the debug APK to the keystore prepared and cached by the GitHub Actions workflow.
