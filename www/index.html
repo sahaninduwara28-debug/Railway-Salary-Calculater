@@ -958,7 +958,7 @@ function saveCalendarWeekStart(value){if(value!=='0'&&value!=='1')return false;l
 const SALARY_PRO_RELEASE_API='https://api.github.com/repos/sahaninduwara28-debug/Railway-Salary-Calculater/releases/latest';
 let appUpdateCheckBusy=false;
 function parseAppVersion(value){
- const match=String(value||'').trim().replace(/^v/i,'').match(/^(\\d+)\\.(\\d+)\\.(\\d+)(?:-([0-9A-Za-z.-]+))?$/);
+ const match=String(value||'').trim().replace(/^v/i,'').match(/^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/);
  return match?{major:Number(match[1]),minor:Number(match[2]),patch:Number(match[3]),pre:match[4]||''}:null;
 }
 function compareAppVersions(left,right){
@@ -1003,7 +1003,7 @@ async function checkForAppUpdates(manual=true){
   if(!version)throw new Error('The latest release tag must use the format vMajor.Minor.Patch.');
   const cmp=compareAppVersions(tag,current);
   const pageUrl=trustedReleaseUrl(release.html_url);
-  const apk=(Array.isArray(release.assets)?release.assets:[]).find(asset=>/\\.apk$/i.test(String(asset.name||''))&&trustedReleaseUrl(asset.browser_download_url));
+  const apk=(Array.isArray(release.assets)?release.assets:[]).find(asset=>/\.apk$/i.test(String(asset.name||''))&&trustedReleaseUrl(asset.browser_download_url));
   updateUiText('appUpdateLatestVersion',tag.replace(/^v/i,''));
   const published=release.published_at?new Date(release.published_at):null;
   updateUiText('appUpdatePublishedAt',published&&!Number.isNaN(published.getTime())?'Published: '+published.toLocaleString():'Release publication date unavailable');
