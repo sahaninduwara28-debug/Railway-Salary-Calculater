@@ -45,7 +45,13 @@ if not default_config:
     raise SystemExit('ERROR: Could not locate android defaultConfig block.')
 config_body = default_config.group(2)
 for key, value in (('versionCode', str(version_code)), ('versionName', f'"{version_text}"')):
-    pattern = rf'(?m)^(\s*){key}\s+.*if 'com.google.gms.google-services' not in app_text:
+    pattern = rf'(?m)^([ \t]*){key}[ \t]+.*$'
+    if re.search(pattern, config_body):
+        config_body = re.sub(pattern, lambda match: f'{match.group(1)}{key} {value}', config_body, count=1)
+    else:
+        config_body = config_body.rstrip() + f'\n        {key} {value}\n'
+app_text = app_text[:default_config.start()] + default_config.group(1) + config_body + default_config.group(3) + app_text[default_config.end():]
+if 'com.google.gms.google-services' not in app_text:
     app_text += "\n\napply plugin: 'com.google.gms.google-services'\n"
 
 # Pin the debug APK to the keystore prepared and cached by the GitHub Actions workflow.
