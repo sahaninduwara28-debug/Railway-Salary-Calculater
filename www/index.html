@@ -626,13 +626,13 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{an
  }
  function record(level,event,details){
   if(!enabled||writing)return null;
-  const item={ts:new Date().toISOString(),id:sessionId,seq:Date.now(),level:['info','warn','error'].includes(level)?level:'info',event:safeText(event,100).replace(/[^a-zA-Z0-9_.:/-]/g,'_'),details:{}};
+  const item={ts:new Date().toISOString(),id:sessionId,seq:Date.now(),level:['info','warn','error'].includes(level)?level:'info',event:String(event||'app.unknown').trim().replace(/[^a-zA-Z0-9_.:/-]/g,'_').slice(0,100)||'app.unknown',details:{}};
   if(details&&typeof details==='object'&&!Array.isArray(details)){
-   const allowed=['phase','operation','result','code','type','count','durationMs','encrypted','entryType','errorName','errorMessage','stack','source','statusCode','reason','platform','appVersion'];
+   const allowed=['phase','operation','result','code','type','count','durationMs','encrypted','entryType','errorName','errorMessage','stack','source','statusCode','reason','platform','appVersion','stage','native','bridgeAvailable','firebaseAuthPluginAvailable'];
    allowed.forEach(key=>{
     if(details[key]===undefined||details[key]===null)return;
     if(key==='count'||key==='durationMs'||key==='statusCode')item.details[key]=Number(details[key])||0;
-    else if(key==='encrypted')item.details[key]=!!details[key];
+    else if(['encrypted','native','bridgeAvailable','firebaseAuthPluginAvailable'].includes(key))item.details[key]=!!details[key];
     else item.details[key]=safeText(details[key],key==='stack'?1800:MAX_TEXT);
    });
   }else if(details!==undefined)item.details.message=safeText(details);
@@ -744,7 +744,7 @@ let monthNow=(d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`)
 function localDateString(d=new Date()){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
 document.getElementById('monthPick').value=monthNow;
 let lang='en',chart,fbApp,auth,db,functions,user,fbAuthListener=null,fbAppliedConfig='',fbAppCheckReady=false,fbAppCheckError='',fbNativeAppCheckInitialized=false;
-let appReady=false,vaultBootPending=false,vaultSaveQueue=Promise.resolve(),pendingTotpSecret=null,pendingSmsVerificationId=null,pendingSmsRecaptcha=null,mfaResolver=null,mfaChallengeHint=null,mfaMode='enroll',recoveryChannel='email',recoveryToken=null;
+let appReady=false,vaultBootPending=false,vaultSaveQueue=Promise.resolve(),calendarConnectBusy=false,pendingTotpSecret=null,pendingSmsVerificationId=null,pendingSmsRecaptcha=null,mfaResolver=null,mfaChallengeHint=null,mfaMode='enroll',recoveryChannel='email',recoveryToken=null;
 function persist(){
  try{
   state.appVersion='3.5.0';state.migratedAt=state.migratedAt||new Date().toISOString();
@@ -1661,6 +1661,7 @@ async function loginGoogle(){
  }catch(e){if(e.code==='auth/popup-closed-by-user'||e.code==='auth/cancelled-popup-request')return;alert('Google sign-in failed: '+friendlyAuthError(e));}
  finally{authActionBusy=false;if(button)button.disabled=false;}
 }
+let calendarImportBusy=false;
 const CAL_KW={
  duty:'duty,රාජකාරි,රාජකාරිය,වැඩමුර,සේවා මුරය',
  med:'medical,sick,වෛද්‍ය,අසනීප,රෝගී නිවාඩු',
@@ -1810,9 +1811,12 @@ async function importCalendarMonths(months,silent=false){
   const message=calendarUiText('Select between 1 and 12 valid months.','වලංගු මාස 1ත් 12ත් අතර ගණනක් තෝරන්න.');
   setStatus(message);if(!silent)alert(message);return {success:false,error:'invalid-month-selection'};
  }
- const native=isNativeCapacitor();
+ if(calendarImportBusy){const message=calendarUiText('A Calendar import is already running. Please wait for it to finish.','දින දර්ශන ආයාත කිරීමක් දැනට ක්‍රියාත්මකයි. එය අවසන් වනතුරු රැඳී සිටින්න.');setStatus(message);return {success:false,error:'import-in-progress'};}
+ calendarImportBusy=true;
  try{
-  if(native&&localStorage.getItem('salaryProNativeCalendarConnected')!=='1')throw new Error('Connect Google Calendar first in Settings.');
+  const native=isNativeCapacitor();
+  try{
+   if(native&&localStorage.getItem('salaryProNativeCalendarConnected')!=='1')throw new Error('Connect Google Calendar first in Settings.');
   if(native&&localStorage.getItem('salaryProCalendarUserUid')!==user.uid)throw new Error('Google Calendar is connected to a different Salary Pro account. Disconnect and reconnect it.');
   if(native&&window.Capacitor?.getPlatform?.()==='ios')throw new Error('Native Calendar authorization is currently configured for Android.');
   const sorted=selectedMonths.slice().sort(),first=sorted[0],last=sorted[sorted.length-1],[ly,lm]=last.split('-').map(Number);
@@ -1851,15 +1855,19 @@ async function importCalendarMonths(months,silent=false){
   const message='Historical Calendar import failed: '+(error?.message||'Unknown error');
   console.warn(message,error);
   window.SalaryProDiagnostics?.recordError('calendar.history_import.failed',error,{monthCount:selectedMonths.length,operation:'history-import'});
-  setStatus(message);if(!silent)alert(message);return {success:false,error:error?.message||'unknown'};
- }
+   setStatus(message);if(!silent)alert(message);return {success:false,error:error?.message||'unknown'};
+  }
+ }finally{calendarImportBusy=false;}
 }
 async function importCalendar(silent=false){
  const status=document.getElementById('calendarConnectionStatus'),setCalendarStatus=message=>{if(status)status.textContent=message};
  if(!auth||!user){const message='Sign in to Salary Pro before connecting Google Calendar.';setCalendarStatus(message);if(!silent)alert(message);return false;}
- const native=isNativeCapacitor();
+ if(calendarImportBusy){const message='A Calendar import is already running. Please wait for it to finish.';setCalendarStatus(message);return false;}
+ calendarImportBusy=true;
  try{
-  if(native&&localStorage.getItem('salaryProNativeCalendarConnected')!=='1')throw new Error('Connect Google Calendar first: open Settings > Google Calendar and tap Connect Calendar.');
+  const native=isNativeCapacitor();
+  try{
+   if(native&&localStorage.getItem('salaryProNativeCalendarConnected')!=='1')throw new Error('Connect Google Calendar first: open Settings > Google Calendar and tap Connect Calendar.');
   if(native&&localStorage.getItem('salaryProCalendarUserUid')!==user.uid)throw new Error('Google Calendar was connected to a different Salary Pro account. Disconnect and reconnect it for this account.');
   if(native&&window.Capacitor?.getPlatform?.()==='ios')throw new Error('Native Calendar authorization is currently configured for Android. Use the web app on iOS.');
   const m=month(),[y,mo]=m.split('-').map(Number),timeMin=new Date(y,mo-1,1).toISOString(),timeMax=new Date(y,mo,1).toISOString();
@@ -1891,8 +1899,9 @@ async function importCalendar(silent=false){
   const message='Calendar import failed: '+(error?.message||'Unknown error');
   console.warn('Google Calendar import failed:',error);
   window.SalaryProDiagnostics?.recordError('calendar.import.failed',error,{operation:'import'});
-  setCalendarStatus(message);if(!silent)alert(message);return false;
- }
+   setCalendarStatus(message);if(!silent)alert(message);return false;
+  }
+ }finally{calendarImportBusy=false;}
 }
 async function importDashboardCalendar(){
  const button=document.getElementById('dashboardCalendarDone');
@@ -2387,39 +2396,54 @@ async function acquireCalendarAccessToken(){
 }
 async function connectGoogleCalendar(){
  const status=document.getElementById('calendarConnectionStatus');
+ if(calendarConnectBusy){if(status)status.textContent='A Google Calendar connection request is already running.';return;}
+ calendarConnectBusy=true;
+ let stage='preflight';
+ const native=isNativeCapacitor();
+ window.SalaryProDiagnostics?.record('info','calendar.connection.started',{operation:'connect',platform:native?'native':'web',native,bridgeAvailable:!!window.SalaryProCalendarAuthorization,firebaseAuthPluginAvailable:!!window.FirebaseAuthentication});
  try{
   if(!user||!auth)throw new Error('Sign in to Salary Pro first.');
-  if(isNativeCapacitor()){
+  if(native){
+   stage='native-platform-check';
    if(window.Capacitor?.getPlatform?.()==='ios')throw new Error('Native Calendar authorization is configured for Android. Use the web app on iOS.');
+   stage='native-bridge-check';
    const calendarAuth=window.SalaryProCalendarAuthorization;
    if(!calendarAuth?.authorizeCalendar)throw new Error('The on-device Google Calendar authorization bridge is unavailable. Install the latest Salary Pro APK.');
+   stage='native-calendar-authorization';
    const result=await calendarAuth.authorizeCalendar();
    if(!result?.accessToken)throw new Error('Google did not return a Calendar access token. Allow read-only Calendar access and try again.');
+   stage='google-account-profile';
    const profileResponse=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+result.accessToken}});
    if(!profileResponse.ok)throw new Error('Google account verification failed (HTTP '+profileResponse.status+'). Please reconnect Calendar.');
    const profile=await profileResponse.json();
    const email=String(profile?.email||'').trim();
    if(!email)throw new Error('Google did not provide an account email. Please reconnect Calendar.');
+   stage='google-account-match';
    if(user.email&&email.toLowerCase()!==user.email.toLowerCase()){
     try{await calendarAuth.disconnectCalendar();}catch(_){}
     throw new Error('Choose the same Google account you use for Salary Pro cloud sync.');
    }
+   stage='save-native-connection';
    calToken=result.accessToken;
    localStorage.setItem('salaryProNativeCalendarConnected','1');
    localStorage.setItem('salaryProCalendarUserUid',user.uid);
    localStorage.setItem('salaryProCalendarAuto','1');
    if(status)status.textContent='Google Calendar connected on this device. Only short-lived access tokens are used; Firebase Functions are not required.';
   }else{
+   stage='browser-oauth';
    await acquireCalendarAccessToken();
+   stage='save-browser-connection';
    localStorage.setItem('salaryProCalendarAuto','1');
    localStorage.setItem('salaryProCalendarWebUserUid',user.uid);
    if(status)status.textContent='Google Calendar connected for this browser session. Reconnect after reopening the app.';
   }
-  window.SalaryProDiagnostics?.record('info','calendar.connection.succeeded',{result:'connected',platform:isNativeCapacitor()?'native':'web'});
+  window.SalaryProDiagnostics?.record('info','calendar.connection.succeeded',{result:'connected',platform:native?'native':'web'});
   renderCalendarSettings();
  }catch(e){
-  window.SalaryProDiagnostics?.recordError('calendar.connection.failed',e,{operation:'connect'});
+  window.SalaryProDiagnostics?.recordError('calendar.connection.failed',e,{operation:'connect',stage,native,bridgeAvailable:!!window.SalaryProCalendarAuthorization,firebaseAuthPluginAvailable:!!window.FirebaseAuthentication});
   if(status)status.textContent='Calendar connection failed: '+friendlyAuthError(e);
+ }finally{
+  calendarConnectBusy=false;
  }
 }
 async function disconnectGoogleCalendar(){
