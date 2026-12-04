@@ -432,7 +432,7 @@ async function loadAppRelease(){
   }
   if(!response.ok)throw new Error("GitHub release lookup failed (HTTP "+response.status+").");
   const release=await response.json(),tag=String(release.tag_name||"Unknown");
-  const apk=(Array.isArray(release.assets)?release.assets:[]).find(asset=>/\\.apk$/i.test(String(asset.name||"")));
+  const apk=(Array.isArray(release.assets)?release.assets:[]).find(asset=>/\.apk$/i.test(String(asset.name||"")));
   if(version)version.textContent=tag;
   if(date)date.textContent=release.published_at?new Date(release.published_at).toLocaleString():"—";
   if(apkStatus)apkStatus.textContent=apk?"APK attached":"APK missing";
