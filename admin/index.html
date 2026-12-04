@@ -153,14 +153,13 @@ pre{background:#071321;border:1px solid var(--line);border-radius:14px;padding:1
    <button id="refreshReleaseBtn" type="button">↻ Check Release</button>
   </div>
   <div class="notice">
-   <strong>Release process:</strong> Run the Android APK workflow on the audit/release branch. Download the Actions artifact ZIP and extract the APK file. Create a GitHub Release with a tag such as <code>v3.5.1</code>, choose the matching source branch, attach the raw <code>.apk</code> file (not the ZIP), add release notes and publish it. The app checks the latest public release automatically from this page. Keep the existing APK signing key unchanged so Android can install updates over the current app.
+   <strong>Release process:</strong> Run the Android APK workflow on the audit/release branch. Download the Actions artifact ZIP and extract the APK file. Create a GitHub Release using a tag that matches the current <code>package.json</code> version (currently <code>v3.5.3</code>), choose the audited release commit, attach the raw <code>.apk</code> file (not the ZIP), add release notes and publish it. The app checks the latest public release automatically from this page. Keep the existing APK signing key unchanged so Android can install updates over the current app.
   </div>
   <p id="releaseStatus" class="status" aria-live="polite">Loading latest public release…</p>
   <div class="small muted" id="releaseNotesPreview"></div>
  </section>
 
  <section class="panel section-gap">
-  <div class="headrow"><h2 class="section-title">Cloud Analytics</h2><span class="badge">LIVE DATA · READ ONLY</span></div> <section class="panel section-gap">
   <div class="headrow"><h2 class="section-title">Cloud Analytics</h2><span class="badge">LIVE DATA · READ ONLY</span></div>
   <div id="syncChart" class="barlist"></div>
  </section>
