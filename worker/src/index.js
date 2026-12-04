@@ -476,6 +476,17 @@ export default {
     const url = new URL(request.url);
     if (request.method !== "GET" && request.method !== "POST") return json({ error: "method_not_allowed" }, 405, cors);
     try {
+      // Read-only configuration check exposed only on the named diagnostics branch preview.
+      // Never expose secret values and never make this route available on production hosts.
+      if (request.method === "GET" && url.pathname === "/__preview/status" &&
+          url.hostname === "feature-centralized-diagnostics-v1-salarypro-admin-api.sahaninduwara28.workers.dev") {
+        return json({
+          previewOnly: true,
+          firebaseProjectConfigured: !!env.FIREBASE_PROJECT_ID,
+          serviceAccountConfigured: !!env.FIREBASE_SERVICE_ACCOUNT_JSON,
+          adminOriginsConfigured: !!env.ADMIN_ALLOWED_ORIGINS
+        }, 200, cors);
+      }
       if (request.method === "POST" && ["/diagnostics/consent", "/diagnostics/events"].includes(url.pathname)) {
         const uid = await authenticateUser(request, env);
         const token = await serviceAccessToken(env);
