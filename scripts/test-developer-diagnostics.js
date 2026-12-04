@@ -53,6 +53,19 @@ vm.runInNewContext(source, {
 
 const api = window.SalaryProDiagnostics;
 assert(api, 'Diagnostics API must be installed');
+api.record('warn', 'app.previous_session_unclosed', { reason: 'Previous session did not record a clean page shutdown.' });
+api.record('error', 'calendar.connection.failed', {
+  operation: 'connect', stage: 'native-calendar-authorization', native: true,
+  bridgeAvailable: true, firebaseAuthPluginAvailable: true
+});
+let namingReport = api.getReport();
+assert(namingReport.events.some(event => event.event === 'app.previous_session_unclosed'),
+  'Fixed event identifiers must not be removed by long-value privacy redaction');
+const stagedFailure = namingReport.events.find(event => event.event === 'calendar.connection.failed');
+assert.equal(stagedFailure.details.stage, 'native-calendar-authorization',
+  'Safe diagnostic stage metadata must be preserved');
+assert.equal(stagedFailure.details.native, true, 'Native platform metadata must be preserved');
+
 api.record('info', 'test.feature.succeeded', { operation: 'test', result: 'ok', count: 1 });
 api.recordError('test.feature.failed', new Error('password=hunter2 email=user@example.com Rs. 45000 account 123456789012 token=abcdefghijklmnopqrstuvwxyz1234567890'));
 let report = api.getReport();
