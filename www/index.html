@@ -633,6 +633,7 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{an
     if(details[key]===undefined||details[key]===null)return;
     if(['count','durationMs','statusCode','monthCount','eventsFound','supportedEvents','entries','newEntries','updatedEntries','removedStale','skippedEvents'].includes(key))item.details[key]=Number(details[key])||0;
     else if(['encrypted','native','bridgeAvailable','firebaseAuthPluginAvailable'].includes(key))item.details[key]=!!details[key];
+    else if(key==='stage')item.details[key]=String(details[key]).trim().replace(/[^a-zA-Z0-9_.:/-]/g,'_').slice(0,80);
     else item.details[key]=safeText(details[key],key==='stack'?1800:MAX_TEXT);
    });
   }else if(details!==undefined)item.details.message=safeText(details);
