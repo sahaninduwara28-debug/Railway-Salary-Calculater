@@ -125,7 +125,7 @@ pre{background:#071321;border:1px solid var(--line);border-radius:14px;padding:1
 
 <main id="appPanel" class="hidden">
  <section class="stats">
-  <div class="panel stat"><small>Cloud Users</small><strong id="userCount">0</strong><div class="sub">Cloud ගිණුම්</div></div>
+  <div class="panel stat"><small>Loaded Users</small><strong id="userCount">0</strong><div class="sub">Cloud ගිණුම්</div></div>
   <div class="panel stat"><small>Attendance Records</small><strong id="entryCount">0</strong><div class="sub">පැමිණීමේ වාර්තා</div></div>
   <div class="panel stat"><small>OT Hours</small><strong id="otHours">0</strong><div class="sub">මුළු OT පැය</div></div>
   <div class="panel stat"><small>Payslips</small><strong id="slipCount">0</strong><div class="sub">වැටුප් පත්‍රිකා</div></div>
@@ -190,11 +190,11 @@ pre{background:#071321;border:1px solid var(--line);border-radius:14px;padding:1
      <option value="never">Sync දිනය නොමැති අය</option>
     </select>
     <select id="consentFilter">
-     <option value="all">සියලු Consent සහිත පරිශීලකයන්</option>
-     <option value="yes">Consent Accepted</option>
+     <option value="all">වලංගු Cloud Consent සහිත පරිශීලකයන්</option>
     </select>
    </div>
    <div id="userList" class="userlist"><div class="empty">දත්ත ලබාගනිමින්…</div></div>
+   <button id="loadMoreUsers" type="button" class="hidden">Load More · තවත් පෙන්වන්න</button>
    <div id="loadStatus" class="status"></div>
    <div class="actions"><button id="exportUsers">Users CSV ↓</button></div>
   </aside>
@@ -241,7 +241,7 @@ const firebaseConfig={
 const ADMIN_UID="1X8eXTwV5Aa1JX8EzgOYdbF7Gpr2";
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),functions=getFunctions(app);
 const $=id=>document.getElementById(id);
-let users=[],selectedUser=null,activeTab="overview";
+let users=[],selectedUser=null,activeTab="overview",userCursor=null,userHasMore=false;
 
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function arr(v){return Array.isArray(v)?v:(v&&typeof v==="object"?Object.values(v):[])}
@@ -286,7 +286,6 @@ function filtered(){
   const hay=[nameOf(u),emailOf(u),u.__uid,employeeOf(u)].join(" ").toLowerCase();
   if(q&&!hay.includes(q))return false;
   if(c==="yes"&&!consentYes(u))return false;
-  if(c==="no"&&consentYes(u))return false;
   const d=dateOf(syncOf(u));
   if(f==="never"&&d)return false;
   if(f==="today"&&(!d||d.toDateString()!==now.toDateString()))return false;
@@ -305,10 +304,11 @@ function renderList(){
 }
 function renderStats(){
  $("userCount").textContent=users.length;
- $("entryCount").textContent=users.reduce((n,u)=>n+entriesOf(u).length,0);
- $("otHours").textContent=users.reduce((n,u)=>n+totalOT(u),0).toFixed(1);
- $("slipCount").textContent=users.reduce((n,u)=>n+slipsOf(u).length,0);
- $("historyCount").textContent=users.reduce((n,u)=>n+historyOf(u).length,0);
+ // Directory pages deliberately contain no salary, attendance or backup payloads.
+ $("entryCount").textContent="—";
+ $("otHours").textContent="—";
+ $("slipCount").textContent="—";
+ $("historyCount").textContent="—";
  $("consentCount").textContent=users.filter(consentYes).length;
  const ds=users.map(u=>dateOf(syncOf(u))).filter(Boolean).sort((a,b)=>b-a);
  $("latestSync").textContent=ds[0]?ds[0].toLocaleDateString():"—";
@@ -349,13 +349,14 @@ $("refreshSallyAi")?.addEventListener("click",loadSallyAiAnalytics);
 
 async function selectUser(uid){
  selectedUser=users.find(u=>u.__uid===uid)||null;activeTab="overview";renderList();renderDetails();
- if(!selectedUser?.encryptedBackup)return;
- status("loadStatus","Encrypted backup එක ආරක්ෂිත callable function එකෙන් විවෘත කරමින්…");
+ if(!selectedUser)return;
+ $("tabContent").innerHTML='<div class="empty">Private user data securely loading…</div>';
+ status("loadStatus","පෞද්ගලික පරිශීලක දත්ත ආරක්ෂිතව ලබාගනිමින්…");
  try{
   const readUser=httpsCallable(functions,"adminReadUserData");
   const result=await readUser({uid:selectedUser.__uid});
-  if(selectedUser&&selectedUser.__uid===uid){selectedUser._decryptedState=result.data.state;renderDetails();}
-  status("loadStatus","Encrypted backup එක audit log සමඟ සාර්ථකව විවෘත කළා.","success");
+  if(selectedUser&&selectedUser.__uid===uid){selectedUser._decryptedState=result.data.state||{};renderDetails();}
+  status("loadStatus","අවසර ලත් පරිශීලක දත්ත audit log සමඟ ලබාගත්තා.","success");
  }catch(e){console.error(e);status("loadStatus","Encrypted backup විවෘත කළ නොහැක: "+e.message,"error");}
 }
 function renderDetails(){
@@ -396,21 +397,29 @@ $("downloadUser").addEventListener("click",()=>{
 });
 function csvCell(v){return'"'+String(v??"").replace(/"/g,'""')+'"'}
 $("exportUsers").addEventListener("click",()=>{
- const rows=[["UID","Name","Email","Employee ID","Phone","Attendance","OT Hours","Payslips","History","Last Sync","Consent"]];
- users.forEach(u=>rows.push([u.__uid,nameOf(u),emailOf(u),employeeOf(u),profileOf(u).phone||"",entriesOf(u).length,totalOT(u),slipsOf(u).length,historyOf(u).length,dateText(syncOf(u)),consentYes(u)?"Accepted":"Not verified"]));
+ const rows=[["UID","Email","Last Sync","Consent"]];
+ users.forEach(u=>rows.push([u.__uid,emailOf(u),dateText(syncOf(u)),consentYes(u)?"Accepted":"Not verified"]));
  download("salary-pro-users.csv","\uFEFF"+rows.map(r=>r.map(csvCell).join(",")).join("\r\n"),"text/csv;charset=utf-8");
 });
-async function loadUsers(){
- $("refreshBtn").disabled=true;status("loadStatus","Cloud දත්ත ලබාගනිමින්…");
+async function loadUsers(reset=true){
+ $("refreshBtn").disabled=true;
+ const moreButton=$("loadMoreUsers");if(moreButton)moreButton.disabled=true;
+ status("loadStatus","Cloud පරිශීලක සාරාංශ ලබාගනිමින්…");
  try{
+  if(reset){users=[];userCursor=null;userHasMore=false;selectedUser=null;}
   const listConsentedUsers=httpsCallable(functions,"adminListConsentedUsers");
-  const result=await listConsentedUsers({});
-  users=Array.isArray(result.data?.users)?result.data.users:[];
+  const result=await listConsentedUsers({limit:25,cursor:userCursor});
+  const page=Array.isArray(result.data?.users)?result.data.users:[];
+  const seen=new Set(users.map(u=>u.__uid));
+  users.push(...page.filter(u=>u&&u.__uid&&!seen.has(u.__uid)));
+  userCursor=result.data?.nextCursor||null;
+  userHasMore=result.data?.hasMore===true;
   if(selectedUser)selectedUser=users.find(u=>u.__uid===selectedUser.__uid)||null;
   renderStats();renderList();renderDetails();
-  await loadSallyAiAnalytics();
-  status("loadStatus",users.length+" දෙනෙකුගේ වලංගු Cloud Consent සහිත දත්ත පමණක් ලබාගත්තා.","success");
- }catch(e){console.error(e);status("loadStatus","දත්ත ලබාගැනීමට නොහැකි වුණා: "+e.message,"error")}
+  if(moreButton){moreButton.classList.toggle("hidden",!userHasMore);moreButton.disabled=false;}
+  if(reset)await loadSallyAiAnalytics();
+  status("loadStatus",users.length+" දෙනෙකුගේ consent summary පමණක් ලබාගෙන ඇත. තවත් තිබේ නම් Load More භාවිතා කරන්න.","success");
+ }catch(e){console.error(e);status("loadStatus","දත්ත ලබාගැනීමට නොහැකි වුණා: "+e.message,"error");if(moreButton)moreButton.disabled=false}
  finally{$("refreshBtn").disabled=false}
 }
 const RELEASES_LATEST_API="https://api.github.com/repos/sahaninduwara28-debug/Railway-Salary-Calculater/releases/latest";
@@ -455,7 +464,8 @@ $("googleLogin").addEventListener("click",async()=>{
  catch(e){status("loginStatus",e.message,"error")}
 });
 $("logoutBtn").addEventListener("click",()=>signOut(auth));
-$("refreshBtn").addEventListener("click",loadUsers);
+$("refreshBtn").addEventListener("click",()=>loadUsers(true));
+$("loadMoreUsers").addEventListener("click",()=>loadUsers(false));
 $("refreshReleaseBtn").addEventListener("click",loadAppRelease);
 $("searchInput").addEventListener("input",renderList);
 $("dateFilter").addEventListener("change",renderList);
