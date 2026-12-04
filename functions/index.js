@@ -167,6 +167,7 @@ function hasValidCloudConsent(record, uid) {
 exports.adminListConsentedUsers = onCall(async (request) => {
   const adminUid = requireAuth(request);
   if (adminUid !== ADMIN_UID) throw new HttpsError('permission-denied', 'Admin access is not permitted.');
+  requireRecentAdminAuth(request);
 
   const requestedLimit = Number(request.data?.limit || 25);
   const pageSize = Number.isInteger(requestedLimit) ? Math.min(50, Math.max(1, requestedLimit)) : 25;
