@@ -21,6 +21,7 @@ assert.ok(!html.includes('091628'), 'Plain access code must never be embedded in
 assert.match(html, /developerDiagnosticsFailures>=5/, 'Repeated invalid access attempts must be rate-limited');
 assert.match(html, /Download ChatGPT JSON/, 'ChatGPT-ready JSON export must exist');
 assert.match(html, /Logs are not uploaded automatically/, 'Diagnostics must remain local unless manually exported');
+assert.match(html, /This is not proof of a crash/, 'Session shutdown warnings must explain they are not crash confirmation');
 
 const moduleStart = html.indexOf('/* ===== Developer diagnostics: local-only');
 const moduleEnd = html.indexOf('const SALLY_GEMINI_MODEL', moduleStart);
@@ -65,6 +66,16 @@ const stagedFailure = namingReport.events.find(event => event.event === 'calenda
 assert.equal(stagedFailure.details.stage, 'native-calendar-authorization',
   'Safe diagnostic stage metadata must be preserved');
 assert.equal(stagedFailure.details.native, true, 'Native platform metadata must be preserved');
+api.record('info', 'calendar.history_import.succeeded', {
+  monthCount: 12, eventsFound: 38, supportedEvents: 15, entries: 17,
+  newEntries: 12, updatedEntries: 5, removedStale: 2, skippedEvents: 23
+});
+const historyImport = api.getReport().events.find(event => event.event === 'calendar.history_import.succeeded');
+assert.equal(historyImport.details.monthCount, 12, 'Historical import month count must be retained');
+assert.equal(historyImport.details.eventsFound, 38, 'Historical import event count must be retained');
+assert.equal(historyImport.details.entries, 17, 'Historical import saved-entry count must be retained');
+assert.equal(historyImport.details.skippedEvents, 23, 'Historical import skipped-event count must be retained');
+
 
 api.record('info', 'test.feature.succeeded', { operation: 'test', result: 'ok', count: 1 });
 api.recordError('test.feature.failed', new Error('password=hunter2 email=user@example.com Rs. 45000 account 123456789012 token=abcdefghijklmnopqrstuvwxyz1234567890'));
