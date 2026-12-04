@@ -3,7 +3,7 @@
   "use strict";
 
   const WORKER = "https://feature-centralized-diagnostics-v1-refresh-salarypro-admin-api.sahaninduwara28.workers.dev";
-  const QUEUE_KEY = "salaryProDiagnosticEventsV1";
+  const QUEUE_KEY = "salaryProPreviewDiagnosticEventsV1";
   const CONSENT_VERSION = "salarypro-diagnostics-consent-v1";
   const MAX_LOCAL = 300;
   const BATCH_SIZE = 20;
@@ -15,8 +15,8 @@
   let statusMessage = "Remote diagnostics sharing is off.";
 
   const $ = id => document.getElementById(id);
-  const uidPrefKey = uid => "salaryProDiagnosticsSharing:" + uid;
-  const revokeKey = uid => "salaryProDiagnosticsPendingRevoke:" + uid;
+  const uidPrefKey = uid => "salaryProPreviewDiagnosticsSharing:" + uid;
+  const revokeKey = uid => "salaryProPreviewDiagnosticsPendingRevoke:" + uid;
 
   function readQueue() {
     try {
