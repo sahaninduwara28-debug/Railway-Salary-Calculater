@@ -79,7 +79,7 @@ jobs:
       - name: Verify Worker URL and diagnostics consent UI
         run: |
           grep -F 'const WORKER_API_BASE="https://salarypro-admin-api.sahaninduwara28.workers.dev";' admin/index.html
-          grep -F 'salaryProDiagnosticsSharing' www/diagnostics-cloud.js
+          grep -F 'salaryProPreviewDiagnosticsSharing' www/diagnostics-cloud.js
           grep -F 'diagnostics/consent' www/diagnostics-cloud.js
           grep -F '/admin/diagnostics' admin/index.html
 
