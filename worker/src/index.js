@@ -188,6 +188,11 @@ function hasVerifiedCloudConsent(record, uid) {
 function firestoreRoot(env) {
   return `https://firestore.googleapis.com/v1/projects/${env.FIREBASE_PROJECT_ID}/databases/(default)/documents`;
 }
+function diagnosticsCollection(env, collection) {
+  const prefix = String(env.DIAGNOSTICS_COLLECTION_PREFIX || "");
+  if (!/^[A-Za-z0-9_-]{0,32}$/.test(prefix)) throw new Error("invalid_diagnostics_collection_prefix");
+  return prefix + collection;
+}
 async function firestoreRequest(path, token, init = {}) {
   const response = await fetch(path, { ...init, headers: {
     authorization: `Bearer ${token}`, "content-type": "application/json", ...(init.headers || {})
@@ -200,7 +205,7 @@ async function firestoreRequest(path, token, init = {}) {
   return response.json();
 }
 async function writeAudit(env, token, fields) {
-  const name = `${firestoreRoot(env)}/adminVaultAudit`;
+  const name = `${firestoreRoot(env)}/${diagnosticsCollection(env, "adminVaultAudit")}`;
   await firestoreRequest(`${name}?documentId=${crypto.randomUUID()}`, token, {
     method: "POST", body: JSON.stringify({ fields: encodeFields({ ...fields, createdAt: new Date().toISOString() }) })
   });
@@ -263,7 +268,7 @@ function safeDiagnosticToken(value, fallback, maxLength = 64) {
 }
 
 function diagnosticConsentDocUrl(env, uid) {
-  return firestoreRoot(env) + "/diagnosticConsents/" + encodeURIComponent(uid);
+  return firestoreRoot(env) + "/" + diagnosticsCollection(env, "diagnosticConsents") + "/" + encodeURIComponent(uid);
 }
 
 async function getDiagnosticConsent(env, token, uid) {
@@ -297,7 +302,7 @@ async function setDiagnosticConsent(env, token, uid, accepted) {
     ? (existing?.accepted === true && existing?.version === DIAGNOSTICS_CONSENT_VERSION
       ? existing.acceptedAt || now : now)
     : existing?.acceptedAt || null;
-  await upsertFirestoreDocument(env, token, "diagnosticConsents", uid, {
+  await upsertFirestoreDocument(env, token, diagnosticsCollection(env, "diagnosticConsents"), uid, {
     uid,
     accepted,
     version: DIAGNOSTICS_CONSENT_VERSION,
@@ -320,7 +325,7 @@ async function pruneDiagnosticEvents(env, token, uid) {
     method: "POST",
     body: JSON.stringify({
       structuredQuery: {
-        from: [{ collectionId: "diagnosticEvents" }],
+        from: [{ collectionId: diagnosticsCollection(env, "diagnosticEvents") }],
         where: { fieldFilter: { field: { fieldPath: "uid" }, op: "EQUAL", value: { stringValue: uid } } },
         limit: DIAGNOSTICS_RETENTION_PER_USER + DIAGNOSTICS_BATCH_LIMIT
       }
@@ -337,7 +342,7 @@ async function pruneDiagnosticEvents(env, token, uid) {
   for (const doc of remove) {
     const documentId = String(doc.name || "").split("/").pop();
     if (!/^[A-Za-z0-9_-]{1,220}$/.test(documentId)) continue;
-    const deleteUrl = firestoreRoot(env) + "/diagnosticEvents/" + encodeURIComponent(documentId);
+    const deleteUrl = firestoreRoot(env) + "/" + diagnosticsCollection(env, "diagnosticEvents") + "/" + encodeURIComponent(documentId);
     await firestoreRequest(deleteUrl, token, { method: "DELETE" });
   }
   return remove.length;
@@ -385,12 +390,12 @@ async function uploadDiagnosticEvents(env, token, uid, body) {
       occurredAt,
       receivedAt: new Date(now).toISOString()
     };
-    await upsertFirestoreDocument(env, token, "diagnosticEvents", uid + "_" + id, record);
+    await upsertFirestoreDocument(env, token, diagnosticsCollection(env, "diagnosticEvents"), uid + "_" + id, record);
     saved.push({ id });
   }
 
   const pruned = await pruneDiagnosticEvents(env, token, uid);
-  await upsertFirestoreDocument(env, token, "diagnosticUsers", uid, {
+  await upsertFirestoreDocument(env, token, diagnosticsCollection(env, "diagnosticUsers"), uid, {
     uid,
     lastEventAt: new Date(now).toISOString(),
     lastAppVersion: safeDiagnosticToken(events[events.length - 1]?.appVersion, "unknown", 32),
@@ -490,8 +495,24 @@ export default {
       if (request.method === "GET" && url.pathname === "/__preview/firestore-check" &&
           url.hostname === "feature-centralized-diagnostics-v1-refresh-salarypro-admin-api.sahaninduwara28.workers.dev") {
         const token = await serviceAccessToken(env);
-        await firestoreRequest(`${firestoreRoot(env)}/diagnosticEvents?pageSize=1`, token);
+        await firestoreRequest(`${firestoreRoot(env)}/${diagnosticsCollection(env, "diagnosticEvents")}?pageSize=1`, token);
         return json({ previewOnly: true, serviceAccountConfigured: true, firestoreReadOk: true }, 200, cors);
+      }
+      if (request.method === "GET" && url.pathname === "/__preview/test-event-check" &&
+          url.hostname === "feature-centralized-diagnostics-v1-refresh-salarypro-admin-api.sahaninduwara28.workers.dev") {
+        const token = await serviceAccessToken(env);
+        const rows = await firestoreRequest(`${firestoreRoot(env)}:runQuery`, token, {
+          method: "POST",
+          body: JSON.stringify({
+            structuredQuery: {
+              from: [{ collectionId: diagnosticsCollection(env, "diagnosticEvents") }],
+              where: { fieldFilter: { field: { fieldPath: "errorCode" }, op: "EQUAL", value: { stringValue: "PREVIEW_SMOKE_TEST" } } },
+              limit: 1
+            }
+          })
+        });
+        const found = Array.isArray(rows) && rows.some(row => !!row.document);
+        return json({ previewOnly: true, testEventStored: found }, 200, cors);
       }
       if (request.method === "POST" && ["/diagnostics/consent", "/diagnostics/events"].includes(url.pathname)) {
         const uid = await authenticateUser(request, env);
@@ -505,6 +526,10 @@ export default {
         return json(await uploadDiagnosticEvents(env, token, uid, body), 200, cors);
       }
 
+      // Preview diagnostics must never expose production salary/attendance backup reads.
+      if (env.DIAGNOSTICS_COLLECTION_PREFIX && ["/admin/users", "/admin/user"].includes(url.pathname)) {
+        return json({ error: "not_available_in_preview" }, 404, cors);
+      }
       await authenticateAdmin(request, env);
       const token = await serviceAccessToken(env);
       if (url.pathname === "/admin/diagnostics" && request.method === "GET") {
