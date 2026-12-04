@@ -66,6 +66,8 @@ jobs:
         run: node scripts/test-developer-diagnostics.js
       - name: Run biometric App Lock regression tests
         run: node scripts/test-biometric-app-lock.js
+      - name: Run App Updates release-check regression tests
+        run: node scripts/test-app-updates.js
 
       - name: Add Android platform
         run: |
