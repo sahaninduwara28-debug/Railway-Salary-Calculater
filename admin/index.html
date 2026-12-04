@@ -81,6 +81,7 @@ pre{background:#071321;border:1px solid var(--line);border-radius:14px;padding:1
 .track{height:9px;background:#263b52;border-radius:20px;overflow:hidden}
 .fill{height:100%;border-radius:20px;background:linear-gradient(90deg,#397cf3,#43cce0)}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.release-links a{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:var(--text);border:1px solid var(--line);background:var(--surface2);border-radius:13px;padding:11px 15px;min-height:44px;font-size:13px}.release-links a.primary{background:linear-gradient(120deg,#3478ed,#35b9d4);border:0;font-weight:700;color:white}
 .footer{text-align:center;color:var(--muted);font-size:11px;padding:24px}
 .notice{padding:13px;border:1px solid #42648c;background:#142b45;border-radius:14px;color:#c7dcf6;font-size:12px;line-height:1.6;margin-top:14px}
 .section-gap{margin-top:22px}
@@ -138,6 +139,28 @@ pre{background:#071321;border:1px solid var(--line);border-radius:14px;padding:1
  </section>
 
  <section class="panel section-gap">
+  <div class="headrow"><h2 class="section-title">App Updates · Release Manager</h2><span class="badge" id="releaseBadge">CHECKING</span></div>
+  <p class="muted small">Public release status for Salary Pro Ultimate. Users see published APK releases in Settings → App Updates.</p>
+  <div class="grid section-gap">
+   <div class="kv"><small>Latest published version</small><b id="releaseVersion">Checking…</b></div>
+   <div class="kv"><small>Release date</small><b id="releaseDate">—</b></div>
+   <div class="kv"><small>APK attachment</small><b id="releaseApkStatus">—</b></div>
+   <div class="kv"><small>Release channel</small><b>GitHub Releases · Public</b></div>
+  </div>
+  <div class="actions release-links">
+   <a class="primary" href="https://github.com/sahaninduwara28-debug/Railway-Salary-Calculater/releases/new" target="_blank" rel="noopener noreferrer">＋ Create New Release</a>
+   <a href="https://github.com/sahaninduwara28-debug/Railway-Salary-Calculater/actions/workflows/android-apk.yml" target="_blank" rel="noopener noreferrer">Build Android APK</a>
+   <button id="refreshReleaseBtn" type="button">↻ Check Release</button>
+  </div>
+  <div class="notice">
+   <strong>Release process:</strong> Run the Android APK workflow on the audit/release branch. Download the Actions artifact ZIP and extract the APK file. Create a GitHub Release with a tag such as <code>v3.5.1</code>, choose the matching source branch, attach the raw <code>.apk</code> file (not the ZIP), add release notes and publish it. The app checks the latest public release automatically from this page. Keep the existing APK signing key unchanged so Android can install updates over the current app.
+  </div>
+  <p id="releaseStatus" class="status" aria-live="polite">Loading latest public release…</p>
+  <div class="small muted" id="releaseNotesPreview"></div>
+ </section>
+
+ <section class="panel section-gap">
+  <div class="headrow"><h2 class="section-title">Cloud Analytics</h2><span class="badge">LIVE DATA · READ ONLY</span></div> <section class="panel section-gap">
   <div class="headrow"><h2 class="section-title">Cloud Analytics</h2><span class="badge">LIVE DATA · READ ONLY</span></div>
   <div id="syncChart" class="barlist"></div>
  </section>
@@ -391,6 +414,37 @@ async function loadUsers(){
  }catch(e){console.error(e);status("loadStatus","දත්ත ලබාගැනීමට නොහැකි වුණා: "+e.message,"error")}
  finally{$("refreshBtn").disabled=false}
 }
+const RELEASES_LATEST_API="https://api.github.com/repos/sahaninduwara28-debug/Railway-Salary-Calculater/releases/latest";
+async function loadAppRelease(){
+ const badge=$("releaseBadge"),version=$("releaseVersion"),date=$("releaseDate"),apkStatus=$("releaseApkStatus"),notes=$("releaseNotesPreview");
+ const button=$("refreshReleaseBtn");if(button)button.disabled=true;if(badge)badge.textContent="CHECKING";
+ status("releaseStatus","Checking GitHub Releases…");
+ try{
+  const response=await fetch(RELEASES_LATEST_API,{headers:{Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"},cache:"no-store"});
+  if(response.status===404){
+   if(badge)badge.textContent="NO RELEASE";
+   if(version)version.textContent="No public release";
+   if(date)date.textContent="—";
+   if(apkStatus)apkStatus.textContent="Not published";
+   if(notes)notes.textContent="No public app release exists yet. Use Create New Release after preparing the signed APK.";
+   status("releaseStatus","No public release is published yet.");
+   return;
+  }
+  if(!response.ok)throw new Error("GitHub release lookup failed (HTTP "+response.status+").");
+  const release=await response.json(),tag=String(release.tag_name||"Unknown");
+  const apk=(Array.isArray(release.assets)?release.assets:[]).find(asset=>/\\.apk$/i.test(String(asset.name||"")));
+  if(version)version.textContent=tag;
+  if(date)date.textContent=release.published_at?new Date(release.published_at).toLocaleString():"—";
+  if(apkStatus)apkStatus.textContent=apk?"APK attached":"APK missing";
+  if(notes)notes.textContent=String(release.body||"No release notes provided.").slice(0,1200);
+  if(badge)badge.textContent=apk?"PUBLISHED":"APK MISSING";
+  status("releaseStatus",apk?"Latest release is public and includes an APK.":"A release exists, but no .apk asset is attached.");
+ }catch(error){
+  if(badge)badge.textContent="CHECK FAILED";
+  status("releaseStatus",error?.message||"Could not check the latest release.","error");
+ }finally{if(button)button.disabled=false;}
+}
+
 $("emailLogin").addEventListener("click",async()=>{
  status("loginStatus","පිවිසෙමින්…");
  try{await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value)}
@@ -403,6 +457,7 @@ $("googleLogin").addEventListener("click",async()=>{
 });
 $("logoutBtn").addEventListener("click",()=>signOut(auth));
 $("refreshBtn").addEventListener("click",loadUsers);
+$("refreshReleaseBtn").addEventListener("click",loadAppRelease);
 $("searchInput").addEventListener("input",renderList);
 $("dateFilter").addEventListener("change",renderList);
 $("consentFilter").addEventListener("change",renderList);
@@ -422,6 +477,7 @@ onAuthStateChanged(auth,async user=>{
  $("loginPanel").classList.add("hidden");$("appPanel").classList.remove("hidden");$("topActions").classList.remove("hidden");
  $("adminEmail").textContent=user.email||"Admin";
  await loadUsers();
+ loadAppRelease();
 });
 </script>
 <script>
