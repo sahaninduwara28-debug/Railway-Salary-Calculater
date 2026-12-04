@@ -479,7 +479,7 @@ export default {
       // Read-only configuration check exposed only on the named diagnostics branch preview.
       // Never expose secret values and never make this route available on production hosts.
       if (request.method === "GET" && url.pathname === "/__preview/status" &&
-          url.hostname === "feature-centralized-diagnostics-v1-salarypro-admin-api.sahaninduwara28.workers.dev") {
+          url.hostname === "feature-centralized-diagnostics-v1-refresh-salarypro-admin-api.sahaninduwara28.workers.dev") {
         return json({
           previewOnly: true,
           firebaseProjectConfigured: !!env.FIREBASE_PROJECT_ID,
