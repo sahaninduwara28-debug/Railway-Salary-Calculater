@@ -30,6 +30,17 @@ function requireAuth(request) {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Please sign in first.');
   return request.auth.uid;
 }
+
+// Sensitive Admin data access requires a fresh Firebase authentication session.
+// Re-authenticate through the Admin sign-in screen when this window expires.
+function requireRecentAdminAuth(request, maxAgeSeconds = 10 * 60) {
+  const authTime = Number(request.auth?.token?.auth_time || 0);
+  const now = Math.floor(Date.now() / 1000);
+  if (!authTime || authTime > now + 60 || now - authTime > maxAgeSeconds) {
+    throw new HttpsError('failed-precondition',
+      'For security, sign out and sign in again before opening private user data.');
+  }
+}
 function hmac(value, pepper) {
   return crypto.createHmac('sha256', pepper).update(value).digest('hex');
 }
@@ -375,6 +386,7 @@ exports.recoverVaultKey = onCall({ secrets: [VAULT_RECOVERY_PRIVATE_KEY] }, asyn
 exports.adminReadUserData = onCall({ secrets: [VAULT_RECOVERY_PRIVATE_KEY] }, async (request) => {
   const adminUid = requireAuth(request);
   if (adminUid !== ADMIN_UID) throw new HttpsError('permission-denied', 'Admin access is not permitted.');
+  requireRecentAdminAuth(request);
   const targetUid = String(request.data?.uid || '');
   if (!targetUid || targetUid.length > 128) throw new HttpsError('invalid-argument', 'A valid user ID is required.');
   const snap = await db.collection('users').doc(targetUid).get();
