@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Salary Pro Ultimate V3.5</title><meta name="application-version" content="3.5.0"><meta name="theme-color" content="#101827"><meta name="description" content="Offline-first salary, attendance and overtime tracker"><link rel="manifest" href="./manifest.webmanifest">
+<title>Salary Pro Ultimate V3.5.1</title><meta name="application-version" content="3.5.1"><meta name="theme-color" content="#101827"><meta name="description" content="Offline-first salary, attendance and overtime tracker"><link rel="manifest" href="./manifest.webmanifest">
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
@@ -302,6 +302,7 @@ body.light #settings .settings-home-group{background:#fff;box-shadow:0 5px 18px 
 #settings .settings-app-icon.reminders{background:linear-gradient(145deg,#f07891,#d94b70)}
 #settings .settings-app-icon.data{background:linear-gradient(145deg,#5c9be8,#456bc6)}
 #settings .settings-app-icon.developer{background:linear-gradient(145deg,#8995a8,#58677b)}
+#settings .settings-app-icon.updates{background:linear-gradient(145deg,#37c995,#168e78)}
 #settings .settings-item-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
 #settings .settings-item-copy strong{font-size:13px;font-weight:700;letter-spacing:-.015em}
 #settings .settings-item-copy small{font-size:10.5px;line-height:1.35;color:var(--muted)}
@@ -315,6 +316,7 @@ body.light #settings .settings-home-group{background:#fff;box-shadow:0 5px 18px 
 #settings .settings-subpage .card,#settings .settings-subpage .security-glass{border-radius:19px}
 #settings .settings-subpage .card{border-color:var(--glass-edge);box-shadow:0 8px 22px rgba(0,0,0,.055)}
 #settings .settings-subpage .settings-search-item{transition:none}
+.update-release-notes{white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto;background:rgba(120,140,170,.08);border:1px solid var(--glass-edge);border-radius:13px;padding:12px;min-height:48px;font-family:inherit;line-height:1.55}
 @keyframes settingsPageIn{from{opacity:.5;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:640px){
  #settings .settings-page-hero h2{font-size:28px}
@@ -468,6 +470,12 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{an
         <span class="settings-app-icon developer">⚙</span><span class="settings-item-copy"><strong>Developer Diagnostics</strong><small>Local technical logs and troubleshooting</small></span><span class="settings-chevron">›</span>
       </button>
     </div>
+    <div class="settings-home-group">
+      <div class="settings-group-title">System</div>
+      <button type="button" class="settings-home-item" data-settings-key="updates" onclick="openSettingsPage('updates')">
+        <span class="settings-app-icon updates">⬆</span><span class="settings-item-copy"><strong>App Updates</strong><small>Check the latest version and install official updates</small></span><span class="settings-chevron">›</span>
+      </button>
+    </div>
     <p class="settings-footer-note">Salary Pro Ultimate · Settings</p>
   </div>
 
@@ -570,6 +578,35 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{an
   <div class="card p-5"><div class="flex items-center gap-4"><div class="security-icon" style="width:62px;height:62px;font-size:30px">🚆</div><div><h3 class="font-extrabold text-lg">Salary Pro Ultimate</h3><p class="subtle text-xs">Version 3.5 · Salary, attendance and overtime manager</p></div></div><p class="subtle text-sm mt-4">Salary Pro Ultimate is designed to help employees manage salary estimates, attendance, overtime, leave balances and paysheet records in one place. The app supports offline local storage, optional encrypted cloud backup, secure vault recovery, reminders, and read-only Google Calendar import.</p></div>
   <div class="card p-5"><div class="flex items-center gap-3 mb-3"><span class="security-symbol">👨‍💻</span><div><h3 class="font-bold">Founder & Developer</h3><p class="subtle text-xs">Created and maintained by</p></div></div><h3 class="font-extrabold text-xl">Sahan Induwara</h3><p class="subtle text-sm mt-1">Creator of Salary Pro Ultimate</p><div class="security-separator"></div><a class="btn block text-center mt-2" href="mailto:sahaninduwara28@gmail.com">✉️ Contact: sahaninduwara28@gmail.com</a><a class="btn block text-center mt-2" href="https://www.facebook.com/share/1SQP3DHATm/" target="_blank" rel="noopener noreferrer">ⓕ Facebook Page</a></div>
   <div class="card p-4"><h3 class="font-bold mb-2">Legal & Privacy</h3><p class="subtle text-xs mb-3">Review the documents that explain how Salary Pro works and how your information is handled.</p><div class="flex flex-wrap gap-2"><button class="btn" onclick="showLegalDocument('privacy')">Privacy Policy</button><button class="btn" onclick="showLegalDocument('terms')">Terms & Conditions</button></div></div>
+  <div id="settingsPage-updates" class="settings-subpage hidden space-y-4">
+    <div class="settings-subpage-header"><button class="settings-back-button" type="button" onclick="closeSettingsPage()">‹ <span>Settings</span></button><div><h2 class="settings-subpage-title">App Updates</h2><p class="subtle text-xs">Check and install official Salary Pro releases</p></div></div>
+    <div class="card p-4 settings-search-item space-y-3">
+      <div class="flex items-center gap-3">
+        <span class="security-symbol">⬆️</span>
+        <div class="flex-1 min-w-0"><h3 class="font-bold">Software Update</h3><p class="subtle text-xs">Official updates published by Salary Pro Admin</p></div>
+        <span id="appUpdateBadge" class="security-badge">READY</span>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div class="security-card"><p class="subtle text-xs">Installed version</p><strong id="appUpdateCurrentVersion" class="text-sm">3.5.1</strong></div>
+        <div class="security-card"><p class="subtle text-xs">Latest version</p><strong id="appUpdateLatestVersion" class="text-sm">Not checked</strong></div>
+      </div>
+      <p id="appUpdateStatus" class="subtle text-sm" role="status" aria-live="polite">Tap Check for Updates to check the official release channel.</p>
+      <button id="appUpdateCheckButton" class="btn primary w-full" type="button" onclick="checkForAppUpdates(true)">Check for Updates</button>
+      <a id="appUpdateDownloadLink" class="btn primary w-full hidden text-center" href="#" target="_blank" rel="noopener noreferrer">Download APK Update</a>
+      <a id="appUpdateReleaseLink" class="btn w-full hidden text-center" href="#" target="_blank" rel="noopener noreferrer">View Release Details</a>
+    </div>
+    <div class="card p-4 settings-search-item space-y-2">
+      <h3 class="font-bold">Release Notes</h3>
+      <p id="appUpdatePublishedAt" class="subtle text-xs">No release checked yet.</p>
+      <pre id="appUpdateReleaseNotes" class="update-release-notes subtle text-xs">Release notes will appear here after checking.</pre>
+    </div>
+    <div class="card p-4 settings-search-item space-y-2">
+      <h3 class="font-bold">Before Installing</h3>
+      <p class="subtle text-xs">1. Create a Salary Pro backup first. 2. Download the APK. 3. Open the downloaded APK on Android and approve the update. Keep the existing app installed; do not uninstall it.</p>
+      <p class="subtle text-xs">The APK must be signed with the same Salary Pro signing key. If Android reports a signature conflict, stop and contact the administrator rather than uninstalling the app.</p>
+      <p class="subtle text-xs">Updates are checked only when you open this page or tap Check for Updates. Salary Pro remains usable offline; update checks need an internet connection.</p>
+    </div>
+  </div>
 </section>
 <section id="syncCenter" class="tabview hidden space-y-4"><div><h2 class="text-xl font-extrabold">Sync Center</h2><p class="subtle text-xs">Manage your cloud account and backups</p></div>
   <div class="card p-4" id="cloudConsentCard"><div class="flex items-center gap-3 mb-2"><span class="security-symbol">🛡️</span><div><h3 class="font-bold">Cloud Data Privacy & Consent</h3><p class="subtle text-xs">Required before any cloud backup or restore</p></div></div><p class="subtle text-sm">When you enable Cloud Sync, your Salary, Attendance, Overtime, Paysheet, Profile and related app data will be stored in the Firebase cloud. The Salary Pro developer/admin account can access and view the cloud records for administration and support. Cloud data is not end-to-end encrypted from the developer/admin. When Master Password is enabled, cloud backups contain AES-256-GCM encrypted data. A server-held recovery key is used for approved OTP recovery and admin support access; this is not end-to-end encryption.</p><label class="flex items-start gap-3 mt-3 text-sm"><input id="cloudConsentCheck" type="checkbox" class="mt-1"><span>I have read this notice and I agree to store my app data in the cloud where the developer/admin can view it.</span></label><div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3"><button class="btn primary" id="cloudConsentAcceptBtn" onclick="acceptCloudConsent()">I Agree & Enable Cloud Sync</button><button class="btn" onclick="revokeCloudConsent()">Revoke Cloud Consent</button></div><p id="cloudConsentStatus" class="subtle text-xs mt-2" aria-live="polite">Cloud Sync is not enabled until you accept.</p><p class="subtle text-xs mt-2">If you decline or revoke consent, the app remains Local-only and future cloud sync is blocked. Revoking consent does not automatically erase data already uploaded; contact the administrator or delete the cloud record separately.</p></div>
@@ -748,7 +785,7 @@ let lang='en',chart,fbApp,auth,db,functions,user,fbAuthListener=null,authStateIn
 let appReady=false,vaultBootPending=false,vaultSaveQueue=Promise.resolve(),calendarConnectBusy=false,pendingTotpSecret=null,pendingSmsVerificationId=null,pendingSmsRecaptcha=null,mfaResolver=null,mfaChallengeHint=null,mfaMode='enroll',recoveryChannel='email',recoveryToken=null;
 function persist(){
  try{
-  state.appVersion='3.5.0';state.migratedAt=state.migratedAt||new Date().toISOString();
+  state.appVersion='3.5.1';state.migratedAt=state.migratedAt||new Date().toISOString();
   if(localStorage.getItem('salaryProVaultEnabled')==='1'){
    if(!window.SalaryProVault?.isUnlocked())throw new Error('The secure vault is locked. Unlock it before saving changes.');
    const snapshot=JSON.parse(JSON.stringify(state));
@@ -823,7 +860,7 @@ function queueCloudSync(){
 }
 function persistLocalOnly(){
  try{
-  state.appVersion='3.5.0';state.migratedAt=state.migratedAt||new Date().toISOString();
+  state.appVersion='3.5.1';state.migratedAt=state.migratedAt||new Date().toISOString();
   if(localStorage.getItem('salaryProVaultEnabled')==='1'){
    if(!window.SalaryProVault?.isUnlocked())return false;
    const snapshot=JSON.parse(JSON.stringify(state));vaultSaveQueue=vaultSaveQueue.catch(()=>{}).then(()=>window.SalaryProVault.updateState(snapshot));
@@ -910,7 +947,7 @@ function renderChart(){
  ctx.fillStyle=muted;ctx.textAlign='center';ctx.textBaseline='top';points.forEach(p=>ctx.fillText(p.label,p.x,height-bottom+10));
 }
 function tab(id,btn){if(id==='profile')loadProfile();if(id==='paysheet')renderPaysheets();document.querySelectorAll('.tabview').forEach(x=>x.classList.add('hidden'));const page=document.getElementById(id);if(!page)return;page.classList.remove('hidden');document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));(btn||document.querySelector('[data-tab='+id+']'))?.classList.add('active');if(id==='settings'){closeSettingsPage();buildSettings();renderLockSettings();renderSecurityPreferences();renderCalendarSettings();renderAppPreferences()}if(id==='syncCenter')renderSyncSettings()}
-function openSettingsPage(key){const page=document.getElementById('settingsPage-'+key);if(!page)return false;document.getElementById('settingsHome')?.classList.add('hidden');document.querySelectorAll('#settings .settings-subpage').forEach(x=>x.classList.add('hidden'));page.classList.remove('hidden');const search=document.getElementById('settingsSearch');if(search){search.value='';filterSettings('')}window.scrollTo?.({top:0,behavior:'smooth'});return true}
+function openSettingsPage(key){const page=document.getElementById('settingsPage-'+key);if(!page)return false;document.getElementById('settingsHome')?.classList.add('hidden');document.querySelectorAll('#settings .settings-subpage').forEach(x=>x.classList.add('hidden'));page.classList.remove('hidden');const search=document.getElementById('settingsSearch');if(search){search.value='';filterSettings('')}window.scrollTo?.({top:0,behavior:'smooth'});if(key==='updates')checkForAppUpdates(false);return true}
 function closeSettingsPage(){document.querySelectorAll('#settings .settings-subpage').forEach(x=>x.classList.add('hidden'));document.getElementById('settingsHome')?.classList.remove('hidden');const search=document.getElementById('settingsSearch');if(search&&search.value){search.value='';filterSettings('')}return true}
 function filterSettings(query){const q=String(query||'').trim().toLocaleLowerCase();document.querySelectorAll('#settings .settings-home-item').forEach(item=>{item.classList.toggle('hidden',!!q&&!item.textContent.toLocaleLowerCase().includes(q))});document.querySelectorAll('#settings .settings-home-group').forEach(group=>{group.classList.toggle('hidden',!group.querySelector('.settings-home-item:not(.hidden)'))});}
 
@@ -918,6 +955,80 @@ document.addEventListener('click',event=>{if(localStorage.getItem('salaryProHapt
 function renderAppPreferences(){const reduced=localStorage.getItem('salaryProReducedMotion')==='1',haptics=localStorage.getItem('salaryProHaptics')==='1',confirmDelete=localStorage.getItem('salaryProConfirmDelete')!=='0',weekStart=localStorage.getItem('salaryProWeekStart')==='1'?'1':'0';document.body.classList.toggle('reduce-motion',reduced);const redToggle=document.getElementById('reducedMotionToggle'),hapticToggle=document.getElementById('hapticFeedbackToggle'),deleteToggle=document.getElementById('confirmDeleteToggle'),weekSelect=document.getElementById('calendarWeekStart');if(redToggle)redToggle.checked=reduced;if(hapticToggle)hapticToggle.checked=haptics;if(deleteToggle)deleteToggle.checked=confirmDelete;if(weekSelect){weekSelect.value=weekStart;if(weekSelect.options[0])weekSelect.options[0].textContent=lang==='si'?'ඉරිදා':'Sunday';if(weekSelect.options[1])weekSelect.options[1].textContent=lang==='si'?'සඳුදා':'Monday'}}
 function setAppPreference(name,enabled){const keys={reducedMotion:'salaryProReducedMotion',haptics:'salaryProHaptics',confirmDelete:'salaryProConfirmDelete'};if(!Object.prototype.hasOwnProperty.call(keys,name))return false;localStorage.setItem(keys[name],enabled?'1':'0');if(name==='reducedMotion')document.body.classList.toggle('reduce-motion',!!enabled);window.SalaryProDiagnostics?.record('info','settings.preference.updated',{preference:name,enabled:!!enabled});return true}
 function saveCalendarWeekStart(value){if(value!=='0'&&value!=='1')return false;localStorage.setItem('salaryProWeekStart',value);renderAttendanceCalendar(month());window.SalaryProDiagnostics?.record('info','settings.calendar.week_start_updated',{weekStartsMonday:value==='1'});return true}
+const SALARY_PRO_RELEASE_API='https://api.github.com/repos/sahaninduwara28-debug/Railway-Salary-Calculater/releases/latest';
+let appUpdateCheckBusy=false;
+function parseAppVersion(value){
+ const match=String(value||'').trim().replace(/^v/i,'').match(/^(\\d+)\\.(\\d+)\\.(\\d+)(?:-([0-9A-Za-z.-]+))?$/);
+ return match?{major:Number(match[1]),minor:Number(match[2]),patch:Number(match[3]),pre:match[4]||''}:null;
+}
+function compareAppVersions(left,right){
+ const a=parseAppVersion(left),b=parseAppVersion(right);
+ if(!a||!b)throw new Error('Invalid app version format.');
+ for(const key of ['major','minor','patch'])if(a[key]!==b[key])return a[key]>b[key]?1:-1;
+ if(a.pre===b.pre)return 0;
+ if(!a.pre)return 1;
+ if(!b.pre)return -1;
+ return a.pre.localeCompare(b.pre,undefined,{numeric:true});
+}
+function trustedReleaseUrl(value){
+ try{const u=new URL(value);return u.protocol==='https:'&&(u.hostname==='github.com'||u.hostname.endsWith('.githubusercontent.com'))?u.href:''}catch{return ''}
+}
+function updateUiText(id,value){const el=document.getElementById(id);if(el)el.textContent=value}
+function currentSalaryProVersion(){return document.querySelector('meta[name="application-version"]')?.content||'unknown'}
+async function checkForAppUpdates(manual=true){
+ const badge=document.getElementById('appUpdateBadge'),button=document.getElementById('appUpdateCheckButton'),download=document.getElementById('appUpdateDownloadLink'),releaseLink=document.getElementById('appUpdateReleaseLink');
+ const current=currentSalaryProVersion(),isSi=lang==='si';
+ updateUiText('appUpdateCurrentVersion',current);
+ if(download){download.classList.add('hidden');download.removeAttribute('href')}
+ if(releaseLink){releaseLink.classList.add('hidden');releaseLink.removeAttribute('href')}
+ if(appUpdateCheckBusy)return;
+ if(!navigator.onLine){updateUiText('appUpdateStatus',isSi?'අන්තර්ජාල සම්බන්ධතාවයක් නැහැ. පසුව නැවත පරීක්ෂා කරන්න.':'You are offline. Connect to the internet and try again.');if(badge)badge.textContent='OFFLINE';return}
+ appUpdateCheckBusy=true;if(button)button.disabled=true;if(badge)badge.textContent='CHECKING…';
+ updateUiText('appUpdateLatestVersion',isSi?'පරීක්ෂා කරමින්…':'Checking…');
+ updateUiText('appUpdateStatus',isSi?'නිල release එක පරීක්ෂා කරමින්…':'Checking the official GitHub release…');
+ updateUiText('appUpdatePublishedAt','');updateUiText('appUpdateReleaseNotes','');
+ window.SalaryProDiagnostics?.record('info','app.update.check.started',{operation:'check'});
+ try{
+  const response=await fetch(SALARY_PRO_RELEASE_API,{headers:{Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},cache:'no-store'});
+  if(response.status===404){
+   updateUiText('appUpdateLatestVersion',isSi?'තවම නැහැ':'No release');
+   updateUiText('appUpdateStatus',isSi?'Admin විසින් තවමත් public update එකක් නිකුත් කර නැහැ.':'No public update has been released by Admin yet.');
+   updateUiText('appUpdateReleaseNotes',isSi?'නව update එකක් publish කළ පසු මෙතැන පෙන්වයි.':'A newly published release will appear here.');
+   if(badge)badge.textContent='NO RELEASE';
+   window.SalaryProDiagnostics?.record('info','app.update.check.succeeded',{operation:'check',result:'no_release'});
+   return;
+  }
+  if(!response.ok)throw new Error(response.status===403?'GitHub API rate limit reached. Try again later.':'Release check failed (HTTP '+response.status+').');
+  const release=await response.json(),tag=String(release.tag_name||'').trim(),version=parseAppVersion(tag);
+  if(!version)throw new Error('The latest release tag must use the format vMajor.Minor.Patch.');
+  const cmp=compareAppVersions(tag,current);
+  const pageUrl=trustedReleaseUrl(release.html_url);
+  const apk=(Array.isArray(release.assets)?release.assets:[]).find(asset=>/\\.apk$/i.test(String(asset.name||''))&&trustedReleaseUrl(asset.browser_download_url));
+  updateUiText('appUpdateLatestVersion',tag.replace(/^v/i,''));
+  const published=release.published_at?new Date(release.published_at):null;
+  updateUiText('appUpdatePublishedAt',published&&!Number.isNaN(published.getTime())?'Published: '+published.toLocaleString():'Release publication date unavailable');
+  updateUiText('appUpdateReleaseNotes',String(release.body||'No release notes were provided.').slice(0,9000));
+  if(pageUrl&&releaseLink){releaseLink.href=pageUrl;releaseLink.classList.remove('hidden')}
+  if(cmp>0){
+   if(badge)badge.textContent=apk?'UPDATE AVAILABLE':'APK MISSING';
+   updateUiText('appUpdateStatus',apk?(isSi?'අලුත් version එකක් තිබෙනවා. Backup එකක් ගෙන APK එක බාගන්න.':'A newer version is available. Back up your data before downloading the APK.'):(isSi?'අලුත් version එකක් නිකුත් කරලා, නමුත් APK එක attach කරලා නැහැ.':'A newer version is published, but the APK file is not attached yet.'));
+   if(apk&&download){download.href=trustedReleaseUrl(apk.browser_download_url);download.classList.remove('hidden')}
+  }else if(cmp===0){
+   if(badge)badge.textContent='UP TO DATE';
+   updateUiText('appUpdateStatus',isSi?'ඔබ භාවිතා කරන්නේ නවතම version එකයි.':'You are using the latest published version.');
+  }else{
+   if(badge)badge.textContent='CHECK RELEASE';
+   updateUiText('appUpdateStatus',isSi?'ඔබගේ App version එක latest release එකට වඩා අලුත්.':'Your installed app version is newer than the latest published release.');
+  }
+  window.SalaryProDiagnostics?.record('info','app.update.check.succeeded',{operation:'check',result:cmp>0?'update_available':cmp===0?'up_to_date':'installed_newer',appVersion:current});
+ }catch(error){
+  if(badge)badge.textContent='CHECK FAILED';
+  updateUiText('appUpdateStatus',(isSi?'Update පරීක්ෂා කිරීම අසාර්ථකයි: ':'Could not check for updates: ')+(error?.message||'Unknown error'));
+  window.SalaryProDiagnostics?.recordError('app.update.check.failed',error,{operation:'check'});
+ }finally{
+  appUpdateCheckBusy=false;if(button)button.disabled=false;
+ }
+}
 function buildSettings(){const fields=[['basic','Basic salary'],['cola','COLA'],['inc','Base incentive'],['otRate','OT hourly rate'],['bataRate','Bata per entry'],['epfPct','Employee EPF %'],['employerEpfPct','Employer EPF %'],['etfPct','Employer ETF %'],['advance','Advance deduction'],['otDelay','OT payout delay (months)'],['annualCasualQuota','Annual Casual paid leave quota'],['annualMedicalQuota','Annual Medical paid leave quota'],['freeShort','Free short leave count'],['extraShort','Short leave multiplier'],['medQ','Medical unpaid-day divisor'],['casQ','Casual unpaid-day divisor']];document.getElementById('settingsForm').innerHTML=fields.map(([key,label])=>`<div><label class="text-xs subtle">${label}</label><input class="input" type="number" min="0" step="0.1" id="s_${key}" value="${state.settings[key]}"></div>`).join('')+`<div class="col-span-2"><label class="text-xs subtle">Incentive reduction tiers (monthly weighted leave:cut, comma separated)</label><input class="input" id="s_tiers" value="${esc(state.settings.tiers)}"></div>`;const cfg=document.getElementById('firebaseConfig');
 if(cfg&&localStorage.getItem('firebaseConfig')){
   cfg.value=localStorage.getItem('firebaseConfig');
