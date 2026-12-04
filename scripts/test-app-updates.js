@@ -16,7 +16,7 @@ assert.ok(html.includes('/releases/latest'),'App must read the public latest Git
 assert.ok(html.includes("asset=>/\\.apk$/i.test") && html.includes('trustedReleaseUrl(asset.browser_download_url)'),'Only trusted APK release assets may be downloaded');
 assert.ok(admin.includes('/releases/new'),'Admin PWA must provide a GitHub Release publisher shortcut');
 assert.ok(admin.includes('refreshReleaseBtn'),'Admin PWA must expose a release status refresh control');
-assert.ok(prepare.includes('versionCode = major * 1000000 + minor * 1000 + patch'),'Android versionCode must increase with package version');
+assert.ok(prepare.includes('version_code = major * 1000000 + minor * 1000 + patch'),'Android versionCode must increase with package version');
 const appVersion=html.match(/<meta name="application-version" content="([^"]+)"/)?.[1];
 assert.equal(appVersion,pkg.version,'HTML app version and package.json version must match');
 
