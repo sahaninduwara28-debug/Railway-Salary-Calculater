@@ -7,3 +7,4 @@ compatibility_date = "2026-12-04"
 [previews.vars]
 FIREBASE_PROJECT_ID = "railway-salary-calculato-1fd86"
 ADMIN_ALLOWED_ORIGINS = "https://sahaninduwara28-debug.github.io"
+DIAGNOSTICS_COLLECTION_PREFIX = "preview_"
