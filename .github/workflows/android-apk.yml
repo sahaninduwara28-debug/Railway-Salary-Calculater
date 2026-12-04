@@ -64,6 +64,8 @@ jobs:
         run: node scripts/test-offline-startup.js
       - name: Run Developer Diagnostics privacy and storage tests
         run: node scripts/test-developer-diagnostics.js
+      - name: Run biometric App Lock regression tests
+        run: node scripts/test-biometric-app-lock.js
 
       - name: Add Android platform
         run: |
