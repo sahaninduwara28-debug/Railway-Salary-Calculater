@@ -628,10 +628,10 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{an
   if(!enabled||writing)return null;
   const item={ts:new Date().toISOString(),id:sessionId,seq:Date.now(),level:['info','warn','error'].includes(level)?level:'info',event:String(event||'app.unknown').trim().replace(/[^a-zA-Z0-9_.:/-]/g,'_').slice(0,100)||'app.unknown',details:{}};
   if(details&&typeof details==='object'&&!Array.isArray(details)){
-   const allowed=['phase','operation','result','code','type','count','durationMs','encrypted','entryType','errorName','errorMessage','stack','source','statusCode','reason','platform','appVersion','stage','native','bridgeAvailable','firebaseAuthPluginAvailable'];
+   const allowed=['phase','operation','result','code','type','count','durationMs','encrypted','entryType','errorName','errorMessage','stack','source','statusCode','reason','platform','appVersion','stage','native','bridgeAvailable','firebaseAuthPluginAvailable','monthCount','eventsFound','supportedEvents','entries','newEntries','updatedEntries','removedStale','skippedEvents'];
    allowed.forEach(key=>{
     if(details[key]===undefined||details[key]===null)return;
-    if(key==='count'||key==='durationMs'||key==='statusCode')item.details[key]=Number(details[key])||0;
+    if(['count','durationMs','statusCode','monthCount','eventsFound','supportedEvents','entries','newEntries','updatedEntries','removedStale','skippedEvents'].includes(key))item.details[key]=Number(details[key])||0;
     else if(['encrypted','native','bridgeAvailable','firebaseAuthPluginAvailable'].includes(key))item.details[key]=!!details[key];
     else item.details[key]=safeText(details[key],key==='stack'?1800:MAX_TEXT);
    });
@@ -667,7 +667,7 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{an
  sessionId=window.crypto?.randomUUID?.()||('session-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9));
  const previous=get(SESSION_KEY);
  if(previous){
-  try{const old=JSON.parse(previous);if(old&&old.active===true&&old.sessionId)record('warn','app.previous_session_unclosed',{reason:'Previous session did not record a clean page shutdown. This can indicate a crash, force-stop or operating-system termination.'});}catch(_){}
+  try{const old=JSON.parse(previous);if(old&&old.active===true&&old.sessionId)record('warn','app.previous_session_unclosed',{reason:'Previous session did not receive pagehide cleanup. This is not proof of a crash; force-stop, operating-system process termination or WebView shutdown can also leave this marker active.'});}catch(_){}
  }
  put(SESSION_KEY,JSON.stringify({active:true,sessionId,startedAt:new Date().toISOString()}));
  record('info','app.session.started',{platform:window.Capacitor?.getPlatform?.()||'web',appVersion:document.querySelector('meta[name="application-version"]')?.content||'unknown'});
