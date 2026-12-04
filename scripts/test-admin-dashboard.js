@@ -20,4 +20,10 @@ assert.match(functions, /exports\.adminListConsentedUsers = onCall[\s\S]*?adminU
   'Server must enforce admin UID for user listing');
 assert.match(functions, /exports\.adminReadUserData = onCall[\s\S]*?adminUid !== ADMIN_UID/,
   'Server must enforce admin UID for private backup reads');
+
+assert.match(functions, /function requireRecentAdminAuth\([\s\S]*?token\?\.auth_time[\s\S]*?maxAgeSeconds/,
+  'Sensitive Admin reads must require a recent Firebase authentication session');
+assert.match(functions, /exports\.adminReadUserData = onCall[\s\S]*?requireRecentAdminAuth\(request\)/,
+  'Private user backup reads must enforce recent Admin authentication');
+
 process.stdout.write('PASS Admin dashboard structure, release guidance, cache version and server authorization guards\n');
