@@ -322,6 +322,7 @@
   window.SalaryProDiagnosticsCloud = Object.freeze({
     setSharing,
     uploadNow,
+    runPreviewSmokeTest,
     exportLocal,
     clearLocal,
     updateUI,
