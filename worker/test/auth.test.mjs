@@ -123,7 +123,7 @@ function mockGoogleAndFirestore() {
       return new Response(null, { status: 204 });
     }
 
-    if (path.includes("/diagnosticEvents/") && (method === "PATCH" || method === "POST")) {
+    if (path.includes("diagnosticEvents/") && (method === "PATCH" || method === "POST")) {
       const id = decodeURIComponent(path.split("/").pop());
       const body = JSON.parse(init.body || "{}");
       events.set(id, Object.fromEntries(Object.entries(body.fields || {}).map(([k, v]) => [k, decodeTestValue(v)])));
