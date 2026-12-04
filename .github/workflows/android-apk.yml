@@ -8,6 +8,7 @@ on:
       - test/android-startup-without-calendar-bridge
       - update/stage-1-3-safe-2026-12-02
       - work/complete-stage-1-3-2026-12-03
+      - audit/calendar-stability-2026-12-04
       - diag/android-startup-isolate-calendar-2026-12-03
       - rebuild/salary-pro-build-197
 
