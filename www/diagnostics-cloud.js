@@ -2,7 +2,7 @@
 (() => {
   "use strict";
 
-  const WORKER = "https://salarypro-admin-api.sahaninduwara28.workers.dev";
+  const WORKER = "https://feature-centralized-diagnostics-v1-refresh-salarypro-admin-api.sahaninduwara28.workers.dev";
   const QUEUE_KEY = "salaryProDiagnosticEventsV1";
   const CONSENT_VERSION = "salarypro-diagnostics-consent-v1";
   const MAX_LOCAL = 300;
@@ -239,6 +239,28 @@
       busy = false;
       updateUI();
     }
+  }
+
+  function runPreviewSmokeTest() {
+    const user = currentUser();
+    if (!user) {
+      setStatus("Sign in to your Salary Pro account before sending the preview test event.");
+      updateUI();
+      return false;
+    }
+    if (!isSharingEnabled(user.uid)) {
+      setStatus("Enable optional remote diagnostics sharing first. A confirmation notice will explain the test upload.");
+      updateUI();
+      return false;
+    }
+    addLocalEvent(
+      "manual_error",
+      "PreviewSmokeTest",
+      "Preview-only dummy diagnostic event. No salary, attendance or personal record data.",
+      "PREVIEW_SMOKE_TEST"
+    );
+    setStatus("Preview test event created locally. Uploading to the isolated Preview Worker…");
+    return true;
   }
 
   function exportLocal() {
