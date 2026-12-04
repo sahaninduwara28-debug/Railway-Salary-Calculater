@@ -1,0 +1,7 @@
+name = "salarypro-admin-api"
+main = "worker/src/index.js"
+compatibility_date = "2026-12-04"
+
+# Cloudflare Workers Builds requires this block for non-production branch previews.
+# Keep preview resources isolated; configure preview secrets separately in Cloudflare.
+previews = {}
