@@ -113,17 +113,40 @@ pre{background:#071321;border:1px solid var(--line);border-radius:14px;padding:1
 <section id="loginPanel" class="panel login">
  <h2>පරිපාලක පිවිසුම</h2>
  <p class="muted small">අවසර ලත් Admin ගිණුමෙන් පමණක් පිවිසෙන්න.</p>
- <label for="email">Email ලිපිනය</label>
- <input id="email" type="email" autocomplete="username">
- <label for="password">මුරපදය</label>
- <input id="password" type="password" autocomplete="current-password">
- <button class="primary" id="emailLogin">Email මගින් පිවිසෙන්න</button>
- <button id="googleLogin">Google මගින් පිවිසෙන්න</button>
+ <div id="firstFactorPanel">
+  <label for="email">Email ලිපිනය</label>
+  <input id="email" type="email" autocomplete="username">
+  <label for="password">මුරපදය</label>
+  <input id="password" type="password" autocomplete="current-password">
+  <button class="primary" id="emailLogin">Email මගින් පිවිසෙන්න</button>
+  <button id="googleLogin">Google මගින් පිවිසෙන්න</button>
+ </div>
+ <div id="mfaChallenge" class="hidden">
+  <div class="notice">දෙවන ආරක්ෂක පියවර අවශ්‍යයි. Authenticator App එකේ දැනට පෙන්වන ඉලක්කම් 6 ඇතුළත් කරන්න.</div>
+  <label for="mfaSignInCode">Authenticator code</label>
+  <input id="mfaSignInCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
+  <button class="primary" id="verifyMfaSignIn">Verify & Sign In</button>
+  <button id="cancelMfaSignIn">Cancel</button>
+ </div>
  <div id="loginStatus" class="status"></div>
  <div class="notice">මෙම Dashboard එක Read-only වේ. පරිශීලක දත්ත බැලීම සඳහා ඔවුන්ගේ දැනුවත් කිරීම සහ අවසරය තිබිය යුතුය.</div>
 </section>
 
 <main id="appPanel" class="hidden">
+ <section class="panel section-gap">
+  <div class="headrow"><h2 class="section-title">Admin Security · MFA</h2><span class="badge" id="mfaBadge">CHECKING</span></div>
+  <p class="muted small">Authenticator App එකක් භාවිතා කර Admin ගිණුමට දෙවන ආරක්ෂක පියවරක් එක් කරන්න. මෙය සකස් කළ පසු private user data සඳහා MFA අනිවාර්ය වේ.</p>
+  <div id="mfaStatus" class="status">Checking MFA status…</div>
+  <div class="actions"><button class="primary" id="startMfaEnroll">＋ Set up Authenticator</button></div>
+  <div id="mfaEnrollment" class="hidden">
+   <div class="notice">Authenticator App එකේ “Enter setup key” / “Manual entry” තෝරා පහත key එක ඇතුළත් කරන්න. මෙම key එක කිසිවෙකුට share කරන්න එපා. QR code එකක් සෑදීමට third-party service එකකට secret එක යවන්නේ නැහැ.</div>
+   <label>Secret key · Keep private</label>
+   <div class="kv"><b id="mfaSecretKey" style="letter-spacing:2px"></b></div>
+   <label for="mfaEnrollCode">Authenticator verification code</label>
+   <input id="mfaEnrollCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
+   <div class="actions"><button class="primary" id="confirmMfaEnroll">Confirm & Enable MFA</button><button id="cancelMfaEnroll">Cancel</button></div>
+  </div>
+ </section>
  <section class="stats">
   <div class="panel stat"><small>Loaded Users</small><strong id="userCount">0</strong><div class="sub">මෙතෙක් load කළ consented accounts</div></div>
   <div class="panel stat"><small>Attendance Records</small><strong id="entryCount">0</strong><div class="sub">පැමිණීමේ වාර්තා</div></div>
@@ -226,7 +249,7 @@ pre{background:#071321;border:1px solid var(--line);border-radius:14px;padding:1
 
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,signOut}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,signOut,multiFactor,TotpMultiFactorGenerator,getMultiFactorResolver,EmailAuthProvider,reauthenticateWithCredential,reauthenticateWithPopup}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import{getFirestore,collection,getDocs,collectionGroup,query,where,Timestamp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 import{getFunctions,httpsCallable}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-functions.js";
 
@@ -241,7 +264,7 @@ const firebaseConfig={
 const ADMIN_UID="1X8eXTwV5Aa1JX8EzgOYdbF7Gpr2";
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),functions=getFunctions(app);
 const $=id=>document.getElementById(id);
-let users=[],selectedUser=null,activeTab="overview",userCursor=null,userHasMore=false;
+let users=[],selectedUser=null,activeTab="overview",userCursor=null,userHasMore=false,mfaResolver=null,mfaHint=null,pendingTotpSecret=null;
 
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function arr(v){return Array.isArray(v)?v:(v&&typeof v==="object"?Object.values(v):[])}
@@ -453,16 +476,97 @@ async function loadAppRelease(){
  }finally{if(button)button.disabled=false;}
 }
 
+function showMfaChallenge(error){
+ try{
+  mfaResolver=getMultiFactorResolver(auth,error);
+  mfaHint=mfaResolver.hints.find(h=>h.factorId===TotpMultiFactorGenerator.FACTOR_ID)||null;
+  if(!mfaHint)throw new Error("මෙම Admin ගිණුමට සහාය දක්වන TOTP Authenticator factor එකක් හමු නොවීය.");
+  $("firstFactorPanel").classList.add("hidden");
+  $("mfaChallenge").classList.remove("hidden");
+  $("mfaSignInCode").value="";
+  status("loginStatus","Authenticator code එක ඇතුළත් කර පිවිසෙන්න.");
+ }catch(e){status("loginStatus",e.message||"MFA challenge ආරම්භ කළ නොහැක.","error")}
+}
 $("emailLogin").addEventListener("click",async()=>{
  status("loginStatus","පිවිසෙමින්…");
  try{await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value)}
- catch(e){status("loginStatus",e.message,"error")}
+ catch(e){if(e.code==="auth/multi-factor-auth-required")showMfaChallenge(e);else status("loginStatus",e.message,"error")}
 });
 $("googleLogin").addEventListener("click",async()=>{
  status("loginStatus","Google පිවිසුම විවෘත කරමින්…");
  try{await signInWithPopup(auth,new GoogleAuthProvider())}
- catch(e){status("loginStatus",e.message,"error")}
+ catch(e){if(e.code==="auth/multi-factor-auth-required")showMfaChallenge(e);else status("loginStatus",e.message,"error")}
 });
+$("verifyMfaSignIn").addEventListener("click",async()=>{
+ const code=$("mfaSignInCode").value.trim();
+ if(!mfaResolver||!mfaHint||!/^\\d{6}$/.test(code)){status("loginStatus","නිවැරදි ඉලක්කම් 6ක code එකක් ඇතුළත් කරන්න.","error");return}
+ $("verifyMfaSignIn").disabled=true;
+ try{
+  const assertion=TotpMultiFactorGenerator.assertionForSignIn(mfaHint.uid,code);
+  await mfaResolver.resolveSignIn(assertion);
+  mfaResolver=null;mfaHint=null;
+  $("mfaChallenge").classList.add("hidden");$("firstFactorPanel").classList.remove("hidden");
+  status("loginStatus","MFA සාර්ථකයි. පිවිසෙමින්…","success");
+ }catch(e){status("loginStatus","Authenticator code එක වැරදියි හෝ කල් ඉකුත් වී ඇත: "+e.message,"error")}
+ finally{$("verifyMfaSignIn").disabled=false}
+});
+$("cancelMfaSignIn").addEventListener("click",async()=>{
+ mfaResolver=null;mfaHint=null;$("mfaChallenge").classList.add("hidden");$("firstFactorPanel").classList.remove("hidden");$("mfaSignInCode").value="";
+});
+async function refreshMfaStatus(){
+ const user=auth.currentUser;if(!user)return;
+ const factors=multiFactor(user).enrolledFactors;
+ const totp=factors.filter(f=>f.factorId===TotpMultiFactorGenerator.FACTOR_ID);
+ $("mfaBadge").textContent=totp.length?"ENABLED":"NOT ENROLLED";
+ $("mfaStatus").textContent=totp.length
+  ?"Authenticator MFA සක්‍රියයි. Private user data කියවීමට ඊළඟ sign-in එකේ code එක අවශ්‍යයි."
+  :"Authenticator MFA තවම සකස් කර නැහැ. Admin data access දැනට පෙර පරිදි පවතී.";
+ $("startMfaEnroll").disabled=totp.length>0;
+ $("startMfaEnroll").textContent=totp.length?"Authenticator Enabled":"＋ Set up Authenticator";
+}
+async function reauthenticateAdmin(user){
+ const providerIds=(user.providerData||[]).map(p=>p.providerId);
+ if(providerIds.includes("password")){
+  const password=prompt("Admin password එක නැවත ඇතුළත් කරන්න (verification සඳහා පමණි):");
+  if(!password)throw new Error("Re-authentication අවලංගු කළා.");
+  const credential=EmailAuthProvider.credential(user.email,password);
+  await reauthenticateWithCredential(user,credential);
+  return;
+ }
+ if(providerIds.includes("google.com")){
+  await reauthenticateWithPopup(user,new GoogleAuthProvider());
+  return;
+ }
+ throw new Error("මෙම sign-in provider එක සඳහා නැවත authentication ක්‍රමය සකස් කර නැහැ.");
+}
+$("startMfaEnroll").addEventListener("click",async()=>{
+ const user=auth.currentUser;if(!user)return;
+ try{
+  if(!user.emailVerified)throw new Error("MFA සකස් කිරීමට පෙර Admin email එක verify කර තිබිය යුතුයි.");
+  await reauthenticateAdmin(user);
+  const session=await multiFactor(user).getSession();
+  pendingTotpSecret=await TotpMultiFactorGenerator.generateSecret(session);
+  $("mfaSecretKey").textContent=pendingTotpSecret.secretKey;
+  $("mfaEnrollCode").value="";
+  $("mfaEnrollment").classList.remove("hidden");
+  status("mfaStatus","Secret key එක Authenticator App එකට ඇතුළත් කර code එක තහවුරු කරන්න.");
+ }catch(e){status("mfaStatus","MFA setup ආරම්භ කළ නොහැක: "+e.message,"error")}
+});
+$("confirmMfaEnroll").addEventListener("click",async()=>{
+ const code=$("mfaEnrollCode").value.trim(),user=auth.currentUser;
+ if(!user||!pendingTotpSecret||!/^\\d{6}$/.test(code)){status("mfaStatus","නිවැරදි ඉලක්කම් 6ක code එකක් ඇතුළත් කරන්න.","error");return}
+ $("confirmMfaEnroll").disabled=true;
+ try{
+  const assertion=TotpMultiFactorGenerator.assertionForEnrollment(pendingTotpSecret,code);
+  await multiFactor(user).enroll(assertion,"Salary Pro Admin Authenticator");
+  pendingTotpSecret=null;$("mfaEnrollment").classList.add("hidden");
+  await refreshMfaStatus();
+  status("mfaStatus","MFA සාර්ථකව සක්‍රිය කළා. දැන් ආරක්ෂිතව sign out කර නැවත Authenticator code එකෙන් sign in කරනවා.","success");
+  await signOut(auth);
+ }catch(e){status("mfaStatus","MFA සක්‍රිය කළ නොහැක: "+e.message,"error")}
+ finally{$("confirmMfaEnroll").disabled=false}
+});
+$("cancelMfaEnroll").addEventListener("click",()=>{pendingTotpSecret=null;$("mfaEnrollment").classList.add("hidden");$("mfaEnrollCode").value=""});
 $("logoutBtn").addEventListener("click",()=>signOut(auth));
 $("refreshBtn").addEventListener("click",()=>loadUsers(true));
 $("loadMoreUsers").addEventListener("click",()=>loadUsers(false));
@@ -485,6 +589,7 @@ onAuthStateChanged(auth,async user=>{
  }
  $("loginPanel").classList.add("hidden");$("appPanel").classList.remove("hidden");$("topActions").classList.remove("hidden");
  $("adminEmail").textContent=user.email||"Admin";
+ await refreshMfaStatus();
  await loadUsers();
  loadAppRelease();
 });
