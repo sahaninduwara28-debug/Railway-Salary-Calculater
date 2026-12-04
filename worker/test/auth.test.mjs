@@ -99,7 +99,7 @@ function mockGoogleAndFirestore() {
     }
 
     const path = new URL(url).pathname;
-    if (path.includes("/diagnosticConsents/")) {
+    if (path.includes("diagnosticConsents/")) {
       const uid = decodeURIComponent(path.split("/").pop());
       if (method === "GET") {
         const value = consents.get(uid);
@@ -117,7 +117,7 @@ function mockGoogleAndFirestore() {
       }
     }
 
-    if (path.includes("/diagnosticEvents/") && method === "DELETE") {
+    if (path.includes("diagnosticEvents/") && method === "DELETE") {
       const id = decodeURIComponent(path.split("/").pop());
       events.delete(id);
       return new Response(null, { status: 204 });
@@ -132,7 +132,7 @@ function mockGoogleAndFirestore() {
       });
     }
 
-    if (path.endsWith("/diagnosticConsents") && method === "POST") {
+    if (path.endsWith("diagnosticConsents") && method === "POST") {
       const body = JSON.parse(init.body || "{}");
       const uid = new URL(url).searchParams.get("documentId");
       consents.set(uid, Object.fromEntries(Object.entries(body.fields || {}).map(([k, v]) => [k, decodeTestValue(v)])));
@@ -141,13 +141,13 @@ function mockGoogleAndFirestore() {
       });
     }
 
-    if (path.includes("/diagnosticUsers/") && method === "PATCH") {
+    if (path.includes("diagnosticUsers/") && method === "PATCH") {
       return new Response(JSON.stringify({ name: path }), {
         status: 200, headers: { "content-type": "application/json" }
       });
     }
 
-    if (path.endsWith("/diagnosticEvents") && method === "POST") {
+    if (path.endsWith("diagnosticEvents") && method === "POST") {
       const body = JSON.parse(init.body || "{}");
       const id = new URL(url).searchParams.get("documentId");
       events.set(id, Object.fromEntries(Object.entries(body.fields || {}).map(([k, v]) => [k, decodeTestValue(v)])));
@@ -156,7 +156,7 @@ function mockGoogleAndFirestore() {
       });
     }
 
-    if (path.endsWith("/diagnosticUsers") && method === "POST") {
+    if (path.endsWith("diagnosticUsers") && method === "POST") {
       return new Response(JSON.stringify({ name: path }), {
         status: 200, headers: { "content-type": "application/json" }
       });
@@ -166,7 +166,7 @@ function mockGoogleAndFirestore() {
       const body = JSON.parse(init.body || "{}");
       const query = body.structuredQuery || {};
       const collection = query.from?.[0]?.collectionId;
-      if (collection === "diagnosticEvents") {
+      if (String(collection || "").endsWith("diagnosticEvents")) {
         let rows = [...events.entries()].map(([id, value]) => ({
           document: { name: path.replace(":runQuery", "") + "/diagnosticEvents/" + id, fields: encodeFsFields(value) }
         }));
@@ -180,7 +180,7 @@ function mockGoogleAndFirestore() {
       return new Response("[]", { status: 200, headers: { "content-type": "application/json" } });
     }
 
-    if (path.includes("/adminVaultAudit")) {
+    if (path.includes("adminVaultAudit")) {
       auditCount += 1;
       return new Response(JSON.stringify({ name: "test-audit-record" }), {
         status: 200, headers: { "content-type": "application/json" }
@@ -327,6 +327,45 @@ test("revoked diagnostics consent blocks later uploads", async () => {
     events: [{ id: "event-test-004", eventType: "window_error", message: "blocked" }]
   }), env);
   assert.equal(response.status, 403);
+});
+
+test("Preview diagnostics use isolated prefixed Firestore collections", async () => {
+  mockGoogleAndFirestore();
+  const previewEnv = { ...env, DIAGNOSTICS_COLLECTION_PREFIX: "preview_" };
+  const token = await makeIdToken(userUid);
+  const consent = await worker.fetch(
+    makeRequest("/diagnostics/consent", token, "POST", { accepted: true }),
+    previewEnv
+  );
+  assert.equal(consent.status, 200);
+
+  const upload = await worker.fetch(makeRequest("/diagnostics/events", token, "POST", {
+    events: [{
+      id: "preview-smoke-001",
+      eventType: "manual_error",
+      errorName: "PreviewSmokeTest",
+      errorCode: "PREVIEW_SMOKE_TEST",
+      message: "Preview-only dummy test event",
+      appVersion: "3.5.0",
+      platform: "android",
+      language: "en",
+      online: true,
+      occurredAt: new Date(now * 1000).toISOString()
+    }]
+  }), previewEnv);
+  assert.equal(upload.status, 200);
+  const result = await upload.json();
+  assert.equal(result.accepted, 1);
+
+  const adminToken = await makeIdToken(adminUid);
+  const feed = await worker.fetch(makeRequest("/admin/diagnostics?limit=10", adminToken), previewEnv);
+  assert.equal(feed.status, 200);
+  const feedResult = await feed.json();
+  assert.equal(feedResult.count, 1);
+  assert.equal(feedResult.events[0].errorCode, "PREVIEW_SMOKE_TEST");
+
+  const blockedUsers = await worker.fetch(makeRequest("/admin/users", adminToken), previewEnv);
+  assert.equal(blockedUsers.status, 404);
 });
 
 test("keeps at most 300 remote diagnostics events per account", async () => {
