@@ -20,6 +20,11 @@ assert.match(html, /scheduleBiometricAutoUnlock\(350\)/, 'Startup biometric prom
 assert.match(html, /if \(getBio\(\) && appReady\) scheduleBiometricAutoUnlock\(300\)/, 'Returning from background must use the guarded scheduler');
 assert.match(html, /if\(getBio\(\)&&appReady\)scheduleBiometricAutoUnlock\(350\)/, 'A newly locked app must use the guarded scheduler');
 assert.match(html, /onclick="unlockBio\(\)"/, 'Manual fingerprint retry must remain available');
+assert.match(html, /<div id="appBootGate"[^>]*role="status"/, 'A secure boot gate must cover the screen before JavaScript finishes loading');
+assert.match(html, /<div id="appShell"[^>]*style="visibility:hidden"/, 'Dashboard and app content must be hidden in the static HTML before startup checks');
+assert.match(html, /const lockPending=isAppLockEnabled\(\)&&!lockOverlay\.classList\.contains\('hidden'\);[\s\S]*?appShell\.style\.visibility=lockPending\?'hidden':'visible'/, 'Startup must keep the app shell hidden while App Lock is pending');
+assert.match(html, /function finishAppUnlock\(\)[\s\S]*?appShell\.style\.visibility='visible'[\s\S]*?bootGate\.style\.display='none'/, 'Only successful unlock may reveal the app shell');
+assert.doesNotMatch(html, /unlockVaultAtStartup\(\)[\s\S]*?shell\.style\.visibility='';[\s\S]*?completeAppStartup\(\)/, 'Vault unlock must not reveal Dashboard before App Lock is resolved');
 
 const start = html.indexOf('let bioBusy=false,bioAutoPromptTimer=null,bioAutoPromptedForLock=false;');
 const end = html.indexOf('const b64u=', start);
