@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/centralized-diagnostics-v1
+      - feature/centralized-diagnostics-v1-refresh
     paths:
       - "admin/**"
       - "worker/**"
