@@ -15,7 +15,7 @@ assert.equal((html.match(/<h2 class="section-title">Cloud Analytics/g) || []).le
 assert.match(html, /id="syncChart"/, 'Cloud Analytics chart must remain present');
 assert.match(html, /package\.json/, 'Release instructions must refer to package.json version');
 assert.doesNotMatch(html, /v3\.5\.1/, 'Stale release tag example must not remain');
-assert.match(sw, /salary-pro-admin-shell-v2/, 'Admin PWA shell cache must be versioned after shell changes');
+assert.match(sw, /salary-pro-admin-shell-v3/, 'Admin PWA shell cache must be versioned after shell changes');
 assert.match(functions, /exports\.adminListConsentedUsers = onCall[\s\S]*?adminUid !== ADMIN_UID/,
   'Server must enforce admin UID for user listing');
 assert.match(functions, /exports\.adminReadUserData = onCall[\s\S]*?adminUid !== ADMIN_UID/,
@@ -48,5 +48,30 @@ assert.match(html, /result\.data\.state\|\|\{\}/,
   'Selected user data must load through the private read callable');
 assert.match(html, /const rows=\[\["UID","Email","Last Sync","Consent"\]\]/,
   'User CSV must be limited to directory metadata');
+
+
+const adminMfa = functions.slice(functions.indexOf('async function requireAdminMfa'), functions.indexOf('function hmac'));
+assert.match(adminMfa, /multiFactor\?\.enrolledFactors/,
+  'Backend must inspect the Admin account enrolled MFA factors');
+assert.match(adminMfa, /firebase\?\.sign_in_second_factor/,
+  'Backend must verify the Firebase second-factor claim');
+assert.match(adminMfa, /secondFactor !== 'totp'/,
+  'Backend must require a TOTP second factor after enrollment');
+assert.match(functions, /exports\.adminListConsentedUsers = onCall[\s\S]*?await requireAdminMfa\(request\)/,
+  'User directory must enforce enrolled Admin MFA');
+assert.match(functions, /exports\.adminReadUserData = onCall[\s\S]*?await requireAdminMfa\(request\)/,
+  'Private user data reads must enforce enrolled Admin MFA');
+assert.match(html, /TotpMultiFactorGenerator\.generateSecret/,
+  'Admin UI must support TOTP enrollment');
+assert.match(html, /TotpMultiFactorGenerator\.assertionForEnrollment/,
+  'Admin UI must verify the authenticator code before enrollment');
+assert.match(html, /getMultiFactorResolver/,
+  'Admin UI must resolve MFA sign-in challenges');
+assert.match(html, /TotpMultiFactorGenerator\.assertionForSignIn/,
+  'Admin UI must complete TOTP sign-in challenges');
+assert.match(html, /reauthenticateWithCredential|reauthenticateWithPopup/,
+  'Admin MFA enrollment must require re-authentication');
+assert.match(html, /await signOut\(auth\)/,
+  'Admin must sign out after enrollment and perform a fresh MFA sign-in');
 
 process.stdout.write('PASS Admin dashboard structure, release guidance, cache version and server authorization guards\n');
