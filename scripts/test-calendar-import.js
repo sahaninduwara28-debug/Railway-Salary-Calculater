@@ -66,6 +66,13 @@ const monthPickMarkup = html.slice(monthPickIndex - 260, monthPickIndex + 420);
 assert.match(monthPickMarkup, /id="dashboardCalendarDone"/, 'Dashboard Done shortcut must sit beside the month picker');
 assert.match(monthPickMarkup, /onclick="importDashboardCalendar\(\)"/, 'Dashboard Done shortcut must call its importer handler');
 assert.match(html, /async function importDashboardCalendar\(/, 'Dashboard shortcut must have an async handler');
+assert.match(html, /let calendarImportBusy=false/, 'Current-month and historical Calendar imports must share a concurrency guard');
+assert.match(html, /calendarConnectBusy=false/, 'Repeated Calendar connect taps must be ignored while a request is active');
+const connectionHandler = html.match(/async function connectGoogleCalendar\\(\\)\\{([\\s\\S]*?)\\n\\}\\nasync function disconnectGoogleCalendar/);
+assert.ok(connectionHandler, 'Calendar connect handler must be bounded before disconnect');
+assert.match(connectionHandler[1], /stage='native-calendar-authorization'/, 'Native Calendar authorization must report its diagnostic stage');
+assert.match(connectionHandler[1], /recordError\\('calendar\\.connection\\.failed',[\\s\\S]*stage/, 'Calendar connect failures must include their failing stage');
+
 assert.match(html, /\.dashboard-month-actions \.dashboard-calendar-done\{[^}]*width:58px;[^}]*min-height:44px/, 'Dashboard Done shortcut must stay visually compact with an accessible touch height');
 const dashboardImportHandler = html.match(/async function importDashboardCalendar\(\)\{([\s\S]*?)\n\}\nasync function autoCalendarSync/);
 assert.ok(dashboardImportHandler, 'Dashboard Calendar handler must be bounded before auto sync');
@@ -362,6 +369,21 @@ async function test(name, fn) {
       '2025-02','2025-03','2025-04','2025-05','2025-06','2025-07',
       '2025-08','2025-09','2025-10','2025-11','2025-12','2026-01'
     ]);
+  });
+
+  await check('historical and current-month imports cannot overlap and race saved records', async () => {
+    const { context: c } = createContext([{ items: [] }], []);
+    let finishFetch;
+    c.fetch = () => new Promise(resolve => {
+      finishFetch = () => resolve({ status: 200, ok: true, json: async () => ({ items: [] }) });
+    });
+    const first = c.importCalendarMonths(['2026-01'], true);
+    const second = await c.importCalendar(true);
+    assert.equal(second, false, 'current-month import must be rejected while history import is in progress');
+    assert.equal(c.calendarStatus.textContent, 'A Calendar import is already running. Please wait for it to finish.');
+    finishFetch();
+    const result = await first;
+    assert.equal(result.success, true);
   });
 
   await check('pagination limit failure leaves saved entries unchanged', async () => {
