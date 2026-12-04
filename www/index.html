@@ -1661,7 +1661,6 @@ async function loginGoogle(){
  }catch(e){if(e.code==='auth/popup-closed-by-user'||e.code==='auth/cancelled-popup-request')return;alert('Google sign-in failed: '+friendlyAuthError(e));}
  finally{authActionBusy=false;if(button)button.disabled=false;}
 }
-let calendarImportBusy=false;
 const CAL_KW={
  duty:'duty,රාජකාරි,රාජකාරිය,වැඩමුර,සේවා මුරය',
  med:'medical,sick,වෛද්‍ය,අසනීප,රෝගී නිවාඩු',
@@ -1671,6 +1670,7 @@ const CAL_KW={
  ot:'ot,overtime,අතිකාල',
  bata:'bata,trail,trial,බටා,ගමන් දීමනා'
 };
+let calendarImportBusy=false;
 function calendarHasKeyword(text,list){
  const source=String(text||'').toLowerCase();
  return list.split(',').some(k=>k.length<=2?new RegExp('\\b'+k+'\\b','i').test(source):source.includes(k));
