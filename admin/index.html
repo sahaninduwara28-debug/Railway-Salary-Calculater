@@ -586,8 +586,13 @@ $("confirmMfaEnroll").addEventListener("click",async()=>{
   await multiFactor(user).enroll(assertion,"Salary Pro Admin Authenticator "+(enrolledCount+1));
   pendingTotpSecret=null;$("mfaEnrollment").classList.add("hidden");
   await refreshMfaStatus();
-  status("mfaStatus","MFA සාර්ථකව සක්‍රිය කළා. දැන් ආරක්ෂිතව sign out කර නැවත Authenticator code එකෙන් sign in කරනවා.","success");
-  await signOut(auth);
+  const enrolledTotp=multiFactor(user).enrolledFactors.filter(f=>f.factorId===TotpMultiFactorGenerator.FACTOR_ID).length;
+  if(enrolledTotp<2){
+   status("mfaStatus","පළමු Authenticator එක සාර්ථකව එක් කළා. ආරක්ෂාව සඳහා වෙනම device එකක දෙවන backup Authenticator එකත් දැන්ම එක් කරන්න. දෙවන එක එක් කරන තුරු sign out නොවී සිටින්න.","success");
+  }else{
+   status("mfaStatus","Backup Authenticator දෙකක් සකස් කර ඇත. දැන් sign out කර Authenticator code එකෙන් නැවත sign in කරනවා.","success");
+   await signOut(auth);
+  }
  }catch(e){status("mfaStatus","MFA සක්‍රිය කළ නොහැක: "+e.message,"error")}
  finally{$("confirmMfaEnroll").disabled=false}
 });
