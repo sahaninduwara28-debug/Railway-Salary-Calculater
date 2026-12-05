@@ -429,6 +429,27 @@ exports.recoverVaultKey = onCall({ secrets: [VAULT_RECOVERY_PRIVATE_KEY] }, asyn
   });
 });
 
+exports.adminAuditUserAction = onCall(async (request) => {
+  const adminUid = requireAuth(request);
+  if (adminUid !== ADMIN_UID) throw new HttpsError('permission-denied', 'Admin access is not permitted.');
+  requireRecentAdminAuth(request);
+  await requireAdminMfa(request);
+  const targetUid = String(request.data?.uid || '');
+  const action = String(request.data?.action || '');
+  if (!targetUid || targetUid.length > 128 || !['view_raw_data', 'export_user_json'].includes(action)) {
+    throw new HttpsError('invalid-argument', 'A valid user and Admin data action are required.');
+  }
+  const snap = await db.collection('users').doc(targetUid).get();
+  if (!snap.exists) throw new HttpsError('not-found', 'User backup not found.');
+  if (!hasValidCloudConsent(snap.data(), targetUid)) {
+    throw new HttpsError('permission-denied', 'This user has not granted valid cloud-data access consent.');
+  }
+  await db.collection('adminVaultAudit').add({
+    adminUid, targetUid, action, createdAt: admin.firestore.FieldValue.serverTimestamp()
+  });
+  return { recorded: true };
+});
+
 exports.adminReadUserData = onCall({ secrets: [VAULT_RECOVERY_PRIVATE_KEY] }, async (request) => {
   const adminUid = requireAuth(request);
   if (adminUid !== ADMIN_UID) throw new HttpsError('permission-denied', 'Admin access is not permitted.');
