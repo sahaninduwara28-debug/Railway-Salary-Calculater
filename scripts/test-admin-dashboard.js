@@ -15,7 +15,7 @@ assert.equal((html.match(/<h2 class="section-title">Cloud Analytics/g) || []).le
 assert.match(html, /id="syncChart"/, 'Cloud Analytics chart must remain present');
 assert.match(html, /package\.json/, 'Release instructions must refer to package.json version');
 assert.doesNotMatch(html, /v3\.5\.1/, 'Stale release tag example must not remain');
-assert.match(sw, /salary-pro-admin-shell-v5/, 'Admin PWA shell cache must be versioned after shell changes');
+assert.match(sw, /salary-pro-admin-shell-v6/, 'Admin PWA shell cache must be versioned after Passkey UI changes');
 assert.match(functions, /exports\.adminListConsentedUsers = onCall[\s\S]*?adminUid !== ADMIN_UID/,
   'Server must enforce admin UID for user listing');
 assert.match(functions, /exports\.adminReadUserData = onCall[\s\S]*?adminUid !== ADMIN_UID/,
@@ -95,3 +95,25 @@ assert.match(html, /if\(enrolledTotp<2\)[\s\S]*?දෙවන backup Authenticato
   'Admin must remain signed in after the first factor until a backup authenticator is enrolled');
 
 process.stdout.write('PASS Admin dashboard structure, release guidance, cache version and server authorization guards\n');
+
+
+const passkeyServer = functions.slice(functions.indexOf('const ADMIN_PASSKEY_RP_ID'), functions.indexOf('function hmac'));
+assert.match(passkeyServer, /verifyRegistrationResponse/);
+assert.match(passkeyServer, /verifyAuthenticationResponse/);
+assert.match(passkeyServer, /requireUserVerification: true/);
+assert.match(passkeyServer, /expectedOrigin: ADMIN_PASSKEY_ORIGIN/);
+assert.match(passkeyServer, /expectedRPID: ADMIN_PASSKEY_RP_ID/);
+assert.match(passkeyServer, /adminPasskeyStepUps/);
+assert.match(passkeyServer, /ADMIN_PASSKEY_ACTIONS/);
+assert.match(functions, /consumeAdminPasskeyStepUp\(request, 'list_users'\)/);
+assert.match(functions, /consumeAdminPasskeyStepUp\(request, 'read_user'\)/);
+assert.match(functions, /consumeAdminPasskeyStepUp\(request, 'audit_action'\)/);
+assert.match(html, /startAuthentication/);
+assert.match(html, /startRegistration/);
+assert.match(html, /adminStepUp\("list_users"\)/);
+assert.match(html, /adminStepUp\("read_user"\)/);
+assert.match(html, /adminStepUp\("audit_action"\)/);
+assert.match(html, /Fingerprint \/ Passkey/);
+assert.match(functions, /adminPasskeyChallenges/);
+assert.match(functions, /adminPasskeys/);
+assert.match(functions, /adminPasskeyStepUps/);
