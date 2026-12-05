@@ -87,5 +87,9 @@ service cloud.firestore {
     match /vaultTotpEnrollments/{document=**} { allow read, write: if false; }
     match /calendarTokens/{document=**} { allow read, write: if false; }
     match /adminVaultAudit/{document=**} { allow read, write: if false; }
+    // WebAuthn credentials, challenges and one-time step-up grants are server-only.
+    match /adminPasskeys/{document=**} { allow read, write: if false; }
+    match /adminPasskeyChallenges/{document=**} { allow read, write: if false; }
+    match /adminPasskeyStepUps/{document=**} { allow read, write: if false; }
   }
 }
