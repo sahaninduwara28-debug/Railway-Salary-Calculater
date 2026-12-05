@@ -79,7 +79,7 @@ assert.match(html, /READ ONLY[\s\S]*?Editing and deletion are not available/,
   'Admin user details must visibly state that editing and deletion are unavailable');
 assert.doesNotMatch(html, /import\\s*\\{[^}]*\\b(updateDoc|setDoc|deleteDoc)\\b/,
   'Admin browser must not import Firestore document mutation methods');
-assert.doesNotMatch(html, /httpsCallable\\(functions,\\s*['"]admin(?:Update|Edit|Delete)User/,
+assert.ok(!html.includes('adminUpdateUser') && !html.includes('adminEditUser') && !html.includes('adminDeleteUser'),
   'Admin browser must not expose user edit or delete callable endpoints');
 assert.match(rules, /match \/users\/\\{userId\\}[\\s\\S]*?allow create, update: if signedIn\\(\\)\\s*&& request\\.auth\\.uid == userId/,
   'Only the matching signed-in user may create or update their own cloud record');
