@@ -7,7 +7,7 @@ service cloud.firestore {
 
     function isAdmin() {
       return signedIn()
-        && request.auth.uid == '1X8eXTwV5Aa1JX8EzgOYdbF7Gpr2';
+        && request.auth.uid == 'dpNXkKRd8Zc2Uwd3xByDlLrRbHW2';
     }
 
     function hasCloudConsent() {
