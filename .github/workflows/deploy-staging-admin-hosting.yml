@@ -1,4 +1,5 @@
 name: Deploy Staging Admin Hosting
+# Staging-only automatic deploy; never targets production.
 
 on:
   push:
