@@ -123,6 +123,8 @@ pre{background:#071321;border:1px solid var(--line);border-radius:14px;padding:1
  </div>
  <div id="mfaChallenge" class="hidden">
   <div class="notice">දෙවන ආරක්ෂක පියවර අවශ්‍යයි. Authenticator App එකේ දැනට පෙන්වන ඉලක්කම් 6 ඇතුළත් කරන්න.</div>
+  <label for="mfaFactorSelect">Authenticator device</label>
+  <select id="mfaFactorSelect"></select>
   <label for="mfaSignInCode">Authenticator code</label>
   <input id="mfaSignInCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
   <button class="primary" id="verifyMfaSignIn">Verify & Sign In</button>
@@ -135,8 +137,10 @@ pre{background:#071321;border:1px solid var(--line);border-radius:14px;padding:1
 <main id="appPanel" class="hidden">
  <section class="panel section-gap">
   <div class="headrow"><h2 class="section-title">Admin Security · MFA</h2><span class="badge" id="mfaBadge">CHECKING</span></div>
-  <p class="muted small">Authenticator App එකක් භාවිතා කර Admin ගිණුමට දෙවන ආරක්ෂක පියවරක් එක් කරන්න. මෙය සකස් කළ පසු private user data සඳහා MFA අනිවාර්ය වේ.</p>
+  <p class="muted small">Authenticator App එකක් භාවිතා කර Admin ගිණුමට දෙවන ආරක්ෂක පියවරක් එක් කරන්න. Private user data සඳහා MFA අනිවාර්ය වේ.</p>
   <div id="mfaStatus" class="status">Checking MFA status…</div>
+  <div id="mfaFactorList" class="notice">Enrolled authenticators will appear here.</div>
+  <div class="notice">ආරක්ෂිත උපදෙස: වෙනම device එකක හෝ වෙනම Authenticator app එකක backup factor එකක් එක් කරන්න. එකම phone එකේ එකම backup එකක් තබා ගැනීම phone එක නැතිවූ විට ප්‍රයෝජනවත් නොවේ. Firebase විසින් backup codes ස්වයංක්‍රීයව ලබා නොදේ.</div>
   <div class="actions"><button class="primary" id="startMfaEnroll">＋ Set up Authenticator</button></div>
   <div id="mfaEnrollment" class="hidden">
    <div class="notice">Authenticator App එකේ “Enter setup key” / “Manual entry” තෝරා පහත key එක ඇතුළත් කරන්න. මෙම key එක කිසිවෙකුට share කරන්න එපා. QR code එකක් සෑදීමට third-party service එකකට secret එක යවන්නේ නැහැ.</div>
@@ -489,14 +493,19 @@ async function loadAppRelease(){
 function showMfaChallenge(error){
  try{
   mfaResolver=getMultiFactorResolver(auth,error);
-  mfaHint=mfaResolver.hints.find(h=>h.factorId===TotpMultiFactorGenerator.FACTOR_ID)||null;
-  if(!mfaHint)throw new Error("මෙම Admin ගිණුමට සහාය දක්වන TOTP Authenticator factor එකක් හමු නොවීය.");
+  const hints=mfaResolver.hints.filter(h=>h.factorId===TotpMultiFactorGenerator.FACTOR_ID);
+  if(!hints.length)throw new Error("මෙම Admin ගිණුමට TOTP Authenticator factor එකක් හමු නොවීය.");
+  $("mfaFactorSelect").innerHTML=hints.map((h,i)=>'<option value="'+esc(h.uid)+'">'+esc(h.displayName||("Authenticator "+(i+1)))+'</option>').join("");
+  mfaHint=hints[0];
   $("firstFactorPanel").classList.add("hidden");
   $("mfaChallenge").classList.remove("hidden");
   $("mfaSignInCode").value="";
-  status("loginStatus","Authenticator code එක ඇතුළත් කර පිවිසෙන්න.");
+  status("loginStatus","ලියාපදිංචි Authenticator එකක් තෝරා ඉලක්කම් 6 ඇතුළත් කරන්න.");
  }catch(e){status("loginStatus",e.message||"MFA challenge ආරම්භ කළ නොහැක.","error")}
 }
+$("mfaFactorSelect").addEventListener("change",()=>{
+ mfaHint=mfaResolver?.hints.find(h=>h.uid===$("mfaFactorSelect").value)||null;
+});
 $("emailLogin").addEventListener("click",async()=>{
  status("loginStatus","පිවිසෙමින්…");
  try{await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value)}
@@ -527,12 +536,16 @@ async function refreshMfaStatus(){
  const user=auth.currentUser;if(!user)return;
  const factors=multiFactor(user).enrolledFactors;
  const totp=factors.filter(f=>f.factorId===TotpMultiFactorGenerator.FACTOR_ID);
- $("mfaBadge").textContent=totp.length?"ENABLED":"NOT ENROLLED";
+ $("mfaBadge").textContent=totp.length?"ENABLED · "+totp.length:"NOT ENROLLED";
  $("mfaStatus").textContent=totp.length
-  ?"Authenticator MFA සක්‍රියයි. Private user data කියවීමට ඊළඟ sign-in එකේ code එක අවශ්‍යයි."
+  ?"Authenticator MFA සක්‍රියයි. Backup access සඳහා වෙනම device එකක දෙවන Authenticator එකක් එක් කරන්න."
   :"Authenticator MFA තවම සකස් කර නැහැ. Admin data access දැනට පෙර පරිදි පවතී.";
- $("startMfaEnroll").disabled=totp.length>0;
- $("startMfaEnroll").textContent=totp.length?"Authenticator Enabled":"＋ Set up Authenticator";
+ $("mfaFactorList").innerHTML=totp.length
+  ?"<strong>Registered authenticators</strong><br>"+totp.map((f,i)=>esc(f.displayName||("Authenticator "+(i+1)))).join("<br>")
+  :"තවම Authenticator එකක් ලියාපදිංචි කර නැහැ.";
+ const canAdd=totp.length<5;
+ $("startMfaEnroll").disabled=!canAdd;
+ $("startMfaEnroll").textContent=canAdd?(totp.length?"＋ Add backup Authenticator":"＋ Set up Authenticator"):"Maximum 5 MFA factors enrolled";
 }
 async function reauthenticateAdmin(user){
  const providerIds=(user.providerData||[]).map(p=>p.providerId);
@@ -568,7 +581,9 @@ $("confirmMfaEnroll").addEventListener("click",async()=>{
  $("confirmMfaEnroll").disabled=true;
  try{
   const assertion=TotpMultiFactorGenerator.assertionForEnrollment(pendingTotpSecret,code);
-  await multiFactor(user).enroll(assertion,"Salary Pro Admin Authenticator");
+  const enrolledCount=multiFactor(user).enrolledFactors.length;
+  if(enrolledCount>=5)throw new Error("Firebase MFA factor limit reached (maximum 5).");
+  await multiFactor(user).enroll(assertion,"Salary Pro Admin Authenticator "+(enrolledCount+1));
   pendingTotpSecret=null;$("mfaEnrollment").classList.add("hidden");
   await refreshMfaStatus();
   status("mfaStatus","MFA සාර්ථකව සක්‍රිය කළා. දැන් ආරක්ෂිතව sign out කර නැවත Authenticator code එකෙන් sign in කරනවා.","success");
