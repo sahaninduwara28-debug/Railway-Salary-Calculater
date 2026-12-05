@@ -11,7 +11,7 @@ const { generateRegistrationOptions, verifyRegistrationResponse, generateAuthent
 
 admin.initializeApp();
 const db = admin.firestore();
-const ADMIN_UID = '1X8eXTwV5Aa1JX8EzgOYdbF7Gpr2';
+const ADMIN_UID = 'dpNXkKRd8Zc2Uwd3xByDlLrRbHW2';
 
 const OTP_PEPPER = defineSecret('OTP_PEPPER');
 const EMAIL_SMTP_HOST = defineSecret('EMAIL_SMTP_HOST');
@@ -59,8 +59,8 @@ async function requireAdminMfa(request) {
 
 // Admin Passkeys (WebAuthn). The browser performs local biometric/PIN verification;
 // the server stores public keys only. The exact Firebase Hosting origin is pinned.
-const ADMIN_PASSKEY_RP_ID = 'salarypro-admin-1fd86.web.app';
-const ADMIN_PASSKEY_ORIGIN = 'https://salarypro-admin-1fd86.web.app';
+const ADMIN_PASSKEY_RP_ID = 'salary-pro-staging.web.app';
+const ADMIN_PASSKEY_ORIGIN = 'https://salary-pro-staging.web.app';
 const ADMIN_PASSKEY_RP_NAME = 'Salary Pro Admin';
 const ADMIN_PASSKEY_CHALLENGE_TTL_MS = 5 * 60 * 1000;
 const ADMIN_PASSKEY_STEPUP_TTL_MS = 3 * 60 * 1000;
