@@ -59,6 +59,16 @@ assert.match(adminMfa, /secondFactor !== 'totp'/,
   'Backend must require a TOTP second factor after enrollment');
 assert.match(functions, /exports\.adminListConsentedUsers = onCall[\s\S]*?await requireAdminMfa\(request\)/,
   'User directory must enforce enrolled Admin MFA');
+assert.match(functions, /exports\.adminAuditUserAction = onCall[\\s\\S]*?requireRecentAdminAuth\\(request\\)[\\s\\S]*?await requireAdminMfa\\(request\\)/,
+  'Sensitive Admin exports and raw-data views must require recent authentication and MFA');
+assert.match(functions, /\['view_raw_data', 'export_user_json'\]/,
+  'Admin audit endpoint must allow only explicit raw-view and JSON-export actions');
+assert.match(html, /action:"export_user_json"/,
+  'JSON export must be recorded server-side before download');
+assert.match(html, /action:"view_raw_data"/,
+  'Raw data view must be recorded server-side before display');
+assert.match(html, /if\(!confirm\(/,
+  'JSON export must require explicit confirmation');
 assert.match(functions, /exports\.adminReadUserData = onCall[\s\S]*?await requireAdminMfa\(request\)/,
   'Private user data reads must enforce enrolled Admin MFA');
 assert.match(html, /TotpMultiFactorGenerator\.generateSecret/,
