@@ -692,7 +692,7 @@ exports.adminReadUserData = onCall({ secrets: [VAULT_RECOVERY_PRIVATE_KEY] }, as
     state = decryptEnvelope(record.encryptedBackup, key);
   }
   await db.collection('adminVaultAudit').add({ adminUid, targetUid, action: 'read_user_backup', createdAt: admin.firestore.FieldValue.serverTimestamp() });
-  return { uid: targetUid, email: record.email || null, state, encrypted: !!record.encryptedBackup, updatedAt: record.updatedAt || null };
+  return { uid: targetUid, email: record.email || null, state, encrypted: !!record.encryptedBackup, updatedAt: record.updatedAt || null, accessMode: 'read-only' };
 });
 
 function getCalendarOAuthCredentials() {
