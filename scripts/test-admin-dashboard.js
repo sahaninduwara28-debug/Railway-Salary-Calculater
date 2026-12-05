@@ -95,20 +95,24 @@ assert.match(html, /if\(enrolledTotp<2\)[\s\S]*?දෙවන backup Authenticato
   'Admin must remain signed in after the first factor until a backup authenticator is enrolled');
 
 
-assert.match(html, /projectId:"salary-pro-staging"/,
+assert.ok(html.includes('projectId:"salary-pro-staging"'),
   'Staging Admin PWA must use the dedicated Firebase staging project');
-assert.match(html, /authDomain:"salary-pro-staging\\.firebaseapp\\.com"/,
+assert.ok(html.includes('authDomain:"salary-pro-staging.firebaseapp.com"'),
   'Staging Admin PWA must use the staging Auth domain');
-assert.match(html, /const ADMIN_UID="dpNXkKRd8Zc2Uwd3xByDlLrRbHW2"/,
+assert.ok(html.includes('const ADMIN_UID="dpNXkKRd8Zc2Uwd3xByDlLrRbHW2"'),
   'Staging Admin PWA must authorize only the dedicated staging Admin UID');
-assert.match(functions, /const ADMIN_UID = 'dpNXkKRd8Zc2Uwd3xByDlLrRbHW2'/,
+assert.ok(functions.includes("const ADMIN_UID = 'dpNXkKRd8Zc2Uwd3xByDlLrRbHW2'"),
   'Staging Functions must authorize only the dedicated staging Admin UID');
-assert.match(functions, /const ADMIN_PASSKEY_RP_ID = 'salary-pro-staging\\.web\\.app'/,
+assert.ok(functions.includes("const ADMIN_PASSKEY_RP_ID = 'salary-pro-staging.web.app'"),
   'Staging Passkeys must be bound to the staging Hosting RP ID');
-assert.match(functions, /const ADMIN_PASSKEY_ORIGIN = 'https:\\/\\/salary-pro-staging\\.web\\.app'/,
+assert.ok(functions.includes("const ADMIN_PASSKEY_ORIGIN = 'https://salary-pro-staging.web.app'"),
   'Staging Passkeys must validate only the staging Hosting origin');
-assert.doesNotMatch(html + functions, /salarypro-admin-1fd86\\.web\\.app|1X8eXTwV5Aa1JX8EzgOYdbF7Gpr2/,
-  'Staging Admin code must not retain production Admin identity or Passkey origin');
+assert.ok(!html.includes('1X8eXTwV5Aa1JX8EzgOYdbF7Gpr2') &&
+  !functions.includes('1X8eXTwV5Aa1JX8EzgOYdbF7Gpr2'),
+  'Staging Admin code must not retain the production Admin UID');
+assert.ok(!html.includes('salarypro-admin-1fd86.web.app') &&
+  !functions.includes('salarypro-admin-1fd86.web.app'),
+  'Staging Admin code must not retain the production Passkey origin');
 
 process.stdout.write('PASS Admin dashboard structure, release guidance, cache version and server authorization guards\n');
 
