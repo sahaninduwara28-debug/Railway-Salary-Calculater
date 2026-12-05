@@ -69,6 +69,11 @@ jobs:
       - name: Run App Updates release-check regression tests
         run: node scripts/test-app-updates.js
 
+      - name: Validate Firebase Functions runtime and syntax
+        run: |
+          npm --prefix functions install --no-audit --no-fund
+          npm --prefix functions run lint
+
       - name: Run Admin dashboard regression tests
         run: node scripts/test-admin-dashboard.js
 
