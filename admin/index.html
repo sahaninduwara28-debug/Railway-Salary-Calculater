@@ -241,6 +241,42 @@ body[data-theme="light"] pre{background:#f4f7fb;color:#182b42}
   <div id="sallyAiChart" class="barlist"><div class="empty">AI සංඛ්‍යාලේඛන ලබාගනිමින්…</div></div>
   <div id="sallyAiStatus" class="status"></div>
  </section>
+ <section class="panel section-gap main-page" data-main-page="settings">
+  <div class="headrow"><h2 class="section-title">Admin Settings · පරිපාලක සැකසුම්</h2><span class="badge">THIS DEVICE</span></div>
+  <p class="muted small">Admin Dashboard පෙනුම, ගිණුම් තොරතුරු සහ Branding පෙරදසුන. තේරීම් මෙම browser/device එකේ පමණක් සුරැකේ.</p>
+  <div class="settings-grid section-gap">
+   <div class="panel">
+    <h3 class="section-title">Appearance · පෙනුම</h3>
+    <div class="settings-control"><label for="adminTheme">Theme</label><select id="adminTheme"><option value="dark">Dark · අඳුරු</option><option value="light">Light · ආලෝක</option></select></div>
+    <div class="settings-control"><label for="adminDensity">Dashboard spacing</label><select id="adminDensity"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></div>
+    <p class="settings-note">Theme සහ spacing තේරීම් මෙම browser එකේ පමණක් සුරැකේ.</p>
+   </div>
+   <div class="panel">
+    <h3 class="section-title">Admin Account · ගිණුම</h3>
+    <div class="kv section-gap"><small>Signed-in Admin</small><b id="settingsAdminEmail">—</b></div>
+    <div class="kv section-gap"><small>Admin UID</small><b id="settingsAdminUid">—</b></div>
+    <p class="settings-note">Staging Admin ගිණුමේ තොරතුරු පමණක්. වෙනත් පරිශීලක ගිණුම් වෙනස් කිරීමේ පහසුකමක් නැත.</p>
+   </div>
+  </div>
+  <div class="panel section-gap">
+   <h3 class="section-title">Branding Preview · Logo සහ App Icon පෙරදසුන</h3>
+   <p class="settings-note">ඔබ දුන් Photo 1 App Icon එකටත් Photo 2 Dashboard Header එකටත් යොදා ඇත.</p>
+   <div class="preview-brand section-gap">
+    <div><img class="app-preview" src="./app-icon.webp" alt="Salary Pro Admin app icon preview"><p class="settings-note">Photo 1 · App Icon</p></div>
+    <div><img class="header-preview" src="./dashboard-header.webp" alt="Salary Pro Admin dashboard header preview"><p class="settings-note">Photo 2 · Dashboard Header</p></div>
+   </div>
+   <div class="notice">Photo 1 PWA install icon ලෙසත් Photo 2 Dashboard header image ලෙසත් භාවිත වේ.</div>
+  </div>
+  <div class="panel section-gap">
+   <h3 class="section-title">Access & Privacy · ප්‍රවේශය සහ පෞද්ගලිකත්වය</h3>
+   <div class="grid section-gap">
+    <div class="kv"><small>Admin Access</small><b>Read-only</b></div>
+    <div class="kv"><small>User Data Editing</small><b>Disabled</b></div>
+    <div class="kv"><small>Production Connection</small><b>Not connected</b></div>
+    <div class="kv"><small>Firebase Project</small><b>salary-pro-staging</b></div>
+   </div>
+  </div>
+ </section>
  <div class="layout section-gap main-page" data-main-page="users">
   <aside class="panel">
    <div class="headrow"><h2 class="section-title">පරිශීලකයන්</h2><button id="refreshBtn">↻ Refresh</button></div>
@@ -304,7 +340,8 @@ const firebaseConfig={
  messagingSenderId:"938399497375",
  appId:"1:938399497375:web:63609f0ea641aa8c3ab6aa"
 };
-const ADMIN_UID="dpNXkKRd8Zc2Uwd3xByDlLrRbHW2";\nconst MAIN_TAB_KEY="salaryProAdminMainTab";
+const ADMIN_UID="dpNXkKRd8Zc2Uwd3xByDlLrRbHW2";
+const MAIN_TAB_KEY="salaryProAdminMainTab";
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),functions=getFunctions(app);
 const $=id=>document.getElementById(id);
 let users=[],selectedUser=null,activeTab="overview",userCursor=null,userHasMore=false,mfaResolver=null,mfaHint=null,pendingTotpSecret=null;
