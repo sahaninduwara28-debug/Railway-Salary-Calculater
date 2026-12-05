@@ -1,0 +1,36 @@
+name: Deploy Staging Admin Hosting
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging-admin-hosting
+  cancel-in-progress: false
+
+jobs:
+  deploy-admin-hosting:
+    if: github.ref == 'refs/heads/staging/firebase-admin-isolation'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout staging branch
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools
+
+      - name: Authenticate to staging Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_STAGING }}
+          project_id: salary-pro-staging
+
+      - name: Deploy Admin PWA Hosting only
+        run: firebase deploy --only hosting:admin --project salary-pro-staging --non-interactive
