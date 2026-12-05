@@ -15,7 +15,7 @@ assert.equal((html.match(/<h2 class="section-title">Cloud Analytics/g) || []).le
 assert.match(html, /id="syncChart"/, 'Cloud Analytics chart must remain present');
 assert.match(html, /package\.json/, 'Release instructions must refer to package.json version');
 assert.doesNotMatch(html, /v3\.5\.1/, 'Stale release tag example must not remain');
-assert.match(sw, /salary-pro-admin-shell-v4/, 'Admin PWA shell cache must be versioned after shell changes');
+assert.match(sw, /salary-pro-admin-shell-v5/, 'Admin PWA shell cache must be versioned after shell changes');
 assert.match(functions, /exports\.adminListConsentedUsers = onCall[\s\S]*?adminUid !== ADMIN_UID/,
   'Server must enforce admin UID for user listing');
 assert.match(functions, /exports\.adminReadUserData = onCall[\s\S]*?adminUid !== ADMIN_UID/,
@@ -71,6 +71,14 @@ assert.match(html, /if\(!confirm\(/,
   'JSON export must require explicit confirmation');
 assert.match(functions, /exports\.adminReadUserData = onCall[\s\S]*?await requireAdminMfa\(request\)/,
   'Private user data reads must enforce enrolled Admin MFA');
+assert.match(html, /mfaFactorSelect/,
+  'Admin MFA sign-in must let the user choose between enrolled backup authenticators');
+assert.match(html, /Add backup Authenticator/,
+  'Admin security settings must allow adding a backup authenticator');
+assert.match(html, /totp\.length<5/,
+  'Admin UI must respect Firebase maximum of five enrolled factors');
+assert.match(html, /Registered authenticators/,
+  'Admin UI must list registered authenticator labels');
 assert.match(html, /TotpMultiFactorGenerator\.generateSecret/,
   'Admin UI must support TOTP enrollment');
 assert.match(html, /TotpMultiFactorGenerator\.assertionForEnrollment/,
