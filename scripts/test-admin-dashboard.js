@@ -91,5 +91,7 @@ assert.match(html, /reauthenticateWithCredential|reauthenticateWithPopup/,
   'Admin MFA enrollment must require re-authentication');
 assert.match(html, /await signOut\(auth\)/,
   'Admin must sign out after enrollment and perform a fresh MFA sign-in');
+assert.match(html, /if\(enrolledTotp<2\)[\s\S]*?දෙවන backup Authenticator[\s\S]*?else\{[\s\S]*?await signOut\(auth\)/,
+  'Admin must remain signed in after the first factor until a backup authenticator is enrolled');
 
 process.stdout.write('PASS Admin dashboard structure, release guidance, cache version and server authorization guards\n');
