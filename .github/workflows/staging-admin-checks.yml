@@ -1,0 +1,44 @@
+name: Staging Admin Isolation Checks
+
+on:
+  push:
+    branches:
+      - staging/firebase-admin-isolation
+  pull_request:
+    branches:
+      - staging/firebase-admin-isolation
+
+jobs:
+  admin-staging-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Firebase Functions dependencies
+        run: npm --prefix functions install --no-audit --no-fund
+
+      - name: Validate Firebase Functions syntax
+        run: npm --prefix functions run lint
+
+      - name: Run Admin Dashboard regression and staging isolation tests
+        run: node scripts/test-admin-dashboard.js
+
+      - name: Verify staging Firebase project and Admin UID wiring
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -Fq '"default": "salary-pro-staging"' .firebaserc
+          grep -Fq '"salary-pro-staging": {' .firebaserc
+          grep -Fq 'dpNXkKRd8Zc2Uwd3xByDlLrRbHW2' admin/index.html
+          grep -Fq 'dpNXkKRd8Zc2Uwd3xByDlLrRbHW2' functions/index.js
+          grep -Fq 'dpNXkKRd8Zc2Uwd3xByDlLrRbHW2' firestore.rules
+          ! grep -Fq '1X8eXTwV5Aa1JX8EzgOYdbF7Gpr2' admin/index.html
+          ! grep -Fq '1X8eXTwV5Aa1JX8EzgOYdbF7Gpr2' functions/index.js
+          ! grep -Fq '1X8eXTwV5Aa1JX8EzgOYdbF7Gpr2' firestore.rules
+          echo "PASS: Staging Firebase project and Admin identity are isolated."
