@@ -81,11 +81,11 @@ assert.doesNotMatch(html, /import\\s*\\{[^}]*\\b(updateDoc|setDoc|deleteDoc)\\b/
   'Admin browser must not import Firestore document mutation methods');
 assert.ok(!html.includes('adminUpdateUser') && !html.includes('adminEditUser') && !html.includes('adminDeleteUser'),
   'Admin browser must not expose user edit or delete callable endpoints');
-assert.match(rules, /match \/users\/\\{userId\\}[\\s\\S]*?allow create, update: if signedIn\\(\\)\\s*&& request\\.auth\\.uid == userId/,
+assert.ok(rules.includes('match /users/{userId}') && rules.includes('allow create, update: if signedIn()') && rules.includes('request.auth.uid == userId'),
   'Only the matching signed-in user may create or update their own cloud record');
-assert.match(rules, /allow delete: if signedIn\\(\\) && request\\.auth\\.uid == userId/,
+assert.ok(rules.includes('allow delete: if signedIn() && request.auth.uid == userId'),
   'Only the matching signed-in user may delete their own cloud record');
-assert.match(rules, /allow get, list: if signedIn\\(\\) && request\\.auth\\.uid == userId/,
+assert.ok(rules.includes('allow get, list: if signedIn() && request.auth.uid == userId'),
   'Admin direct reads of user documents must remain denied');
 
 assert.match(html, /mfaFactorSelect/,
@@ -159,3 +159,14 @@ assert.match(functions, /request\.data\?\.passkeyFallback === true/,
   'Admin Passkey step-up must retain an explicit Firebase TOTP fallback');
 assert.match(html, /passkeyFallback:true/,
   'Admin UI must offer the existing Authenticator as a Passkey fallback');
+
+assert.ok(html.includes('data-main-tab="dashboard"') && html.includes('data-main-tab="users"') &&
+  html.includes('data-main-tab="cloud"') && html.includes('data-main-tab="sally"') &&
+  html.includes('data-main-tab="releases"') && html.includes('data-main-tab="security"') &&
+  html.includes('data-main-tab="settings"'),
+  'Admin dashboard must expose separate top-level navigation tabs');
+assert.ok(html.includes('data-main-page="settings"') && html.includes('id="adminTheme"') &&
+  html.includes('id="adminDensity"'),
+  'Settings page must include functioning theme and density controls');
+assert.ok(html.includes('src="./app-icon.webp"') && html.includes('src="./dashboard-header.webp"'),
+  'Approved App Icon and Dashboard Header preview images must be referenced');
