@@ -265,14 +265,14 @@ import{getFunctions,httpsCallable}from"https://www.gstatic.com/firebasejs/11.10.
 import{startRegistration,startAuthentication,browserSupportsWebAuthn}from"https://esm.sh/@simplewebauthn/browser@14.0.0";
 
 const firebaseConfig={
- apiKey:"AIzaSyBSH3lIizj6C-nvhabq_vnZ_ZvcunOvhbc",
- authDomain:"railway-salary-calculato-1fd86.firebaseapp.com",
- projectId:"railway-salary-calculato-1fd86",
- storageBucket:"railway-salary-calculato-1fd86.firebasestorage.app",
- messagingSenderId:"991198165482",
- appId:"1:991198165482:web:60a20d85414c8702679a93"
+ apiKey:"AIzaSyCu6CFlmWxvXcMcw9R-4m2rSOlnNLDj5OA",
+ authDomain:"salary-pro-staging.firebaseapp.com",
+ projectId:"salary-pro-staging",
+ storageBucket:"salary-pro-staging.firebasestorage.app",
+ messagingSenderId:"938399497375",
+ appId:"1:938399497375:web:63609f0ea641aa8c3ab6aa"
 };
-const ADMIN_UID="1X8eXTwV5Aa1JX8EzgOYdbF7Gpr2";
+const ADMIN_UID="dpNXkKRd8Zc2Uwd3xByDlLrRbHW2";
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),functions=getFunctions(app);
 const $=id=>document.getElementById(id);
 let users=[],selectedUser=null,activeTab="overview",userCursor=null,userHasMore=false,mfaResolver=null,mfaHint=null,pendingTotpSecret=null;
