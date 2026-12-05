@@ -117,3 +117,8 @@ assert.match(html, /Fingerprint \/ Passkey/);
 assert.match(functions, /adminPasskeyChallenges/);
 assert.match(functions, /adminPasskeys/);
 assert.match(functions, /adminPasskeyStepUps/);
+
+assert.match(functions, /request\.data\?\.passkeyFallback === true/,
+  'Admin Passkey step-up must retain an explicit Firebase TOTP fallback');
+assert.match(html, /passkeyFallback:true/,
+  'Admin UI must offer the existing Authenticator as a Passkey fallback');
