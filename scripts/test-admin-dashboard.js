@@ -71,6 +71,23 @@ assert.match(html, /if\(!confirm\(/,
   'JSON export must require explicit confirmation');
 assert.match(functions, /exports\.adminReadUserData = onCall[\s\S]*?await requireAdminMfa\(request\)/,
   'Private user data reads must enforce enrolled Admin MFA');
+
+const rules = fs.readFileSync(path.join(__dirname, '..', 'firestore.rules'), 'utf8');
+assert.match(functions, /accessMode: 'read-only'/,
+  'Admin private user-data response must explicitly declare read-only access');
+assert.match(html, /READ ONLY[\s\S]*?Editing and deletion are not available/,
+  'Admin user details must visibly state that editing and deletion are unavailable');
+assert.doesNotMatch(html, /import\\s*\\{[^}]*\\b(updateDoc|setDoc|deleteDoc)\\b/,
+  'Admin browser must not import Firestore document mutation methods');
+assert.doesNotMatch(html, /httpsCallable\\(functions,\\s*['"]admin(?:Update|Edit|Delete)User/,
+  'Admin browser must not expose user edit or delete callable endpoints');
+assert.match(rules, /match \/users\/\\{userId\\}[\\s\\S]*?allow create, update: if signedIn\\(\\)\\s*&& request\\.auth\\.uid == userId/,
+  'Only the matching signed-in user may create or update their own cloud record');
+assert.match(rules, /allow delete: if signedIn\\(\\) && request\\.auth\\.uid == userId/,
+  'Only the matching signed-in user may delete their own cloud record');
+assert.match(rules, /allow get, list: if signedIn\\(\\) && request\\.auth\\.uid == userId/,
+  'Admin direct reads of user documents must remain denied');
+
 assert.match(html, /mfaFactorSelect/,
   'Admin MFA sign-in must let the user choose between enrolled backup authenticators');
 assert.match(html, /Add backup Authenticator/,
