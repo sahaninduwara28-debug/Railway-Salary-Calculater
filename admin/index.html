@@ -385,13 +385,18 @@ $("refreshSallyAi")?.addEventListener("click",loadSallyAiAnalytics);
 async function adminStepUp(action){
  const getOptions=httpsCallable(functions,"adminPasskeyAuthenticationOptions");
  const optionsResult=await getOptions({action});
- if(!optionsResult.data?.required)return null;
- if(!browserSupportsWebAuthn())throw new Error("මෙම browser එක Passkey සඳහා සහාය නොදක්වයි. Authenticator MFA භාවිතා කරන්න.");
- const assertion=await startAuthentication({optionsJSON:optionsResult.data.options});
- const verify=httpsCallable(functions,"adminPasskeyAuthenticationVerify");
- const verified=await verify({action,response:assertion});
- if(!verified.data?.verified||!verified.data?.stepUpToken)throw new Error("Passkey verification failed.");
- return verified.data.stepUpToken;
+ if(!optionsResult.data?.required)return {stepUpToken:null,passkeyFallback:false};
+ try{
+  if(!browserSupportsWebAuthn())throw new Error("මෙම browser එක Passkey සඳහා සහාය නොදක්වයි.");
+  const assertion=await startAuthentication({optionsJSON:optionsResult.data.options});
+  const verify=httpsCallable(functions,"adminPasskeyAuthenticationVerify");
+  const verified=await verify({action,response:assertion});
+  if(!verified.data?.verified||!verified.data?.stepUpToken)throw new Error("Passkey verification failed.");
+  return {stepUpToken:verified.data.stepUpToken,passkeyFallback:false};
+ }catch(error){
+  if(!confirm("Passkey verification සාර්ථක නැහැ. දැනට verify කර ඇති Firebase Authenticator (TOTP) session එකෙන් මෙම ක්‍රියාව සිදු කරන්නද?"))throw error;
+  return {stepUpToken:null,passkeyFallback:true};
+ }
 }
 async function refreshPasskeyStatus(){
  const user=auth.currentUser;if(!user)return;
@@ -415,7 +420,6 @@ $("addPasskey").addEventListener("click",async()=>{
  button.disabled=true;
  try{
   if(!browserSupportsWebAuthn())throw new Error("මෙම browser එක WebAuthn/Passkey සඳහා සහාය නොදක්වයි.");
-  await reauthenticateAdmin(user);
   const options=await httpsCallable(functions,"adminPasskeyRegistrationOptions")({});
   const credential=await startRegistration({optionsJSON:options.data.options});
   const label=prompt("මෙම Passkey device එක හඳුනාගැනීමට නමක් දෙන්න:","My Android phone");
@@ -434,9 +438,9 @@ async function selectUser(uid){
  $("tabContent").innerHTML='<div class="empty">Private user data securely loading…</div>';
  status("loadStatus","පෞද්ගලික පරිශීලක දත්ත ආරක්ෂිතව ලබාගනිමින්…");
  try{
-  const stepUpToken=await adminStepUp("read_user");
+  const stepUp=await adminStepUp("read_user");
   const readUser=httpsCallable(functions,"adminReadUserData");
-  const result=await readUser({uid:selectedUser.__uid,stepUpToken});
+  const result=await readUser({uid:selectedUser.__uid,...stepUp});
   if(selectedUser&&selectedUser.__uid===uid){selectedUser._decryptedState=result.data.state||{};renderDetails();}
   status("loadStatus","අවසර ලත් පරිශීලක දත්ත audit log සමඟ ලබාගත්තා.","success");
  }catch(e){console.error(e);status("loadStatus","Encrypted backup විවෘත කළ නොහැක: "+e.message,"error");}
@@ -479,9 +483,9 @@ $("downloadUser").addEventListener("click",async()=>{
  if(!confirm("මෙම පරිශීලකයාගේ Salary / Attendance / OT ඇතුළු දත්ත JSON ගොනුවක් ලෙස export කිරීමට ඔබට අවශ්‍යද? මෙම ක්‍රියාව audit log එකේ සටහන් වේ."))return;
  const button=$("downloadUser");button.disabled=true;
  try{
-  const stepUpToken=await adminStepUp("audit_action");
+  const stepUp=await adminStepUp("audit_action");
   const audit=httpsCallable(functions,"adminAuditUserAction");
-  await audit({uid,action:"export_user_json",stepUpToken});
+  await audit({uid,action:"export_user_json",...stepUp});
   if(!selectedUser||selectedUser.__uid!==uid)throw new Error("Selected user changed. Please select the user again.");
   download("salary-pro-user-"+uid+".json",JSON.stringify(selectedUser,null,2),"application/json");
   status("loadStatus","JSON export එක audit log එකේ සටහන් කළා.","success");
@@ -500,9 +504,9 @@ async function loadUsers(reset=true){
  status("loadStatus","Cloud පරිශීලක සාරාංශ ලබාගනිමින්…");
  try{
   if(reset){users=[];userCursor=null;userHasMore=false;selectedUser=null;}
-  const stepUpToken=await adminStepUp("list_users");
+  const stepUp=await adminStepUp("list_users");
   const listConsentedUsers=httpsCallable(functions,"adminListConsentedUsers");
-  const result=await listConsentedUsers({limit:25,cursor:userCursor,stepUpToken});
+  const result=await listConsentedUsers({limit:25,cursor:userCursor,...stepUp});
   const page=Array.isArray(result.data?.users)?result.data.users:[];
   const seen=new Set(users.map(u=>u.__uid));
   users.push(...page.filter(u=>u&&u.__uid&&!seen.has(u.__uid)));
@@ -666,9 +670,9 @@ document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",as
  if(nextTab==="raw"&&selectedUser){
   const uid=selectedUser.__uid;
   try{
-   const stepUpToken=await adminStepUp("audit_action");
+   const stepUp=await adminStepUp("audit_action");
    const audit=httpsCallable(functions,"adminAuditUserAction");
-   await audit({uid,action:"view_raw_data",stepUpToken});
+   await audit({uid,action:"view_raw_data",...stepUp});
   }catch(e){status("loadStatus","Raw Data view අවහිර කළා: "+e.message,"error");return}
   if(!selectedUser||selectedUser.__uid!==uid)return;
  }
