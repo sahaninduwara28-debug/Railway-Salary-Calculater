@@ -83,8 +83,9 @@ async function saveAdminPasskeyChallenge(uid, purpose, challenge) {
 }
 async function consumeAdminPasskeyStepUp(request, action) {
   const credentials = await db.collection('adminPasskeys').where('uid', '==', ADMIN_UID).limit(1).get();
-  // Until the first passkey is enrolled, existing Firebase TOTP remains the bootstrap/fallback.
-  if (credentials.empty) return false;
+  // A caller may explicitly use the already-verified Firebase TOTP session as fallback.
+  // Every protected endpoint calls requireAdminMfa() before reaching this helper.
+  if (credentials.empty || request.data?.passkeyFallback === true) return false;
   const token = String(request.data?.stepUpToken || '');
   if (!/^[a-f0-9]{64}$/.test(token)) {
     throw new HttpsError('failed-precondition', 'Admin Passkey verification is required for this action.');
