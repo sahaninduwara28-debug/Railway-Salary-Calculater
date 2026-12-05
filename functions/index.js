@@ -7,6 +7,7 @@ const twilio = require('twilio');
 const admin = require('firebase-admin');
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { defineSecret } = require('firebase-functions/params');
+const { generateRegistrationOptions, verifyRegistrationResponse, generateAuthenticationOptions, verifyAuthenticationResponse } = require('@simplewebauthn/server');
 
 admin.initializeApp();
 const db = admin.firestore();
@@ -55,6 +56,224 @@ async function requireAdminMfa(request) {
   }
   return true;
 }
+
+// Admin Passkeys (WebAuthn). The browser performs local biometric/PIN verification;
+// the server stores public keys only. The exact Firebase Hosting origin is pinned.
+const ADMIN_PASSKEY_RP_ID = 'salarypro-admin-1fd86.web.app';
+const ADMIN_PASSKEY_ORIGIN = 'https://salarypro-admin-1fd86.web.app';
+const ADMIN_PASSKEY_RP_NAME = 'Salary Pro Admin';
+const ADMIN_PASSKEY_CHALLENGE_TTL_MS = 5 * 60 * 1000;
+const ADMIN_PASSKEY_STEPUP_TTL_MS = 3 * 60 * 1000;
+const ADMIN_PASSKEY_ACTIONS = ['list_users', 'read_user', 'audit_action'];
+
+function requireAdminIdentity(request) {
+  const uid = requireAuth(request);
+  if (uid !== ADMIN_UID) throw new HttpsError('permission-denied', 'Admin access is not permitted.');
+  requireRecentAdminAuth(request);
+  return uid;
+}
+async function adminPasskeyRecords() {
+  const snap = await db.collection('adminPasskeys').where('uid', '==', ADMIN_UID).get();
+  return snap.docs.map((doc) => ({ ref: doc.ref, ...doc.data() }));
+}
+async function saveAdminPasskeyChallenge(uid, purpose, challenge) {
+  await db.collection('adminPasskeyChallenges').doc(uid).set({
+    uid, purpose, challenge, createdAt: Date.now(), expiresAt: Date.now() + ADMIN_PASSKEY_CHALLENGE_TTL_MS
+  });
+}
+async function consumeAdminPasskeyStepUp(request, action) {
+  const credentials = await db.collection('adminPasskeys').where('uid', '==', ADMIN_UID).limit(1).get();
+  // Until the first passkey is enrolled, existing Firebase TOTP remains the bootstrap/fallback.
+  if (credentials.empty) return false;
+  const token = String(request.data?.stepUpToken || '');
+  if (!/^[a-f0-9]{64}$/.test(token)) {
+    throw new HttpsError('failed-precondition', 'Admin Passkey verification is required for this action.');
+  }
+  const tokenId = crypto.createHash('sha256').update(token).digest('hex');
+  const tokenRef = db.collection('adminPasskeyStepUps').doc(tokenId);
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(tokenRef);
+    const record = snap.data();
+    if (!snap.exists || record.uid !== ADMIN_UID || record.action !== action ||
+        Number(record.expiresAt || 0) < Date.now()) {
+      throw new HttpsError('permission-denied', 'Passkey verification expired or was already used. Verify again.');
+    }
+    tx.delete(tokenRef);
+  });
+  return true;
+}
+exports.adminPasskeyStatus = onCall(async (request) => {
+  requireAdminIdentity(request);
+  await requireAdminMfa(request);
+  const records = await adminPasskeyRecords();
+  return {
+    supported: true,
+    enrolled: records.length > 0,
+    credentials: records.map((r) => ({ id: r.id, label: r.label || 'Passkey', createdAt: r.createdAt || null, lastUsedAt: r.lastUsedAt || null }))
+  };
+});
+exports.adminPasskeyRegistrationOptions = onCall(async (request) => {
+  requireAdminIdentity(request);
+  await requireAdminMfa(request);
+  const account = await admin.auth().getUser(ADMIN_UID);
+  if (!account.emailVerified) throw new HttpsError('failed-precondition', 'Verify the Admin email before enrolling a Passkey.');
+  const records = await adminPasskeyRecords();
+  if (records.length >= 8) throw new HttpsError('resource-exhausted', 'Maximum of 8 Admin Passkeys are allowed.');
+  const options = await generateRegistrationOptions({
+    rpName: ADMIN_PASSKEY_RP_NAME,
+    rpID: ADMIN_PASSKEY_RP_ID,
+    userID: Buffer.from(ADMIN_UID, 'utf8'),
+    userName: account.email || ADMIN_UID,
+    userDisplayName: 'Salary Pro Administrator',
+    attestationType: 'none',
+    excludeCredentials: records.map((r) => ({ id: r.id, transports: r.transports || [] })),
+    authenticatorSelection: {
+      residentKey: 'required',
+      userVerification: 'required',
+      authenticatorAttachment: 'platform'
+    }
+  });
+  await saveAdminPasskeyChallenge(ADMIN_UID, 'registration', options.challenge);
+  return { options, expiresInSeconds: 300 };
+});
+exports.adminPasskeyRegistrationVerify = onCall(async (request) => {
+  requireAdminIdentity(request);
+  await requireAdminMfa(request);
+  const response = request.data?.response;
+  const label = String(request.data?.label || 'Admin device').trim().slice(0, 60) || 'Admin device';
+  if (!response || typeof response !== 'object') throw new HttpsError('invalid-argument', 'Passkey registration response is missing.');
+  const challengeRef = db.collection('adminPasskeyChallenges').doc(ADMIN_UID);
+  const challengeSnap = await challengeRef.get();
+  const challenge = challengeSnap.data();
+  if (!challengeSnap.exists || challenge.purpose !== 'registration' || Number(challenge.expiresAt) < Date.now()) {
+    throw new HttpsError('deadline-exceeded', 'Passkey setup expired. Start again.');
+  }
+  let verification;
+  try {
+    verification = await verifyRegistrationResponse({
+      response,
+      expectedChallenge: challenge.challenge,
+      expectedOrigin: ADMIN_PASSKEY_ORIGIN,
+      expectedRPID: ADMIN_PASSKEY_RP_ID,
+      requireUserVerification: true
+    });
+  } catch (error) {
+    console.warn('Admin Passkey registration verification rejected:', error.message);
+    throw new HttpsError('permission-denied', 'Passkey registration could not be verified. Try again.');
+  }
+  if (!verification.verified || !verification.registrationInfo?.credential) {
+    throw new HttpsError('permission-denied', 'Passkey registration was not verified.');
+  }
+  const credential = verification.registrationInfo.credential;
+  const credentialId = String(credential.id || '');
+  if (!credentialId || credentialId.length > 1024) throw new HttpsError('invalid-argument', 'Invalid Passkey credential.');
+  const credentialRef = db.collection('adminPasskeys').doc(credentialId);
+  await db.runTransaction(async (tx) => {
+    const currentChallenge = await tx.get(challengeRef);
+    if (!currentChallenge.exists || currentChallenge.data().purpose !== 'registration' ||
+        currentChallenge.data().challenge !== challenge.challenge ||
+        Number(currentChallenge.data().expiresAt) < Date.now()) {
+      throw new HttpsError('deadline-exceeded', 'Passkey setup challenge expired or was already used.');
+    }
+    const existing = await tx.get(credentialRef);
+    if (existing.exists) throw new HttpsError('already-exists', 'This Passkey is already registered.');
+    tx.create(credentialRef, {
+      uid: ADMIN_UID,
+      id: credentialId,
+      publicKey: Buffer.from(credential.publicKey).toString('base64'),
+      counter: Number(credential.counter || 0),
+      transports: Array.isArray(credential.transports) ? credential.transports : [],
+      label,
+      createdAt: Date.now(),
+      lastUsedAt: null
+    });
+    tx.delete(challengeRef);
+  });
+  await db.collection('adminVaultAudit').add({
+    adminUid: ADMIN_UID, action: 'enroll_admin_passkey', credentialId,
+    createdAt: admin.firestore.FieldValue.serverTimestamp()
+  });
+  return { verified: true, enrolled: true };
+});
+exports.adminPasskeyAuthenticationOptions = onCall(async (request) => {
+  requireAdminIdentity(request);
+  await requireAdminMfa(request);
+  const action = String(request.data?.action || '');
+  if (!ADMIN_PASSKEY_ACTIONS.includes(action)) throw new HttpsError('invalid-argument', 'Invalid Admin action.');
+  const records = await adminPasskeyRecords();
+  if (!records.length) return { required: false, options: null };
+  const options = await generateAuthenticationOptions({
+    rpID: ADMIN_PASSKEY_RP_ID,
+    userVerification: 'required',
+    allowCredentials: records.map((r) => ({ id: r.id, transports: r.transports || [] }))
+  });
+  await saveAdminPasskeyChallenge(ADMIN_UID, 'authentication:' + action, options.challenge);
+  return { required: true, options, expiresInSeconds: 300 };
+});
+exports.adminPasskeyAuthenticationVerify = onCall(async (request) => {
+  requireAdminIdentity(request);
+  await requireAdminMfa(request);
+  const action = String(request.data?.action || '');
+  if (!ADMIN_PASSKEY_ACTIONS.includes(action)) throw new HttpsError('invalid-argument', 'Invalid Admin action.');
+  const response = request.data?.response;
+  if (!response || typeof response !== 'object') throw new HttpsError('invalid-argument', 'Passkey response is missing.');
+  const credentialId = String(response.id || '');
+  const credentialRef = db.collection('adminPasskeys').doc(credentialId);
+  const [challengeSnap, credentialSnap] = await Promise.all([
+    db.collection('adminPasskeyChallenges').doc(ADMIN_UID).get(),
+    credentialRef.get()
+  ]);
+  const challenge = challengeSnap.data();
+  const credential = credentialSnap.data();
+  if (!challengeSnap.exists || challenge.purpose !== 'authentication:' + action ||
+      Number(challenge.expiresAt) < Date.now() || !credentialSnap.exists || credential.uid !== ADMIN_UID) {
+    throw new HttpsError('permission-denied', 'Passkey challenge expired or this device is not registered.');
+  }
+  let verification;
+  try {
+    verification = await verifyAuthenticationResponse({
+      response,
+      expectedChallenge: challenge.challenge,
+      expectedOrigin: ADMIN_PASSKEY_ORIGIN,
+      expectedRPID: ADMIN_PASSKEY_RP_ID,
+      credential: {
+        id: credential.id,
+        publicKey: Buffer.from(credential.publicKey, 'base64'),
+        counter: Number(credential.counter || 0),
+        transports: credential.transports || []
+      },
+      requireUserVerification: true
+    });
+  } catch (error) {
+    console.warn('Admin Passkey authentication rejected:', error.message);
+    throw new HttpsError('permission-denied', 'Fingerprint / Passkey verification failed. Try again.');
+  }
+  if (!verification.verified || !verification.authenticationInfo?.newCounter &&
+      Number(credential.counter || 0) !== 0) {
+    throw new HttpsError('permission-denied', 'Passkey verification did not complete.');
+  }
+  const token = crypto.randomBytes(32).toString('hex');
+  const tokenId = crypto.createHash('sha256').update(token).digest('hex');
+  const challengeRef = db.collection('adminPasskeyChallenges').doc(ADMIN_UID);
+  await db.runTransaction(async (tx) => {
+    const [currentChallenge, currentCredential] = await Promise.all([tx.get(challengeRef), tx.get(credentialRef)]);
+    if (!currentChallenge.exists || currentChallenge.data().challenge !== challenge.challenge ||
+        currentChallenge.data().purpose !== 'authentication:' + action ||
+        Number(currentChallenge.data().expiresAt) < Date.now() || !currentCredential.exists) {
+      throw new HttpsError('deadline-exceeded', 'Passkey challenge was already used. Verify again.');
+    }
+    tx.update(credentialRef, {
+      counter: Number(verification.authenticationInfo.newCounter || 0),
+      lastUsedAt: Date.now()
+    });
+    tx.delete(challengeRef);
+    tx.create(db.collection('adminPasskeyStepUps').doc(tokenId), {
+      uid: ADMIN_UID, action, createdAt: Date.now(), expiresAt: Date.now() + ADMIN_PASSKEY_STEPUP_TTL_MS
+    });
+  });
+  return { verified: true, stepUpToken: token, expiresInSeconds: Math.floor(ADMIN_PASSKEY_STEPUP_TTL_MS / 1000) };
+});
+
 function hmac(value, pepper) {
   return crypto.createHmac('sha256', pepper).update(value).digest('hex');
 }
@@ -183,6 +402,7 @@ exports.adminListConsentedUsers = onCall(async (request) => {
   if (adminUid !== ADMIN_UID) throw new HttpsError('permission-denied', 'Admin access is not permitted.');
   requireRecentAdminAuth(request);
   await requireAdminMfa(request);
+  await consumeAdminPasskeyStepUp(request, 'list_users');
 
   const requestedLimit = Number(request.data?.limit || 25);
   const pageSize = Number.isInteger(requestedLimit) ? Math.min(50, Math.max(1, requestedLimit)) : 25;
@@ -434,6 +654,7 @@ exports.adminAuditUserAction = onCall(async (request) => {
   if (adminUid !== ADMIN_UID) throw new HttpsError('permission-denied', 'Admin access is not permitted.');
   requireRecentAdminAuth(request);
   await requireAdminMfa(request);
+  await consumeAdminPasskeyStepUp(request, 'audit_action');
   const targetUid = String(request.data?.uid || '');
   const action = String(request.data?.action || '');
   if (!targetUid || targetUid.length > 128 || !['view_raw_data', 'export_user_json'].includes(action)) {
@@ -455,6 +676,7 @@ exports.adminReadUserData = onCall({ secrets: [VAULT_RECOVERY_PRIVATE_KEY] }, as
   if (adminUid !== ADMIN_UID) throw new HttpsError('permission-denied', 'Admin access is not permitted.');
   requireRecentAdminAuth(request);
   await requireAdminMfa(request);
+  await consumeAdminPasskeyStepUp(request, 'read_user');
   const targetUid = String(request.data?.uid || '');
   if (!targetUid || targetUid.length > 128) throw new HttpsError('invalid-argument', 'A valid user ID is required.');
   const snap = await db.collection('users').doc(targetUid).get();
