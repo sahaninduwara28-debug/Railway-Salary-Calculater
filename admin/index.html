@@ -6,9 +6,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#081321">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="icon" href="./app-icon.jpg" type="image/jpeg">
+<link rel="icon" href="./app-icon.webp" type="image/jpeg">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Salary Pro Admin">\n<link rel="apple-touch-icon" href="./app-icon.jpg">
+<meta name="apple-mobile-web-app-title" content="Salary Pro Admin">
+<link rel="apple-touch-icon" href="./app-icon.webp">
 <title>Salary Pro · Admin</title>
 <style>
 :root{
@@ -122,7 +123,7 @@ body[data-theme="light"] pre{background:#f4f7fb;color:#182b42}
 
 <header class="topbar">
  <div class="brand">
-  <img class="logo-photo" src="./dashboard-header.jpg" alt="Salary Pro Admin train emblem">
+  <img class="logo-photo" src="./dashboard-header.webp" alt="Salary Pro Admin train emblem">
   <div><h1>Salary Pro Admin</h1><p>පරිපාලක පාලක පුවරුව</p></div>
  </div>
  <div id="topActions" class="topright hidden">
@@ -155,8 +156,17 @@ body[data-theme="light"] pre{background:#f4f7fb;color:#182b42}
  <div class="notice">මෙම Dashboard එක Read-only වේ. පරිශීලක දත්ත බැලීම සඳහා ඔවුන්ගේ දැනුවත් කිරීම සහ අවසරය තිබිය යුතුය.</div>
 </section>
 
-<main id="appPanel" class="hidden">\n <nav class="main-nav" aria-label="Admin navigation">\n  <button type="button" data-main-tab="dashboard" class="active">⌂ Dashboard</button>\n  <button type="button" data-main-tab="users">♙ Users</button>\n  <button type="button" data-main-tab="cloud">▥ Cloud Analytics</button>\n  <button type="button" data-main-tab="sally">✦ Sally AI</button>\n  <button type="button" data-main-tab="releases">⇧ Release Manager</button>\n  <button type="button" data-main-tab="security">♧ Security</button>\n  <button type="button" data-main-tab="settings">⚙ Settings</button>\n </nav>
- <section class="panel section-gap">
+<main id="appPanel" class="hidden">
+ <nav class="main-nav" aria-label="Admin navigation">
+  <button type="button" data-main-tab="dashboard" class="active">⌂ Dashboard</button>
+  <button type="button" data-main-tab="users">♙ Users</button>
+  <button type="button" data-main-tab="cloud">▥ Cloud Analytics</button>
+  <button type="button" data-main-tab="sally">✦ Sally AI</button>
+  <button type="button" data-main-tab="releases">⇧ Release Manager</button>
+  <button type="button" data-main-tab="security">♧ Security</button>
+  <button type="button" data-main-tab="settings">⚙ Settings</button>
+ </nav>
+ <section class="panel section-gap main-page" data-main-page="security">
   <div class="headrow"><h2 class="section-title">Admin Security · MFA</h2><span class="badge" id="mfaBadge">CHECKING</span></div>
   <p class="muted small">Authenticator App එකක් භාවිතා කර Admin ගිණුමට දෙවන ආරක්ෂක පියවරක් එක් කරන්න. Private user data සඳහා MFA අනිවාර්ය වේ.</p>
   <div id="mfaStatus" class="status">Checking MFA status…</div>
@@ -178,21 +188,21 @@ body[data-theme="light"] pre{background:#f4f7fb;color:#182b42}
    <div class="actions"><button class="primary" id="confirmMfaEnroll">Confirm & Enable MFA</button><button id="cancelMfaEnroll">Cancel</button></div>
   </div>
  </section>
- <section class="stats">
+ <section class="stats main-page active" data-main-page="dashboard">
   <div class="panel stat"><small>Loaded Users</small><strong id="userCount">0</strong><div class="sub">මෙතෙක් load කළ consented accounts</div></div>
   <div class="panel stat"><small>Attendance Records</small><strong id="entryCount">0</strong><div class="sub">පැමිණීමේ වාර්තා</div></div>
   <div class="panel stat"><small>OT Hours</small><strong id="otHours">0</strong><div class="sub">මුළු OT පැය</div></div>
   <div class="panel stat"><small>Payslips</small><strong id="slipCount">0</strong><div class="sub">වැටුප් පත්‍රිකා</div></div>
  </section>
 
- <section class="stats">
+ <section class="stats main-page active" data-main-page="dashboard">
   <div class="panel stat"><small>Latest Sync</small><strong id="latestSync" style="font-size:16px">—</strong><div class="sub">අවසන් Cloud Sync</div></div>
   <div class="panel stat"><small>Consent Accepted</small><strong id="consentCount">0</strong><div class="sub">අවසර තහවුරු කළ ගිණුම්</div></div>
   <div class="panel stat"><small>Salary History</small><strong id="historyCount">0</strong><div class="sub">වැටුප් ඉතිහාස වාර්තා</div></div>
   <div class="panel stat"><small>Last Refreshed</small><strong id="refreshTime" style="font-size:16px">—</strong><div class="sub">Dashboard යාවත්කාලීන කිරීම</div></div>
  </section>
 
- <section class="panel section-gap">
+ <section class="panel section-gap main-page" data-main-page="releases">
   <div class="headrow"><h2 class="section-title">App Updates · Release Manager</h2><span class="badge" id="releaseBadge">CHECKING</span></div>
   <p class="muted small">Public release status for Salary Pro Ultimate. Users see published APK releases in Settings → App Updates.</p>
   <div class="grid section-gap">
@@ -213,12 +223,12 @@ body[data-theme="light"] pre{background:#f4f7fb;color:#182b42}
   <div class="small muted" id="releaseNotesPreview"></div>
  </section>
 
- <section class="panel section-gap">
+ <section class="panel section-gap main-page" data-main-page="cloud">
   <div class="headrow"><h2 class="section-title">Cloud Analytics</h2><span class="badge">LIVE DATA · READ ONLY</span></div>
   <div id="syncChart" class="barlist"></div>
  </section>
 
- <section class="panel section-gap">
+ <section class="panel section-gap main-page" data-main-page="sally">
   <div class="headrow"><h2 class="section-title">Sally AI Analytics · සැලි AI සංඛ්‍යාලේඛන</h2><span class="badge">METADATA ONLY · NO PROMPTS</span></div>
   <p class="muted small">Gemini භාවිත සංඛ්‍යාලේඛන පමණි. ප්‍රශ්න, පිළිතුරු, වැටුප්, OT හෝ පැමිණීමේ දත්ත මෙහි ගබඩා නොවේ. Metrics are client-reported and are not billing records.</p>
   <div class="stats section-gap">
@@ -324,7 +334,8 @@ function applyAdminSettings(){
 $("adminTheme")?.addEventListener("change",()=>{try{localStorage.setItem("salaryProAdminTheme",$("adminTheme").value==="light"?"light":"dark")}catch(_){}applyAdminSettings()});
 $("adminDensity")?.addEventListener("change",()=>{try{localStorage.setItem("salaryProAdminDensity",$("adminDensity").value==="compact"?"compact":"comfortable")}catch(_){}applyAdminSettings()});
 applyAdminSettings();
-\nfunction esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function arr(v){return Array.isArray(v)?v:(v&&typeof v==="object"?Object.values(v):[])}
 function obj(v){return v&&typeof v==="object"&&!Array.isArray(v)?v:{}}
 function val(o,keys){for(const k of keys)if(o&&o[k]!==undefined&&o[k]!==null&&o[k]!=="")return o[k];return null}
@@ -738,7 +749,11 @@ onAuthStateChanged(auth,async user=>{
   return;
  }
  $("loginPanel").classList.add("hidden");$("appPanel").classList.remove("hidden");$("topActions").classList.remove("hidden");
- $("adminEmail").textContent=user.email||"Admin";\n $("settingsAdminEmail").textContent=user.email||"Admin";\n $("settingsAdminUid").textContent=user.uid;\n applyAdminSettings();\n let savedTab="dashboard";try{savedTab=localStorage.getItem(MAIN_TAB_KEY)||"dashboard"}catch(_){}setMainTab(savedTab);
+ $("adminEmail").textContent=user.email||"Admin";
+ $("settingsAdminEmail").textContent=user.email||"Admin";
+ $("settingsAdminUid").textContent=user.uid;
+ applyAdminSettings();
+ let savedTab="dashboard";try{savedTab=localStorage.getItem(MAIN_TAB_KEY)||"dashboard"}catch(_){}setMainTab(savedTab);
  await refreshMfaStatus();
  await refreshPasskeyStatus();
  await loadUsers();
