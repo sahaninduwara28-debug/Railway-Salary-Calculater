@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#081321">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="icon" href="./app-icon.webp" type="image/jpeg">
+<link rel="icon" href="./app-icon.webp" type="image/webp">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Salary Pro Admin">
 <link rel="apple-touch-icon" href="./app-icon.webp">
@@ -97,6 +97,14 @@ pre{background:#071321;border:1px solid var(--line);border-radius:14px;padding:1
 }
 
 .logo-photo{width:58px;height:58px;border-radius:17px;object-fit:cover;object-position:center 34%;border:2px solid #e8c94e;box-shadow:0 8px 25px #2679ed44;flex:0 0 auto}
+.admin-hero{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:22px;min-height:150px;margin:0 0 18px;background:#0b1c30;box-shadow:0 12px 30px #0003}
+.admin-hero img{display:block;width:100%;height:clamp(150px,24vw,230px);object-fit:cover;object-position:center 34%;opacity:.88}
+.admin-hero:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#061426dd 0%,#06142688 48%,#06142618 100%)}
+.admin-hero-copy{position:absolute;z-index:1;left:clamp(16px,4vw,32px);top:50%;transform:translateY(-50%);max-width:75%;text-shadow:0 2px 10px #0009}
+.admin-hero-copy strong{display:block;font-size:clamp(19px,3vw,28px);letter-spacing:.2px}
+.admin-hero-copy span{display:block;margin-top:6px;font-size:12px;color:#e3edf8}
+@media(max-width:650px){.admin-hero{border-radius:16px;min-height:130px}.admin-hero img{height:145px;object-position:center 34%}.admin-hero-copy{max-width:82%}}
+
 .main-nav{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 12px;margin:0 0 12px;scrollbar-width:thin}
 .main-nav button{white-space:nowrap;display:flex;align-items:center;gap:8px;font-size:13px;padding:10px 14px;min-height:42px}
 .main-nav button.active{background:linear-gradient(120deg,#2464b7,#147f9b);border-color:#54a8ff;box-shadow:0 5px 18px #2679ed33}
@@ -166,6 +174,10 @@ body[data-theme="light"] pre{background:#f4f7fb;color:#182b42}
   <button type="button" data-main-tab="security">♧ Security</button>
   <button type="button" data-main-tab="settings">⚙ Settings</button>
  </nav>
+ <section class="admin-hero" aria-label="Salary Pro Admin banner">
+  <img src="./dashboard-header.webp" alt="Salary Pro Railway Admin banner">
+  <div class="admin-hero-copy"><strong>Salary Pro Admin</strong><span>Railway workforce · Secure administration</span></div>
+ </section>
  <section class="panel section-gap main-page" data-main-page="security">
   <div class="headrow"><h2 class="section-title">Admin Security · MFA</h2><span class="badge" id="mfaBadge">CHECKING</span></div>
   <p class="muted small">Authenticator App එකක් භාවිතා කර Admin ගිණුමට දෙවන ආරක්ෂක පියවරක් එක් කරන්න. Private user data සඳහා MFA අනිවාර්ය වේ.</p>

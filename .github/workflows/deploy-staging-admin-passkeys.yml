@@ -1,0 +1,55 @@
+name: Deploy Staging Admin Passkey Functions
+# Deploy only the Admin WebAuthn callable functions to the isolated staging project.
+
+on:
+  push:
+    branches:
+      - staging/firebase-admin-isolation
+    paths:
+      - "functions/**"
+      - "firebase.json"
+      - ".firebaserc"
+      - ".github/workflows/deploy-staging-admin-passkeys.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging-admin-passkey-functions
+  cancel-in-progress: false
+
+jobs:
+  deploy-admin-passkey-functions:
+    if: github.ref == 'refs/heads/staging/firebase-admin-isolation'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout staging branch
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Functions dependencies
+        run: npm --prefix functions ci --no-audit --no-fund
+
+      - name: Validate Functions syntax
+        run: npm --prefix functions run lint
+
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools
+
+      - name: Authenticate to staging Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_STAGING }}
+          project_id: salary-pro-staging
+
+      - name: Deploy Admin Passkey callable functions only
+        run: >-
+          firebase deploy
+          --only functions:adminPasskeyStatus,functions:adminPasskeyRegistrationOptions,functions:adminPasskeyRegistrationVerify,functions:adminPasskeyAuthenticationOptions,functions:adminPasskeyAuthenticationVerify
+          --project salary-pro-staging
+          --non-interactive
