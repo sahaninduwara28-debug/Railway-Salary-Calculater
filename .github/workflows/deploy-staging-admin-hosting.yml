@@ -1,7 +1,14 @@
 name: Deploy Staging Admin Hosting
 
 on:
-  workflow_dispatch:
+  push:
+    branches:
+      - staging/firebase-admin-isolation
+    paths:
+      - "admin/**"
+      - "firebase.json"
+      - ".firebaserc"
+      - ".github/workflows/deploy-staging-admin-hosting.yml"
 
 permissions:
   contents: read
