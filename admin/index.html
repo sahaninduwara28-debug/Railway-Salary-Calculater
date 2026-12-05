@@ -142,6 +142,12 @@ pre{background:#071321;border:1px solid var(--line);border-radius:14px;padding:1
   <div id="mfaFactorList" class="notice">Enrolled authenticators will appear here.</div>
   <div class="notice">ආරක්ෂිත උපදෙස: වෙනම device එකක හෝ වෙනම Authenticator app එකක backup factor එකක් එක් කරන්න. එකම phone එකේ එකම backup එකක් තබා ගැනීම phone එක නැතිවූ විට ප්‍රයෝජනවත් නොවේ. Firebase විසින් backup codes ස්වයංක්‍රීයව ලබා නොදේ.</div>
   <div class="actions"><button class="primary" id="startMfaEnroll">＋ Set up Authenticator</button></div>
+  <div class="divider" style="height:1px;background:var(--line);margin:18px 0"></div>
+  <div class="headrow"><h3 class="section-title">Fingerprint / Passkey</h3><span class="badge" id="passkeyBadge">CHECKING</span></div>
+  <p class="muted small">මෙම device එකේ fingerprint හෝ screen-lock verification භාවිතයෙන් Admin ක්‍රියා තහවුරු කරන්න. Fingerprint දත්ත server එකට යවන්නේ නැහැ.</p>
+  <div id="passkeyStatus" class="status">Checking Passkeys…</div>
+  <div id="passkeyList" class="notice">No Passkeys registered.</div>
+  <div class="actions"><button class="primary" id="addPasskey">＋ Add this device Passkey</button></div>
   <div id="mfaEnrollment" class="hidden">
    <div class="notice">Authenticator App එකේ “Enter setup key” / “Manual entry” තෝරා පහත key එක ඇතුළත් කරන්න. මෙම key එක කිසිවෙකුට share කරන්න එපා. QR code එකක් සෑදීමට third-party service එකකට secret එක යවන්නේ නැහැ.</div>
    <label>Secret key · Keep private</label>
@@ -256,6 +262,7 @@ import{initializeApp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-ap
 import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,signOut,multiFactor,TotpMultiFactorGenerator,getMultiFactorResolver,EmailAuthProvider,reauthenticateWithCredential,reauthenticateWithPopup}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import{getFirestore,collection,getDocs,collectionGroup,query,where,Timestamp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 import{getFunctions,httpsCallable}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-functions.js";
+import{startRegistration,startAuthentication,browserSupportsWebAuthn}from"https://unpkg.com/@simplewebauthn/browser@14.0.0/dist/bundle/index.js";
 
 const firebaseConfig={
  apiKey:"AIzaSyBSH3lIizj6C-nvhabq_vnZ_ZvcunOvhbc",
@@ -374,14 +381,62 @@ async function loadSallyAiAnalytics(){
 }
 $("refreshSallyAi")?.addEventListener("click",loadSallyAiAnalytics);
 
+
+async function adminStepUp(action){
+ const getOptions=httpsCallable(functions,"adminPasskeyAuthenticationOptions");
+ const optionsResult=await getOptions({action});
+ if(!optionsResult.data?.required)return null;
+ if(!browserSupportsWebAuthn())throw new Error("මෙම browser එක Passkey සඳහා සහාය නොදක්වයි. Authenticator MFA භාවිතා කරන්න.");
+ const assertion=await startAuthentication({optionsJSON:optionsResult.data.options});
+ const verify=httpsCallable(functions,"adminPasskeyAuthenticationVerify");
+ const verified=await verify({action,response:assertion});
+ if(!verified.data?.verified||!verified.data?.stepUpToken)throw new Error("Passkey verification failed.");
+ return verified.data.stepUpToken;
+}
+async function refreshPasskeyStatus(){
+ const user=auth.currentUser;if(!user)return;
+ try{
+  const statusResult=await httpsCallable(functions,"adminPasskeyStatus")({});
+  const data=statusResult.data||{},items=Array.isArray(data.credentials)?data.credentials:[];
+  $("passkeyBadge").textContent=items.length?"ENABLED · "+items.length:"NOT ENROLLED";
+  $("passkeyStatus").textContent=items.length
+   ?"Passkey සක්‍රියයි. සංවේදී Admin ක්‍රියා සඳහා device verification අවශ්‍ය වේ."
+   :"Passkey එකක් තවම නැහැ. දැනට TOTP ආරක්ෂාවෙන් ඉදිරියට යා හැක.";
+  $("passkeyList").innerHTML=items.length?"<strong>Registered devices</strong><br>"+items.map(x=>esc(x.label||"Admin device")).join("<br>"):"තවම Passkey එකක් ලියාපදිංචි කර නැහැ.";
+  $("addPasskey").disabled=items.length>=8||!browserSupportsWebAuthn();
+ }catch(e){
+  $("passkeyBadge").textContent="UNAVAILABLE";
+  status("passkeyStatus","Passkey තත්ත්වය ලබාගත නොහැක: "+e.message,"error");
+  $("addPasskey").disabled=true;
+ }
+}
+$("addPasskey").addEventListener("click",async()=>{
+ const button=$("addPasskey"),user=auth.currentUser;if(!user)return;
+ button.disabled=true;
+ try{
+  if(!browserSupportsWebAuthn())throw new Error("මෙම browser එක WebAuthn/Passkey සඳහා සහාය නොදක්වයි.");
+  await reauthenticateAdmin(user);
+  const options=await httpsCallable(functions,"adminPasskeyRegistrationOptions")({});
+  const credential=await startRegistration({optionsJSON:options.data.options});
+  const label=prompt("මෙම Passkey device එක හඳුනාගැනීමට නමක් දෙන්න:","My Android phone");
+  if(label===null)throw new Error("Passkey setup cancelled.");
+  const result=await httpsCallable(functions,"adminPasskeyRegistrationVerify")({response:credential,label});
+  if(!result.data?.verified)throw new Error("Passkey could not be verified.");
+  status("passkeyStatus","Passkey එක සාර්ථකව ලියාපදිංචි කළා. දැන් Admin private actions සඳහා fingerprint / device verification අවශ්‍යයි.","success");
+  await refreshPasskeyStatus();
+ }catch(e){status("passkeyStatus","Passkey එක එක් කළ නොහැක: "+e.message,"error")}
+ finally{button.disabled=false}
+});
+
 async function selectUser(uid){
  selectedUser=users.find(u=>u.__uid===uid)||null;activeTab="overview";renderList();renderDetails();
  if(!selectedUser)return;
  $("tabContent").innerHTML='<div class="empty">Private user data securely loading…</div>';
  status("loadStatus","පෞද්ගලික පරිශීලක දත්ත ආරක්ෂිතව ලබාගනිමින්…");
  try{
+  const stepUpToken=await adminStepUp("read_user");
   const readUser=httpsCallable(functions,"adminReadUserData");
-  const result=await readUser({uid:selectedUser.__uid});
+  const result=await readUser({uid:selectedUser.__uid,stepUpToken});
   if(selectedUser&&selectedUser.__uid===uid){selectedUser._decryptedState=result.data.state||{};renderDetails();}
   status("loadStatus","අවසර ලත් පරිශීලක දත්ත audit log සමඟ ලබාගත්තා.","success");
  }catch(e){console.error(e);status("loadStatus","Encrypted backup විවෘත කළ නොහැක: "+e.message,"error");}
@@ -424,8 +479,9 @@ $("downloadUser").addEventListener("click",async()=>{
  if(!confirm("මෙම පරිශීලකයාගේ Salary / Attendance / OT ඇතුළු දත්ත JSON ගොනුවක් ලෙස export කිරීමට ඔබට අවශ්‍යද? මෙම ක්‍රියාව audit log එකේ සටහන් වේ."))return;
  const button=$("downloadUser");button.disabled=true;
  try{
+  const stepUpToken=await adminStepUp("audit_action");
   const audit=httpsCallable(functions,"adminAuditUserAction");
-  await audit({uid,action:"export_user_json"});
+  await audit({uid,action:"export_user_json",stepUpToken});
   if(!selectedUser||selectedUser.__uid!==uid)throw new Error("Selected user changed. Please select the user again.");
   download("salary-pro-user-"+uid+".json",JSON.stringify(selectedUser,null,2),"application/json");
   status("loadStatus","JSON export එක audit log එකේ සටහන් කළා.","success");
@@ -444,8 +500,9 @@ async function loadUsers(reset=true){
  status("loadStatus","Cloud පරිශීලක සාරාංශ ලබාගනිමින්…");
  try{
   if(reset){users=[];userCursor=null;userHasMore=false;selectedUser=null;}
+  const stepUpToken=await adminStepUp("list_users");
   const listConsentedUsers=httpsCallable(functions,"adminListConsentedUsers");
-  const result=await listConsentedUsers({limit:25,cursor:userCursor});
+  const result=await listConsentedUsers({limit:25,cursor:userCursor,stepUpToken});
   const page=Array.isArray(result.data?.users)?result.data.users:[];
   const seen=new Set(users.map(u=>u.__uid));
   users.push(...page.filter(u=>u&&u.__uid&&!seen.has(u.__uid)));
@@ -609,8 +666,9 @@ document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",as
  if(nextTab==="raw"&&selectedUser){
   const uid=selectedUser.__uid;
   try{
+   const stepUpToken=await adminStepUp("audit_action");
    const audit=httpsCallable(functions,"adminAuditUserAction");
-   await audit({uid,action:"view_raw_data"});
+   await audit({uid,action:"view_raw_data",stepUpToken});
   }catch(e){status("loadStatus","Raw Data view අවහිර කළා: "+e.message,"error");return}
   if(!selectedUser||selectedUser.__uid!==uid)return;
  }
@@ -631,6 +689,7 @@ onAuthStateChanged(auth,async user=>{
  $("loginPanel").classList.add("hidden");$("appPanel").classList.remove("hidden");$("topActions").classList.remove("hidden");
  $("adminEmail").textContent=user.email||"Admin";
  await refreshMfaStatus();
+ await refreshPasskeyStatus();
  await loadUsers();
  loadAppRelease();
 });
