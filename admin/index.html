@@ -237,7 +237,7 @@ pre{background:#071321;border:1px solid var(--line);border-radius:14px;padding:1
      <button data-tab="payslips">Payslips</button>
      <button data-tab="salary">Salary Settings</button>
      <button data-tab="consent">Consent</button>
-     <button data-tab="raw">Raw Data</button>
+     <button data-tab="raw">Audited Data</button>
     </div>
     <div id="tabContent"></div>
    </div>
@@ -401,7 +401,7 @@ function tabHTML(){
   const c=consentOf(u);
   return`<h3>Cloud Privacy Consent</h3><div class="grid">${kv("Consent Status",consentYes(u)?"Accepted":"Not verified")}${kv("Consent Version",c.version||"—")}${kv("Consent UID",c.userUid||"—")}${kv("Accepted At",dateText(c.acceptedAt))}${kv("Document Updated",dateText(syncOf(u)))}</div><div class="notice">මෙය Firestore Document එකේ තිබෙන Consent තොරතුරු මත පදනම් වේ. Dashboard එකෙන් Consent එක වෙනස් කළ නොහැක.</div>`;
  }
- if(activeTab==="raw")return`<h3>Complete Firestore Document</h3><pre>${esc(JSON.stringify(s?u:u,null,2))}</pre>`;
+ if(activeTab==="raw")return`<h3>Loaded User Data · Access Audited</h3><pre>${esc(JSON.stringify(s?u:u,null,2))}</pre>`;
  return`<h3>පරිශීලක සාරාංශය</h3><div class="grid">
  ${kv("නම",nameOf(u))}${kv("Email",emailOf(u))}${kv("Employee ID",employeeOf(u))}
  ${kv("දුරකථන අංකය",p.phone||"—")}${kv("NIC",p.nic||"—")}${kv("Workplace",p.workplace||"—")}
@@ -414,9 +414,19 @@ function download(name,content,type){
  const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement("a");
  a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-$("downloadUser").addEventListener("click",()=>{
+$("downloadUser").addEventListener("click",async()=>{
  if(!selectedUser)return;
- download("salary-pro-user-"+selectedUser.__uid+".json",JSON.stringify(selectedUser,null,2),"application/json");
+ const uid=selectedUser.__uid;
+ if(!confirm("මෙම පරිශීලකයාගේ Salary / Attendance / OT ඇතුළු දත්ත JSON ගොනුවක් ලෙස export කිරීමට ඔබට අවශ්‍යද? මෙම ක්‍රියාව audit log එකේ සටහන් වේ."))return;
+ const button=$("downloadUser");button.disabled=true;
+ try{
+  const audit=httpsCallable(functions,"adminAuditUserAction");
+  await audit({uid,action:"export_user_json"});
+  if(!selectedUser||selectedUser.__uid!==uid)throw new Error("Selected user changed. Please select the user again.");
+  download("salary-pro-user-"+uid+".json",JSON.stringify(selectedUser,null,2),"application/json");
+  status("loadStatus","JSON export එක audit log එකේ සටහන් කළා.","success");
+ }catch(e){status("loadStatus","Export අවහිර කළා: "+e.message,"error")}
+ finally{button.disabled=false}
 });
 function csvCell(v){return'"'+String(v??"").replace(/"/g,'""')+'"'}
 $("exportUsers").addEventListener("click",()=>{
@@ -574,7 +584,18 @@ $("refreshReleaseBtn").addEventListener("click",loadAppRelease);
 $("searchInput").addEventListener("input",renderList);
 $("dateFilter").addEventListener("change",renderList);
 $("consentFilter").addEventListener("change",renderList);
-document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{activeTab=b.dataset.tab;renderDetails()}));
+document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",async()=>{
+ const nextTab=b.dataset.tab;
+ if(nextTab==="raw"&&selectedUser){
+  const uid=selectedUser.__uid;
+  try{
+   const audit=httpsCallable(functions,"adminAuditUserAction");
+   await audit({uid,action:"view_raw_data"});
+  }catch(e){status("loadStatus","Raw Data view අවහිර කළා: "+e.message,"error");return}
+  if(!selectedUser||selectedUser.__uid!==uid)return;
+ }
+ activeTab=nextTab;renderDetails();
+}));
 
 onAuthStateChanged(auth,async user=>{
  if(!user){
