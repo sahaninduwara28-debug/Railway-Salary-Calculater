@@ -15,7 +15,7 @@ const helper=root.slice(helperStart,helperEnd);
 assert.ok(root.includes('await upsertAdminDirectoryEntry(scheduledUid'),'Automatic sync must update the directory');
 assert.ok(root.includes('await upsertAdminDirectoryEntry(syncUid'),'Manual sync must update the directory');
 assert.ok(root.includes("window._dbMod.deleteDoc(window._dbMod.doc(db,'adminDirectory',uid))"),'Revoking cloud consent must remove the directory projection');
-assert.ok(helper.includes('privacyConsent.accepted!==true')&&helper.includes('CLOUD_CONSENT_VERSION'),'Directory writes must require matching consent');
+assert.ok(helper.includes('privacyConsent?.accepted!==true')&&helper.includes('CLOUD_CONSENT_VERSION'),'Directory writes must require matching consent');
 assert.ok(helper.includes('encryptedBackup:!!encryptedBackup'),'Directory may contain only an encrypted-backup presence flag');
 assert.ok(!helper.includes('state.entries')&&!helper.includes('state.history')&&!helper.includes('paysheets')&&!helper.includes('envelope'),'Directory projection must not copy salary, attendance or backup payloads');
 assert.ok(rules.includes('function isRecentAdmin()')&&rules.includes('auth_time')&&rules.includes('<= 600000'),'Admin reads must require a recent sign-in');
