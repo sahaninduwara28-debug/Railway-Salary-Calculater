@@ -36,10 +36,10 @@ jobs:
 
       - name: Install Staging Firebase Android configuration
         env:
-          GOOGLE_SERVICES_JSON_STAGING: \${{ secrets.GOOGLE_SERVICES_JSON_STAGING }}
+          GOOGLE_SERVICES_JSON_STAGING: ${{ secrets.GOOGLE_SERVICES_JSON_STAGING }}
         run: |
           set -euo pipefail
-          if [ -z "\${GOOGLE_SERVICES_JSON_STAGING:-}" ]; then
+          if [ -z "${GOOGLE_SERVICES_JSON_STAGING:-}" ]; then
             echo "::error::Missing GOOGLE_SERVICES_JSON_STAGING. Add the Staging Android google-services.json as a GitHub Actions secret before building."
             exit 1
           fi
