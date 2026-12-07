@@ -7,15 +7,15 @@ const assert = require('node:assert/strict');
 const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'www', 'index.html'), 'utf8');
 
-assert.match(html, /<meta name="application-version" content="3\\.5\\.4"/);
-assert.match(html, /<option value="0">Immediately · App goes to background<\\/option>/);
-assert.match(html, /if \\(minutes === 0\\) return;/, 'Immediate must be background-only, not a foreground timeout');
+assert.match(html, /<meta name="application-version" content="3\.5\.4"/);
+assert.match(html, /<option value="0">Immediately · App goes to background<\/option>/);
+assert.match(html, /if \(minutes === 0\) return;/, 'Immediate must be background-only, not a foreground timeout');
 assert.match(html, /FLAG_SECURE blocks screenshots, screen recording and Recent Apps previews/);
-assert.match(html, /window\\.addEventListener\\('salaryProAppBackground'/);
-assert.match(html, /window\\.addEventListener\\('salaryProAppForeground'/);
-assert.match(html, /window\\.addEventListener\\('salaryProAppConfigurationChanged'/);
-assert.match(html, /function finishAppUnlock\\(\\)[\\s\\S]*?removeItem\\('salaryProAppBackgroundAt'\\)/);
-assert.match(html, /if \\(isAppLockEnabled\\(\\)\\)[\\s\\S]*?lockOverlay\\.classList\\.remove\\('hidden'\\)/);
+assert.match(html, /window\.addEventListener\('salaryProAppBackground'/);
+assert.match(html, /window\.addEventListener\('salaryProAppForeground'/);
+assert.match(html, /window\.addEventListener\('salaryProAppConfigurationChanged'/);
+assert.match(html, /function finishAppUnlock\(\)[\s\S]*?removeItem\('salaryProAppBackgroundAt'\)/);
+assert.match(html, /if \(isAppLockEnabled\(\)\)[\s\S]*?lockOverlay\.classList\.remove\('hidden'\)/);
 
 const start = html.indexOf('const SALARY_PRO_BACKGROUND_AT_KEY');
 const end = html.indexOf('function derToRaw', start);
@@ -53,7 +53,7 @@ const context = {
   }
 };
 vm.createContext(context);
-vm.runInContext(html.slice(start, end) + '\\nglobalThis.__handlers={handleSalaryProAppBackground,handleSalaryProAppForeground,handleSalaryProConfigurationChanged};', context);
+vm.runInContext(html.slice(start, end) + '\nglobalThis.__handlers={handleSalaryProAppBackground,handleSalaryProAppForeground,handleSalaryProConfigurationChanged};', context);
 
 // Immediately: leaving the app locks, and returning never shows Dashboard before unlock.
 context.__handlers.handleSalaryProAppBackground();
