@@ -29,8 +29,15 @@ with tempfile.TemporaryDirectory(prefix="salary-pro-native-security-") as temp:
     )
     java.write_text(
         'package lk.salarypro.ultimate;\n\n'
+        'import android.os.Bundle;\n'
         'import com.getcapacitor.BridgeActivity;\n\n'
-        'public class MainActivity extends BridgeActivity { }\n',
+        'public class MainActivity extends BridgeActivity {\n'
+        '    @Override\n'
+        '    public void onCreate(Bundle savedInstanceState) {\n'
+        '        super.onCreate(savedInstanceState);\n'
+        '    }\n'
+        '    private void keepExistingBehavior() { System.out.println("keep"); }\n'
+        '}\n',
         encoding="utf-8",
     )
 
@@ -47,6 +54,9 @@ with tempfile.TemporaryDirectory(prefix="salary-pro-native-security-") as temp:
     for required in patch.REQUIRED_CONFIG_CHANGES:
         assert required in config, f"Missing Android configChanges value: {required}"
     assert len(config) == len(set(config)), "Duplicate Android configChanges values were added"
+    assert "keepExistingBehavior()" in java_after_first, "Existing custom native method must be preserved"
+    assert java_after_first.count("super.onCreate(savedInstanceState);") == 1, "Existing onCreate must be preserved exactly once"
+    assert java_after_first.count("applySalaryProSecureWindow();") >= 2, "FLAG_SECURE must be applied before and after super.onCreate"
 
     for required in (
         "WindowManager.LayoutParams.FLAG_SECURE",
