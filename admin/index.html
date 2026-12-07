@@ -252,8 +252,10 @@ body[data-theme="light"] .admin-lock-card input{background:#f7f9fc;color:#14243a
  </section>
 
  <section class="panel section-gap main-page" data-main-page="cloud">
-  <div class="headrow"><h2 class="section-title">Cloud Analytics</h2><span class="badge">LIVE DATA · READ ONLY</span></div>
+  <div class="headrow"><h2 class="section-title">Cloud Analytics</h2><span class="badge">CONSENTED DIRECTORY · READ ONLY</span><button id="refreshCloudAnalytics" type="button">↻ Refresh</button></div>
+  <p class="muted small">Cloud Sync activity metadata only. Salary and attendance backup contents are not queried here.</p>
   <div id="syncChart" class="barlist"></div>
+  <div id="cloudAnalyticsStatus" class="status">Cloud Analytics has not loaded yet.</div>
  </section>
 
  <section class="panel section-gap main-page" data-main-page="sally">
@@ -350,12 +352,12 @@ body[data-theme="light"] .admin-lock-card input{background:#f7f9fc;color:#14243a
   <section class="panel">
    <div id="detailEmpty" class="empty">විස්තර බැලීමට පරිශීලකයෙකු තෝරන්න.</div>
    <div id="detail" class="hidden">
-    <div class="notice" role="status">READ ONLY · Admin can view consented personal, salary, attendance and OT records. Editing and deletion are not available.</div>
+    <div class="notice" role="status">DIRECTORY SUMMARY ONLY · This browser reads consented email, last cloud-sync time and encrypted-backup presence only. Salary, attendance, leave and payslip contents are not loaded directly.</div>
     <div class="headrow">
      <div><h2 class="section-title" id="detailName"></h2><p class="muted small" id="detailMeta"></p></div>
-     <button id="downloadUser">JSON ↓</button>
+     <button id="downloadUser" class="hidden">JSON ↓</button>
     </div>
-    <div class="tabs">
+    <div class="tabs hidden" id="userDetailTabs">
      <button data-tab="overview" class="active">සාරාංශය</button>
      <button data-tab="profile">Profile</button>
      <button data-tab="records">Attendance / OT</button>
@@ -399,7 +401,7 @@ body[data-theme="light"] .admin-lock-card input{background:#f7f9fc;color:#14243a
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,signOut,multiFactor,TotpMultiFactorGenerator,getMultiFactorResolver,EmailAuthProvider,reauthenticateWithCredential,reauthenticateWithPopup,getIdTokenResult}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-import{getFirestore,collection,getDocs,collectionGroup,query,where,Timestamp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import{getFirestore,collection,getDocs,collectionGroup,query,where,Timestamp,documentId,limit,orderBy,startAfter}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 import{getFunctions,httpsCallable}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-functions.js";
 
 
@@ -495,11 +497,12 @@ function filtered(){
 }
 function renderList(){
  const list=filtered();
- $("userList").innerHTML=list.length?list.map(u=>`
- <div class="user ${selectedUser?.__uid===u.__uid?"active":""}" data-uid="${esc(u.__uid)}">
- <strong>${esc(nameOf(u))}</strong><small>${esc(emailOf(u))}</small><br>
- <small>ID: ${esc(employeeOf(u))} · Sync: ${esc(dateText(syncOf(u)))}</small><br>
- <small>${consentYes(u)?"● Consent Accepted":"● Consent unverified"}</small></div>`).join(""):'<div class="empty">පරිශීලකයන් හමු නොවීය.</div>';
+ $("userList").innerHTML=list.length?list.map(u=>
+  '<div class="user '+(selectedUser?.__uid===u.__uid?"active":"")+'" data-uid="'+esc(u.__uid)+'">'+
+  '<strong>'+esc(emailOf(u)||u.__uid)+'</strong><small>'+esc(u.__uid)+'</small><br>'+
+  '<small>Last cloud sync: '+esc(dateText(syncOf(u)))+'</small><br>'+
+  '<small>'+(consentYes(u)?"● Consent Accepted":"● Consent unverified")+' · '+(u.encryptedBackup?"Encrypted backup":"Standard backup")+'</small></div>').join("")
+  :'<div class="empty">පරිශීලකයන් හමු නොවීය.</div>';
  document.querySelectorAll(".user").forEach(el=>el.addEventListener("click",()=>selectUser(el.dataset.uid)));
 }
 function renderStats(){
@@ -520,11 +523,31 @@ function renderStats(){
  const max=Math.max(1,...counts.map(x=>x.n));
  $("syncChart").innerHTML=counts.map(x=>`<div class="barrow"><span>${esc(x.label)}</span><div class="track"><div class="fill" style="width:${x.n/max*100}%"></div></div><b>${x.n}</b></div>`).join("");
 }
+async function loadCloudAnalytics(){
+ const statusEl=$("cloudAnalyticsStatus");
+ if(statusEl)statusEl.textContent="Consent-aware Cloud Directory metrics loading…";
+ try{
+  const metricsQuery=query(collection(db,"adminDirectory"),where("privacyConsent.accepted","==",true),where("privacyConsent.version","==","salarypro-cloud-consent-v1"),orderBy(documentId()),limit(500));
+  const snapshot=await getDocs(metricsQuery);
+  const rows=snapshot.docs.map(d=>({...d.data(),__uid:d.id})).filter(consentYes);
+  const counts=Array.from({length:7},(_,i)=>{
+   const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(6-i));
+   return{label:d.toLocaleDateString(undefined,{weekday:"short"}),n:rows.filter(x=>{const value=dateOf(syncOf(x));return value&&value.toDateString()===d.toDateString();}).length};
+  });
+  const max=Math.max(1,...counts.map(x=>x.n));
+  $("syncChart").innerHTML=counts.map(x=>'<div class="barrow"><span>'+esc(x.label)+'</span><div class="track"><div class="fill" style="width:'+(x.n/max*100)+'%"></div></div><b>'+x.n+'</b></div>').join("");
+  if(statusEl)statusEl.textContent="Showing "+rows.length+(snapshot.size>=500?" of up to 500":"")+" consented directory records. No payroll or attendance content was read."; 
+ }catch(error){
+  console.error("Cloud analytics load failed:",error);
+  if(statusEl)statusEl.textContent="Cloud Analytics unavailable: "+(error?.message||"permission or index issue");
+ }
+}
+$("refreshCloudAnalytics")?.addEventListener("click",loadCloudAnalytics);
 async function loadSallyAiAnalytics(){
  const statusEl=$("sallyAiStatus");
  try{
   const since=new Date(Date.now()-30*86400000);
-  const usageQuery=query(collectionGroup(db,"daily"),where("updatedAt",">=",Timestamp.fromDate(since)));
+  const usageQuery=query(collectionGroup(db,"daily"),where("updatedAt",">=",Timestamp.fromDate(since)),limit(500));
   const snap=await getDocs(usageQuery);
   const rows=snap.docs.map(d=>({...d.data(),__userId:d.ref.parent.parent?.id||""}));
   const total=rows.reduce((n,x)=>n+number(x.totalRequests),0);
@@ -539,7 +562,7 @@ async function loadSallyAiAnalytics(){
   const daily=Array.from({length:14},(_,i)=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(13-i));const key=d.toLocaleDateString("en-CA");return{key,label:d.toLocaleDateString(undefined,{month:"short",day:"numeric"}),n:rows.filter(x=>x.dayKey===key).reduce((sum,x)=>sum+number(x.totalRequests),0)}});
   const max=Math.max(1,...daily.map(x=>x.n));
   $("sallyAiChart").innerHTML=daily.map(x=>'<div class="barrow"><span>'+esc(x.label)+'</span><div class="track"><div class="fill" style="width:'+(x.n/max*100)+'%"></div></div><b>'+x.n+'</b></div>').join("");
-  if(statusEl)statusEl.textContent="Last 30 days · "+rows.length+" per-user daily metric documents · No prompts or responses are stored.";
+  if(statusEl)statusEl.textContent="Last 30 days · "+rows.length+(snap.size>=500?" of up to 500":"")+" daily metric documents · No prompts or responses are stored.";
  }catch(e){
   console.error("Sally AI analytics load failed:",e);
   if(statusEl)statusEl.textContent="AI analytics unavailable: "+e.message;
@@ -640,26 +663,27 @@ $("enableAdminBiometric").addEventListener("click",enableAdminBiometric);$("disa
 $("adminAutoLockToggle").addEventListener("change",()=>{localStorage.setItem(ADMIN_AUTO_LOCK_KEY,$("adminAutoLockToggle").checked?"1":"0");if($("adminAutoLockToggle").checked)localStorage.setItem(ADMIN_LAST_ACTIVITY_KEY,String(Date.now()));scheduleAdminAutoLock();updateAdminLocalStatus();});
 $("adminAutoLockSeconds").addEventListener("change",()=>{const seconds=Number($("adminAutoLockSeconds").value);if(![0,15,30,60,120,300,600,900,1800,3600].includes(seconds))return;localStorage.setItem(ADMIN_AUTO_LOCK_SECONDS_KEY,String(seconds));localStorage.setItem(ADMIN_LAST_ACTIVITY_KEY,String(Date.now()));scheduleAdminAutoLock();});
 async function adminStepUp(action){const user=auth.currentUser;if(!user)throw new Error("Admin sign-in session is missing.");let token=await getIdTokenResult(user,true),authTime=Number(token.claims?.auth_time||0),now=Math.floor(Date.now()/1000);if(!authTime||authTime>now+60||now-authTime>8*60){await reauthenticateAdmin(user);token=await getIdTokenResult(user,true);authTime=Number(token.claims?.auth_time||0);now=Math.floor(Date.now()/1000);}if(!authTime||authTime>now+60||now-authTime>9*60)throw new Error("For security, sign out and sign in again before accessing private Admin data.");const enrolled=multiFactor(user).enrolledFactors.some(f=>f.factorId===TotpMultiFactorGenerator.FACTOR_ID),factor=String(token.claims?.firebase?.sign_in_second_factor||"");if(enrolled&&factor!=="totp")throw new Error("A fresh Firebase Authenticator sign-in is required for this Admin account.");return{stepUpToken:null,passkeyFallback:true};}
-async function selectUser(uid){
- selectedUser=users.find(u=>u.__uid===uid)||null;activeTab="overview";renderList();renderDetails();
- if(!selectedUser)return;
- $("tabContent").innerHTML='<div class="empty">Private user data securely loading…</div>';
- status("loadStatus","පෞද්ගලික පරිශීලක දත්ත ආරක්ෂිතව ලබාගනිමින්…");
- try{
-  const stepUp=await adminStepUp("read_user");
-  const readUser=httpsCallable(functions,"adminReadUserData");
-  const result=await readUser({uid:selectedUser.__uid,...stepUp});
-  if(selectedUser&&selectedUser.__uid===uid){selectedUser._decryptedState=result.data.state||{};renderDetails();}
-  status("loadStatus","අවසර ලත් පරිශීලක දත්ත audit log සමඟ ලබාගත්තා.","success");
- }catch(e){console.error(e);status("loadStatus","Encrypted backup විවෘත කළ නොහැක: "+e.message,"error");}
+function selectUser(uid){
+ selectedUser=users.find(u=>u.__uid===uid)||null;
+ renderList();renderDetails();
 }
 function renderDetails(){
- if(!selectedUser){$("detail").classList.add("hidden");$("detailEmpty").classList.remove("hidden");return}
+ if(!selectedUser){
+  $("detail").classList.add("hidden");$("detailEmpty").classList.remove("hidden");
+  $("userDetailTabs").classList.add("hidden");$("downloadUser").classList.add("hidden");return;
+ }
  $("detailEmpty").classList.add("hidden");$("detail").classList.remove("hidden");
- $("detailName").textContent=nameOf(selectedUser);
- $("detailMeta").textContent="UID: "+selectedUser.__uid+" · "+emailOf(selectedUser)+" · Sync: "+dateText(syncOf(selectedUser));
- $("tabContent").innerHTML=tabHTML();
- document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===activeTab));
+ $("detailName").textContent=emailOf(selectedUser)||selectedUser.__uid;
+ $("detailMeta").textContent="UID: "+selectedUser.__uid+" · Last cloud sync: "+dateText(syncOf(selectedUser));
+ $("userDetailTabs").classList.add("hidden");$("downloadUser").classList.add("hidden");
+ const c=consentOf(selectedUser);
+ $("tabContent").innerHTML="<h3>Cloud Directory Record</h3><div class=\"grid\">"
+  +kv("Email",emailOf(selectedUser)||"—")
+  +kv("Cloud Consent",consentYes(selectedUser)?"Accepted":"Not verified")
+  +kv("Consent accepted",dateText(c.acceptedAt))
+  +kv("Last cloud sync",dateText(syncOf(selectedUser)))
+  +kv("Encrypted backup marker",selectedUser.encryptedBackup?"Present":"Not present")
+  +"</div><div class=\"notice section-gap\">මෙහි පෙන්වන්නේ අනුමැතිය සහිත directory metadata පමණයි. Salary, attendance, OT, leave, paysheet සහ encrypted backup අන්තර්ගතය මෙම browser එකට ලබාගන්නේ නැහැ. ඒවා සඳහා ආරක්ෂිත server-side Functions deployment එකක් අවශ්‍යයි.</div>";
 }
 function tabHTML(){
  const u=selectedUser,s=stateOf(u),p=profileOf(u),entries=entriesOf(u),hist=historyOf(u),slips=slipsOf(u),settings=settingsOf(u);
@@ -709,24 +733,43 @@ $("exportUsers").addEventListener("click",()=>{
 async function loadUsers(reset=true){
  $("refreshBtn").disabled=true;
  const moreButton=$("loadMoreUsers");if(moreButton)moreButton.disabled=true;
- status("loadStatus","Cloud පරිශීලක සාරාංශ ලබාගනිමින්…");
+ status("loadStatus","අනුමැතිය සහිත Cloud Directory සාරාංශ ලබාගනිමින්…");
  try{
   if(reset){users=[];userCursor=null;userHasMore=false;selectedUser=null;}
-  const stepUp=await adminStepUp("list_users");
-  const listConsentedUsers=httpsCallable(functions,"adminListConsentedUsers");
-  const result=await listConsentedUsers({limit:25,cursor:userCursor,...stepUp});
-  const page=Array.isArray(result.data?.users)?result.data.users:[];
+  await adminStepUp("list_users");
+  const constraints=[
+   where("privacyConsent.accepted","==",true),
+   where("privacyConsent.version","==","salarypro-cloud-consent-v1"),
+   orderBy(documentId())
+  ];
+  if(userCursor)constraints.push(startAfter(userCursor));
+  constraints.push(limit(26));
+  const directoryQuery=query(collection(db,"adminDirectory"),...constraints);
+  const result=await getDocs(directoryQuery);
+  const pageDocs=result.docs.slice(0,25);
+  const page=pageDocs.map(d=>({...d.data(),__uid:d.id})).filter(u=>consentYes(u));
   const seen=new Set(users.map(u=>u.__uid));
-  users.push(...page.filter(u=>u&&u.__uid&&!seen.has(u.__uid)));
-  userCursor=result.data?.nextCursor||null;
-  userHasMore=result.data?.hasMore===true;
+  users.push(...page.filter(u=>!seen.has(u.__uid)));
+  userHasMore=result.docs.length>25;
+  userCursor=userHasMore&&pageDocs.length?pageDocs[pageDocs.length-1]:null;
   if(selectedUser)selectedUser=users.find(u=>u.__uid===selectedUser.__uid)||null;
   renderStats();renderList();renderDetails();
   if(moreButton){moreButton.classList.toggle("hidden",!userHasMore);moreButton.disabled=false;}
-  if(reset)await loadSallyAiAnalytics();
-  status("loadStatus",users.length+" දෙනෙකුගේ consent summary පමණක් ලබාගෙන ඇත. තවත් තිබේ නම් Load More භාවිතා කරන්න.","success");
- }catch(e){console.error(e);status("loadStatus","දත්ත ලබාගැනීමට නොහැකි වුණා: "+e.message,"error");if(moreButton)moreButton.disabled=false}
- finally{$("refreshBtn").disabled=false}
+  if(reset){await loadCloudAnalytics();await loadSallyAiAnalytics();}
+  status("loadStatus",users.length
+   ?users.length+" consented directory entries loaded. Full salary/attendance backups remain server-mediated."
+   :"තවම Directory entries නැහැ. පරිශීලකයන් නව Salary Pro version එකෙන් Cloud Sync එකක් සාර්ථකව කළ පසු මෙහි පෙන්වයි.","success");
+ }catch(e){
+  console.error(e);
+  const code=String(e?.code||"");
+  const message=code.includes("permission-denied")
+   ?"Admin Directory access denied. Confirm the Staging Admin account and that the latest Firestore Rules are deployed."
+   :code.includes("failed-precondition")
+    ?"Admin session expired or Firestore index is not ready. Sign in again and retry."
+    :"Directory could not be loaded: "+(e?.message||"unknown error");
+  status("loadStatus",message,"error");
+  if(moreButton)moreButton.disabled=false;
+ }finally{$("refreshBtn").disabled=false;}
 }
 const RELEASES_LATEST_API="https://api.github.com/repos/sahaninduwara28-debug/Railway-Salary-Calculater/releases/latest";
 async function loadAppRelease(){

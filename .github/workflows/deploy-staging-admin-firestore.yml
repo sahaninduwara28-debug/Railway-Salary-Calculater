@@ -1,0 +1,41 @@
+name: Deploy Staging Admin Firestore Rules and Indexes
+
+on:
+  push:
+    branches:
+      - staging/firebase-admin-isolation
+    paths:
+      - "firestore.rules"
+      - "firestore.indexes.json"
+      - "firebase.json"
+      - ".firebaserc"
+      - ".github/workflows/deploy-staging-admin-firestore.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging-admin-firestore
+  cancel-in-progress: false
+
+jobs:
+  deploy-staging-firestore:
+    if: github.ref == 'refs/heads/staging/firebase-admin-isolation'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout staging branch
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools
+      - name: Authenticate to staging Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_STAGING }}
+          project_id: salary-pro-staging
+      - name: Deploy Firestore rules and indexes only
+        run: firebase deploy --only firestore:rules,firestore:indexes --project salary-pro-staging --non-interactive

@@ -32,6 +32,9 @@ jobs:
       - name: Run Admin local PIN and biometric lock regression tests
         run: node scripts/test-admin-device-lock.js
 
+      - name: Run consented Admin directory and analytics rules tests
+        run: node scripts/test-admin-directory.js
+
       - name: Verify staging Firebase project and Admin UID wiring
         shell: bash
         run: |

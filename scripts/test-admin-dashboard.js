@@ -15,7 +15,7 @@ assert.equal((html.match(/<h2 class="section-title">Cloud Analytics/g) || []).le
 assert.match(html, /id="syncChart"/, 'Cloud Analytics chart must remain present');
 assert.match(html, /package\.json/, 'Release instructions must refer to package.json version');
 assert.doesNotMatch(html, /v3\.5\.1/, 'Stale release tag example must not remain');
-assert.match(sw, /salary-pro-admin-shell-v13/, 'Admin PWA shell cache must be versioned after local device lock changes');
+assert.match(sw, /salary-pro-admin-shell-v14/, 'Admin PWA shell cache must be versioned after local device lock changes');
 assert.match(functions, /exports\.adminListConsentedUsers = onCall[\s\S]*?adminUid !== ADMIN_UID/,
   'Server must enforce admin UID for user listing');
 assert.match(functions, /exports\.adminReadUserData = onCall[\s\S]*?adminUid !== ADMIN_UID/,
@@ -75,8 +75,8 @@ assert.match(functions, /exports\.adminReadUserData = onCall[\s\S]*?await requir
 const rules = fs.readFileSync(path.join(__dirname, '..', 'firestore.rules'), 'utf8');
 assert.match(functions, /accessMode: 'read-only'/,
   'Admin private user-data response must explicitly declare read-only access');
-assert.match(html, /READ ONLY[\s\S]*?Editing and deletion are not available/,
-  'Admin user details must visibly state that editing and deletion are unavailable');
+assert.match(html, /DIRECTORY SUMMARY ONLY[\s\S]*?not loaded directly/,
+  'Admin user details must visibly state that only consented directory metadata is shown');
 assert.doesNotMatch(html, /import\\s*\\{[^}]*\\b(updateDoc|setDoc|deleteDoc)\\b/,
   'Admin browser must not import Firestore document mutation methods');
 assert.ok(!html.includes('adminUpdateUser') && !html.includes('adminEditUser') && !html.includes('adminDeleteUser'),

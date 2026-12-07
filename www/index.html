@@ -827,9 +827,28 @@ let cloudTimer=null,cloudSyncBusy=false;function localStateHasUserData(){return 
 function cloudConsentKey(uid=user?.uid){return uid?'salaryProCloudConsent:'+uid:null}
 function isCloudConsentAccepted(uid=user?.uid){const key=cloudConsentKey(uid);if(!key)return false;try{const c=JSON.parse(localStorage.getItem(key)||'null');return !!(c&&c.accepted===true&&c.version===CLOUD_CONSENT_VERSION&&c.uid===uid)}catch{return false}}
 function assertCloudSyncAllowed(uid,requireAutoSync=false){if(!uid||!user||user.uid!==uid||!isCloudConsentAccepted(uid))throw new Error('Cloud Sync consent or signed-in account changed. No cloud action was performed.');if(requireAutoSync&&localStorage.getItem('salaryProAutoSync')==='0')throw new Error('Automatic Cloud Sync is disabled.');}
+async function upsertAdminDirectoryEntry(uid,privacyConsent,encryptedBackup,lastSyncAt){
+ assertCloudSyncAllowed(uid);
+ if(!db||!window._dbMod?.doc||!window._dbMod?.setDoc)throw new Error('Firestore is not ready for Admin directory sync.');
+ const acceptedAt=String(privacyConsent?.acceptedAt||'');
+ if(privacyConsent?.accepted!==true||privacyConsent?.version!==CLOUD_CONSENT_VERSION||privacyConsent?.userUid!==uid||!acceptedAt)throw new Error('Valid Cloud Consent is required for the Admin directory.');
+ const record={uid,email:typeof user.email==='string'?user.email:null,updatedAt:String(lastSyncAt||new Date().toISOString()),privacyConsent:{accepted:true,version:CLOUD_CONSENT_VERSION,userUid:uid,acceptedAt},encryptedBackup:!!encryptedBackup};
+ await window._dbMod.setDoc(window._dbMod.doc(db,'adminDirectory',uid),record);
+}
+
 function renderCloudConsent(){const accepted=isCloudConsentAccepted(),check=document.getElementById('cloudConsentCheck'),status=document.getElementById('cloudConsentStatus'),auto=document.getElementById('autoSyncToggle');if(check)check.checked=false;if(status)status.textContent=!user?'Sign in first, then review and accept this notice to enable Cloud Sync.':accepted?'Consent accepted for this account on this device. Cloud Sync may be enabled.':'Not accepted. App data stays on this device; Cloud Sync is blocked.';if(auto){auto.disabled=!accepted;if(!accepted)auto.checked=false;else auto.checked=localStorage.getItem('salaryProAutoSync')!=='0'}const label=document.getElementById('autoSyncLabel');if(label)label.textContent=accepted&&localStorage.getItem('salaryProAutoSync')!=='0'?'On':'Off'}
 function acceptCloudConsent(){if(!user){alert('Please sign in first. Your consent is linked to your account.');return}const check=document.getElementById('cloudConsentCheck');if(!check||!check.checked){alert('Please tick the consent checkbox after reading the notice.');return}const key=cloudConsentKey();localStorage.setItem(key,JSON.stringify({accepted:true,version:CLOUD_CONSENT_VERSION,uid:user.uid,acceptedAt:new Date().toISOString()}));localStorage.setItem('salaryProAutoSync','1');renderCloudConsent();renderSyncSettings();const status=document.getElementById('cloudStatus');if(status)status.textContent='Consent accepted. Cloud Sync is enabled for this account on this device.';queueCloudSync()}
-function revokeCloudConsent(){if(!user){alert('Sign in first to manage consent for your account.');return}if(!confirm('Revoke Cloud Sync consent on this device? Future uploads and restores will be blocked. Previously uploaded cloud data will NOT be deleted automatically.'))return;const key=cloudConsentKey();if(key)localStorage.removeItem(key);localStorage.setItem('salaryProAutoSync','0');clearTimeout(cloudTimer);renderCloudConsent();renderSyncSettings();const status=document.getElementById('cloudStatus');if(status)status.textContent='Cloud consent revoked. Local-only mode is active. Previously uploaded cloud data remains in Firebase.'}
+async function revokeCloudConsent(){
+ if(!user){alert('Sign in first to manage consent for your account.');return;}
+ if(!confirm('Revoke Cloud Sync consent on this device? Future uploads and restores will be blocked. The Admin directory entry will be removed when online. Previously uploaded backup data will NOT be deleted automatically.'))return;
+ const uid=user.uid,key=cloudConsentKey(uid);if(key)localStorage.removeItem(key);localStorage.setItem('salaryProAutoSync','0');clearTimeout(cloudTimer);
+ let directoryRemoved=true;
+ try{if(db&&window._dbMod?.doc&&window._dbMod?.deleteDoc)await window._dbMod.deleteDoc(window._dbMod.doc(db,'adminDirectory',uid));}
+ catch(error){directoryRemoved=false;console.warn('Cloud consent was revoked locally, but Admin directory removal needs retry:',error);window.SalaryProDiagnostics?.recordError('cloud.directory.revoke.failed',error,{operation:'revoke-consent'});}
+ renderCloudConsent();renderSyncSettings();
+ const status=document.getElementById('cloudStatus');
+ if(status)status.textContent=directoryRemoved?'Cloud consent revoked. Admin directory entry removed. Previously uploaded backup data remains in Firebase.':'Cloud consent revoked locally. Admin directory removal failed; reconnect and retry consent revocation. Previously uploaded backup data remains in Firebase.';
+}
 function queueCloudSync(){
  const scheduledUid=user?.uid;
  if(!appReady||!isCloudConsentAccepted(scheduledUid)||localStorage.getItem('salaryProAutoSync')==='0'||!scheduledUid||!db)return;
@@ -862,6 +881,9 @@ function queueCloudSync(){
    }else if(snap.data()?.state&&JSON.stringify(state)===JSON.stringify(snap.data().state)){
     if(el)el.textContent='Cloud: already up to date';
    }else if(el){el.textContent='Cloud: local and cloud data differ — use Sync Now to choose safely';}
+   const cloudUpdatedAt=snap.exists()?(snap.data()?.updatedAt||new Date().toISOString()):new Date().toISOString();
+   try{await upsertAdminDirectoryEntry(scheduledUid,privacyConsent,localStorage.getItem('salaryProVaultEnabled')==='1'||!!snap.data()?.encryptedBackup,cloudUpdatedAt);}
+   catch(directoryError){console.warn('Admin directory update pending:',directoryError);window.SalaryProDiagnostics?.recordError('cloud.directory.sync.failed',directoryError,{operation:'auto-sync'});}
   }catch(e){const el=document.getElementById('cloudStatus');if(el)el.textContent='Cloud: sync pending ('+e.message+')'}
   finally{cloudSyncBusy=false}
  },1200)
@@ -2129,6 +2151,8 @@ async function cloudSync(){
     assertCloudSyncAllowed(syncUid);const previous=state;state=normalizeState(cloudState,{requireEntries:true});if(!persistLocalOnly()){state=previous;throw new Error('Local storage could not save downloaded data.');}buildSettings();loadProfile();render();renderPaysheets();
    }else{setProgress(0,'Sync cancelled');return;}
   }
+  try{await upsertAdminDirectoryEntry(syncUid,privacyConsent,encrypted,new Date().toISOString());}
+  catch(directoryError){console.warn('Cloud backup completed, but Admin directory update is pending:',directoryError);window.SalaryProDiagnostics?.recordError('cloud.directory.sync.failed',directoryError,{operation:'manual-sync'});}
   localStorage.setItem('salaryProLastSyncAt',new Date().toLocaleString());window.SalaryProDiagnostics?.record('info','cloud.sync.succeeded',{operation:'sync',encrypted,result:'completed'});if(status)status.textContent=encrypted?'Cloud: encrypted sync completed successfully':'Cloud: sync completed successfully';const last=document.getElementById('lastSyncLabel');if(last)last.textContent=localStorage.getItem('salaryProLastSyncAt');setProgress(100,'Sync completed');
  }catch(e){window.SalaryProDiagnostics?.recordError('cloud.sync.failed',e,{operation:'sync'});if(status)status.textContent='Cloud: sync failed';setProgress(0,'Sync failed: '+e.message);alert('Cloud sync error: '+e.message+'\nCheck Firebase Authentication, Firestore rules and document-size limits.');}
  finally{cloudSyncBusy=false;}

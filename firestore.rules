@@ -10,6 +10,32 @@ service cloud.firestore {
         && request.auth.uid == 'dpNXkKRd8Zc2Uwd3xByDlLrRbHW2';
     }
 
+    function isRecentAdmin() {
+      return isAdmin()
+        && request.auth.token.auth_time is int
+        && request.auth.token.auth_time <= request.time.toMillis() / 1000 + 60
+        && request.time.toMillis() - request.auth.token.auth_time * 1000 <= 600000;
+    }
+
+    function validAdminDirectoryEntry(userId) {
+      return request.resource.data.keys().hasOnly(['uid', 'email', 'updatedAt', 'privacyConsent', 'encryptedBackup'])
+        && request.resource.data.keys().hasAll(['uid', 'email', 'updatedAt', 'privacyConsent', 'encryptedBackup'])
+        && request.resource.data.uid == userId
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email is string
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.updatedAt is string
+        && request.resource.data.updatedAt.size() <= 64
+        && request.resource.data.encryptedBackup is bool
+        && request.resource.data.privacyConsent is map
+        && request.resource.data.privacyConsent.keys().hasOnly(['accepted', 'version', 'userUid', 'acceptedAt'])
+        && request.resource.data.privacyConsent.keys().hasAll(['accepted', 'version', 'userUid', 'acceptedAt'])
+        && request.resource.data.privacyConsent.accepted == true
+        && request.resource.data.privacyConsent.version == 'salarypro-cloud-consent-v1'
+        && request.resource.data.privacyConsent.userUid == userId
+        && request.resource.data.privacyConsent.acceptedAt is string;
+    }
+
     function hasCloudConsent() {
       return request.resource.data.keys().hasAll(['privacyConsent'])
         && request.resource.data.privacyConsent is map
@@ -33,10 +59,19 @@ service cloud.firestore {
       allow delete: if signedIn() && request.auth.uid == userId;
     }
 
-    // Admin-only collection-group reads for daily Sally AI usage metadata.
-    // This recursive match is required for collectionGroup(db, "daily") queries.
+    // Minimal directory projection: users may write only their own consented metadata.
+    // A fresh Staging Admin session can read the collection; salary/attendance backups stay in /users.
+    match /adminDirectory/{userId} {
+      allow get, list: if isRecentAdmin();
+      allow create, update: if signedIn()
+        && userId == request.auth.uid
+        && validAdminDirectoryEntry(userId);
+      allow delete: if signedIn() && userId == request.auth.uid;
+    }
+
+    // Admin-only collection-group reads for privacy-safe Sally AI usage metadata.
     match /{path=**}/daily/{dayId} {
-      allow read: if isAdmin();
+      allow read: if isRecentAdmin();
     }
 
     // Privacy-safe Sally AI usage counters. No prompts, responses, salary or attendance data.
@@ -59,7 +94,7 @@ service cloud.firestore {
           && data.model in ['gemini-3.8-flash', 'gemini-3.5-flash-lite']
           && data.platform in ['android', 'web'];
       }
-      allow read: if isAdmin();
+      allow read: if isRecentAdmin();
       allow create: if signedIn() && request.auth.uid == userId
         && validUsageShape(request.resource.data)
         && request.resource.data.createdAt == request.time
