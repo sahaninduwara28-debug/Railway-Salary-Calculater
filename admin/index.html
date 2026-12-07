@@ -295,8 +295,8 @@ body[data-theme="light"] .admin-lock-card input{background:#f7f9fc;color:#14243a
    </div>
    <div class="settings-control">
     <div class="headrow"><label for="adminAutoLockToggle">Enable inactivity Auto Lock</label><input id="adminAutoLockToggle" type="checkbox" style="width:22px;min-height:22px"></div>
-    <label for="adminAutoLockMinutes">Lock after inactivity</label>
-    <select id="adminAutoLockMinutes"><option value="0" selected>Immediately · App goes to background</option><option value="1">After 1 minute in background</option><option value="30">After 30 minutes in background</option></select>
+    <label for="adminAutoLockSeconds">Lock after inactivity</label>
+    <select id="adminAutoLockSeconds"><option value="0" selected>Immediately · App goes to background</option><option value="15">After 15 seconds</option><option value="30">After 30 seconds</option><option value="60">After 1 minute</option><option value="120">After 2 minutes</option><option value="300">After 5 minutes</option><option value="600">After 10 minutes</option><option value="900">After 15 minutes</option><option value="1800">After 30 minutes</option><option value="3600">After 1 hour</option></select>
    </div>
    <div class="actions">
     <button id="changeAdminPin" type="button">🔢 Set / Change PIN</button>
@@ -549,7 +549,7 @@ $("refreshSallyAi")?.addEventListener("click",loadSallyAiAnalytics);
 
 
 const ADMIN_LOCAL_PIN_KEY="salaryProAdminLocalPinV1",ADMIN_LOCAL_BIO_KEY="salaryProAdminLocalBioV1";
-const ADMIN_AUTO_LOCK_KEY="salaryProAdminAutoLockEnabled",ADMIN_AUTO_LOCK_MINUTES_KEY="salaryProAdminAutoLockMinutes";
+const ADMIN_AUTO_LOCK_KEY="salaryProAdminAutoLockEnabled",ADMIN_AUTO_LOCK_SECONDS_KEY="salaryProAdminAutoLockSeconds",ADMIN_LEGACY_AUTO_LOCK_MINUTES_KEY="salaryProAdminAutoLockMinutes";
 const ADMIN_LAST_ACTIVITY_KEY="salaryProAdminLastActivity",ADMIN_BACKGROUND_AT_KEY="salaryProAdminBackgroundAt",ADMIN_LOCK_FAILURES_KEY="salaryProAdminLockFailures",ADMIN_LOCK_UNTIL_KEY="salaryProAdminLockUntil";
 let adminLocallyUnlocked=false,adminAutoLockTimer=null,adminBioBusy=false,adminLockMode="unlock";
 function bytesToHex(bytes){return Array.from(new Uint8Array(bytes)).map(v=>v.toString(16).padStart(2,"0")).join("");}
@@ -559,7 +559,7 @@ function getAdminPinRecord(){try{const r=JSON.parse(localStorage.getItem(ADMIN_L
 function getAdminBioRecord(){try{const r=JSON.parse(localStorage.getItem(ADMIN_LOCAL_BIO_KEY)||"null");return r&&["native","webauthn"].includes(r.mode)?r:null;}catch(_){return null;}}
 async function verifyAdminPin(pin){if(!/^\d{6}$/.test(pin))return false;const r=getAdminPinRecord();if(!r)return false;return(await hashAdminPin(pin,r.salt)).hash===r.hash;}
 function showAdminLock(mode="unlock",message=""){adminLockMode=mode;adminLocallyUnlocked=false;localStorage.removeItem(ADMIN_BACKGROUND_AT_KEY);$("adminBackgroundShield").classList.add("hidden");$("appPanel").classList.add("hidden");$("topActions").classList.add("hidden");$("adminLockGate").classList.remove("hidden");$("adminPinSetupForm").classList.toggle("hidden",mode!=="setup");$("adminPinUnlockPanel").classList.toggle("hidden",mode!=="unlock");$("adminOldPinWrap").classList.toggle("hidden",!getAdminPinRecord()||mode!=="setup");$("adminLockTitle").textContent=mode==="setup"?(getAdminPinRecord()?"Change Admin PIN":"Set Admin PIN"):"Unlock Admin";$("adminLockDescription").textContent=mode==="setup"?"Set a private six-digit PIN for this device. The PIN is hashed before it is saved.":"Enter your six-digit PIN or use the configured device biometric.";$("adminNewPin").value="";$("adminConfirmPin").value="";$("adminOldPin").value="";$("adminPinInput").value="";$("adminLockStatus").textContent=message||"";updateAdminLocalStatus();if(mode==="unlock")setTimeout(()=>$("adminPinInput").focus(),60);else setTimeout(()=>$("adminNewPin").focus(),60);}
-function updateAdminLocalStatus(){const pin=getAdminPinRecord(),bio=getAdminBioRecord();$("deviceLockBadge").textContent=pin?"PIN LOCK ENABLED":"PIN SETUP REQUIRED";$("deviceLockStatus").textContent=pin?"Local PIN lock is configured on this device.":"Create a local PIN after Admin sign-in to protect this device.";$("deviceBiometricStatus").textContent=bio?(bio.mode==="native"?"Native Android biometric unlock is enabled.":"Platform biometric / screen-lock verification is enabled in this browser."):"No local biometric unlock is configured. PIN remains available.";$("adminPinStatus").textContent=pin?"Configured · Local device only":"Not configured";$("adminBioStatus").textContent=bio?(bio.mode==="native"?"Enabled · Android native":"Enabled · Platform authenticator"):"Not configured";const auto=$("adminAutoLockToggle"),minutes=$("adminAutoLockMinutes");if(auto)auto.checked=localStorage.getItem(ADMIN_AUTO_LOCK_KEY)!=="0";if(minutes)minutes.value=String(getAdminAutoLockMinutes());const native=!!(window.Capacitor?.isNativePlatform?.()&&window.BiometricAuth);if($("enableAdminBiometric"))$("enableAdminBiometric").textContent=native?"👆 Enable Android Fingerprint / Face":"👆 Enable device biometric";if($("disableAdminBiometric"))$("disableAdminBiometric").disabled=!bio;if($("unlockAdminBioBtn"))$("unlockAdminBioBtn").classList.toggle("hidden",!bio);}
+function updateAdminLocalStatus(){const pin=getAdminPinRecord(),bio=getAdminBioRecord();$("deviceLockBadge").textContent=pin?"PIN LOCK ENABLED":"PIN SETUP REQUIRED";$("deviceLockStatus").textContent=pin?"Local PIN lock is configured on this device.":"Create a local PIN after Admin sign-in to protect this device.";$("deviceBiometricStatus").textContent=bio?(bio.mode==="native"?"Native Android biometric unlock is enabled.":"Platform biometric / screen-lock verification is enabled in this browser."):"No local biometric unlock is configured. PIN remains available.";$("adminPinStatus").textContent=pin?"Configured · Local device only":"Not configured";$("adminBioStatus").textContent=bio?(bio.mode==="native"?"Enabled · Android native":"Enabled · Platform authenticator"):"Not configured";const auto=$("adminAutoLockToggle"),seconds=$("adminAutoLockSeconds");if(auto)auto.checked=localStorage.getItem(ADMIN_AUTO_LOCK_KEY)!=="0";if(seconds)seconds.value=String(getAdminAutoLockSeconds());const native=!!(window.Capacitor?.isNativePlatform?.()&&window.BiometricAuth);if($("enableAdminBiometric"))$("enableAdminBiometric").textContent=native?"👆 Enable Android Fingerprint / Face":"👆 Enable device biometric";if($("disableAdminBiometric"))$("disableAdminBiometric").disabled=!bio;if($("unlockAdminBioBtn"))$("unlockAdminBioBtn").classList.toggle("hidden",!bio);}
 function refreshAdminDeviceSecurityUI(){updateAdminLocalStatus();}
 function finishAdminLocalUnlock(){adminLocallyUnlocked=true;localStorage.removeItem(ADMIN_BACKGROUND_AT_KEY);$("adminBackgroundShield").classList.add("hidden");$("adminLockGate").classList.add("hidden");$("appPanel").classList.remove("hidden");$("topActions").classList.remove("hidden");$("adminLockStatus").textContent="";$("adminPinInput").value="";localStorage.setItem(ADMIN_LAST_ACTIVITY_KEY,String(Date.now()));let savedTab="dashboard";try{savedTab=localStorage.getItem(MAIN_TAB_KEY)||"dashboard";}catch(_){}setMainTab(savedTab);refreshMfaStatus();refreshAdminDeviceSecurityUI();loadUsers(true);loadAppRelease();scheduleAdminAutoLock();}
 async function saveAdminPin(event){event.preventDefault();const oldPin=$("adminOldPin").value,newPin=$("adminNewPin").value,confirmPin=$("adminConfirmPin").value;if(getAdminPinRecord()&&adminLockMode==="setup"&&!await verifyAdminPin(oldPin)){$("adminLockStatus").textContent="Current PIN is incorrect. PIN was not changed.";return;}if(!/^\d{6}$/.test(newPin)||!/^\d{6}$/.test(confirmPin)){$("adminLockStatus").textContent="PIN must contain exactly six digits.";return;}if(newPin!==confirmPin){$("adminLockStatus").textContent="PIN entries do not match.";return;}try{localStorage.setItem(ADMIN_LOCAL_PIN_KEY,JSON.stringify(await hashAdminPin(newPin)));localStorage.setItem("salaryProAdminLocalLockEnabled","1");localStorage.setItem(ADMIN_LOCK_FAILURES_KEY,"0");localStorage.removeItem(ADMIN_LOCK_UNTIL_KEY);updateAdminLocalStatus();finishAdminLocalUnlock();}catch(error){$("adminLockStatus").textContent="Could not save PIN: "+error.message;}}
@@ -570,19 +570,32 @@ function fromBase64Url(v){const p=v.replace(/-/g,"+").replace(/_/g,"/")+"===".sl
 async function enableAdminBiometric(){const native=!!(window.Capacitor?.isNativePlatform?.()&&window.BiometricAuth);try{if(native){const info=await window.BiometricAuth.checkBiometry();if(!info?.isAvailable)throw new Error("Fingerprint / face authentication is not enrolled on this Android device.");await window.BiometricAuth.authenticate({reason:"Unlock Salary Pro Admin",cancelTitle:"Cancel",allowDeviceCredential:false,androidTitle:"Salary Pro Admin",androidSubtitle:"Verify your identity",androidConfirmationRequired:false});localStorage.setItem(ADMIN_LOCAL_BIO_KEY,JSON.stringify({mode:"native",createdAt:Date.now()}));}else{if(!window.PublicKeyCredential||!navigator.credentials?.create)throw new Error("This browser does not support platform biometric authentication. Use the Admin Android app or PIN.");if(!await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())throw new Error("No platform fingerprint / face authenticator is available on this device.");const credential=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{id:location.hostname,name:"Salary Pro Admin"},user:{id:crypto.getRandomValues(new Uint8Array(16)),name:auth.currentUser?.email||"salary-pro-admin",displayName:"Salary Pro Admin"},pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],authenticatorSelection:{authenticatorAttachment:"platform",residentKey:"discouraged",userVerification:"required"},timeout:60000,attestation:"none"}});if(!credential?.rawId)throw new Error("Platform biometric enrollment was cancelled.");localStorage.setItem(ADMIN_LOCAL_BIO_KEY,JSON.stringify({mode:"webauthn",credentialId:toBase64Url(credential.rawId),createdAt:Date.now()}));}localStorage.setItem("salaryProAdminLocalLockEnabled","1");updateAdminLocalStatus();$("deviceBiometricStatus").textContent="Device biometric unlock is enabled. PIN remains available as fallback.";}catch(error){$("deviceBiometricStatus").textContent="Biometric setup failed: "+error.message;alert("Biometric setup failed: "+error.message);}}
 async function unlockAdminWithBiometric(){if(adminBioBusy)return;const r=getAdminBioRecord();if(!r){$("adminLockStatus").textContent="No biometric method is registered. Use your PIN.";return;}adminBioBusy=true;$("unlockAdminBioBtn").disabled=true;try{if(r.mode==="native"){if(!window.BiometricAuth)throw new Error("Native biometric plugin is unavailable. Use your PIN.");await window.BiometricAuth.authenticate({reason:"Unlock Salary Pro Admin",cancelTitle:"Cancel",allowDeviceCredential:false,androidTitle:"Salary Pro Admin",androidSubtitle:"Verify your identity",androidConfirmationRequired:false});}else{const assertion=await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rpId:location.hostname,allowCredentials:[{type:"public-key",id:fromBase64Url(r.credentialId)}],userVerification:"required",timeout:60000}});if(!assertion?.rawId||toBase64Url(assertion.rawId)!==r.credentialId)throw new Error("Device biometric verification did not complete.");}localStorage.setItem(ADMIN_LOCK_FAILURES_KEY,"0");localStorage.removeItem(ADMIN_LOCK_UNTIL_KEY);finishAdminLocalUnlock();}catch(error){$("adminLockStatus").textContent="Biometric unlock failed: "+error.message+" · Use your PIN instead.";}finally{adminBioBusy=false;$("unlockAdminBioBtn").disabled=false;}}
 function disableAdminBiometric(){localStorage.removeItem(ADMIN_LOCAL_BIO_KEY);updateAdminLocalStatus();$("deviceBiometricStatus").textContent="Biometric unlock disabled. Your PIN remains active.";}
-function getAdminAutoLockMinutes(){
- const raw=localStorage.getItem(ADMIN_AUTO_LOCK_MINUTES_KEY);
- const minutes=raw===null?0:Number(raw);
- return [0,1,30].includes(minutes)?minutes:0;
+function getAdminAutoLockSeconds(){
+ const supported=[0,15,30,60,120,300,600,900,1800,3600];
+ const rawSeconds=localStorage.getItem(ADMIN_AUTO_LOCK_SECONDS_KEY);
+ if(rawSeconds!==null){
+  const seconds=Number(rawSeconds);
+  return supported.includes(seconds)?seconds:0;
+ }
+ // Migrate older installs which stored the selection in minutes.
+ const legacyRaw=localStorage.getItem(ADMIN_LEGACY_AUTO_LOCK_MINUTES_KEY);
+ if(legacyRaw!==null){
+  const legacyMinutes=Number(legacyRaw);
+  const migratedSeconds=legacyMinutes===0?0:legacyMinutes*60;
+  const safeSeconds=supported.includes(migratedSeconds)?migratedSeconds:60;
+  localStorage.setItem(ADMIN_AUTO_LOCK_SECONDS_KEY,String(safeSeconds));
+  return safeSeconds;
+ }
+ return 0;
 }
 function isAdminAutoLockEnabled(){return localStorage.getItem(ADMIN_AUTO_LOCK_KEY)!=="0";}
 function scheduleAdminAutoLock(){
  clearTimeout(adminAutoLockTimer);
  if(!adminLocallyUnlocked||!isAdminAutoLockEnabled())return;
- const minutes=getAdminAutoLockMinutes();
- if(minutes===0)return;
+ const seconds=getAdminAutoLockSeconds();
+ if(seconds===0)return;
  const last=Number(localStorage.getItem(ADMIN_LAST_ACTIVITY_KEY)||Date.now());
- const wait=minutes*60000-(Date.now()-last);
+ const wait=seconds*1000-(Date.now()-last);
  if(wait<=0){lockAdminNow();return;}
  adminAutoLockTimer=setTimeout(scheduleAdminAutoLock,wait);
 }
@@ -595,7 +608,7 @@ function handleAdminAppBackground(){
  if(!adminLocallyUnlocked)return;
  $("adminBackgroundShield").classList.remove("hidden");
  if(!localStorage.getItem(ADMIN_BACKGROUND_AT_KEY))localStorage.setItem(ADMIN_BACKGROUND_AT_KEY,String(Date.now()));
- if(isAdminAutoLockEnabled()&&getAdminAutoLockMinutes()===0)lockAdminNow();
+ if(isAdminAutoLockEnabled()&&getAdminAutoLockSeconds()===0)lockAdminNow();
 }
 function handleAdminAppForeground(){
  const backgroundAt=Number(localStorage.getItem(ADMIN_BACKGROUND_AT_KEY)||0);
@@ -603,9 +616,9 @@ function handleAdminAppForeground(){
  const elapsed=Date.now()-backgroundAt;
  const lastActivity=Number(localStorage.getItem(ADMIN_LAST_ACTIVITY_KEY)||backgroundAt);
  const inactiveFor=Date.now()-lastActivity;
- const minutes=getAdminAutoLockMinutes();
+ const seconds=getAdminAutoLockSeconds();
  const shouldLock=adminLocallyUnlocked&&isAdminAutoLockEnabled()&&
-  (minutes===0||elapsed>=minutes*60000||inactiveFor>=minutes*60000);
+  (seconds===0||elapsed>=seconds*1000||inactiveFor>=seconds*1000);
  localStorage.removeItem(ADMIN_BACKGROUND_AT_KEY);
  $("adminBackgroundShield").classList.add("hidden");
  if(shouldLock)lockAdminNow();
@@ -625,7 +638,7 @@ $("cancelAdminPinSetup").addEventListener("click",()=>{if(getAdminPinRecord())sh
 $("changeAdminPin").addEventListener("click",()=>showAdminLock("setup",getAdminPinRecord()?"Enter your current PIN before changing it.":"Create a local PIN for this device."));
 $("enableAdminBiometric").addEventListener("click",enableAdminBiometric);$("disableAdminBiometric").addEventListener("click",disableAdminBiometric);$("lockAdminNowSettings").addEventListener("click",lockAdminNow);$("lockAdminNowSecurity").addEventListener("click",lockAdminNow);
 $("adminAutoLockToggle").addEventListener("change",()=>{localStorage.setItem(ADMIN_AUTO_LOCK_KEY,$("adminAutoLockToggle").checked?"1":"0");if($("adminAutoLockToggle").checked)localStorage.setItem(ADMIN_LAST_ACTIVITY_KEY,String(Date.now()));scheduleAdminAutoLock();updateAdminLocalStatus();});
-$("adminAutoLockMinutes").addEventListener("change",()=>{const n=Number($("adminAutoLockMinutes").value);if(![0,1,30].includes(n))return;localStorage.setItem(ADMIN_AUTO_LOCK_MINUTES_KEY,String(n));localStorage.setItem(ADMIN_LAST_ACTIVITY_KEY,String(Date.now()));scheduleAdminAutoLock();});
+$("adminAutoLockSeconds").addEventListener("change",()=>{const seconds=Number($("adminAutoLockSeconds").value);if(![0,15,30,60,120,300,600,900,1800,3600].includes(seconds))return;localStorage.setItem(ADMIN_AUTO_LOCK_SECONDS_KEY,String(seconds));localStorage.setItem(ADMIN_LAST_ACTIVITY_KEY,String(Date.now()));scheduleAdminAutoLock();});
 async function adminStepUp(action){const user=auth.currentUser;if(!user)throw new Error("Admin sign-in session is missing.");let token=await getIdTokenResult(user,true),authTime=Number(token.claims?.auth_time||0),now=Math.floor(Date.now()/1000);if(!authTime||authTime>now+60||now-authTime>8*60){await reauthenticateAdmin(user);token=await getIdTokenResult(user,true);authTime=Number(token.claims?.auth_time||0);now=Math.floor(Date.now()/1000);}if(!authTime||authTime>now+60||now-authTime>9*60)throw new Error("For security, sign out and sign in again before accessing private Admin data.");const enrolled=multiFactor(user).enrolledFactors.some(f=>f.factorId===TotpMultiFactorGenerator.FACTOR_ID),factor=String(token.claims?.firebase?.sign_in_second_factor||"");if(enrolled&&factor!=="totp")throw new Error("A fresh Firebase Authenticator sign-in is required for this Admin account.");return{stepUpToken:null,passkeyFallback:true};}
 async function selectUser(uid){
  selectedUser=users.find(u=>u.__uid===uid)||null;activeTab="overview";renderList();renderDetails();
