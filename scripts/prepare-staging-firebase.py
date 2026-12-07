@@ -67,6 +67,8 @@ try:
         fail("Staging service-worker cache namespace is missing.")
     if "salary-pro-v3-5-shell-" in sw:
         fail("Production service-worker cache namespace is still present.")
+    if "keys.filter(key => key.startsWith('salary-pro-staging-shell-')" not in sw:
+        fail("Service-worker cleanup does not target the Staging cache namespace.")
 
 except SystemExit:
     raise
