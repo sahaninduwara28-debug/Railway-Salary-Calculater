@@ -74,14 +74,14 @@ public class MainActivity extends BridgeActivity {
     }
 
     @Override
-    protected void onResume() {
+    public void onResume() {
         applySecureWindow();
         super.onResume();
         dispatchAdminLifecycleEvent("salaryProAdminAppForeground");
     }
 
     @Override
-    protected void onStop() {
+    public void onStop() {
         dispatchAdminLifecycleEvent("salaryProAdminAppBackground");
         super.onStop();
     }
