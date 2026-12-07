@@ -15,7 +15,7 @@ assert.equal((html.match(/<h2 class="section-title">Cloud Analytics/g) || []).le
 assert.match(html, /id="syncChart"/, 'Cloud Analytics chart must remain present');
 assert.match(html, /package\.json/, 'Release instructions must refer to package.json version');
 assert.doesNotMatch(html, /v3\.5\.1/, 'Stale release tag example must not remain');
-assert.match(sw, /salary-pro-admin-shell-v11/, 'Admin PWA shell cache must be versioned after local device lock changes');
+assert.match(sw, /salary-pro-admin-shell-v12/, 'Admin PWA shell cache must be versioned after local device lock changes');
 assert.match(functions, /exports\.adminListConsentedUsers = onCall[\s\S]*?adminUid !== ADMIN_UID/,
   'Server must enforce admin UID for user listing');
 assert.match(functions, /exports\.adminReadUserData = onCall[\s\S]*?adminUid !== ADMIN_UID/,

@@ -9,6 +9,7 @@ on:
       - "admin-native/**"
       - "admin/**"
       - "src/admin-native-auth.js"
+      - "scripts/patch-admin-android-security.py"
       - ".github/workflows/build-staging-admin-android.yml"
 
 permissions:
@@ -60,6 +61,9 @@ jobs:
 
       - name: Sync Capacitor and native biometric plugin
         run: npx cap sync android
+
+      - name: Apply Android secure-window and background lifecycle protection
+        run: python ../scripts/patch-admin-android-security.py
 
       - name: Restore stable Admin APK debug signing key
         uses: actions/cache/restore@v4
