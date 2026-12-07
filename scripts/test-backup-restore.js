@@ -9,7 +9,7 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'www', 'index.html'), 'utf8');
-const start = html.indexOf('const DEFAULTS=');
+const start = html.indexOf('const DEFAULT_PAY_ITEMS=');
 const end = html.indexOf("let startupDataError='';", start);
 if (start < 0 || end < 0) throw new Error('Could not locate production backup validation code');
 const source = html.slice(start, end) + '\nglobalThis.__normalizeState = normalizeState;';
