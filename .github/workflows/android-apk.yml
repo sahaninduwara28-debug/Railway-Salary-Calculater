@@ -11,6 +11,7 @@ on:
       - audit/calendar-stability-2026-12-04
       - diag/android-startup-isolate-calendar-2026-12-03
       - rebuild/salary-pro-build-197
+      - feature/payroll-calculation-settings-build-283
 
 jobs:
   build:
@@ -68,6 +69,10 @@ jobs:
         run: node scripts/test-developer-diagnostics.js
       - name: Run biometric App Lock regression tests
         run: node scripts/test-biometric-app-lock.js
+      - name: Run immediate Auto Lock and rotation lifecycle tests
+        run: node scripts/test-salary-pro-security-lifecycle.js
+      - name: Test native Android FLAG_SECURE and rotation patch
+        run: python3 scripts/test-android-security-hardening.py
       - name: Run App Updates release-check regression tests
         run: node scripts/test-app-updates.js
 
@@ -101,6 +106,9 @@ jobs:
         run: |
           python3 scripts/prepare-android-firebase.py
           python3 scripts/patch-android-manifest.py
+
+      - name: Apply Android FLAG_SECURE and rotation lifecycle protection
+        run: python3 scripts/patch-android-security.py
 
       - name: Restore stable debug signing key
         uses: actions/cache/restore@v6
