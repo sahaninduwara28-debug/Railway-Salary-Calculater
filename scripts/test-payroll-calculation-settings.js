@@ -115,13 +115,14 @@ test('percentage payroll items can use gross pay as their configured base', () =
   close(c.calc('2026-01').gross, 63000, 'gross with configured earning');
 });
 
-test('old backups default to legacy OT and receive disabled configurable item presets', () => {
+test('old backups default to legacy OT, inherit old custom OT rates and receive disabled configurable item presets', () => {
   const result = normalizeState({
-    entries: [{ id: 'old-ot', date: '2026-01-02', type: 'ot', hours: 2 }]
+    entries: [{ id: 'old-ot', date: '2026-01-02', type: 'ot', hours: 2 }],
+    settings: { otRate: 425 }
   });
   assert.equal(result.entries[0].otCategory, 'legacy');
-  assert.equal(result.settings.ot125Rate, 150);
-  assert.equal(result.settings.ot150Rate, 150);
+  assert.equal(result.settings.ot125Rate, 425);
+  assert.equal(result.settings.ot150Rate, 425);
   assert(result.settings.payItems.some(x => x.id === 'travelling'));
   assert(result.settings.payItems.every(x => x.enabled === false));
   assert.deepEqual(Object.keys(result.payrollInputs), []);
