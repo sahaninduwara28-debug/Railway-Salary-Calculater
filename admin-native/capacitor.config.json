@@ -1,0 +1,14 @@
+{
+  "appId": "lk.salarypro.admin",
+  "appName": "Salary Pro Admin",
+  "webDir": "www",
+  "server": {
+    "url": "https://salary-pro-staging.web.app",
+    "cleartext": false,
+    "androidScheme": "https",
+    "allowNavigation": ["salary-pro-staging.web.app"]
+  },
+  "plugins": {
+    "BiometricAuth": {}
+  }
+}

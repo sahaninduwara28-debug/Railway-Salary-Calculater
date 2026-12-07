@@ -1,0 +1,99 @@
+name: Build Staging Admin Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - staging/firebase-admin-isolation
+    paths:
+      - "admin-native/**"
+      - "admin/**"
+      - "src/admin-native-auth.js"
+      - ".github/workflows/build-staging-admin-android.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging-admin-android
+  cancel-in-progress: false
+
+jobs:
+  build-admin-android:
+    if: github.ref == 'refs/heads/staging/firebase-admin-isolation'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: admin-native
+    steps:
+      - name: Checkout staging branch
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install native Admin dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build Capacitor biometric bridge from root dependencies
+        run: |
+          npm --prefix .. install --no-audit --no-fund
+          npm --prefix .. run build:admin-native-auth
+
+      - name: Prepare Admin web assets for Capacitor
+        run: |
+          mkdir -p www
+          cp -R ../admin/. www/
+          test -f www/index.html
+          test -f www/native-auth.js
+
+      - name: Add Android platform
+        run: npx cap add android
+
+      - name: Sync Capacitor and native biometric plugin
+        run: npx cap sync android
+
+      - name: Restore stable Admin APK debug signing key
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: salary-pro-admin-debug-keystore-v1
+
+      - name: Ensure stable Admin APK debug signing key
+        shell: bash
+        run: |
+          set -euo pipefail
+          KEYSTORE="$HOME/.android/debug.keystore"
+          mkdir -p "$HOME/.android"
+          if [ ! -s "$KEYSTORE" ]; then
+            keytool -genkeypair -v -keystore "$KEYSTORE" -storepass android \
+              -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 \
+              -validity 10000 -dname "CN=Salary Pro Admin Debug,O=Salary Pro,C=LK"
+          fi
+          chmod 600 "$KEYSTORE"
+
+      - name: Save stable Admin APK debug signing key
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: salary-pro-admin-debug-keystore-v1
+
+      - name: Build Admin Android APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload Admin APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Salary-Pro-Admin-Android-APK
+          path: admin-native/android/app/build/outputs/apk/debug/app-debug.apk
