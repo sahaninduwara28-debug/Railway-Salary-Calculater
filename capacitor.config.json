@@ -1,6 +1,6 @@
 {
-  "appId": "lk.salarypro.ultimate",
-  "appName": "Salary Pro Ultimate",
+  "appId": "lk.salarypro.ultimate.staging",
+  "appName": "Salary Pro Staging",
   "webDir": "www",
   "bundledWebRuntime": false,
   "server": {
@@ -8,7 +8,9 @@
   },
   "plugins": {
     "FirebaseAuthentication": {
-      "providers": ["google.com"]
+      "providers": [
+        "google.com"
+      ]
     }
   }
 }

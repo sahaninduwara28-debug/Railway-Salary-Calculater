@@ -1,0 +1,196 @@
+name: Build Salary Pro Staging Android APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: salary-pro-staging-android
+  cancel-in-progress: false
+
+jobs:
+  build-staging-apk:
+    if: github.ref == 'refs/heads/staging/firebase-admin-isolation'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Staging branch only
+        uses: actions/checkout@v4
+        with:
+          ref: staging/firebase-admin-isolation
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Install Staging Firebase Android configuration
+        env:
+          GOOGLE_SERVICES_JSON_STAGING: \${{ secrets.GOOGLE_SERVICES_JSON_STAGING }}
+        run: |
+          set -euo pipefail
+          if [ -z "\${GOOGLE_SERVICES_JSON_STAGING:-}" ]; then
+            echo "::error::Missing GOOGLE_SERVICES_JSON_STAGING. Add the Staging Android google-services.json as a GitHub Actions secret before building."
+            exit 1
+          fi
+          printf '%s' "$GOOGLE_SERVICES_JSON_STAGING" > google-services.json
+          python3 scripts/prepare-staging-firebase.py
+
+      - name: Patch native app bridge and bundle plugins
+        run: |
+          python3 scripts/patch-native-auth.py
+          npm run build:native-auth
+
+      - name: Check inline JavaScript syntax
+        run: python3 scripts/check-inline-js.py
+
+      - name: Run Salary Pro regression tests
+        run: |
+          set -euo pipefail
+          node scripts/test-salary-calculations.js
+          node scripts/test-calendar-import.js
+          python3 scripts/test-android-calendar-bridge.py
+          node scripts/test-backup-restore.js
+          node scripts/test-cloud-consent.js
+          node scripts/test-sally-month-parser.js
+          node scripts/test-sally-knowledge.js
+          node scripts/test-vault-restore.js
+          node scripts/test-vault-durable-save.js
+          node scripts/test-offline-startup.js
+          node scripts/test-developer-diagnostics.js
+          node scripts/test-biometric-app-lock.js
+          node scripts/test-app-updates.js
+          node scripts/test-admin-dashboard.js
+          node scripts/test-admin-directory.js
+
+      - name: Validate Firebase Functions runtime and syntax
+        run: |
+          npm --prefix functions install --no-audit --no-fund
+          npm --prefix functions run lint
+
+      - name: Add Android platform
+        run: |
+          if [ ! -d android ]; then npx cap add android; fi
+
+      - name: Generate Android app icons
+        run: |
+          mkdir -p assets
+          cp icon.png assets/icon.png
+          npx --yes @capacitor/assets generate --android --assetPath assets
+
+      - name: Sync Capacitor Android plugins
+        run: npx cap sync android
+
+      - name: Install on-device Google Calendar authorization bridge
+        run: python3 scripts/patch-android-calendar.py
+
+      - name: Configure Staging Firebase and Android permissions
+        run: |
+          python3 scripts/prepare-android-firebase.py
+          python3 scripts/patch-android-manifest.py
+          python3 scripts/prepare-staging-firebase.py
+
+      - name: Restore Staging-only debug signing key
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: salary-pro-staging-debug-keystore-v1
+
+      - name: Ensure Staging-only debug signing key
+        shell: bash
+        run: |
+          set -euo pipefail
+          KEYSTORE="$HOME/.android/debug.keystore"
+          mkdir -p "$HOME/.android"
+          if [ ! -s "$KEYSTORE" ]; then
+            keytool -genkeypair -v -keystore "$KEYSTORE" -storepass android \
+              -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 \
+              -validity 10000 -dname "CN=Salary Pro Staging Debug,O=Salary Pro Staging,C=LK"
+          fi
+          chmod 600 "$KEYSTORE"
+          KEY_SHA1="$(keytool -list -v -keystore "$KEYSTORE" -alias androiddebugkey -storepass android 2>/dev/null | awk -F': ' '/SHA1:/{print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          KEY_SHA256="$(keytool -list -v -keystore "$KEYSTORE" -alias androiddebugkey -storepass android 2>/dev/null | awk -F': ' '/SHA256:/{print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          test -n "$KEY_SHA1"
+          {
+            echo "## Staging Android signing fingerprints"
+            echo ""
+            echo "- Package: \`lk.salarypro.ultimate.staging\`"
+            echo "- SHA-1: \`$KEY_SHA1\`"
+            echo "- SHA-256: \`$KEY_SHA256\`"
+            echo ""
+            echo "Add the SHA-1 to the Staging Android app in Firebase if Google Sign-In is needed, then refresh the Staging google-services.json secret."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "STAGING_DEBUG_SHA1=$KEY_SHA1" >> "$GITHUB_ENV"
+
+      - name: Check Staging Firebase Google OAuth fingerprint
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          config = json.loads(Path("google-services.json").read_text(encoding="utf-8"))
+          package = "lk.salarypro.ultimate.staging"
+          current = os.environ.get("STAGING_DEBUG_SHA1", "").replace(":", "").lower()
+          registered = []
+          for client in config.get("client", []):
+              info = client.get("client_info", {})
+              android = info.get("android_client_info", {})
+              if android.get("package_name") == package:
+                  for item in client.get("oauth_client", []):
+                      details = item.get("android_info", {})
+                      if item.get("client_type") == 1 and details:
+                          registered.append(details.get("certificate_hash", "").replace(":", "").lower())
+          if current in registered:
+              print("PASS: Staging Firebase OAuth config contains the Staging APK SHA-1.")
+          else:
+              print("::warning::Google Sign-In will need the Staging APK SHA-1 added to the Firebase Android app. Email/password authentication can be used for the first Staging Cloud Sync test.")
+              print("Required Staging SHA-1: " + current)
+          PY
+
+      - name: Build Staging APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Verify Staging APK package and signature
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          AAPT="$BUILD_TOOLS/aapt"
+          APKSIGNER="$BUILD_TOOLS/apksigner"
+          "$AAPT" dump badging "$APK" | grep -F "package: name='lk.salarypro.ultimate.staging'"
+          CERT_INFO="$("$APKSIGNER" verify --print-certs "$APK")"
+          printf '%s\n' "$CERT_INFO"
+          APK_SHA1="$(printf '%s\n' "$CERT_INFO" | awk -F': ' '/certificate SHA-1 digest:/{print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          KEY_SHA1="$(keytool -list -v -keystore "$HOME/.android/debug.keystore" -alias androiddebugkey -storepass android 2>/dev/null | awk -F': ' '/SHA1:/{print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          test -n "$APK_SHA1"
+          test "$APK_SHA1" = "$KEY_SHA1"
+          sha256sum "$APK" | tee /tmp/staging-apk-sha256.txt
+          {
+            echo ""
+            echo "## Staging APK verification"
+            echo ""
+            echo "- Package ID verified: \`lk.salarypro.ultimate.staging\`"
+            echo "- APK signature matches Staging-only debug key."
+            echo "- SHA-256: \`$(cut -d' ' -f1 /tmp/staging-apk-sha256.txt)\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Staging APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Salary-Pro-Staging-Android-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
