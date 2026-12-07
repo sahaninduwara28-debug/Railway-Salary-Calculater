@@ -783,7 +783,10 @@ function normalizeState(raw,{requireEntries=false}={}){
  if(!isPlainObject(raw))throw new Error('Backup state must be an object');
  if(requireEntries&&!Array.isArray(raw.entries))throw new Error('Backup is missing the entries array');
  const n={...raw};
- n.settings={...DEFAULTS,...(isPlainObject(raw.settings)?raw.settings:{})};
+ const savedSettings=isPlainObject(raw.settings)?raw.settings:{};
+ n.settings={...DEFAULTS,...savedSettings};
+ if(savedSettings.ot125Rate===undefined)n.settings.ot125Rate=n.settings.otRate;
+ if(savedSettings.ot150Rate===undefined)n.settings.ot150Rate=n.settings.otRate;
  n.settings.payItems=normalizePayItems(n.settings.payItems);
  const numeric=['basic','cola','inc','otRate','ot125Rate','ot150Rate','bataRate','epfPct','employerEpfPct','etfPct','advance','otDelay','freeLeaves','freeShort','extraShort','medQ','casQ','annualCasualQuota','annualMedicalQuota'];
  for(const k of numeric){const v=Number(n.settings[k]);n.settings[k]=Number.isFinite(v)?v:DEFAULTS[k]}
