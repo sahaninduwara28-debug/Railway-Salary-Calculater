@@ -2,6 +2,15 @@ name: Build Android APK
 
 on:
   workflow_dispatch:
+    inputs:
+      build_type:
+        description: 'APK type to build'
+        required: true
+        type: choice
+        options:
+          - debug
+          - release
+        default: debug
   push:
     branches:
       - feature/sally-ai-v2
@@ -111,12 +120,14 @@ jobs:
         run: python3 scripts/patch-android-security.py
 
       - name: Restore stable debug signing key
+        if: github.event_name != 'workflow_dispatch' || inputs.build_type != 'release'
         uses: actions/cache/restore@v6
         with:
           path: ~/.android/debug.keystore
           key: salary-pro-debug-keystore-v3
 
       - name: Ensure stable debug signing key
+        if: github.event_name != 'workflow_dispatch' || inputs.build_type != 'release'
         shell: bash
         run: |
           set -euo pipefail
@@ -149,10 +160,47 @@ jobs:
           echo "SALARY_PRO_DEBUG_SHA256=$KEY_SHA256" >> "$GITHUB_ENV"
 
       - name: Save stable debug signing key
+        if: github.event_name != 'workflow_dispatch' || inputs.build_type != 'release'
         uses: actions/cache/save@v6
         with:
           path: ~/.android/debug.keystore
           key: salary-pro-debug-keystore-v3
+
+      - name: Configure release signing key
+        if: github.event_name == 'workflow_dispatch' && inputs.build_type == 'release'
+        shell: bash
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.SALARY_PRO_RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.SALARY_PRO_RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.SALARY_PRO_RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.SALARY_PRO_RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in RELEASE_KEYSTORE_BASE64 RELEASE_STORE_PASSWORD RELEASE_KEY_ALIAS RELEASE_KEY_PASSWORD; do
+            if [ -z "${!name:-}" ]; then
+              echo "ERROR: Missing required GitHub Actions release-signing secret: $name"
+              exit 1
+            fi
+          done
+          KEYSTORE="$RUNNER_TEMP/salarypro-release.jks"
+          printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
+          chmod 600 "$KEYSTORE"
+          KEY_SHA1="$(keytool -list -v -keystore "$KEYSTORE" -alias "$RELEASE_KEY_ALIAS" -storepass "$RELEASE_STORE_PASSWORD" 2>/dev/null | awk -F': ' '/SHA1:/{print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          KEY_SHA256="$(keytool -list -v -keystore "$KEYSTORE" -alias "$RELEASE_KEY_ALIAS" -storepass "$RELEASE_STORE_PASSWORD" 2>/dev/null | awk -F': ' '/SHA256:/{print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          if [ -z "$KEY_SHA1" ] || [ -z "$KEY_SHA256" ]; then
+            echo "ERROR: Could not read release keystore certificate fingerprints."
+            exit 1
+          fi
+          echo "Release signing certificate SHA-1: $KEY_SHA1"
+          echo "Release signing certificate SHA-256: $KEY_SHA256"
+          echo "SALARY_PRO_RELEASE_KEYSTORE=$KEYSTORE" >> "$GITHUB_ENV"
+          echo "SALARY_PRO_RELEASE_STORE_PASSWORD=$RELEASE_STORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "SALARY_PRO_RELEASE_KEY_ALIAS=$RELEASE_KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "SALARY_PRO_RELEASE_KEY_PASSWORD=$RELEASE_KEY_PASSWORD" >> "$GITHUB_ENV"
+          echo "SALARY_PRO_RELEASE_SHA1=$KEY_SHA1" >> "$GITHUB_ENV"
+          echo "SALARY_PRO_DEBUG_SHA1=$KEY_SHA1" >> "$GITHUB_ENV"
+          echo "SALARY_PRO_DEBUG_SHA256=$KEY_SHA256" >> "$GITHUB_ENV"
+          python3 scripts/configure-android-release-signing.py
 
       - name: Check Firebase OAuth signing fingerprint
         shell: bash
@@ -175,38 +223,56 @@ jobs:
                       if item.get("client_type") == 1 and item.get("android_info")
                   )
           if current in registered:
-              print(f"Firebase OAuth config matches the stable APK signing SHA-1: {current}")
+              print(f"Firebase OAuth config matches the selected APK signing SHA-1: {current}")
           else:
-              print("::warning::Firebase google-services.json does not yet contain the current stable APK signing SHA-1.")
+              print("::warning::Firebase google-services.json does not yet contain the selected APK signing SHA-1.")
               print(f"Required SHA-1 to add in Firebase: {current}")
           PY
 
       - name: Build APK
+        shell: bash
         run: |
+          set -euo pipefail
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.build_type }}" = "release" ]; then
+            ./gradlew assembleRelease
+          else
+            ./gradlew assembleDebug
+          fi
 
       - name: Verify APK signing fingerprint
         shell: bash
         run: |
           set -euo pipefail
-          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.build_type }}" = "release" ]; then
+            APK=android/app/build/outputs/apk/release/app-release.apk
+            KEY_SHA1="$SALARY_PRO_RELEASE_SHA1"
+            KEY_SHA256="$(keytool -list -v -keystore "$SALARY_PRO_RELEASE_KEYSTORE" -alias "$SALARY_PRO_RELEASE_KEY_ALIAS" -storepass "$SALARY_PRO_RELEASE_STORE_PASSWORD" 2>/dev/null | awk -F': ' '/SHA256:/{print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          else
+            APK=android/app/build/outputs/apk/debug/app-debug.apk
+            KEY_SHA1="$(keytool -list -v -keystore "$HOME/.android/debug.keystore" -alias androiddebugkey -storepass android 2>/dev/null | awk -F': ' '/SHA1:/{print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+            KEY_SHA256="$(keytool -list -v -keystore "$HOME/.android/debug.keystore" -alias androiddebugkey -storepass android 2>/dev/null | awk -F': ' '/SHA256:/{print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          fi
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)
-          CERT_INFO="$("$APKSIGNER" verify --print-certs "$APK")"
+          CERT_INFO="$("$APKSIGNER" verify --verbose --print-certs "$APK")"
           printf '%s\n' "$CERT_INFO"
-          APK_SHA1="$(printf '%s\n' "$CERT_INFO" | awk -F': ' '/certificate SHA-1 digest:/{print $3}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
-          KEY_SHA1="$(keytool -list -v -keystore "$HOME/.android/debug.keystore" -alias androiddebugkey -storepass android 2>/dev/null | awk -F': ' '/SHA1:/{print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          APK_SHA1="$(printf '%s\n' "$CERT_INFO" | awk -F': ' '/certificate SHA-1 digest:/{print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          APK_SHA256="$(printf '%s\n' "$CERT_INFO" | awk -F': ' '/certificate SHA-256 digest:/{print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
           echo "APK SHA-1: $APK_SHA1"
           echo "Keystore SHA-1: $KEY_SHA1"
           if [ -z "$APK_SHA1" ] || [ "$APK_SHA1" != "$KEY_SHA1" ]; then
-            echo "ERROR: APK was not signed with the cached Salary Pro debug keystore."
+            echo "ERROR: APK SHA-1 does not match the selected signing keystore."
             exit 1
           fi
-          echo "Verified: APK and cached debug keystore use the same SHA-1."
+          if [ -n "$KEY_SHA256" ] && [ "$APK_SHA256" != "$KEY_SHA256" ]; then
+            echo "ERROR: APK SHA-256 does not match the selected signing keystore."
+            exit 1
+          fi
+          echo "Verified: APK and selected keystore use the same SHA-1/SHA-256."
 
       - name: Upload APK
         uses: actions/upload-artifact@v7
         with:
-          name: Salary-Pro-Android-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: Salary-Pro-Android-${{ github.event_name == 'workflow_dispatch' && inputs.build_type == 'release' && 'Release' || 'Debug' }}
+          path: ${{ github.event_name == 'workflow_dispatch' && inputs.build_type == 'release' && 'android/app/build/outputs/apk/release/app-release.apk' || 'android/app/build/outputs/apk/debug/app-debug.apk' }}
