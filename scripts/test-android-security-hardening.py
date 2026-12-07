@@ -55,6 +55,8 @@ with tempfile.TemporaryDirectory(prefix="salary-pro-native-security-") as temp:
         assert required in config, f"Missing Android configChanges value: {required}"
     assert len(config) == len(set(config)), "Duplicate Android configChanges values were added"
     assert "keepExistingBehavior()" in java_after_first, "Existing custom native method must be preserved"
+    for signature in ("public void onResume()", "protected void onStop()", "public void onConfigurationChanged(Configuration newConfig)"):
+        assert signature in java_after_first, f"Invalid or missing Java lifecycle method signature: {signature}"
     assert java_after_first.count("super.onCreate(savedInstanceState);") == 1, "Existing onCreate must be preserved exactly once"
     assert java_after_first.count("applySalaryProSecureWindow();") >= 2, "FLAG_SECURE must be applied before and after super.onCreate"
 
