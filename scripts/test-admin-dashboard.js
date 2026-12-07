@@ -155,7 +155,7 @@ assert.match(functions, /adminPasskeyStepUps/);
 assert.match(functions, /request\.data\?\.passkeyFallback === true/);
 assert.match(html, /passkeyFallback:true/);
 assert.match(html, /getIdTokenResult\(user,true\)/);
-assert.match(html, /secondFactor!==\"totp\"/);
+assert.match(html, /factor!==\"totp\"/);
 
 assert.ok(html.includes('data-main-tab="dashboard"') && html.includes('data-main-tab="users"') &&
   html.includes('data-main-tab="cloud"') && html.includes('data-main-tab="sally"') &&
