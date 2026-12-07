@@ -186,11 +186,11 @@ body[data-theme="light"] pre{background:#f4f7fb;color:#182b42}
   <div class="notice">ආරක්ෂිත උපදෙස: වෙනම device එකක හෝ වෙනම Authenticator app එකක backup factor එකක් එක් කරන්න. එකම phone එකේ එකම backup එකක් තබා ගැනීම phone එක නැතිවූ විට ප්‍රයෝජනවත් නොවේ. Firebase විසින් backup codes ස්වයංක්‍රීයව ලබා නොදේ.</div>
   <div class="actions"><button class="primary" id="startMfaEnroll">＋ Set up Authenticator</button></div>
   <div class="divider" style="height:1px;background:var(--line);margin:18px 0"></div>
-  <div class="headrow"><h3 class="section-title">Fingerprint / Passkey</h3><span class="badge" id="passkeyBadge">CHECKING</span></div>
-  <p class="muted small">මෙම device එකේ fingerprint හෝ screen-lock verification භාවිතයෙන් Admin ක්‍රියා තහවුරු කරන්න. Fingerprint දත්ත server එකට යවන්නේ නැහැ.</p>
-  <div id="passkeyStatus" class="status">Checking Passkeys…</div>
-  <div id="passkeyList" class="notice">No Passkeys registered.</div>
-  <div class="actions"><button class="primary" id="addPasskey">＋ Add this device Passkey</button></div>
+  <div class="headrow"><h3 class="section-title">Fingerprint / Passkey</h3><span class="badge" id="passkeyBadge">DISABLED · FREE PLAN</span></div>
+  <p class="muted small">Passkey server verification සඳහා Cloud Functions deployment අවශ්‍ය වන අතර මෙම Staging project එකේ එයට Billing අවශ්‍ය බව තහවුරු වුණා. Free-first සැලැස්ම අනුව Passkey enrollment තාවකාලිකව අක්‍රිය කර ඇත.</p>
+  <div id="passkeyStatus" class="status">Passkey භාවිතා නොකරයි. Admin ආරක්ෂාව සඳහා Firebase Authenticator (TOTP) MFA භාවිතා කරන්න.</div>
+  <div id="passkeyList" class="notice">Passkey backend deployment is paused to avoid enabling paid billing.</div>
+  <div class="actions"><button id="addPasskey" type="button" disabled>Passkey unavailable on free-first setup</button></div>
   <div id="mfaEnrollment" class="hidden">
    <div class="notice">Authenticator App එකේ “Enter setup key” / “Manual entry” තෝරා පහත key එක ඇතුළත් කරන්න. මෙම key එක කිසිවෙකුට share කරන්න එපා. QR code එකක් සෑදීමට third-party service එකකට secret එක යවන්නේ නැහැ.</div>
    <label>Secret key · Keep private</label>
@@ -339,7 +339,7 @@ body[data-theme="light"] pre{background:#f4f7fb;color:#182b42}
 
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,signOut,multiFactor,TotpMultiFactorGenerator,getMultiFactorResolver,EmailAuthProvider,reauthenticateWithCredential,reauthenticateWithPopup}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,signOut,multiFactor,TotpMultiFactorGenerator,getMultiFactorResolver,EmailAuthProvider,reauthenticateWithCredential,reauthenticateWithPopup,getIdTokenResult}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import{getFirestore,collection,getDocs,collectionGroup,query,where,Timestamp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 import{getFunctions,httpsCallable}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-functions.js";
 import{startRegistration,startAuthentication,browserSupportsWebAuthn}from"https://esm.sh/@simplewebauthn/browser@14.0.0";
@@ -490,55 +490,25 @@ $("refreshSallyAi")?.addEventListener("click",loadSallyAiAnalytics);
 
 
 async function adminStepUp(action){
- const getOptions=httpsCallable(functions,"adminPasskeyAuthenticationOptions");
- const optionsResult=await getOptions({action});
- if(!optionsResult.data?.required)return {stepUpToken:null,passkeyFallback:false};
- try{
-  if(!browserSupportsWebAuthn())throw new Error("මෙම browser එක Passkey සඳහා සහාය නොදක්වයි.");
-  const assertion=await startAuthentication({optionsJSON:optionsResult.data.options});
-  const verify=httpsCallable(functions,"adminPasskeyAuthenticationVerify");
-  const verified=await verify({action,response:assertion});
-  if(!verified.data?.verified||!verified.data?.stepUpToken)throw new Error("Passkey verification failed.");
-  return {stepUpToken:verified.data.stepUpToken,passkeyFallback:false};
- }catch(error){
-  if(!confirm("Passkey verification සාර්ථක නැහැ. දැනට verify කර ඇති Firebase Authenticator (TOTP) session එකෙන් මෙම ක්‍රියාව සිදු කරන්නද?"))throw error;
-  return {stepUpToken:null,passkeyFallback:true};
+ const user=auth.currentUser;
+ if(!user)throw new Error("Admin sign-in session is missing.");
+ // The Firebase ID token is verified by the backend. Require a completed TOTP
+ // second-factor sign-in before allowing any sensitive Admin action.
+ const tokenResult=await getIdTokenResult(user,true);
+ const secondFactor=String(tokenResult.claims?.firebase?.sign_in_second_factor||"");
+ if(secondFactor!=="totp"){
+  throw new Error("Admin Authenticator MFA අවශ්‍යයි. Security පිටුවෙන් Authenticator දෙකක් ලියාපදිංචි කර sign out වී ඉලක්කම් 6ක code එකෙන් නැවත sign in කරන්න.");
  }
+ // Existing Admin callables independently validate the signed Firebase TOTP claim.
+ // This explicit fallback avoids calling the Passkey endpoints that require paid Functions deployment.
+ return {stepUpToken:null,passkeyFallback:true};
 }
-async function refreshPasskeyStatus(){
- const user=auth.currentUser;if(!user)return;
- try{
-  const statusResult=await httpsCallable(functions,"adminPasskeyStatus")({});
-  const data=statusResult.data||{},items=Array.isArray(data.credentials)?data.credentials:[];
-  $("passkeyBadge").textContent=items.length?"ENABLED · "+items.length:"NOT ENROLLED";
-  $("passkeyStatus").textContent=items.length
-   ?"Passkey සක්‍රියයි. සංවේදී Admin ක්‍රියා සඳහා device verification අවශ්‍ය වේ."
-   :"Passkey එකක් තවම නැහැ. දැනට TOTP ආරක්ෂාවෙන් ඉදිරියට යා හැක.";
-  $("passkeyList").innerHTML=items.length?"<strong>Registered devices</strong><br>"+items.map(x=>esc(x.label||"Admin device")).join("<br>"):"තවම Passkey එකක් ලියාපදිංචි කර නැහැ.";
-  $("addPasskey").disabled=items.length>=8||!browserSupportsWebAuthn();
- }catch(e){
-  $("passkeyBadge").textContent="UNAVAILABLE";
-  status("passkeyStatus","Passkey තත්ත්වය ලබාගත නොහැක: "+e.message,"error");
-  $("addPasskey").disabled=true;
- }
+function refreshPasskeyStatus(){
+ $("passkeyBadge").textContent="DISABLED · FREE PLAN";
+ $("passkeyStatus").textContent="Passkey backend deployment නවතා ඇත. Firebase Authenticator (TOTP) MFA භාවිතා කරන්න.";
+ $("passkeyList").textContent="Billing සක්‍රිය නොකර Passkey backend එක deploy නොකරයි.";
+ $("addPasskey").disabled=true;
 }
-$("addPasskey").addEventListener("click",async()=>{
- const button=$("addPasskey"),user=auth.currentUser;if(!user)return;
- button.disabled=true;
- try{
-  if(!browserSupportsWebAuthn())throw new Error("මෙම browser එක WebAuthn/Passkey සඳහා සහාය නොදක්වයි.");
-  const options=await httpsCallable(functions,"adminPasskeyRegistrationOptions")({});
-  const credential=await startRegistration({optionsJSON:options.data.options});
-  const label=prompt("මෙම Passkey device එක හඳුනාගැනීමට නමක් දෙන්න:","My Android phone");
-  if(label===null)throw new Error("Passkey setup cancelled.");
-  const result=await httpsCallable(functions,"adminPasskeyRegistrationVerify")({response:credential,label});
-  if(!result.data?.verified)throw new Error("Passkey could not be verified.");
-  status("passkeyStatus","Passkey එක සාර්ථකව ලියාපදිංචි කළා. දැන් Admin private actions සඳහා fingerprint / device verification අවශ්‍යයි.","success");
-  await refreshPasskeyStatus();
- }catch(e){status("passkeyStatus","Passkey එක එක් කළ නොහැක: "+e.message,"error")}
- finally{button.disabled=false}
-});
-
 async function selectUser(uid){
  selectedUser=users.find(u=>u.__uid===uid)||null;activeTab="overview";renderList();renderDetails();
  if(!selectedUser)return;
@@ -804,7 +774,7 @@ onAuthStateChanged(auth,async user=>{
  applyAdminSettings();
  let savedTab="dashboard";try{savedTab=localStorage.getItem(MAIN_TAB_KEY)||"dashboard"}catch(_){}setMainTab(savedTab);
  await refreshMfaStatus();
- await refreshPasskeyStatus();
+ refreshPasskeyStatus();
  await loadUsers();
  loadAppRelease();
 });

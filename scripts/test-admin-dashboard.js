@@ -15,7 +15,7 @@ assert.equal((html.match(/<h2 class="section-title">Cloud Analytics/g) || []).le
 assert.match(html, /id="syncChart"/, 'Cloud Analytics chart must remain present');
 assert.match(html, /package\.json/, 'Release instructions must refer to package.json version');
 assert.doesNotMatch(html, /v3\.5\.1/, 'Stale release tag example must not remain');
-assert.match(sw, /salary-pro-admin-shell-v9/, 'Admin PWA shell cache must be versioned after Passkey UI changes');
+assert.match(sw, /salary-pro-admin-shell-v10/, 'Admin PWA shell cache must be versioned after Passkey UI changes');
 assert.match(functions, /exports\.adminListConsentedUsers = onCall[\s\S]*?adminUid !== ADMIN_UID/,
   'Server must enforce admin UID for user listing');
 assert.match(functions, /exports\.adminReadUserData = onCall[\s\S]*?adminUid !== ADMIN_UID/,
@@ -158,7 +158,13 @@ assert.match(functions, /adminPasskeyStepUps/);
 assert.match(functions, /request\.data\?\.passkeyFallback === true/,
   'Admin Passkey step-up must retain an explicit Firebase TOTP fallback');
 assert.match(html, /passkeyFallback:true/,
-  'Admin UI must offer the existing Authenticator as a Passkey fallback');
+  'Admin UI must use the existing TOTP-authenticated session instead of deploying Passkey Functions');
+assert.match(html, /getIdTokenResult\(user,true\)/,
+  'Sensitive Admin actions must require a refreshed Firebase ID token with TOTP second-factor claim');
+assert.match(html, /secondFactor!==\"totp\"/,
+  'Admin UI must block sensitive actions until TOTP MFA is completed');
+assert.match(html, /DISABLED · FREE PLAN/,
+  'Passkey deployment must remain disabled on the free-first setup');
 
 assert.ok(html.includes('data-main-tab="dashboard"') && html.includes('data-main-tab="users"') &&
   html.includes('data-main-tab="cloud"') && html.includes('data-main-tab="sally"') &&
