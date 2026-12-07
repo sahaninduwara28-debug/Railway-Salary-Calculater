@@ -17,20 +17,20 @@ with tempfile.TemporaryDirectory(prefix="salary-pro-native-security-") as temp:
     java.parent.mkdir(parents=True)
     manifest.parent.mkdir(parents=True, exist_ok=True)
     manifest.write_text(
-        '<?xml version="1.0" encoding="utf-8"?>\\n'
-        '<manifest xmlns:android="http://schemas.android.com/apk/res/android">\\n'
-        '  <application>\\n'
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n'
+        '  <application>\n'
         '    <activity android:name=".MainActivity" android:exported="true" '
-        'android:configChanges="orientation|keyboardHidden|screenSize">\\n'
-        '    </activity>\\n'
-        '  </application>\\n'
-        '</manifest>\\n',
+        'android:configChanges="orientation|keyboardHidden|screenSize">\n'
+        '    </activity>\n'
+        '  </application>\n'
+        '</manifest>\n',
         encoding="utf-8",
     )
     java.write_text(
-        'package lk.salarypro.ultimate;\\n\\n'
-        'import com.getcapacitor.BridgeActivity;\\n\\n'
-        'public class MainActivity extends BridgeActivity { }\\n',
+        'package lk.salarypro.ultimate;\n\n'
+        'import com.getcapacitor.BridgeActivity;\n\n'
+        'public class MainActivity extends BridgeActivity { }\n',
         encoding="utf-8",
     )
 
