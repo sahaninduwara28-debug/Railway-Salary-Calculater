@@ -44,8 +44,10 @@ assert.match(listHandler, /encryptedBackup: !!record\.encryptedBackup/,
   'User directory may return only an encrypted-backup presence flag');
 assert.match(html, /id="loadMoreUsers"/,
   'Admin UI must expose the next user-directory page');
-assert.match(html, /result\.data\.state\|\|\{\}/,
-  'Selected user data must load through the private read callable');
+assert.match(html, /collection\(db,"adminDirectory"\)/,
+  'Admin browser must load only the minimal consented directory collection');
+assert.doesNotMatch(html, /httpsCallable\(functions,"adminReadUserData"\)/,
+  'Admin browser must not call the unavailable private data function for directory-only selection');
 assert.match(html, /const rows=\[\["UID","Email","Last Sync","Consent"\]\]/,
   'User CSV must be limited to directory metadata');
 
