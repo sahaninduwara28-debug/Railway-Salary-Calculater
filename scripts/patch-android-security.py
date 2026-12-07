@@ -247,7 +247,7 @@ def patch_activity(path: Path) -> bool:
         ('dispatchSalaryProLifecycleEvent("salaryProAppForeground");',),
     )
     source = patch_or_add_method(
-        source, "onStop", "", "protected void",
+        source, "onStop", "", "public void",
         ('dispatchSalaryProLifecycleEvent("salaryProAppBackground");',),
         "super.onStop();",
     )
