@@ -1089,7 +1089,7 @@ async function checkForAppUpdates(manual=true){
 }
 function buildSettings(){const fields=[['basic','Basic salary'],['cola','COLA'],['inc','Base incentive'],['otRate','Legacy OT hourly rate (existing records)'],['ot125Rate','OT 1.25 / 1.0 hourly rate'],['ot150Rate','OT 1.5 hourly rate'],['bataRate','Bata per entry'],['epfPct','W & OP / Employee contribution %'],['employerEpfPct','Employer EPF %'],['etfPct','Employer ETF %'],['advance','Legacy advance deduction'],['otDelay','OT payout delay (months)'],['annualCasualQuota','Annual Casual paid leave quota'],['annualMedicalQuota','Annual Medical paid leave quota'],['freeShort','Free short leave count'],['extraShort','Short leave multiplier'],['medQ','Medical unpaid-day divisor'],['casQ','Casual unpaid-day divisor']];document.getElementById('settingsForm').innerHTML=fields.map(([key,label])=>'<div><label class="text-xs subtle">'+label+'</label><input class="input" type="number" min="0" step="0.1" id="s_'+key+'" value="'+state.settings[key]+'"></div>').join('')+'<div class="col-span-2"><label class="text-xs subtle">Incentive reduction tiers (monthly weighted leave:cut, comma separated)</label><input class="input" id="s_tiers" value="'+esc(state.settings.tiers)+'"></div>';renderPayrollItemSettings();const cfg=document.getElementById('firebaseConfig');if(cfg&&localStorage.getItem('firebaseConfig'))cfg.value=localStorage.getItem('firebaseConfig');renderLockSettings();const search=document.getElementById('settingsSearch');if(search)filterSettings(search.value);const mi=document.getElementById('payrollInputMonth');if(mi&&!mi.value)mi.value=document.getElementById('monthPick')?.value||month();renderMonthlyPayrollInputs()}
 function renderPayrollItemSettings(){const renderGroup=(kind,id)=>{const host=document.getElementById(id);if(!host)return;const items=(state.settings.payItems||[]).filter(x=>x.kind===kind);host.innerHTML=items.map(item=>'<div class="rounded-xl p-3 space-y-2" data-payitem-row data-id="'+esc(item.id)+'" style="border:1px solid var(--line);background:var(--panel2)"><div class="grid grid-cols-2 gap-2"><label class="text-xs flex items-center gap-2"><input type="checkbox" data-pay-field="enabled" '+(item.enabled?'checked':'')+'> Enabled</label><button class="btn text-xs" type="button" onclick="removePayrollItem(\''+esc(item.id)+'\')">Remove</button></div><label class="text-xs subtle block">Item name</label><input class="input" type="text" maxlength="60" data-pay-field="name" value="'+esc(item.name)+'"><div class="grid grid-cols-2 gap-2"><div><label class="text-xs subtle">Calculation</label><select class="input" data-pay-field="mode"><option value="manual" '+(item.mode==='manual'?'selected':'')+'>Manual each month</option><option value="fixed" '+(item.mode==='fixed'?'selected':'')+'>Fixed amount</option><option value="percent" '+(item.mode==='percent'?'selected':'')+'>Percentage</option></select></div><div><label class="text-xs subtle">Amount / rate %</label><input class="input" type="number" min="0" step="0.01" data-pay-field="amount" value="'+item.amount+'"></div><div class="col-span-2"><label class="text-xs subtle">Percentage base</label><select class="input" data-pay-field="base"><option value="basic" '+(item.base==='basic'?'selected':'')+'>Basic salary</option><option value="gross" '+(item.base==='gross'?'selected':'')+'>Gross pay</option></select></div></div></div>').join('')||'<p class="subtle text-xs">No items configured.</p>'};renderGroup('earning','payrollEarningItems');renderGroup('deduction','payrollDeductionItems')}
-function addPayrollItem(kind){if(!['earning','deduction'].includes(kind))return;const id='custom-'+Date.now().toString(36)+'-'+Math.floor(Math.random()*100000).toString(36);state.settings.payItems=normalizePayItems([...(state.settings.payItems||[]),{id,name:kind==='earning'?'New earning':'New deduction',kind,mode:'manual',enabled:false,amount:0,base:'basic'}]);renderPayrollItemSettings();renderMonthlyPayrollInputs()}
+function addPayrollItem(kind){if(!['earning','deduction'].includes(kind))return;if((state.settings.payItems||[]).length>=40)return alert('Maximum 40 payroll items are supported.');const id='custom-'+Date.now().toString(36)+'-'+Math.floor(Math.random()*100000).toString(36);state.settings.payItems=normalizePayItems([...(state.settings.payItems||[]),{id,name:kind==='earning'?'New earning':'New deduction',kind,mode:'manual',enabled:false,amount:0,base:'basic'}]);renderPayrollItemSettings();renderMonthlyPayrollInputs()}
 function removePayrollItem(id){state.settings.payItems=(state.settings.payItems||[]).filter(x=>x.id!==id);renderPayrollItemSettings();renderMonthlyPayrollInputs()}
 function collectPayrollItemSettings(){const rows=[...document.querySelectorAll('[data-payitem-row]')],items=[];for(const row of rows){const get=key=>row.querySelector('[data-pay-field="'+key+'"]');const id=row.dataset.id,name=(get('name')?.value||'').trim(),kind=row.closest('#payrollEarningItems')?'earning':'deduction',mode=get('mode')?.value,amount=Number(get('amount')?.value),base=get('base')?.value==='gross'?'gross':'basic';if(!name)return {ok:false,error:'Every payroll item needs a name.'};if(!['manual','fixed','percent'].includes(mode)||!Number.isFinite(amount)||amount<0)return {ok:false,error:'Check the amount and calculation method for '+name+'.'};if(mode==='percent'&&amount>100)return {ok:false,error:'Percentage cannot exceed 100% for '+name+'.'};items.push({id,name,kind,mode,enabled:!!get('enabled')?.checked,amount,base})}return {ok:true,items:normalizePayItems(items)}}
 function renderMonthlyPayrollInputs(){const host=document.getElementById('payrollMonthlyInputs'),monthInput=document.getElementById('payrollInputMonth');if(!host||!monthInput)return;const m=monthInput.value;if(!validMonthString(m)){host.innerHTML='<p class="subtle text-xs">Choose a valid month.</p>';return}const items=(state.settings.payItems||[]).filter(x=>x.enabled&&x.mode==='manual');if(!items.length){host.innerHTML='<p class="subtle text-xs col-span-2">Enable at least one item and select Manual each month.</p>';return}const values=(state.payrollInputs&&state.payrollInputs[m])||{};host.innerHTML=items.map(x=>'<div><label class="text-xs subtle">'+esc(x.name)+'</label><input class="input" type="number" min="0" step="0.01" data-monthly-payitem="'+esc(x.id)+'" value="'+(Number(values[x.id])||0)+'"></div>').join('')}
@@ -1241,6 +1241,44 @@ Object.assign(SI_TEXT,{
  'Salary Pro Ultimate · Settings':'Salary Pro Ultimate · සැකසුම්'
 });
 Object.assign(SI_TEXT,{'Calendar week starts':'සතිය ආරම්භ වන දිනය','Choose the first day shown in the attendance calendar.':'පැමිණීමේ දින දර්ශනයේ පළමුව පෙන්වන දිනය තෝරන්න.','Reduce Motion':'චලන අඩු කරන්න','Minimise animations and transitions throughout the app.':'යෙදුම පුරා සජීවීකරණ සහ මාරුවීම් අඩු කරන්න.','Haptic Feedback':'ස්පර්ශ කම්පන ප්‍රතිචාර','Short vibration on supported Android devices when using buttons.':'සහාය දක්වන Android උපාංගවල බොත්තම් භාවිතයේදී කෙටි කම්පනයක් ලබාදෙයි.','Confirm Before Deleting':'මැකීමට පෙර තහවුරු කරන්න','Ask before permanently removing an attendance or OT record.':'පැමිණීමේ හෝ OT සටහනක් ස්ථිරව මැකීමට පෙර විමසන්න.','Sunday':'ඉරිදා','Monday':'සඳුදා'});
+Object.assign(SI_TEXT,{
+ 'Salary Configuration':'වැටුප් සැකසුම්',
+ 'Existing salary and leave rules. Existing values remain active.':'දැනට භාවිතා කරන වැටුප් සහ නිවාඩු නීති. පැරණි අගයන් එලෙසම ක්‍රියාත්මක වේ.',
+ 'Additional Earnings':'අමතර ආදායම්',
+ 'Configure items such as travelling and language allowance. Disabled by default so existing salary totals do not change.':'ගමන් සහ භාෂා දීමනා වැනි අයිතම සකසන්න. පැරණි වැටුප් ප්‍රතිඵල වෙනස් නොවීමට මුලින් අක්‍රියව පවතී.',
+ '＋ Add earning item':'＋ ආදායම් අයිතමයක් එක් කරන්න',
+ 'Additional Deductions':'අමතර අඩුකිරීම්',
+ 'Configure fixed, percentage or month-by-month manual deductions. W & OP is represented by the existing Employee EPF % setting to avoid double deduction.':'ස්ථාවර, ප්‍රතිශත හෝ මාසිකව අතින් ඇතුළත් කරන අඩුකිරීම් සකසන්න. W & OP දැනට ඇති Employee EPF % සැකසුමෙන් ගණනය වේ.',
+ '＋ Add deduction item':'＋ අඩුකිරීමේ අයිතමයක් එක් කරන්න',
+ 'Monthly Variable Amounts':'මාසිකව වෙනස් වන මුදල්',
+ 'Enter values for enabled items using Manual mode. Values are saved separately for each month.':'Manual ක්‍රමය තෝරා සක්‍රිය කළ අයිතමවල මාසික අගයන් ඇතුළත් කරන්න. ඒවා එක් එක් මාසයට වෙන වෙනම සුරැකේ.',
+ 'Save monthly amounts':'මාසික මුදල් සුරකින්න',
+ 'Legacy OT hourly rate (existing records)':'පැරණි OT පැයක අනුපාතය (පැරණි සටහන්)',
+ 'OT 1.25 / 1.0 hourly rate':'OT 1.25 / 1.0 පැයක අනුපාතය',
+ 'OT 1.5 hourly rate':'OT 1.5 පැයක අනුපාතය',
+ 'W & OP / Employee contribution %':'W & OP / සේවක දායකත්වය %',
+ 'Legacy advance deduction':'පැරණි අත්තිකාරම් අඩුකිරීම',
+ 'Enabled':'සක්‍රිය කරන්න',
+ 'Item name':'අයිතමයේ නම',
+ 'Calculation':'ගණනය කිරීම',
+ 'Amount / rate %':'මුදල / අනුපාතය %',
+ 'Percentage base':'ප්‍රතිශතය ගණනය කරන පදනම',
+ 'Basic salary':'මූලික වැටුප',
+ 'Gross pay':'මුළු වැටුප',
+ 'Manual each month':'එක් එක් මාසයට අතින්',
+ 'Fixed amount':'ස්ථාවර මුදල',
+ 'Percentage':'ප්‍රතිශතය',
+ 'No items configured.':'අයිතම කිසිවක් සකසා නැත.',
+ 'Choose a valid month.':'නිවැරදි මාසයක් තෝරන්න.',
+ 'Enable at least one item and select Manual each month.':'අවම වශයෙන් එක් අයිතමයක් සක්‍රිය කර Manual ක්‍රමය තෝරන්න.',
+ 'Travelling Allowance':'ගමන් දීමනාව',
+ 'Language Allowance':'භාෂා දීමනාව',
+ 'Other Earnings':'වෙනත් ආදායම්',
+ 'Other Deductions':'වෙනත් අඩුකිරීම්',
+ 'Festival Advance Installment':'උත්සව අත්තිකාරම් වාරිකය',
+ 'District Loan Installment':'දිස්ත්‍රික් ණය වාරිකය',
+ 'District Loan Interest':'දිස්ත්‍රික් ණය පොලිය'
+});
 const LANG_NODE_ORIGINAL=new WeakMap();
 const LANG_ATTR_ORIGINAL=new WeakMap();
 let applyingLanguage=false;
