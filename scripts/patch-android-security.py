@@ -60,10 +60,132 @@ def patch_manifest(path: Path) -> bool:
     return False
 
 
+def find_matching_brace(source: str, open_index: int) -> int:
+    """Return the matching closing brace, ignoring Java strings and comments."""
+    depth = 0
+    state = "code"
+    escaped = False
+    i = open_index
+    while i < len(source):
+        ch = source[i]
+        nxt = source[i + 1] if i + 1 < len(source) else ""
+        if state == "line_comment":
+            if ch == "\n":
+                state = "code"
+        elif state == "block_comment":
+            if ch == "*" and nxt == "/":
+                state = "code"
+                i += 1
+        elif state in ("string", "char"):
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif (state == "string" and ch == '"') or (state == "char" and ch == "'"):
+                state = "code"
+        else:
+            if ch == "/" and nxt == "/":
+                state = "line_comment"
+                i += 1
+            elif ch == "/" and nxt == "*":
+                state = "block_comment"
+                i += 1
+            elif ch == '"':
+                state = "string"
+            elif ch == "'":
+                state = "char"
+            elif ch == "{":
+                depth += 1
+            elif ch == "}":
+                depth -= 1
+                if depth == 0:
+                    return i
+        i += 1
+    raise RuntimeError("Unbalanced Java braces while patching MainActivity.")
+
+
+def find_class(source: str):
+    pattern = re.compile(
+        r"(?P<header>(?:public\s+)?class\s+MainActivity\s+extends\s+BridgeActivity\s*)\{"
+    )
+    matches = list(pattern.finditer(source))
+    if len(matches) != 1:
+        raise RuntimeError(
+            "Expected exactly one standard MainActivity extending BridgeActivity; "
+            f"found {len(matches)}."
+        )
+    match = matches[0]
+    end = find_matching_brace(source, match.end() - 1)
+    return match, end
+
+
+def find_method(source: str, method_name: str):
+    pattern = re.compile(
+        rf"(?:(?:@Override)\s*)?(?:public|protected)\s+void\s+{re.escape(method_name)}\s*\([^)]*\)\s*\{{"
+    )
+    matches = list(pattern.finditer(source))
+    if len(matches) > 1:
+        raise RuntimeError(f"MainActivity contains more than one {method_name} method.")
+    if not matches:
+        return None
+    match = matches[0]
+    end = find_matching_brace(source, match.end() - 1)
+    return match, end
+
+
+def add_statement_once(body: str, statement: str, at_start: bool = False) -> str:
+    if statement in body:
+        return body
+    if at_start:
+        return "\n        " + statement + "\n" + body
+    return body.rstrip() + "\n        " + statement + "\n    "
+
+
+def patch_or_add_method(source: str, name: str, parameters: str, return_type: str,
+                        statements: tuple[str, ...], super_call: str | None = None,
+                        call_after_super: tuple[str, ...] = ()) -> str:
+    method = find_method(source, name)
+    if method is None:
+        body = "\n"
+        for statement in statements:
+            body += "        " + statement + "\n"
+        if super_call:
+            body += "        " + super_call + "\n"
+        for statement in call_after_super:
+            body += "        " + statement + "\n"
+        method_text = (
+            f"\n    @Override\n    {return_type} {name}({parameters}) {{"
+            + body + "    }\n"
+        )
+        class_match, class_end = find_class(source)
+        insert_at = class_end
+        return source[:insert_at] + method_text + source[insert_at:]
+
+    match, end = method
+    body = source[match.end():end]
+    for statement in statements:
+        body = add_statement_once(body, statement, at_start=True)
+    if super_call:
+        if super_call not in body:
+            body = body.rstrip() + "\n        " + super_call + "\n    "
+        for statement in call_after_super:
+            if statement not in body:
+                super_match = re.search(re.escape(super_call), body)
+                if not super_match:
+                    raise RuntimeError(f"Could not place lifecycle statement after {super_call}.")
+                position = super_match.end()
+                body = body[:position] + "\n        " + statement + body[position:]
+    else:
+        for statement in call_after_super:
+            body = add_statement_once(body, statement, at_start=False)
+    return source[:match.end()] + body + source[end:]
+
+
 def patch_activity(path: Path) -> bool:
     if not path.is_file():
         raise RuntimeError(f"MainActivity.java not found: {path}")
-    source = path.read_text(encoding="utf-8")
+    original = path.read_text(encoding="utf-8")
+    source = original
     if MARKER in source:
         required = (
             "WindowManager.LayoutParams.FLAG_SECURE",
@@ -80,41 +202,18 @@ def patch_activity(path: Path) -> bool:
     package = re.search(r"(?m)^\s*package\s+[A-Za-z0-9_.]+\s*;", source)
     if not package:
         raise RuntimeError("Could not identify the generated MainActivity Java package.")
-    class_match = re.search(
-        r"(?P<declaration>(?:public\s+)?class\s+MainActivity\s+extends\s+BridgeActivity\s*)\{(?P<body>[\s\S]*)\}\s*$",
-        source,
-    )
-    if not class_match:
-        raise RuntimeError("Expected the standard Capacitor MainActivity extending BridgeActivity.")
-
-    body = class_match.group("body")
-    # Do not overwrite custom native code unexpectedly.
-    body_without_comments = re.sub(r"/\*[\s\S]*?\*/|//[^\n]*", "", body).strip()
-    if body_without_comments:
-        raise RuntimeError(
-            "MainActivity already contains custom code. Review it before applying the "
-            "Salary Pro security methods; no native code was overwritten."
-        )
-
-    existing_imports = {item.strip() for item in re.findall(r"(?m)^\s*import\s+[^;]+;", source)}
-    bridge_import = "import com.getcapacitor.BridgeActivity;"
-    if bridge_import not in existing_imports:
+    class_match, class_end = find_class(source)
+    imports = {item.strip() for item in re.findall(r"(?m)^\s*import\s+[^;]+;", source)}
+    if "import com.getcapacitor.BridgeActivity;" not in imports:
         raise RuntimeError("Generated MainActivity is missing the Capacitor BridgeActivity import.")
-    missing_imports = [item for item in IMPORTS if item not in existing_imports]
+    missing_imports = [item for item in IMPORTS if item not in imports]
+    if missing_imports:
+        import_matches = list(re.finditer(r"(?m)^\s*import\s+[^;]+;", source))
+        insert_at = max(m.end() for m in import_matches) if import_matches else package.end()
+        source = source[:insert_at] + "\n" + "\n".join(missing_imports) + source[insert_at:]
 
-    import_matches = list(re.finditer(r"(?m)^\s*import\s+[^;]+;", source))
-    insert_at = max(m.end() for m in import_matches) if import_matches else package.end()
-    source = source[:insert_at] + ("\n" + "\n".join(missing_imports) if missing_imports else "") + source[insert_at:]
-    # Re-find the class after imports have been inserted.
-    class_match = re.search(
-        r"(?P<declaration>(?:public\s+)?class\s+MainActivity\s+extends\s+BridgeActivity\s*)\{(?P<body>[\s\S]*)\}\s*$",
-        source,
-    )
-    if not class_match:
-        raise RuntimeError("Could not re-locate MainActivity after adding imports.")
-
-    class_body = f'''
-    // {MARKER}: block screenshots/recordings/Recents snapshots and preserve app lock on resume/rotation.
+    helper_methods = f"""
+    // {MARKER}: hide screenshots/recordings/Recents and relay Android lifecycle to the app.
     private void applySalaryProSecureWindow() {{
         getWindow().setFlags(
             WindowManager.LayoutParams.FLAG_SECURE,
@@ -130,37 +229,52 @@ def patch_activity(path: Path) -> bool:
             null
         ));
     }}
+"""
+    # Recompute the class offsets after the import insertion.
+    class_match, class_end = find_class(source)
+    source = source[:class_match.end()] + helper_methods + source[class_match.end():]
 
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {{
-        applySalaryProSecureWindow();
-        super.onCreate(savedInstanceState);
-        applySalaryProSecureWindow();
-    }}
+    source = patch_or_add_method(
+        source, "onCreate", "Bundle savedInstanceState", "protected",
+        ("applySalaryProSecureWindow();",),
+        "super.onCreate(savedInstanceState);",
+        ("applySalaryProSecureWindow();",),
+    )
+    source = patch_or_add_method(
+        source, "onResume", "", "public",
+        ("applySalaryProSecureWindow();",),
+        "super.onResume();",
+        ('dispatchSalaryProLifecycleEvent("salaryProAppForeground");',),
+    )
+    source = patch_or_add_method(
+        source, "onStop", "", "protected",
+        ('dispatchSalaryProLifecycleEvent("salaryProAppBackground");',),
+        "super.onStop();",
+    )
+    source = patch_or_add_method(
+        source, "onConfigurationChanged", "Configuration newConfig", "public",
+        (),
+        "super.onConfigurationChanged(newConfig);",
+        (
+            "applySalaryProSecureWindow();",
+            'dispatchSalaryProLifecycleEvent("salaryProAppConfigurationChanged");',
+        ),
+    )
 
-    @Override
-    public void onResume() {{
-        applySalaryProSecureWindow();
-        super.onResume();
-        dispatchSalaryProLifecycleEvent("salaryProAppForeground");
-    }}
+    # Verify every required hook before writing the generated Java source.
+    required = (
+        "WindowManager.LayoutParams.FLAG_SECURE",
+        "salaryProAppBackground",
+        "salaryProAppForeground",
+        "salaryProAppConfigurationChanged",
+        "onConfigurationChanged",
+        "applySalaryProSecureWindow();",
+    )
+    missing = [item for item in required if item not in source]
+    if missing:
+        raise RuntimeError("Native Android patch is incomplete; missing: " + ", ".join(missing))
 
-    @Override
-    public void onStop() {{
-        dispatchSalaryProLifecycleEvent("salaryProAppBackground");
-        super.onStop();
-    }}
-
-    @Override
-    public void onConfigurationChanged(Configuration newConfig) {{
-        super.onConfigurationChanged(newConfig);
-        applySalaryProSecureWindow();
-        dispatchSalaryProLifecycleEvent("salaryProAppConfigurationChanged");
-    }}
-'''
-    declaration = class_match.group("declaration")
-    updated = source[:class_match.start()] + declaration + "{" + class_body + "}\n"
-    path.write_text(updated, encoding="utf-8")
+    path.write_text(source, encoding="utf-8")
     return True
 
 
@@ -183,7 +297,7 @@ def main() -> int:
     root = Path(__file__).resolve().parents[1]
     try:
         manifest_changed, activity_changed = apply_security_patch(root)
-    except Exception as error:  # Fail closed; don't build an APK with partial protection.
+    except Exception as error:
         print(f"ERROR: Android security hardening was not applied: {error}", file=sys.stderr)
         return 1
     print("Android manifest rotation handling: " + ("updated" if manifest_changed else "already configured"))
