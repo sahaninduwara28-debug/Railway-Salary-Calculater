@@ -8,7 +8,7 @@ assert.match(html,/PBKDF2/);assert.match(html,/iterations:150000/);assert.match(
 assert.match(html,/Five failed attempts/);assert.match(html,/60000/);
 assert.match(html,/navigator\.credentials\.create/);assert.match(html,/navigator\.credentials\.get/);assert.match(html,/userVerification:"required"/);
 assert.match(html,/BiometricAuth\.authenticate/);assert.match(nativeBridge,/@aparajita\/capacitor-biometric-auth/);
-assert.match(html,/adminAutoLockMinutes/);assert.match(html,/visibilitychange/);assert.match(html,/not server-side MFA/i);
+assert.match(html,/adminAutoLockMinutes/);assert.match(html,/visibilitychange/);assert.match(html,/server-side MFA හෝ data encryption එකක් නොවේ/);
 assert.match(html,/async function adminStepUp\(action\)[\s\S]*?getIdTokenResult\(user,true\)[\s\S]*?passkeyFallback:true/);
 assert.match(html,/if\(getAdminPinRecord\(\)\)showAdminLock\("unlock"/);assert.match(html,/showAdminLock\("setup"/);
 process.stdout.write('PASS Admin local PIN hashing, failure lockout, platform biometric, native biometric and inactivity lock\\n');
