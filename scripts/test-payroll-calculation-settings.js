@@ -135,13 +135,14 @@ test('monthly payroll amounts and custom settings survive backup normalization s
       ot125Rate: -10,
       payItems: [
         { id: 'custom-1', name: 'Manual deduction', kind: 'deduction', mode: 'manual', enabled: true, amount: 0, base: 'basic' },
-        { id: 'bad id', name: 'Bad ID', kind: 'deduction', mode: 'fixed', enabled: true, amount: 50 }
+        { id: 'bad id', name: 'Bad ID', kind: 'deduction', mode: 'fixed', enabled: true, amount: 50 },
+        { id: 'invalid-rate', name: 'Invalid rate', kind: 'deduction', mode: 'percent', enabled: true, amount: 150, base: 'basic' }
       ]
     },
     payrollInputs: { '2026-01': { 'custom-1': 450, invalid: -1 }, 'not-a-month': { 'custom-1': 10 } }
   });
   assert.equal(result.settings.ot125Rate, 0);
-  assert.equal(result.settings.payItems.length, 1);
+  assert.equal(result.settings.payItems.length, 1);\n  assert.equal(result.settings.payItems.some(x => x.id === 'invalid-rate'), false);
   assert.equal(result.payrollInputs['2026-01']['custom-1'], 450);
   assert.equal(result.payrollInputs['2026-01'].invalid, undefined);
   assert.equal(result.payrollInputs['not-a-month'], undefined);
