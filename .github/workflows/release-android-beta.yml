@@ -1,0 +1,235 @@
+name: Build and Publish Signed Android Beta
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: "Beta release tag (for example v3.5.6-beta.1)"
+        required: true
+        default: "v3.5.6-beta.1"
+        type: string
+      publish_public_beta:
+        description: "Publish a public GitHub prerelease after signing verification. Keep OFF for the first run to register the signing fingerprint with Firebase."
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout exact Build #341 source plus signing pipeline
+        uses: actions/checkout@v7
+        with:
+          ref: 8d2cad46cfdb1aca349df61fc9337271c8a47ea0
+
+      - name: Record source commit
+        id: source
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Patch native app bridge
+        run: |
+          python3 scripts/patch-native-auth.py
+          npm run build:native-auth
+
+      - name: Check inline JavaScript syntax
+        run: python3 scripts/check-inline-js.py
+
+      - name: Test release signing configuration
+        run: python3 scripts/test-release-signing-config.py
+
+      - name: Run regression tests
+        run: |
+          set -e
+          node scripts/test-salary-calculations.js
+          node scripts/test-payroll-calculation-settings.js
+          node scripts/test-calendar-import.js
+          python3 scripts/test-android-calendar-bridge.py
+          node scripts/test-backup-restore.js
+          node scripts/test-cloud-consent.js
+          node scripts/test-sally-month-parser.js
+          node scripts/test-sally-knowledge.js
+          node scripts/test-vault-restore.js
+          node scripts/test-vault-durable-save.js
+          node scripts/test-offline-startup.js
+          node scripts/test-developer-diagnostics.js
+          node scripts/test-biometric-app-lock.js
+          node scripts/test-salary-pro-security-lifecycle.js
+          python3 scripts/test-android-security-hardening.py
+          node scripts/test-app-updates.js
+
+      - name: Add Android platform
+        run: |
+          if [ ! -d android ]; then npx cap add android; fi
+
+      - name: Generate Android app icons
+        run: |
+          mkdir -p assets
+          cp icon.png assets/icon.png
+          npx --yes @capacitor/assets generate --android --assetPath assets
+
+      - name: Configure Firebase
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          set -euo pipefail
+          if [ -z "${GOOGLE_SERVICES_JSON:-}" ]; then
+            echo "ERROR: Missing GOOGLE_SERVICES_JSON repository secret."
+            exit 1
+          fi
+          printf '%s' "$GOOGLE_SERVICES_JSON" > google-services.json
+
+      - name: Sync Capacitor Android plugins
+        run: npx cap sync android
+
+      - name: Install native Google Calendar authorization bridge
+        run: python3 scripts/patch-android-calendar.py
+
+      - name: Configure Firebase and Android permissions
+        run: |
+          python3 scripts/prepare-android-firebase.py
+          python3 scripts/patch-android-manifest.py
+
+      - name: Apply Android screen-protection and rotation lifecycle patch
+        run: python3 scripts/patch-android-security.py
+
+      - name: Prepare protected release signing key
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name:-}" ]; then
+              echo "ERROR: Missing required GitHub Actions secret: $name"
+              exit 1
+            fi
+          done
+          KEYSTORE_FILE="$RUNNER_TEMP/salary-pro-release.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
+          chmod 600 "$KEYSTORE_FILE"
+          test -s "$KEYSTORE_FILE"
+          keytool -list -keystore "$KEYSTORE_FILE" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          echo "ANDROID_KEYSTORE_FILE=$KEYSTORE_FILE" >> "$GITHUB_ENV"
+          echo "Release keystore decoded and alias validated."
+
+      - name: Configure release signing without embedding secrets
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: python3 scripts/configure-android-release-signing.py
+
+      - name: Build signed release APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+
+      - name: Verify APK is signed by the protected release key
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          CERT_INFO="$("$APKSIGNER" verify --verbose --print-certs "$APK")"
+          printf '%s\n' "$CERT_INFO"
+          APK_SHA1="$(printf '%s\n' "$CERT_INFO" | awk -F': ' '/certificate SHA-1 digest:/{print $2}' | head -n 1 | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          APK_SHA256="$(printf '%s\n' "$CERT_INFO" | awk -F': ' '/certificate SHA-256 digest:/{print $2}' | head -n 1 | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          KEY_INFO="$(keytool -list -v -keystore "$ANDROID_KEYSTORE_FILE" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS")"
+          KEY_SHA1="$(printf '%s\n' "$KEY_INFO" | awk -F': ' '/SHA1:/{print $2}' | head -n 1 | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          KEY_SHA256="$(printf '%s\n' "$KEY_INFO" | awk -F': ' '/SHA256:/{print $2}' | head -n 1 | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          if [ -z "$APK_SHA1" ] || [ -z "$APK_SHA256" ] || [ "$APK_SHA1" != "$KEY_SHA1" ] || [ "$APK_SHA256" != "$KEY_SHA256" ]; then
+            echo "ERROR: APK signing certificate does not match the protected release keystore."
+            exit 1
+          fi
+          {
+            echo "Package: lk.salarypro.ultimate"
+            echo "Version: 3.5.6"
+            echo "Signing SHA-1: $APK_SHA1"
+            echo "Signing SHA-256: $APK_SHA256"
+          } > release-signing-fingerprint.txt
+          echo "Release APK signature successfully matches the protected keystore."
+          echo "Signing SHA-1: $APK_SHA1"
+          echo "Signing SHA-256: $APK_SHA256"
+
+      - name: Upload signed APK for review
+        uses: actions/upload-artifact@v7
+        with:
+          name: Salary-Pro-Ultimate-3.5.6-Release-Signed
+          path: |
+            android/app/build/outputs/apk/release/app-release.apk
+            release-signing-fingerprint.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Validate public beta release request
+        if: ${{ inputs.publish_public_beta }}
+        env:
+          TAG_NAME: ${{ inputs.tag_name }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$TAG_NAME" =~ ^v3\.5\.6-beta\.[0-9]+$ ]]; then
+            echo "ERROR: Tag must match v3.5.6-beta.N"
+            exit 1
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG_NAME" >/dev/null 2>&1; then
+            echo "ERROR: Tag $TAG_NAME already exists. Choose a new beta tag."
+            exit 1
+          fi
+
+      - name: Publish GitHub Public Beta prerelease
+        if: ${{ inputs.publish_public_beta }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ inputs.tag_name }}
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/release-notes.md" <<'NOTES'
+          ## Salary Pro Ultimate — Public Beta
+
+          **Version:** 3.5.6  
+          **Build:** Android release-signed APK
+
+          ### Included features
+          - Offline-first salary, attendance, overtime and leave management
+          - Configurable payroll calculation settings
+          - Google Calendar integration
+          - Sally AI Cloud and Offline modes
+          - Backup and Restore features
+          - Biometric App Lock and Auto Lock
+          - Developer Diagnostics
+
+          ### Beta notice
+          This is a beta release for testing. Back up your records before installation. Do not use the app as the sole source for official payroll calculations. Some optional cloud and Google integrations may require account consent, configuration or additional verification.
+          NOTES
+          gh release create "$TAG_NAME" \
+            android/app/build/outputs/apk/release/app-release.apk \
+            release-signing-fingerprint.txt \
+            --title "Salary Pro Ultimate $TAG_NAME" \
+            --notes-file "$RUNNER_TEMP/release-notes.md" \
+            --prerelease \
+            --target "${{ steps.source.outputs.sha }}"
