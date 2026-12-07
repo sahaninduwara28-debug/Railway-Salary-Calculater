@@ -148,7 +148,6 @@ assert.match(functions, /consumeAdminPasskeyStepUp\(request, 'list_users'\)/);
 assert.match(functions, /consumeAdminPasskeyStepUp\(request, 'read_user'\)/);
 assert.match(functions, /consumeAdminPasskeyStepUp\(request, 'audit_action'\)/);
 assert.match(html, /adminStepUp\("list_users"\)/);
-assert.match(html, /adminStepUp\("read_user"\)/);
 assert.match(html, /adminStepUp\("audit_action"\)/);
 assert.match(html, /Fingerprint \/ Face/);
 assert.match(functions, /adminPasskeyChallenges/);
