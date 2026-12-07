@@ -25,7 +25,7 @@ def patch_manifest(path: Path) -> bool:
     if not path.is_file():
         raise RuntimeError(f"Android manifest not found: {path}")
     source = path.read_text(encoding="utf-8")
-    activities = list(re.finditer(r"<activity\\b(?=[^>]*MainActivity)[^>]*>", source, re.S))
+    activities = list(re.finditer(r"<activity\b(?=[^>]*MainActivity)[^>]*>", source, re.S))
     if len(activities) != 1:
         raise RuntimeError(
             "Expected exactly one MainActivity declaration in AndroidManifest.xml; "
@@ -77,11 +77,11 @@ def patch_activity(path: Path) -> bool:
             raise RuntimeError("Partial Salary Pro Android security patch detected; missing: " + ", ".join(missing))
         return False
 
-    package = re.search(r"(?m)^\\s*package\\s+[A-Za-z0-9_.]+\\s*;", source)
+    package = re.search(r"(?m)^\s*package\s+[A-Za-z0-9_.]+\s*;", source)
     if not package:
         raise RuntimeError("Could not identify the generated MainActivity Java package.")
     class_match = re.search(
-        r"(?P<declaration>(?:public\\s+)?class\\s+MainActivity\\s+extends\\s+BridgeActivity\\s*)\\{(?P<body>[\\s\\S]*)\\}\\s*$",
+        r"(?P<declaration>(?:public\s+)?class\s+MainActivity\s+extends\s+BridgeActivity\s*)\{(?P<body>[\s\S]*)\}\s*$",
         source,
     )
     if not class_match:
@@ -89,25 +89,25 @@ def patch_activity(path: Path) -> bool:
 
     body = class_match.group("body")
     # Do not overwrite custom native code unexpectedly.
-    body_without_comments = re.sub(r"/\\*[\\s\\S]*?\\*/|//[^\\n]*", "", body).strip()
+    body_without_comments = re.sub(r"/\*[\s\S]*?\*/|//[^\n]*", "", body).strip()
     if body_without_comments:
         raise RuntimeError(
             "MainActivity already contains custom code. Review it before applying the "
             "Salary Pro security methods; no native code was overwritten."
         )
 
-    existing_imports = {item.strip() for item in re.findall(r"(?m)^\\s*import\\s+[^;]+;", source)}
+    existing_imports = {item.strip() for item in re.findall(r"(?m)^\s*import\s+[^;]+;", source)}
     bridge_import = "import com.getcapacitor.BridgeActivity;"
     if bridge_import not in existing_imports:
         raise RuntimeError("Generated MainActivity is missing the Capacitor BridgeActivity import.")
     missing_imports = [item for item in IMPORTS if item not in existing_imports]
 
-    import_matches = list(re.finditer(r"(?m)^\\s*import\\s+[^;]+;", source))
+    import_matches = list(re.finditer(r"(?m)^\s*import\s+[^;]+;", source))
     insert_at = max(m.end() for m in import_matches) if import_matches else package.end()
-    source = source[:insert_at] + ("\\n" + "\\n".join(missing_imports) if missing_imports else "") + source[insert_at:]
+    source = source[:insert_at] + ("\n" + "\n".join(missing_imports) if missing_imports else "") + source[insert_at:]
     # Re-find the class after imports have been inserted.
     class_match = re.search(
-        r"(?P<declaration>(?:public\\s+)?class\\s+MainActivity\\s+extends\\s+BridgeActivity\\s*)\\{(?P<body>[\\s\\S]*)\\}\\s*$",
+        r"(?P<declaration>(?:public\s+)?class\s+MainActivity\s+extends\s+BridgeActivity\s*)\{(?P<body>[\s\S]*)\}\s*$",
         source,
     )
     if not class_match:
@@ -159,7 +159,7 @@ def patch_activity(path: Path) -> bool:
     }}
 '''
     declaration = class_match.group("declaration")
-    updated = source[:class_match.start()] + declaration + "{" + class_body + "}\\n"
+    updated = source[:class_match.start()] + declaration + "{" + class_body + "}\n"
     path.write_text(updated, encoding="utf-8")
     return True
 
