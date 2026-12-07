@@ -1,7 +1,11 @@
 name: Build Salary Pro Staging Android APK
 
 on:
-  workflow_dispatch:
+  push:
+    branches:
+      - staging/firebase-admin-isolation
+    paths:
+      - "STAGING-BUILD-TRIGGER.txt"
 
 permissions:
   contents: read

@@ -30,13 +30,11 @@ Do not overwrite or reuse `GOOGLE_SERVICES_JSON`; the existing secret is reserve
 
 The staging build validates the Firebase project ID, project number and Android package before it runs. It fails closed if the supplied file points to Production or to the wrong Android package. The tracked Production `google-services.json` has been removed from this Staging branch so a local build cannot silently use it.
 
-## 3. Run the Staging APK workflow
+## 3. Start the Staging APK workflow
 
-1. Open GitHub → Actions.
-2. Select **Build Salary Pro Staging Android APK**.
-3. Choose **Run workflow** and branch `staging/firebase-admin-isolation`.
-4. Wait for the build to finish. The workflow runs the Salary Pro regression tests, checks the Staging Firebase configuration and verifies the APK package ID and signing certificate.
-5. Download the artifact **Salary-Pro-Staging-Android-APK**.
+After saving the GitHub secret, tell the project assistant **"Staging Firebase secret is ready"**. The workflow is intentionally push-triggered only on a Staging-only trigger file; the assistant will update that file on `staging/firebase-admin-isolation` to start the run. This avoids relying on a manual workflow dispatch from the repository's default branch and prevents an accidental build before the Staging secret exists.
+
+The workflow runs the Salary Pro regression tests, checks the Staging Firebase configuration and verifies the APK package ID and signing certificate. After it succeeds, download the artifact **Salary-Pro-Staging-Android-APK**.
 
 The installed app name is **Salary Pro Staging** and its package ID is `lk.salarypro.ultimate.staging`.
 
