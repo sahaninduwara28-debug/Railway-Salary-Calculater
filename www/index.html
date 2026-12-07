@@ -769,7 +769,7 @@ function normalizePayItems(raw){
   const mode=['fixed','percent','manual'].includes(item.mode)?item.mode:null;
   const amount=Number(item.amount);
   const name=String(item.name||'').trim().slice(0,60);
-  if(!kind||!mode||!name||!Number.isFinite(amount)||amount<0)continue;
+  if(!kind||!mode||!name||!Number.isFinite(amount)||amount<0||(mode==='percent'&&amount>100))continue;
   out.push({id,name,kind,mode,enabled:item.enabled===true,amount,base:item.base==='gross'?'gross':'basic'});
   seen.add(id);
  }
