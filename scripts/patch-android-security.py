@@ -235,24 +235,24 @@ def patch_activity(path: Path) -> bool:
     source = source[:class_match.end()] + helper_methods + source[class_match.end():]
 
     source = patch_or_add_method(
-        source, "onCreate", "Bundle savedInstanceState", "protected",
+        source, "onCreate", "Bundle savedInstanceState", "protected void",
         ("applySalaryProSecureWindow();",),
         "super.onCreate(savedInstanceState);",
         ("applySalaryProSecureWindow();",),
     )
     source = patch_or_add_method(
-        source, "onResume", "", "public",
+        source, "onResume", "", "public void",
         ("applySalaryProSecureWindow();",),
         "super.onResume();",
         ('dispatchSalaryProLifecycleEvent("salaryProAppForeground");',),
     )
     source = patch_or_add_method(
-        source, "onStop", "", "protected",
+        source, "onStop", "", "protected void",
         ('dispatchSalaryProLifecycleEvent("salaryProAppBackground");',),
         "super.onStop();",
     )
     source = patch_or_add_method(
-        source, "onConfigurationChanged", "Configuration newConfig", "public",
+        source, "onConfigurationChanged", "Configuration newConfig", "public void",
         (),
         "super.onConfigurationChanged(newConfig);",
         (
