@@ -44,7 +44,7 @@ base64 -w 0 salarypro-release.jks
 
 **macOS**
 ```bash
-base64 salarypro-release.jks | tr -d '\\n'
+base64 salarypro-release.jks | tr -d '\n'
 ```
 
 ලැබෙන දිගු Base64 string එක පමණක් `ANDROID_KEYSTORE_BASE64` secret එකට paste කරන්න. එය chat message එකක හෝ repository file එකක දාන්න එපා.
