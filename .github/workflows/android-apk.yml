@@ -11,6 +11,9 @@ on:
           - debug
           - release
         default: debug
+  pull_request:
+    branches:
+      - feature/payroll-calculation-settings-build-283
   push:
     branches:
       - feature/sally-ai-v2
