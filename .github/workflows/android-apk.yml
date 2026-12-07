@@ -11,6 +11,7 @@ on:
       - audit/calendar-stability-2026-12-04
       - diag/android-startup-isolate-calendar-2026-12-03
       - rebuild/salary-pro-build-197
+      - feature/payroll-calculation-settings-build-283
 
 jobs:
   build:
@@ -43,6 +44,8 @@ jobs:
 
       - name: Run salary calculation regression tests
         run: node scripts/test-salary-calculations.js
+      - name: Run configurable payroll settings regression tests
+        run: node scripts/test-payroll-calculation-settings.js
 
       - name: Run Google Calendar import integration tests
         run: node scripts/test-calendar-import.js
