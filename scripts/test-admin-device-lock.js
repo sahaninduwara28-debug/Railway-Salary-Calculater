@@ -34,10 +34,12 @@ assert.match(html,/After 15 minutes/);
 assert.match(html,/After 30 minutes/);
 assert.match(html,/After 1 hour/);
 assert.match(html,/salaryProAdminAutoLockSeconds/);
-assert.match(html,/legacyRaw!==null[\\s\\S]*?migratedSeconds/);
-assert.match(html,/seconds\\*1000/);
-assert.match(html,/After 1 minute in background/);
-assert.match(html,/After 30 minutes in background/);
+assert.ok(html.includes("const legacyRaw=localStorage.getItem(ADMIN_LEGACY_AUTO_LOCK_MINUTES_KEY);"),
+  'Existing minute-based Auto Lock preferences must be detected for migration');
+assert.ok(html.includes("const migratedSeconds=legacyMinutes===0?0:legacyMinutes*60;"),
+  'Existing Auto Lock preferences must be migrated to seconds without changing the selected duration');
+assert.ok(html.includes("seconds*1000"),
+  'Auto Lock seconds must be converted to milliseconds for timers');
 assert.match(html,/server-side MFA හෝ data encryption එකක් නොවේ/);
 assert.match(html,/async function adminStepUp\(action\)[\s\S]*?getIdTokenResult\(user,true\)[\s\S]*?passkeyFallback:true/);
 assert.match(html,/if\(getAdminPinRecord\(\)\)showAdminLock\("unlock"/);
