@@ -31,6 +31,12 @@ jobs:
         with:
           node-version: 22
 
+      - name: Install Admin web and native biometric dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build Capacitor biometric bridge for Admin PWA and Android shell
+        run: npm run build:admin-native-auth
+
       - name: Install Firebase CLI
         run: npm install --global firebase-tools
 

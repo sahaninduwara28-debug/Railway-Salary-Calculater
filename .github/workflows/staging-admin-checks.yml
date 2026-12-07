@@ -29,6 +29,9 @@ jobs:
       - name: Run Admin Dashboard regression and staging isolation tests
         run: node scripts/test-admin-dashboard.js
 
+      - name: Run Admin local PIN and biometric lock regression tests
+        run: node scripts/test-admin-device-lock.js
+
       - name: Verify staging Firebase project and Admin UID wiring
         shell: bash
         run: |

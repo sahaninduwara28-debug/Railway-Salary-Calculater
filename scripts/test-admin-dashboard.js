@@ -15,7 +15,7 @@ assert.equal((html.match(/<h2 class="section-title">Cloud Analytics/g) || []).le
 assert.match(html, /id="syncChart"/, 'Cloud Analytics chart must remain present');
 assert.match(html, /package\.json/, 'Release instructions must refer to package.json version');
 assert.doesNotMatch(html, /v3\.5\.1/, 'Stale release tag example must not remain');
-assert.match(sw, /salary-pro-admin-shell-v10/, 'Admin PWA shell cache must be versioned after Passkey UI changes');
+assert.match(sw, /salary-pro-admin-shell-v11/, 'Admin PWA shell cache must be versioned after local device lock changes');
 assert.match(functions, /exports\.adminListConsentedUsers = onCall[\s\S]*?adminUid !== ADMIN_UID/,
   'Server must enforce admin UID for user listing');
 assert.match(functions, /exports\.adminReadUserData = onCall[\s\S]*?adminUid !== ADMIN_UID/,
@@ -145,26 +145,17 @@ assert.match(passkeyServer, /ADMIN_PASSKEY_ACTIONS/);
 assert.match(functions, /consumeAdminPasskeyStepUp\(request, 'list_users'\)/);
 assert.match(functions, /consumeAdminPasskeyStepUp\(request, 'read_user'\)/);
 assert.match(functions, /consumeAdminPasskeyStepUp\(request, 'audit_action'\)/);
-assert.match(html, /startAuthentication/);
-assert.match(html, /startRegistration/);
 assert.match(html, /adminStepUp\("list_users"\)/);
 assert.match(html, /adminStepUp\("read_user"\)/);
 assert.match(html, /adminStepUp\("audit_action"\)/);
-assert.match(html, /Fingerprint \/ Passkey/);
+assert.match(html, /Fingerprint \/ Face/);
 assert.match(functions, /adminPasskeyChallenges/);
 assert.match(functions, /adminPasskeys/);
 assert.match(functions, /adminPasskeyStepUps/);
-
-assert.match(functions, /request\.data\?\.passkeyFallback === true/,
-  'Admin Passkey step-up must retain an explicit Firebase TOTP fallback');
-assert.match(html, /passkeyFallback:true/,
-  'Admin UI must use the existing TOTP-authenticated session instead of deploying Passkey Functions');
-assert.match(html, /getIdTokenResult\(user,true\)/,
-  'Sensitive Admin actions must require a refreshed Firebase ID token with TOTP second-factor claim');
-assert.match(html, /secondFactor!==\"totp\"/,
-  'Admin UI must block sensitive actions until TOTP MFA is completed');
-assert.match(html, /DISABLED · FREE PLAN/,
-  'Passkey deployment must remain disabled on the free-first setup');
+assert.match(functions, /request\.data\?\.passkeyFallback === true/);
+assert.match(html, /passkeyFallback:true/);
+assert.match(html, /getIdTokenResult\(user,true\)/);
+assert.match(html, /secondFactor!==\"totp\"/);
 
 assert.ok(html.includes('data-main-tab="dashboard"') && html.includes('data-main-tab="users"') &&
   html.includes('data-main-tab="cloud"') && html.includes('data-main-tab="sally"') &&

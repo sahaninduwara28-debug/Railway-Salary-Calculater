@@ -124,6 +124,22 @@ body[data-theme="light"] .panel{background:linear-gradient(145deg,#fff,#f7faff);
 body[data-theme="light"] .notice{background:#edf5ff;color:#264766;border-color:#c9dced}
 body[data-theme="light"] pre{background:#f4f7fb;color:#182b42}
 @media(max-width:650px){.settings-grid{grid-template-columns:1fr}.logo-photo{width:52px;height:52px}.main-nav{margin-left:-2px;margin-right:-2px}}
+.admin-lock-gate{position:fixed;z-index:9999;inset:0;display:grid;place-items:center;padding:18px;background:radial-gradient(ellipse at 20% 0%,#173b61 0%,#071321 62%);backdrop-filter:blur(18px)}
+.admin-lock-card{width:min(100%,430px);padding:24px;border-radius:24px;border:1px solid #38516f;background:linear-gradient(145deg,#14263b,#0b192a);box-shadow:0 28px 90px #0009;color:#edf5ff}
+.admin-lock-brand{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+.admin-lock-brand img{width:54px;height:54px;border-radius:16px;object-fit:cover;border:1px solid #e8c94e}
+.admin-lock-card h2{font-size:22px;margin:0 0 7px}.admin-lock-card p{color:#a9bbd1;font-size:13px;line-height:1.6}
+.admin-lock-card label{display:block;color:#a9bbd1;font-size:12px;margin:13px 0 6px}
+.admin-lock-card input{width:100%;min-height:50px;background:#071321;border:1px solid #38516f;border-radius:13px;color:#fff;padding:12px;font-size:20px;letter-spacing:6px;text-align:center}
+.admin-lock-card .actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}.admin-lock-card .actions button{min-height:48px}
+.admin-lock-card .primary{background:linear-gradient(120deg,#3478ed,#35b9d4);border:0}.admin-lock-card .lock-signout{margin-top:10px;width:100%;background:transparent}
+.admin-lock-card .status{min-height:22px;line-height:1.5}
+body[data-theme="light"] .admin-lock-gate{background:radial-gradient(ellipse at 20% 0%,#d7e8ff 0%,#edf3fb 62%)}
+body[data-theme="light"] .admin-lock-card{background:#fff;color:#14243a;border-color:#d4deea}
+body[data-theme="light"] .admin-lock-card p,body[data-theme="light"] .admin-lock-card label{color:#61748c}
+body[data-theme="light"] .admin-lock-card input{background:#f7f9fc;color:#14243a;border-color:#d4deea}
+@media(max-width:460px){.admin-lock-card{padding:19px}.admin-lock-card .actions{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body>
@@ -186,11 +202,11 @@ body[data-theme="light"] pre{background:#f4f7fb;color:#182b42}
   <div class="notice">ආරක්ෂිත උපදෙස: වෙනම device එකක හෝ වෙනම Authenticator app එකක backup factor එකක් එක් කරන්න. එකම phone එකේ එකම backup එකක් තබා ගැනීම phone එක නැතිවූ විට ප්‍රයෝජනවත් නොවේ. Firebase විසින් backup codes ස්වයංක්‍රීයව ලබා නොදේ.</div>
   <div class="actions"><button class="primary" id="startMfaEnroll">＋ Set up Authenticator</button></div>
   <div class="divider" style="height:1px;background:var(--line);margin:18px 0"></div>
-  <div class="headrow"><h3 class="section-title">Fingerprint / Passkey</h3><span class="badge" id="passkeyBadge">DISABLED · FREE PLAN</span></div>
-  <p class="muted small">Passkey server verification සඳහා Cloud Functions deployment අවශ්‍ය වන අතර මෙම Staging project එකේ එයට Billing අවශ්‍ය බව තහවුරු වුණා. Free-first සැලැස්ම අනුව Passkey enrollment තාවකාලිකව අක්‍රිය කර ඇත.</p>
-  <div id="passkeyStatus" class="status">Passkey භාවිතා නොකරයි. Admin ආරක්ෂාව සඳහා Firebase Authenticator (TOTP) MFA භාවිතා කරන්න.</div>
-  <div id="passkeyList" class="notice">Passkey backend deployment is paused to avoid enabling paid billing.</div>
-  <div class="actions"><button id="addPasskey" type="button" disabled>Passkey unavailable on free-first setup</button></div>
+  <div class="headrow"><h3 class="section-title">Local Device Lock · PIN & Biometrics</h3><span class="badge" id="deviceLockBadge">CHECKING</span></div>
+  <p class="muted small">Salary Pro App එකේ ආකාරයට මෙම device එකේ PIN සහ Fingerprint / Face unlock භාවිතා කරන්න. මෙය local screen lock එකක් පමණි; server-side MFA හෝ data encryption එකක් නොවේ.</p>
+  <div id="deviceLockStatus" class="status">Checking local device lock…</div>
+  <div id="deviceBiometricStatus" class="notice">Biometric unlock has not been configured on this device.</div>
+  <div class="actions"><button id="lockAdminNowSecurity" type="button">🔒 Lock Admin now</button></div>
   <div id="mfaEnrollment" class="hidden">
    <div class="notice">Authenticator App එකේ “Enter setup key” / “Manual entry” තෝරා පහත key එක ඇතුළත් කරන්න. මෙම key එක කිසිවෙකුට share කරන්න එපා. QR code එකක් සෑදීමට third-party service එකකට secret එක යවන්නේ නැහැ.</div>
    <label>Secret key · Keep private</label>
@@ -271,6 +287,26 @@ body[data-theme="light"] pre{background:#f4f7fb;color:#182b42}
    </div>
   </div>
   <div class="panel section-gap">
+   <h3 class="section-title">Device Security · PIN / Fingerprint / Auto Lock</h3>
+   <p class="settings-note">මෙම සැකසුම් මෙම browser හෝ installed Admin Android app එකේ පමණක් සුරැකේ. PIN එක PBKDF2-SHA256 hashing සමඟ සුරකින අතර biometric verification device එක තුළම සිදුවේ.</p>
+   <div class="grid section-gap">
+    <div class="kv"><small>App Lock</small><b id="adminPinStatus">Checking…</b></div>
+    <div class="kv"><small>Biometric Unlock</small><b id="adminBioStatus">Not configured</b></div>
+   </div>
+   <div class="settings-control">
+    <div class="headrow"><label for="adminAutoLockToggle">Enable inactivity Auto Lock</label><input id="adminAutoLockToggle" type="checkbox" style="width:22px;min-height:22px"></div>
+    <label for="adminAutoLockMinutes">Lock after inactivity</label>
+    <select id="adminAutoLockMinutes"><option value="1">1 minute</option><option value="2">2 minutes</option><option value="5" selected>5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">60 minutes</option></select>
+   </div>
+   <div class="actions">
+    <button id="changeAdminPin" type="button">🔢 Set / Change PIN</button>
+    <button id="enableAdminBiometric" type="button">👆 Enable Fingerprint / Face</button>
+    <button id="disableAdminBiometric" type="button">Turn off Biometrics</button>
+    <button id="lockAdminNowSettings" type="button">🔒 Lock now</button>
+   </div>
+   <div class="notice">Local PIN / biometric unlock protects the visible Admin screen on this device. It does not replace Firebase sign-in, server-side Admin UID checks, recent-auth checks, or optional server MFA. Clearing this browser/app storage removes the local lock configuration.</div>
+  </div>
+  <div class="panel section-gap">
    <h3 class="section-title">Branding Preview · Logo සහ App Icon පෙරදසුන</h3>
    <p class="settings-note">ඔබ දුන් Photo 1 App Icon එකටත් Photo 2 Dashboard Header එකටත් යොදා ඇත.</p>
    <div class="preview-brand section-gap">
@@ -337,12 +373,32 @@ body[data-theme="light"] pre{background:#f4f7fb;color:#182b42}
 </main>
 </div>
 
+<section id="adminLockGate" class="admin-lock-gate hidden" role="dialog" aria-modal="true" aria-labelledby="adminLockTitle">
+ <div class="admin-lock-card">
+  <div class="admin-lock-brand"><img src="./app-icon.webp" alt=""><div><b>Salary Pro Admin</b><div class="small muted">Device security</div></div></div>
+  <h2 id="adminLockTitle">Unlock Admin</h2><p id="adminLockDescription">Enter your six-digit device PIN to continue.</p>
+  <form id="adminPinSetupForm" class="hidden">
+   <div id="adminOldPinWrap" class="hidden"><label for="adminOldPin">Current PIN</label><input id="adminOldPin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="6" pattern="[0-9]{6}"></div>
+   <label for="adminNewPin">New 6-digit PIN</label><input id="adminNewPin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" pattern="[0-9]{6}" required>
+   <label for="adminConfirmPin">Confirm new PIN</label><input id="adminConfirmPin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" pattern="[0-9]{6}" required>
+   <div class="actions"><button class="primary" type="submit">Save PIN & Continue</button><button id="cancelAdminPinSetup" type="button">Cancel</button></div>
+  </form>
+  <div id="adminPinUnlockPanel" class="hidden">
+   <label for="adminPinInput">6-digit PIN</label><input id="adminPinInput" type="password" inputmode="numeric" autocomplete="current-password" maxlength="6" pattern="[0-9]{6}">
+   <div class="actions section-gap"><button class="primary" id="unlockAdminPinBtn" type="button">Unlock Admin</button><button id="unlockAdminBioBtn" type="button" class="hidden">👆 Fingerprint / Face</button></div>
+  </div>
+  <div id="adminLockStatus" class="status" role="status" aria-live="polite"></div>
+  <button id="adminLockSignOut" class="lock-signout" type="button">Sign out</button>
+ </div>
+</section>
+
+<script src="./native-auth.js"></script>
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,signOut,multiFactor,TotpMultiFactorGenerator,getMultiFactorResolver,EmailAuthProvider,reauthenticateWithCredential,reauthenticateWithPopup,getIdTokenResult}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import{getFirestore,collection,getDocs,collectionGroup,query,where,Timestamp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 import{getFunctions,httpsCallable}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-functions.js";
-import{startRegistration,startAuthentication,browserSupportsWebAuthn}from"https://esm.sh/@simplewebauthn/browser@14.0.0";
+
 
 const firebaseConfig={
  apiKey:"AIzaSyCu6CFlmWxvXcMcw9R-4m2rSOlnNLDj5OA",
@@ -489,26 +545,39 @@ async function loadSallyAiAnalytics(){
 $("refreshSallyAi")?.addEventListener("click",loadSallyAiAnalytics);
 
 
-async function adminStepUp(action){
- const user=auth.currentUser;
- if(!user)throw new Error("Admin sign-in session is missing.");
- // The Firebase ID token is verified by the backend. Require a completed TOTP
- // second-factor sign-in before allowing any sensitive Admin action.
- const tokenResult=await getIdTokenResult(user,true);
- const secondFactor=String(tokenResult.claims?.firebase?.sign_in_second_factor||"");
- if(secondFactor!=="totp"){
-  throw new Error("Admin Authenticator MFA අවශ්‍යයි. Security පිටුවෙන් Authenticator දෙකක් ලියාපදිංචි කර sign out වී ඉලක්කම් 6ක code එකෙන් නැවත sign in කරන්න.");
- }
- // Existing Admin callables independently validate the signed Firebase TOTP claim.
- // This explicit fallback avoids calling the Passkey endpoints that require paid Functions deployment.
- return {stepUpToken:null,passkeyFallback:true};
-}
-function refreshPasskeyStatus(){
- $("passkeyBadge").textContent="DISABLED · FREE PLAN";
- $("passkeyStatus").textContent="Passkey backend deployment නවතා ඇත. Firebase Authenticator (TOTP) MFA භාවිතා කරන්න.";
- $("passkeyList").textContent="Billing සක්‍රිය නොකර Passkey backend එක deploy නොකරයි.";
- $("addPasskey").disabled=true;
-}
+const ADMIN_LOCAL_PIN_KEY="salaryProAdminLocalPinV1",ADMIN_LOCAL_BIO_KEY="salaryProAdminLocalBioV1";
+const ADMIN_AUTO_LOCK_KEY="salaryProAdminAutoLockEnabled",ADMIN_AUTO_LOCK_MINUTES_KEY="salaryProAdminAutoLockMinutes";
+const ADMIN_LAST_ACTIVITY_KEY="salaryProAdminLastActivity",ADMIN_LOCK_FAILURES_KEY="salaryProAdminLockFailures",ADMIN_LOCK_UNTIL_KEY="salaryProAdminLockUntil";
+let adminLocallyUnlocked=false,adminAutoLockTimer=null,adminBioBusy=false,adminLockMode="unlock";
+function bytesToHex(bytes){return Array.from(new Uint8Array(bytes)).map(v=>v.toString(16).padStart(2,"0")).join("");}
+function hexToBytes(hex){if(!/^(?:[a-f0-9]{2})+$/i.test(hex))throw new Error("Invalid security data");return Uint8Array.from(hex.match(/.{2}/g),v=>parseInt(v,16));}
+async function hashAdminPin(pin,saltHex){if(!crypto?.subtle)throw new Error("Secure PIN hashing is not available.");const salt=saltHex?hexToBytes(saltHex):crypto.getRandomValues(new Uint8Array(16));const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(pin),"PBKDF2",false,["deriveBits"]);const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations:150000,hash:"SHA-256"},key,256);return{salt:bytesToHex(salt),hash:bytesToHex(bits),algorithm:"PBKDF2-SHA256",iterations:150000};}
+function getAdminPinRecord(){try{const r=JSON.parse(localStorage.getItem(ADMIN_LOCAL_PIN_KEY)||"null");return r&&/^[a-f0-9]{32}$/i.test(r.salt||"")&&/^[a-f0-9]{64}$/i.test(r.hash||"")?r:null;}catch(_){return null;}}
+function getAdminBioRecord(){try{const r=JSON.parse(localStorage.getItem(ADMIN_LOCAL_BIO_KEY)||"null");return r&&["native","webauthn"].includes(r.mode)?r:null;}catch(_){return null;}}
+async function verifyAdminPin(pin){if(!/^\d{6}$/.test(pin))return false;const r=getAdminPinRecord();if(!r)return false;return(await hashAdminPin(pin,r.salt)).hash===r.hash;}
+function showAdminLock(mode="unlock",message=""){adminLockMode=mode;adminLocallyUnlocked=false;$("appPanel").classList.add("hidden");$("topActions").classList.add("hidden");$("adminLockGate").classList.remove("hidden");$("adminPinSetupForm").classList.toggle("hidden",mode!=="setup");$("adminPinUnlockPanel").classList.toggle("hidden",mode!=="unlock");$("adminOldPinWrap").classList.toggle("hidden",!getAdminPinRecord()||mode!=="setup");$("adminLockTitle").textContent=mode==="setup"?(getAdminPinRecord()?"Change Admin PIN":"Set Admin PIN"):"Unlock Admin";$("adminLockDescription").textContent=mode==="setup"?"Set a private six-digit PIN for this device. The PIN is hashed before it is saved.":"Enter your six-digit PIN or use the configured device biometric.";$("adminNewPin").value="";$("adminConfirmPin").value="";$("adminOldPin").value="";$("adminPinInput").value="";$("adminLockStatus").textContent=message||"";updateAdminLocalStatus();if(mode==="unlock")setTimeout(()=>$("adminPinInput").focus(),60);else setTimeout(()=>$("adminNewPin").focus(),60);}
+function updateAdminLocalStatus(){const pin=getAdminPinRecord(),bio=getAdminBioRecord();$("deviceLockBadge").textContent=pin?"PIN LOCK ENABLED":"PIN SETUP REQUIRED";$("deviceLockStatus").textContent=pin?"Local PIN lock is configured on this device.":"Create a local PIN after Admin sign-in to protect this device.";$("deviceBiometricStatus").textContent=bio?(bio.mode==="native"?"Native Android biometric unlock is enabled.":"Platform biometric / screen-lock verification is enabled in this browser."):"No local biometric unlock is configured. PIN remains available.";$("adminPinStatus").textContent=pin?"Configured · Local device only":"Not configured";$("adminBioStatus").textContent=bio?(bio.mode==="native"?"Enabled · Android native":"Enabled · Platform authenticator"):"Not configured";const auto=$("adminAutoLockToggle"),minutes=$("adminAutoLockMinutes");if(auto)auto.checked=localStorage.getItem(ADMIN_AUTO_LOCK_KEY)==="1";if(minutes)minutes.value=localStorage.getItem(ADMIN_AUTO_LOCK_MINUTES_KEY)||"5";const native=!!(window.Capacitor?.isNativePlatform?.()&&window.BiometricAuth);if($("enableAdminBiometric"))$("enableAdminBiometric").textContent=native?"👆 Enable Android Fingerprint / Face":"👆 Enable device biometric";if($("disableAdminBiometric"))$("disableAdminBiometric").disabled=!bio;if($("unlockAdminBioBtn"))$("unlockAdminBioBtn").classList.toggle("hidden",!bio);}
+function refreshAdminDeviceSecurityUI(){updateAdminLocalStatus();}
+function finishAdminLocalUnlock(){adminLocallyUnlocked=true;$("adminLockGate").classList.add("hidden");$("appPanel").classList.remove("hidden");$("topActions").classList.remove("hidden");$("adminLockStatus").textContent="";$("adminPinInput").value="";localStorage.setItem(ADMIN_LAST_ACTIVITY_KEY,String(Date.now()));let savedTab="dashboard";try{savedTab=localStorage.getItem(MAIN_TAB_KEY)||"dashboard";}catch(_){}setMainTab(savedTab);refreshMfaStatus();refreshAdminDeviceSecurityUI();loadUsers(true);loadAppRelease();scheduleAdminAutoLock();}
+async function saveAdminPin(event){event.preventDefault();const oldPin=$("adminOldPin").value,newPin=$("adminNewPin").value,confirmPin=$("adminConfirmPin").value;if(getAdminPinRecord()&&adminLockMode==="setup"&&!await verifyAdminPin(oldPin)){$("adminLockStatus").textContent="Current PIN is incorrect. PIN was not changed.";return;}if(!/^\d{6}$/.test(newPin)||!/^\d{6}$/.test(confirmPin)){$("adminLockStatus").textContent="PIN must contain exactly six digits.";return;}if(newPin!==confirmPin){$("adminLockStatus").textContent="PIN entries do not match.";return;}try{localStorage.setItem(ADMIN_LOCAL_PIN_KEY,JSON.stringify(await hashAdminPin(newPin)));localStorage.setItem("salaryProAdminLocalLockEnabled","1");localStorage.setItem(ADMIN_LOCK_FAILURES_KEY,"0");localStorage.removeItem(ADMIN_LOCK_UNTIL_KEY);updateAdminLocalStatus();finishAdminLocalUnlock();}catch(error){$("adminLockStatus").textContent="Could not save PIN: "+error.message;}}
+function lockAdminNow(){if(!getAdminPinRecord())return showAdminLock("setup","Set your PIN before using Admin.");clearTimeout(adminAutoLockTimer);showAdminLock("unlock","Admin is locked. Verify to continue.");}
+async function unlockAdminWithPin(){const until=Number(localStorage.getItem(ADMIN_LOCK_UNTIL_KEY)||0);if(Date.now()<until){$("adminLockStatus").textContent="Too many incorrect attempts. Try again after "+Math.ceil((until-Date.now())/1000)+" seconds.";return;}try{if(await verifyAdminPin($("adminPinInput").value)){localStorage.setItem(ADMIN_LOCK_FAILURES_KEY,"0");localStorage.removeItem(ADMIN_LOCK_UNTIL_KEY);finishAdminLocalUnlock();return;}const n=Number(localStorage.getItem(ADMIN_LOCK_FAILURES_KEY)||0)+1;if(n>=5){localStorage.setItem(ADMIN_LOCK_FAILURES_KEY,"0");localStorage.setItem(ADMIN_LOCK_UNTIL_KEY,String(Date.now()+60000));$("adminLockStatus").textContent="Five failed attempts. PIN unlock is paused for 60 seconds.";}else{localStorage.setItem(ADMIN_LOCK_FAILURES_KEY,String(n));$("adminLockStatus").textContent="Incorrect PIN. "+(5-n)+" attempts remaining.";}}catch(error){$("adminLockStatus").textContent="PIN verification failed: "+error.message;}$("adminPinInput").value="";}
+function toBase64Url(buffer){let b="";for(const x of new Uint8Array(buffer))b+=String.fromCharCode(x);return btoa(b).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
+function fromBase64Url(v){const p=v.replace(/-/g,"+").replace(/_/g,"/")+"===".slice((v.length+3)%4);return Uint8Array.from(atob(p),c=>c.charCodeAt(0));}
+async function enableAdminBiometric(){const native=!!(window.Capacitor?.isNativePlatform?.()&&window.BiometricAuth);try{if(native){const info=await window.BiometricAuth.checkBiometry();if(!info?.isAvailable)throw new Error("Fingerprint / face authentication is not enrolled on this Android device.");await window.BiometricAuth.authenticate({reason:"Unlock Salary Pro Admin",cancelTitle:"Cancel",allowDeviceCredential:false,androidTitle:"Salary Pro Admin",androidSubtitle:"Verify your identity",androidConfirmationRequired:false});localStorage.setItem(ADMIN_LOCAL_BIO_KEY,JSON.stringify({mode:"native",createdAt:Date.now()}));}else{if(!window.PublicKeyCredential||!navigator.credentials?.create)throw new Error("This browser does not support platform biometric authentication. Use the Admin Android app or PIN.");if(!await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())throw new Error("No platform fingerprint / face authenticator is available on this device.");const credential=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{id:location.hostname,name:"Salary Pro Admin"},user:{id:crypto.getRandomValues(new Uint8Array(16)),name:auth.currentUser?.email||"salary-pro-admin",displayName:"Salary Pro Admin"},pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],authenticatorSelection:{authenticatorAttachment:"platform",residentKey:"discouraged",userVerification:"required"},timeout:60000,attestation:"none"}});if(!credential?.rawId)throw new Error("Platform biometric enrollment was cancelled.");localStorage.setItem(ADMIN_LOCAL_BIO_KEY,JSON.stringify({mode:"webauthn",credentialId:toBase64Url(credential.rawId),createdAt:Date.now()}));}localStorage.setItem("salaryProAdminLocalLockEnabled","1");updateAdminLocalStatus();$("deviceBiometricStatus").textContent="Device biometric unlock is enabled. PIN remains available as fallback.";}catch(error){$("deviceBiometricStatus").textContent="Biometric setup failed: "+error.message;alert("Biometric setup failed: "+error.message);}}
+async function unlockAdminWithBiometric(){if(adminBioBusy)return;const r=getAdminBioRecord();if(!r){$("adminLockStatus").textContent="No biometric method is registered. Use your PIN.";return;}adminBioBusy=true;$("unlockAdminBioBtn").disabled=true;try{if(r.mode==="native"){if(!window.BiometricAuth)throw new Error("Native biometric plugin is unavailable. Use your PIN.");await window.BiometricAuth.authenticate({reason:"Unlock Salary Pro Admin",cancelTitle:"Cancel",allowDeviceCredential:false,androidTitle:"Salary Pro Admin",androidSubtitle:"Verify your identity",androidConfirmationRequired:false});}else{const assertion=await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rpId:location.hostname,allowCredentials:[{type:"public-key",id:fromBase64Url(r.credentialId)}],userVerification:"required",timeout:60000}});if(!assertion?.rawId||toBase64Url(assertion.rawId)!==r.credentialId)throw new Error("Device biometric verification did not complete.");}localStorage.setItem(ADMIN_LOCK_FAILURES_KEY,"0");localStorage.removeItem(ADMIN_LOCK_UNTIL_KEY);finishAdminLocalUnlock();}catch(error){$("adminLockStatus").textContent="Biometric unlock failed: "+error.message+" · Use your PIN instead.";}finally{adminBioBusy=false;$("unlockAdminBioBtn").disabled=false;}}
+function disableAdminBiometric(){localStorage.removeItem(ADMIN_LOCAL_BIO_KEY);updateAdminLocalStatus();$("deviceBiometricStatus").textContent="Biometric unlock disabled. Your PIN remains active.";}
+function scheduleAdminAutoLock(){clearTimeout(adminAutoLockTimer);if(!adminLocallyUnlocked||localStorage.getItem(ADMIN_AUTO_LOCK_KEY)!=="1")return;const m=Math.max(1,Math.min(60,Number(localStorage.getItem(ADMIN_AUTO_LOCK_MINUTES_KEY)||5))),last=Number(localStorage.getItem(ADMIN_LAST_ACTIVITY_KEY)||Date.now()),wait=m*60000-(Date.now()-last);if(wait<=0){lockAdminNow();return;}adminAutoLockTimer=setTimeout(scheduleAdminAutoLock,wait);}
+function recordAdminActivity(){if(!adminLocallyUnlocked||document.hidden||localStorage.getItem(ADMIN_AUTO_LOCK_KEY)!=="1")return;localStorage.setItem(ADMIN_LAST_ACTIVITY_KEY,String(Date.now()));scheduleAdminAutoLock();}
+["pointerdown","keydown","touchstart","click"].forEach(n=>document.addEventListener(n,recordAdminActivity,{passive:true}));
+document.addEventListener("visibilitychange",()=>{if(!adminLocallyUnlocked||!document.hidden||localStorage.getItem(ADMIN_AUTO_LOCK_KEY)!=="1")return;const m=Math.max(1,Math.min(60,Number(localStorage.getItem(ADMIN_AUTO_LOCK_MINUTES_KEY)||5)));if(Date.now()-Number(localStorage.getItem(ADMIN_LAST_ACTIVITY_KEY)||Date.now())>=m*60000)lockAdminNow();});
+$("adminPinSetupForm").addEventListener("submit",saveAdminPin);$("unlockAdminPinBtn").addEventListener("click",unlockAdminWithPin);$("adminPinInput").addEventListener("keydown",e=>{if(e.key==="Enter")unlockAdminWithPin();});$("unlockAdminBioBtn").addEventListener("click",unlockAdminWithBiometric);$("adminLockSignOut").addEventListener("click",()=>signOut(auth));
+$("cancelAdminPinSetup").addEventListener("click",()=>{if(getAdminPinRecord())showAdminLock("unlock","PIN setup cancelled.");else signOut(auth);});
+$("changeAdminPin").addEventListener("click",()=>showAdminLock("setup",getAdminPinRecord()?"Enter your current PIN before changing it.":"Create a local PIN for this device."));
+$("enableAdminBiometric").addEventListener("click",enableAdminBiometric);$("disableAdminBiometric").addEventListener("click",disableAdminBiometric);$("lockAdminNowSettings").addEventListener("click",lockAdminNow);$("lockAdminNowSecurity").addEventListener("click",lockAdminNow);
+$("adminAutoLockToggle").addEventListener("change",()=>{localStorage.setItem(ADMIN_AUTO_LOCK_KEY,$("adminAutoLockToggle").checked?"1":"0");if($("adminAutoLockToggle").checked)localStorage.setItem(ADMIN_LAST_ACTIVITY_KEY,String(Date.now()));scheduleAdminAutoLock();updateAdminLocalStatus();});
+$("adminAutoLockMinutes").addEventListener("change",()=>{const n=Number($("adminAutoLockMinutes").value);if(![1,2,5,10,15,30,60].includes(n))return;localStorage.setItem(ADMIN_AUTO_LOCK_MINUTES_KEY,String(n));localStorage.setItem(ADMIN_LAST_ACTIVITY_KEY,String(Date.now()));scheduleAdminAutoLock();});
+async function adminStepUp(action){const user=auth.currentUser;if(!user)throw new Error("Admin sign-in session is missing.");let token=await getIdTokenResult(user,true),authTime=Number(token.claims?.auth_time||0),now=Math.floor(Date.now()/1000);if(!authTime||authTime>now+60||now-authTime>8*60){await reauthenticateAdmin(user);token=await getIdTokenResult(user,true);authTime=Number(token.claims?.auth_time||0);now=Math.floor(Date.now()/1000);}if(!authTime||authTime>now+60||now-authTime>9*60)throw new Error("For security, sign out and sign in again before accessing private Admin data.");const enrolled=multiFactor(user).enrolledFactors.some(f=>f.factorId===TotpMultiFactorGenerator.FACTOR_ID),factor=String(token.claims?.firebase?.sign_in_second_factor||"");if(enrolled&&factor!=="totp")throw new Error("A fresh Firebase Authenticator sign-in is required for this Admin account.");return{stepUpToken:null,passkeyFallback:true};}
 async function selectUser(uid){
  selectedUser=users.find(u=>u.__uid===uid)||null;activeTab="overview";renderList();renderDetails();
  if(!selectedUser)return;
@@ -758,25 +827,15 @@ document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",as
 
 onAuthStateChanged(auth,async user=>{
  if(!user){
-  users=[];selectedUser=null;
-  $("loginPanel").classList.remove("hidden");$("appPanel").classList.add("hidden");$("topActions").classList.add("hidden");
-  return;
+  users=[];selectedUser=null;adminLocallyUnlocked=false;clearTimeout(adminAutoLockTimer);$("adminLockGate").classList.add("hidden");
+  $("loginPanel").classList.remove("hidden");$("appPanel").classList.add("hidden");$("topActions").classList.add("hidden");return;
  }
- if(user.uid!==ADMIN_UID){
-  await signOut(auth);
-  status("loginStatus","මෙම ගිණුමට Admin අවසර නැහැ.","error");
-  return;
- }
- $("loginPanel").classList.add("hidden");$("appPanel").classList.remove("hidden");$("topActions").classList.remove("hidden");
- $("adminEmail").textContent=user.email||"Admin";
- $("settingsAdminEmail").textContent=user.email||"Admin";
- $("settingsAdminUid").textContent=user.uid;
- applyAdminSettings();
- let savedTab="dashboard";try{savedTab=localStorage.getItem(MAIN_TAB_KEY)||"dashboard"}catch(_){}setMainTab(savedTab);
- await refreshMfaStatus();
- refreshPasskeyStatus();
- await loadUsers();
- loadAppRelease();
+ if(user.uid!==ADMIN_UID){await signOut(auth);status("loginStatus","මෙම ගිණුමට Admin අවසර නැහැ.","error");return;}
+ $("loginPanel").classList.add("hidden");$("appPanel").classList.add("hidden");$("topActions").classList.add("hidden");
+ $("adminEmail").textContent=user.email||"Admin";$("settingsAdminEmail").textContent=user.email||"Admin";$("settingsAdminUid").textContent=user.uid;
+ applyAdminSettings();refreshAdminDeviceSecurityUI();
+ if(getAdminPinRecord())showAdminLock("unlock","Admin sign-in verified. Unlock this device to continue.");
+ else showAdminLock("setup","Create a six-digit PIN before opening the Admin dashboard.");
 });
 </script>
 <script>
