@@ -11,7 +11,6 @@ on:
       - audit/calendar-stability-2026-12-04
       - diag/android-startup-isolate-calendar-2026-12-03
       - rebuild/salary-pro-build-197
-      - feature/payroll-calculation-settings-build-283
 
 jobs:
   build:
