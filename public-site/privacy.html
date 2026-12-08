@@ -15,7 +15,7 @@
 <main class="wrap">
 <nav class="top"><a class="brand" href="./about.html">🚆 SALARY PRO ULTIMATE</a><a href="./terms.html">Terms &amp; Conditions</a></nav>
 <h1>Privacy Policy</h1>
-<p><strong>Effective date:</strong> 8 December 2026</p>
+<p><strong>Effective date:</strong> 8 December 2026<br><strong>Last updated:</strong> 8 December 2026</p>
 <p>This Privacy Policy explains how Salary Pro Ultimate (“Salary Pro”, “we”, “us” or “the app”), independently developed by Sahan Induwara, handles information when you use the app or its optional services.</p>
 <div class="callout"><strong>Important:</strong> Salary Pro is designed to work offline. Google Calendar access and Firebase Cloud Sync are optional. Cloud Sync is separate from Google Sign-In and is not enabled until you accept the in-app Cloud Data Privacy &amp; Consent notice.</div>
 
@@ -55,20 +55,31 @@
 <h2>8. Security</h2>
 <p>We use user-scoped Firebase records, access controls and available platform security features to protect information. No storage or transmission method can be guaranteed completely secure. Do not store information you are not authorised to use. Keep your device, Google account and app credentials secure.</p>
 
-<h2>9. Your choices and requests</h2>
+<h2>9. Data retention</h2>
+<p>Salary Pro does not currently apply a fixed automatic deletion period to its main Firebase user backups or certain account-linked operational records. This means we cannot promise that cloud records are automatically erased after a stated number of days. The following explains how retention currently works:</p>
 <ul>
-<li>You may use core features locally without enabling Cloud Sync.</li>
-<li>You can choose whether to connect Google Calendar and can disconnect it from the app.</li>
-<li>You can deny camera and notification permissions and continue using features that do not need them.</li>
-<li>You can revoke Cloud Sync consent. Previously uploaded data is not automatically erased by revocation.</li>
-<li>For questions, access or deletion requests relating to information held in the app's cloud services, contact the developer using the address below.</li>
+<li><strong>Local app records:</strong> records stored on your phone or browser remain there until you delete them in the app, clear the app/browser storage, or remove the app and its local data. Removing your account from Google or signing out does not itself erase local Salary Pro records. Exported backup files and copies stored elsewhere must be deleted separately by you.</li>
+<li><strong>Firebase Cloud Sync backups:</strong> when Cloud Sync is enabled with your consent, the user backup remains in Firebase until it is deleted. Revoking Cloud Sync consent stops future uploads and restores on that device, but it does not automatically delete an existing cloud backup.</li>
+<li><strong>Google Calendar connection:</strong> the server-side refresh-token record is kept while the Calendar connection is active. When you disconnect Calendar, Salary Pro deletes its stored server-side token record and attempts to revoke the Google grant. If revocation cannot be completed, you can also remove Salary Pro from the third-party connections in your Google Account. Calendar entries already imported into Salary Pro are separate app records and are not automatically removed by disconnecting Calendar.</li>
+<li><strong>Security and service-operation records:</strong> Firebase may contain administrative access-audit entries (such as the account involved, the action and its time) and account-linked rate-limit metadata used to protect Sally Cloud AI. A fixed automatic expiry period for these records is not currently configured in the project.</li>
+<li><strong>Third-party providers:</strong> Google, Firebase and OpenAI may process or retain service, security or operational records under their own terms, settings and retention policies. Salary Pro cannot set or guarantee those providers' retention periods.</li>
 </ul>
 
-<h2>10. Changes to this policy</h2>
-<p>This policy may be updated when app functionality or data practices change. The current version and effective date will be published on this page. Material changes to in-app privacy notices may also be shown in the app.</p>
+<h2>10. Account closure and deletion requests</h2>
+<p>The current version of Salary Pro does not have an in-app “Delete Account” control. To request closure of your Salary Pro sign-in account and deletion of app-managed cloud records, email <a href="mailto:sahaninduwara28@gmail.com?subject=Salary%20Pro%20-%20Account%20and%20Data%20Deletion">sahaninduwara28@gmail.com</a> from the Google email address you use to sign in, with the subject <strong>Salary Pro – Account and Data Deletion</strong>.</p>
+<p>Tell us the Google sign-in email address and that you want your account and associated Salary Pro cloud data deleted. We will verify that you control the account, then manually review and process deletion of the Firebase Authentication account and app-managed Firebase records associated with it, including the main cloud backup and any stored Calendar connection record that we can identify. We may retain limited security or administrative records where needed for security, dispute handling or legal obligations, and third-party providers may retain records under their own policies. We will explain if any part of a request cannot be completed.</p>
+<p>Do not email your password, one-time password (OTP), recovery code, access token, full NIC number, paysheet image or other sensitive records. We will not ask you to send your password or OTP to process a deletion request.</p>
+<p>Deleting the Firebase account or cloud backup does not remotely erase information already stored on your phone or browser, downloaded exports, screenshots, or copies held outside Salary Pro. Delete local records or clear Salary Pro's app/browser storage on each device you used, and delete exported copies separately. Revoking Cloud Sync consent alone is not a deletion request.</p>
 
-<h2>11. Contact</h2>
-<p><strong>Sahan Induwara</strong><br>Salary Pro Ultimate Developer<br>Email: <a href="mailto:sahaninduwara28@gmail.com">sahaninduwara28@gmail.com</a></p>
+<h2>11. Access, correction, concerns and complaints</h2>
+<p>You can contact the developer to ask about personal information associated with your account, request a correction where possible, or raise a privacy concern or complaint. Email <a href="mailto:sahaninduwara28@gmail.com?subject=Salary%20Pro%20-%20Privacy%20Request">sahaninduwara28@gmail.com</a> with the subject <strong>Salary Pro – Privacy Request</strong>. Include the Google sign-in email address and a clear description of your request. We may ask for reasonable information to verify account ownership before disclosing or changing account-related data.</p>
+<p>Please do not include passwords, OTPs, recovery codes, access tokens or unnecessary sensitive employment or identity information in your email.</p>
+
+<h2>12. Changes to this policy</h2>
+<p>This policy may be updated when app functionality or data practices change. The current version and last-updated date will be published on this page. Material changes to in-app privacy notices may also be shown in the app.</p>
+
+<h2>13. Contact</h2>
+<p><strong>Sahan Induwara</strong><br>Salary Pro Ultimate Developer<br>Privacy, data access, correction, deletion requests and complaints:<br>Email: <a href="mailto:sahaninduwara28@gmail.com">sahaninduwara28@gmail.com</a></p>
 </section>
 <footer class="foot"><a href="./about.html">Salary Pro home</a> · <a href="./terms.html">Terms &amp; Conditions</a> · © 2026 Sahan Induwara</footer>
 </main>
