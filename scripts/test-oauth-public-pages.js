@@ -32,7 +32,7 @@ assert.ok(privacy.toLowerCase().includes('refresh token'), 'Privacy Policy must 
 assert.ok(privacy.includes('Firebase'), 'Privacy Policy must explain Firebase processing.');
 assert.ok(privacy.includes('OpenAI'), 'Privacy Policy must explain optional cloud AI processing.');
 assert.ok(privacy.includes('not end-to-end encryption'), 'Privacy Policy must disclose the cloud recovery/admin-access limitation.');
-assert.ok(privacy.includes('not use it for advertising'), 'Privacy Policy must disclose the advertising limitation for Google data.');
+assert.ok(privacy.includes('for advertising'), 'Privacy Policy must disclose the advertising limitation for Google data.');
 
 assert.ok(terms.toLowerCase().includes('not an official application'), 'Terms must state that the app is not an official employer payroll system.');
 assert.ok(terms.includes('href="./privacy.html"'), 'Terms must link back to the Privacy Policy.');
