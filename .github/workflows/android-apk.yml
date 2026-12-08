@@ -56,6 +56,8 @@ jobs:
         run: python3 scripts/check-inline-js.py
       - name: Run Google identity-only sign-in scope regression tests
         run: node scripts/test-google-login-scopes.js
+      - name: Run public OAuth pages and in-app legal disclosure tests
+        run: node scripts/test-oauth-public-pages.js
 
       - name: Run salary calculation regression tests
         run: node scripts/test-salary-calculations.js
