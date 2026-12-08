@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Privacy Policy for Salary Pro Ultimate, including Google Sign-In, optional Google Calendar import and Firebase Cloud Sync.">
+<meta name="theme-color" content="#0b1424">
+<title>Salary Pro Ultimate — Privacy Policy</title>
+<style>
+:root{color-scheme:dark;--bg:#081321;--panel:#122238;--line:#29415d;--text:#edf5ff;--muted:#b4c2d5;--blue:#85b5ff;--gold:#ffd34f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.72 system-ui,-apple-system,"Segoe UI",sans-serif}.wrap{max-width:880px;margin:auto;padding:30px 18px 70px}.top{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap}.top a,.content a{color:var(--blue)}.brand{font-weight:800;letter-spacing:.04em}.pill{border:1px solid var(--line);border-radius:99px;padding:5px 11px;color:var(--gold);font-size:12px}h1{font-size:clamp(32px,6vw,48px);line-height:1.12;letter-spacing:-.04em;margin:38px 0 10px}h2{font-size:21px;margin:30px 0 8px}p,li{color:var(--muted)}ul{padding-left:23px}li{margin:7px 0}.callout{border:1px solid var(--line);background:var(--panel);border-radius:16px;padding:17px;margin:20px 0}.content{margin-top:26px}.foot{border-top:1px solid var(--line);margin-top:40px;padding-top:22px;color:var(--muted);font-size:13px}a{overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main class="wrap">
+<nav class="top"><a class="brand" href="./about.html">🚆 SALARY PRO ULTIMATE</a><a href="./terms.html">Terms &amp; Conditions</a></nav>
+<h1>Privacy Policy</h1>
+<p><strong>Effective date:</strong> 8 December 2026</p>
+<p>This Privacy Policy explains how Salary Pro Ultimate (“Salary Pro”, “we”, “us” or “the app”), independently developed by Sahan Induwara, handles information when you use the app or its optional services.</p>
+<div class="callout"><strong>Important:</strong> Salary Pro is designed to work offline. Google Calendar access and Firebase Cloud Sync are optional. Cloud Sync is separate from Google Sign-In and is not enabled until you accept the in-app Cloud Data Privacy &amp; Consent notice.</div>
+
+<section class="content">
+<h2>1. Information the app may process</h2>
+<ul>
+<li><strong>Account and profile information:</strong> Google account email and basic profile information used for sign-in; and details you choose to enter, such as your name, employee number, NIC number, phone number and profile photo.</li>
+<li><strong>Work and payroll records:</strong> salary settings, allowances, deductions, attendance, duty, overtime, leave, paysheet information, notes and related records that you enter or create in the app.</li>
+<li><strong>Google Calendar information (optional):</strong> if you choose Connect Calendar and grant read-only access, Salary Pro retrieves events from your primary Google Calendar for the date range you select. The app uses event titles, descriptions and dates/times to identify supported duty, leave and overtime entries. It does not need Calendar access for ordinary Google account sign-in.</li>
+<li><strong>Device permissions:</strong> camera access is used only when you choose a camera/photo feature. Local notifications are used for reminders on supported devices.</li>
+<li><strong>Optional AI questions:</strong> if you choose to use Sally Cloud AI, the text of the question you submit is sent to the app's Firebase Cloud Function and then to OpenAI to generate a reply. Salary Pro does not automatically attach your salary, attendance, leave, paysheet or Calendar records to that question.</li>
+</ul>
+
+<h2>2. How Google Sign-In is used</h2>
+<p>Google Sign-In is used to authenticate your account. Basic sign-in uses Google account identity information such as your email address and profile information. Calendar permission is requested separately only when you choose to connect Google Calendar.</p>
+
+<h2>3. Google Calendar access and use</h2>
+<p>Calendar access is optional and read-only. When you connect Calendar, Salary Pro requests permission to read the relevant events in the selected date range so it can help create supported attendance, leave and overtime entries. The app uses this information only to provide the Calendar import feature and related records that you choose to keep.</p>
+<p>On Android, the Calendar connection uses a user-associated Firebase record to store the refresh token, requested scope and connection time. A Firebase Cloud Function uses that connection to refresh access and retrieve the selected Calendar events. On web, the Calendar access token is used for the Calendar session. Imported entries become part of your Salary Pro records.</p>
+<p>Disconnecting Calendar attempts to revoke the Google token and deletes the stored server-side Calendar connection. Disconnecting does not automatically delete entries that were already imported into Salary Pro; you can remove those entries in the app.</p>
+<div class="callout"><strong>Google user data commitment:</strong> Salary Pro uses Google Calendar data only to provide the user-facing Calendar import feature. We do not sell Calendar data, use it for advertising, or use it to build or train general-purpose AI or machine-learning models. Calendar data is not automatically sent to Sally Cloud AI. If you separately enable Cloud Sync, imported records may be included in the app backup as described below.</div>
+
+<h2>4. Local storage and offline use</h2>
+<p>Salary Pro can store app records locally on your device so core features can work offline. Your records remain on the device until you delete them or remove the app and its stored data, subject to your device's operating-system behaviour. PIN and biometric features are access controls. The optional Master Password vault uses AES-256-GCM encryption for supported local vault data and backups.</p>
+
+<h2>5. Optional Firebase Cloud Sync</h2>
+<p>Cloud Sync is optional. If you enable it and accept the separate in-app Cloud Data Privacy &amp; Consent notice, selected app records are stored in Firebase services, including user-scoped cloud records and backups. These can include profile, salary, attendance, overtime, leave and paysheet information, including records imported from Calendar.</p>
+<p>The Salary Pro developer/admin account can access cloud records for administration and support. When the Master Password vault is enabled, backups are encrypted with AES-256-GCM, but the service also has a server-held recovery key for supported recovery and administration. Therefore, this arrangement provides storage encryption and recovery; it is not end-to-end encryption against the developer/admin.</p>
+<p>You can revoke Cloud Sync consent in the app. Revoking consent blocks future sync but does not automatically erase data already uploaded. Contact the developer to request assistance with cloud-data deletion.</p>
+
+<h2>6. Optional Sally Cloud AI</h2>
+<p>If you choose to use Sally Cloud AI and provide consent, the question text you submit is processed by a Firebase Cloud Function and sent to OpenAI to generate a response. The app's Cloud Function sends the submitted question, not your stored salary or attendance records. OpenAI processes the request under its applicable API terms and privacy practices. Offline Sally remains available without this cloud request.</p>
+
+<h2>7. Service providers and sharing</h2>
+<p>Salary Pro uses Google services for sign-in and, when you opt in, Calendar access. Firebase provides account authentication, cloud storage and server functions. OpenAI is used only when you choose Sally Cloud AI. These providers process information as needed to deliver the features you request and under their own applicable terms and privacy policies. We do not sell personal information or Google Calendar data.</p>
+
+<h2>8. Security</h2>
+<p>We use user-scoped Firebase records, access controls and available platform security features to protect information. No storage or transmission method can be guaranteed completely secure. Do not store information you are not authorised to use. Keep your device, Google account and app credentials secure.</p>
+
+<h2>9. Your choices and requests</h2>
+<ul>
+<li>You may use core features locally without enabling Cloud Sync.</li>
+<li>You can choose whether to connect Google Calendar and can disconnect it from the app.</li>
+<li>You can deny camera and notification permissions and continue using features that do not need them.</li>
+<li>You can revoke Cloud Sync consent. Previously uploaded data is not automatically erased by revocation.</li>
+<li>For questions, access or deletion requests relating to information held in the app's cloud services, contact the developer using the address below.</li>
+</ul>
+
+<h2>10. Changes to this policy</h2>
+<p>This policy may be updated when app functionality or data practices change. The current version and effective date will be published on this page. Material changes to in-app privacy notices may also be shown in the app.</p>
+
+<h2>11. Contact</h2>
+<p><strong>Sahan Induwara</strong><br>Salary Pro Ultimate Developer<br>Email: <a href="mailto:sahaninduwara28@gmail.com">sahaninduwara28@gmail.com</a></p>
+</section>
+<footer class="foot"><a href="./about.html">Salary Pro home</a> · <a href="./terms.html">Terms &amp; Conditions</a> · © 2026 Sahan Induwara</footer>
+</main>
+</body>
+</html>

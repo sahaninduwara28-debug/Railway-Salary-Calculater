@@ -1,0 +1,126 @@
+name: Deploy Salary Pro Public OAuth Pages
+
+on:
+  pull_request:
+    branches:
+      - feature/payroll-calculation-settings-build-283
+    paths:
+      - "www/index.html"
+      - "public-site/**"
+      - "scripts/test-oauth-public-pages.js"
+      - ".github/workflows/deploy-public-oauth-pages.yml"
+  workflow_dispatch:
+    inputs:
+      publish_pages:
+        description: "Publish the validated Salary Pro website on GitHub Pages"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: salary-pro-public-oauth-pages
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Salary Pro source
+        uses: actions/checkout@v4
+
+      - name: Checkout existing Admin PWA source
+        uses: actions/checkout@v4
+        with:
+          ref: admin-pwa-worker-url-v1
+          path: admin-source
+
+      - name: Test public pages and in-app legal disclosures
+        run: node scripts/test-oauth-public-pages.js
+
+      - name: Validate existing app and Admin PWA files
+        run: |
+          set -euo pipefail
+          test -s www/index.html
+          test -s www/manifest.webmanifest
+          test -s admin-source/admin/index.html
+          test -s admin-source/admin/manifest.webmanifest
+          test -s public-site/about.html
+          test -s public-site/privacy.html
+          test -s public-site/terms.html
+
+      - name: Assemble the combined GitHub Pages site
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf pages-site
+          mkdir -p pages-site/admin
+          cp -a www/. pages-site/
+          cp -a admin-source/admin/. pages-site/admin/
+          cp public-site/about.html pages-site/about.html
+          cp public-site/privacy.html pages-site/privacy.html
+          cp public-site/terms.html pages-site/terms.html
+          touch pages-site/.nojekyll
+
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("pages-site")
+          required = [
+              "index.html",
+              "manifest.webmanifest",
+              "about.html",
+              "privacy.html",
+              "terms.html",
+              "admin/index.html",
+              "admin/manifest.webmanifest",
+          ]
+          missing = [name for name in required if not (root / name).is_file()]
+          if missing:
+              raise SystemExit("Missing GitHub Pages files: " + ", ".join(missing))
+          for name in ("about.html", "privacy.html", "terms.html"):
+              text = (root / name).read_text(encoding="utf-8")
+              if "<title>" not in text or "<!doctype html>" not in text.lower():
+                  raise SystemExit(f"{name} is not a valid standalone HTML page")
+          home = (root / "about.html").read_text(encoding="utf-8")
+          if './privacy.html' not in home or './terms.html' not in home:
+              raise SystemExit("Public homepage must link to both legal pages")
+          print("Validated Salary Pro app, public homepage, legal pages and Admin PWA.")
+          PY
+
+      - name: Upload validated public website artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: salary-pro-public-oauth-site
+          path: pages-site/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_pages == true && github.ref == 'refs/heads/feature/payroll-calculation-settings-build-283' }}
+    needs: prepare
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Download validated public website artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: salary-pro-public-oauth-site
+          path: ./public-site
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./public-site
+
+      - name: Deploy Salary Pro public website
+        id: deployment
+        uses: actions/deploy-pages@v4
