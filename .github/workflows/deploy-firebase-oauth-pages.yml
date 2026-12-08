@@ -1,0 +1,144 @@
+name: Deploy Salary Pro OAuth Pages to Firebase Hosting
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_branch:
+        description: "Salary Pro source branch to publish"
+        required: true
+        type: choice
+        options:
+          - feature/payroll-calculation-settings-build-283
+        default: feature/payroll-calculation-settings-build-283
+      publish_to_firebase:
+        description: "Deploy public OAuth pages to the Firebase default Hosting site"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: salary-pro-firebase-oauth-pages
+  cancel-in-progress: false
+
+jobs:
+  prepare-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout selected Salary Pro source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_branch }}
+          path: salary-source
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validate public pages and matching in-app privacy disclosures
+        working-directory: salary-source
+        run: node scripts/test-oauth-public-pages.js
+
+      - name: Assemble public Firebase Hosting content
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s salary-source/www/index.html
+          test -s salary-source/public-site/about.html
+          test -s salary-source/public-site/privacy.html
+          test -s salary-source/public-site/terms.html
+          rm -rf firebase-public-site
+          mkdir -p firebase-public-site
+          cp -a salary-source/www/. firebase-public-site/
+          cp salary-source/public-site/about.html firebase-public-site/about.html
+          cp salary-source/public-site/privacy.html firebase-public-site/privacy.html
+          cp salary-source/public-site/terms.html firebase-public-site/terms.html
+          touch firebase-public-site/.nojekyll
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("firebase-public-site")
+          required = ["index.html", "about.html", "privacy.html", "terms.html"]
+          missing = [p for p in required if not (root / p).is_file() or (root / p).stat().st_size == 0]
+          if missing:
+              raise SystemExit("Missing Firebase Hosting files: " + ", ".join(missing))
+          about = (root / "about.html").read_text(encoding="utf-8")
+          if './privacy.html' not in about or './terms.html' not in about:
+              raise SystemExit("Homepage must link to Privacy Policy and Terms.")
+          print("Firebase OAuth website content validated.")
+          PY
+
+      - name: Upload validated Firebase website artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: salary-pro-firebase-oauth-site
+          path: firebase-public-site/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Deploy only the Firebase default Hosting site
+        if: ${{ inputs.publish_to_firebase == true }}
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          FIREBASE_PROJECT_ID: railway-salary-calculato-1fd86
+          FIREBASE_SITE_ID: railway-salary-calculato-1fd86
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${FIREBASE_SERVICE_ACCOUNT:-}" ]; then
+            echo "Missing FIREBASE_SERVICE_ACCOUNT repository secret."
+            exit 1
+          fi
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-service-account.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-service-account.json"
+
+          npm install --global firebase-tools
+
+          if ! firebase hosting:sites:get "$FIREBASE_SITE_ID" --project "$FIREBASE_PROJECT_ID" >/dev/null 2>&1; then
+            echo "Firebase default Hosting site was not found; creating the project-ID site."
+            firebase hosting:sites:create "$FIREBASE_SITE_ID" --project "$FIREBASE_PROJECT_ID" --non-interactive
+          fi
+
+          cat > firebase.oauth.json <<EOF
+          {
+            "hosting": {
+              "site": "$FIREBASE_SITE_ID",
+              "public": "firebase-public-site",
+              "ignore": [
+                "firebase.oauth.json",
+                "**/.*",
+                "**/node_modules/**"
+              ],
+              "headers": [
+                {
+                  "source": "/**",
+                  "headers": [
+                    { "key": "X-Content-Type-Options", "value": "nosniff" },
+                    { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+                  ]
+                },
+                {
+                  "source": "/sw.js",
+                  "headers": [
+                    { "key": "Cache-Control", "value": "no-cache" }
+                  ]
+                },
+                {
+                  "source": "/manifest.webmanifest",
+                  "headers": [
+                    { "key": "Cache-Control", "value": "no-cache" }
+                  ]
+                }
+              ]
+            }
+          }
+          EOF
+
+          firebase deploy --only hosting --config firebase.oauth.json --project "$FIREBASE_PROJECT_ID" --non-interactive
+
+          echo "Expected OAuth homepage: https://$FIREBASE_SITE_ID.firebaseapp.com/about.html"
+          echo "Expected Privacy Policy: https://$FIREBASE_SITE_ID.firebaseapp.com/privacy.html"
+          echo "Expected Terms: https://$FIREBASE_SITE_ID.firebaseapp.com/terms.html"
+
