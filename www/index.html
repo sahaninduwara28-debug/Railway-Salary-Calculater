@@ -1921,7 +1921,10 @@ async function loadFirebase(){
 }
 async function saveFirebaseConfig(){try{const cfg=JSON.parse(document.getElementById('firebaseConfig').value);if(!isPlainObject(cfg)||!cfg.apiKey||!cfg.authDomain||!cfg.projectId||!cfg.appId)throw new Error('Missing apiKey, authDomain, projectId or appId');localStorage.setItem('firebaseConfig',JSON.stringify(cfg));const connected=await loadFirebase();if(!connected)return alert('Firebase config saved, but initialization failed. Check the Cloud status message and project settings.');alert('Firebase config saved. Sign in to enable cloud sync.')}catch(e){alert('Please enter valid Firebase web config JSON: '+e.message)}}
 let calToken=null;
-function googleProvider(){const p=new window._authMod.GoogleAuthProvider();p.addScope('https://www.googleapis.com/auth/calendar.events.readonly');return p}
+const GOOGLE_CALENDAR_SCOPE='https://www.googleapis.com/auth/calendar.events.readonly';
+// Keep basic Google sign-in limited to identity. Calendar access is requested only when the user explicitly connects Calendar.
+function googleProvider(){return new window._authMod.GoogleAuthProvider()}
+function googleCalendarProvider(){const p=new window._authMod.GoogleAuthProvider();p.addScope(GOOGLE_CALENDAR_SCOPE);return p}
 async function loginGoogle(){
  if(authActionBusy)return;
  if(!validateAccountLegalConsent())return;
@@ -1939,10 +1942,8 @@ async function loginGoogle(){
    try{const signed=await window._authMod.signInWithCredential(auth,credential);if(signed?.user)user=signed.user;}
    catch(e){if(e.code==='auth/multi-factor-auth-required'){await handleMfaSignIn(e);return;}throw e;}
   }else{
-   const provider=googleProvider();
-   const result=await window._authMod.signInWithPopup(auth,provider);
-   const credential=window._authMod.GoogleAuthProvider.credentialFromResult(result);
-   calToken=credential?.accessToken||null;
+   await window._authMod.signInWithPopup(auth,googleProvider());
+   calToken=null;
   }
  }catch(e){if(e.code==='auth/popup-closed-by-user'||e.code==='auth/cancelled-popup-request')return;alert('Google sign-in failed: '+friendlyAuthError(e));}
  finally{authActionBusy=false;if(button)button.disabled=false;}
@@ -2672,11 +2673,10 @@ async function refreshNotificationScheduleOnStartup(){
   if(count<10){loadNotificationSettings();await saveNotificationSchedule(true);}
  }}catch(e){console.warn('Could not refresh scheduled reminders:',e);}
 }
-const GOOGLE_CALENDAR_SCOPE='https://www.googleapis.com/auth/calendar.events.readonly';
 async function acquireCalendarAccessToken(){
  if(isNativeCapacitor())throw new Error('Native Calendar authorization is handled by the Android Google authorization bridge. Tap Connect Calendar first.');
  if(!calToken){
-  const result=await window._authMod.signInWithPopup(auth,googleProvider());
+  const result=await window._authMod.signInWithPopup(auth,googleCalendarProvider());
   const credential=window._authMod.GoogleAuthProvider.credentialFromResult(result);
   calToken=credential?.accessToken||null;
  }
