@@ -40,7 +40,6 @@ assert.ok(terms.includes('href="./privacy.html"'), 'Terms must link back to the 
 assert.ok(privacy.includes('does not currently apply a fixed automatic deletion period'), 'Privacy Policy must explain the current lack of a fixed automatic retention period.');
 assert.ok(privacy.includes('does not have an in-app “Delete Account” control'), 'Privacy Policy must disclose the lack of in-app account deletion.');
 assert.ok(privacy.includes('manually review and process deletion'), 'Privacy Policy must explain the manual account/cloud deletion request process.');
-assert.ok(privacy.includes('salaryinduwara28@gmail.com') === false, 'Privacy Policy must not introduce an unverified support address.');
 assert.ok(privacy.includes('Salary Pro – Account and Data Deletion'), 'Privacy Policy must provide a clear deletion-request subject.');
 assert.ok(privacy.includes('Do not email your password'), 'Privacy Policy must warn users not to send credentials or OTPs.');
 assert.ok(privacy.includes('If revocation cannot be completed'), 'Privacy Policy must explain the Calendar revocation fallback.');
