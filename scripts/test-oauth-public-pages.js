@@ -37,6 +37,20 @@ assert.ok(privacy.includes('for advertising'), 'Privacy Policy must disclose the
 assert.ok(terms.toLowerCase().includes('not an official application'), 'Terms must state that the app is not an official employer payroll system.');
 assert.ok(terms.includes('href="./privacy.html"'), 'Terms must link back to the Privacy Policy.');
 
+assert.ok(privacy.includes('does not currently apply a fixed automatic deletion period'), 'Privacy Policy must explain the current lack of a fixed automatic retention period.');
+assert.ok(privacy.includes('does not have an in-app “Delete Account” control'), 'Privacy Policy must disclose the lack of in-app account deletion.');
+assert.ok(privacy.includes('manually review and process deletion'), 'Privacy Policy must explain the manual account/cloud deletion request process.');
+assert.ok(privacy.includes('salaryinduwara28@gmail.com') === false, 'Privacy Policy must not introduce an unverified support address.');
+assert.ok(privacy.includes('Salary Pro – Account and Data Deletion'), 'Privacy Policy must provide a clear deletion-request subject.');
+assert.ok(privacy.includes('Do not email your password'), 'Privacy Policy must warn users not to send credentials or OTPs.');
+assert.ok(privacy.includes('If revocation cannot be completed'), 'Privacy Policy must explain the Calendar revocation fallback.');
+assert.ok(privacy.includes('clear the app/browser storage'), 'Privacy Policy must distinguish local data deletion from cloud deletion.');
+assert.ok(privacy.includes('account-linked rate-limit metadata'), 'Privacy Policy must disclose account-linked operational metadata.');
+assert.ok(terms.includes('does not provide an in-app account-deletion control'), 'Terms must disclose the absence of in-app account deletion.');
+assert.ok(terms.includes('Revoking Cloud Sync consent stops future uploads'), 'Terms must distinguish consent revocation from deletion.');
+assert.ok(terms.includes('Account and Data Deletion'), 'Terms must explain how to request account deletion.');
+
+
 assert.ok(app.includes("SALARY_PRO_LEGAL_VERSION='1.1'"), 'In-app legal consent version must be incremented.');
 assert.ok(app.includes('Google Calendar import'), 'In-app Privacy Policy must disclose Calendar import.');
 assert.ok(app.includes('Calendar refresh token'), 'In-app Privacy Policy must disclose Calendar token processing.');
