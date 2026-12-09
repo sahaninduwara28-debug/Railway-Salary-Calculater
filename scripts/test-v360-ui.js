@@ -132,4 +132,38 @@ assert.ok(html.includes('grid-template-columns:minmax(0,1fr)!important;'),
 assert.ok(html.includes('margin-bottom:calc(158px + env(safe-area-inset-bottom))!important;'),
   'The footer must clear the fixed bottom navigation dock.');
 
+
+/* Settings Subpages Hybrid Smart UI regression coverage */
+for (const page of ['salary','calendar','appearance','reminders','data','developer','updates']) {
+  assert.ok(html.includes('id="settingsPage-'+page+'"'), 'Existing settings subpage must remain: '+page);
+}
+assert.ok(html.includes('#settings .settings-subpage>.card,'), 'All settings cards must share the V3.6.0 glass system.');
+assert.ok(html.includes('#settingsPage-salary #settingsForm{'), 'Salary and leave configuration must receive responsive form layout.');
+assert.ok(html.includes('id="settingsForm"') && html.includes('id="payrollEarningItems"') && html.includes('id="payrollDeductionItems"') && html.includes('id="payrollMonthlyInputs"'),
+  'Salary settings and dynamic payroll inputs must remain.');
+assert.ok(html.includes('#settingsPage-calendar #calendarSettingsCard'), 'Google Calendar connection card must be styled.');
+for (const id of ['calendarConnectionStatus','calendarHistoryDialog','calendarHistoryMonthList','calendarHistoryPickerStatus']) {
+  assert.ok(html.includes('id="'+id+'"'), 'Google Calendar connection/history target must remain: '+id);
+}
+assert.ok(html.includes('#settingsPage-appearance .settings-search-item>div:first-child'), 'Appearance preference card must receive a dedicated layout.');
+for (const id of ['calendarWeekStart','reducedMotionToggle','hapticFeedbackToggle']) {
+  assert.ok(html.includes('id="'+id+'"'), 'Appearance preference control must remain: '+id);
+}
+assert.ok(html.includes('#settingsPage-reminders .notification-option'), 'Reminder schedules must use responsive option cards.');
+for (const id of ['notifyAttendanceEnabled','notifyAttendanceTime','notifySalaryEnabled','notifySalaryDay','notifyOtEnabled','notifyOtTime','notifyWeeklyEnabled','notificationScheduleStatus']) {
+  assert.ok(html.includes('id="'+id+'"'), 'Reminder schedule control/status must remain: '+id);
+}
+assert.ok(html.includes('#settingsPage-data .settings-search-item>div:first-child>div.flex.flex-wrap'), 'Backup actions must use a responsive action grid.');
+for (const id of ['restoreFile','confirmDeleteToggle']) {
+  assert.ok(html.includes('id="'+id+'"'), 'Data management control must remain: '+id);
+}
+assert.ok(html.includes('#developerDiagnosticsDialog::backdrop'), 'Developer diagnostics dialog must receive the secure glass treatment.');
+for (const id of ['developerDiagnosticsGate','developerDiagnosticsDialog','developerDiagnosticsPasscode','developerDiagnosticsEnabled','developerDiagnosticsPreview']) {
+  assert.ok(html.includes('id="'+id+'"'), 'Developer diagnostics protected control must remain: '+id);
+}
+assert.ok(html.includes('#settingsPage-updates #appUpdateStatus'), 'App update status panel must receive clear visual hierarchy.');
+for (const id of ['appUpdateBadge','appUpdateCurrentVersion','appUpdateLatestVersion','appUpdateStatus','appUpdateCheckButton','appUpdateDownloadLink','appUpdateReleaseLink','appUpdateReleaseNotes']) {
+  assert.ok(html.includes('id="'+id+'"'), 'App update control/status must remain: '+id);
+}
+
 console.log('PASS no duplicate HTML IDs');
