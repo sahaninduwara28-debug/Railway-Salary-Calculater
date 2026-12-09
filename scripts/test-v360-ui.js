@@ -72,4 +72,16 @@ console.log('PASS five-tab bottom navigation and More routes');
 console.log('PASS all existing feature screens remain available');
 console.log('PASS dashboard salary, leave, OT and chart render targets remain');
 console.log('PASS dark/light theme and safe-area navigation styles');
+
+assert.ok(html.includes('#dashboard .dashboard-month-actions #monthPick{'),
+  'The dashboard month picker must receive a responsive full-width treatment.');
+assert.ok(html.includes('#dashboard .dashboard-month-actions .dashboard-calendar-done{'),
+  'The calendar import action must fit within the mobile viewport.');
+assert.ok(html.includes('#dashboard .dashboard-stat-leave{'),
+  'The leave KPI must be rebalanced instead of leaving an orphaned half-row tile.');
+assert.ok(html.includes('#sally #sallyCloudAiToggle+span'),
+  'Sally optional cloud-AI consent text must wrap cleanly beside its checkbox.');
+assert.ok(html.includes('.app-footer{'),
+  'The app footer must leave enough room above the fixed bottom navigation.');
+
 console.log('PASS no duplicate HTML IDs');
