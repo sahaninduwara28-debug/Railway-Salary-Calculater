@@ -1,0 +1,51 @@
+name: Deploy Salary Pro Account Deletion Function
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: salary-pro-account-deletion-function
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/feature/payroll-calculation-settings-build-283'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Salary Pro source
+        uses: actions/checkout@v4
+        with:
+          ref: feature/payroll-calculation-settings-build-283
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Firebase Functions dependencies
+        run: npm install --prefix functions --no-audit --no-fund
+
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools
+
+      - name: Authenticate Firebase CLI
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${FIREBASE_SERVICE_ACCOUNT:-}" ]; then
+            echo "Missing FIREBASE_SERVICE_ACCOUNT repository secret."
+            exit 1
+          fi
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-service-account.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/firebase-service-account.json" >> "$GITHUB_ENV"
+
+      - name: Deploy only the Salary Pro account deletion callable
+        run: firebase deploy --only functions:deleteMyAccount --project railway-salary-calculato-1fd86 --non-interactive
+
+      - name: Verify deployed callable is listed
+        run: firebase functions:list --project railway-salary-calculato-1fd86

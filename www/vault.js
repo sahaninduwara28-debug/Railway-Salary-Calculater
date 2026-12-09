@@ -244,6 +244,21 @@
   }
 
   function isUnlocked() { return !!dataKey; }
+  async function clear() {
+    lock();
+    const db = await openDb();
+    try {
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE, 'readwrite');
+        tx.objectStore(STORE).clear();
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error || new Error('Secure vault deletion failed'));
+        tx.onabort = () => reject(tx.error || new Error('Secure vault deletion was aborted'));
+      });
+    } finally { db.close(); }
+    return true;
+  }
+
   function lock() { dataKey = null; envelopeCache = null; }
 
   window.SalaryProVault = {
@@ -259,6 +274,7 @@
     isEnabled,
     isUnlocked,
     lock,
+    clear,
     validateEnvelope,
     toBase64: toB64,
     fromBase64: fromB64

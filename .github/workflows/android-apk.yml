@@ -87,8 +87,10 @@ jobs:
         run: node scripts/test-developer-diagnostics.js
       - name: Run biometric App Lock regression tests
         run: node scripts/test-biometric-app-lock.js
-      - name: Run immediate Auto Lock and rotation lifecycle tests
+      - name: Run immediate Auto Lock, rotation and screen-capture settings tests
         run: node scripts/test-salary-pro-security-lifecycle.js
+      - name: Run account deletion and screen-capture regression tests
+        run: node scripts/test-account-deletion.js
       - name: Test native Android FLAG_SECURE and rotation patch
         run: python3 scripts/test-android-security-hardening.py
       - name: Run App Updates release-check regression tests
