@@ -166,4 +166,18 @@ for (const id of ['appUpdateBadge','appUpdateCurrentVersion','appUpdateLatestVer
   assert.ok(html.includes('id="'+id+'"'), 'App update control/status must remain: '+id);
 }
 
+
+assert.ok(html.includes('padding-bottom:calc(184px + env(safe-area-inset-bottom))!important;'),
+  'Mobile app shell must leave enough scroll clearance below all screens for the fixed bottom dock.');
+assert.ok(html.includes('#entries #attendanceCalendar .day-items span{\n    font-size:8px;'),
+  'Attendance status tags must remain legible on narrow phones.');
+assert.ok(html.includes('#profile label{\n    font-size:12px;'),
+  'Profile labels must remain readable on mobile.');
+assert.ok(html.includes('#sally #sallyCloudAiToggle+span,'),
+  'Sally consent copy must be clearly readable next to its controls.');
+assert.ok(html.includes('#settingsPage-reminders .notification-option input[type="time"],'),
+  'Reminder time controls must receive touch-sized mobile inputs.');
+assert.ok(html.includes('#syncCenter.sync-center-view{padding-bottom:18px}'),
+  'Sync Center must retain scroll clearance above the dock.');
+
 console.log('PASS no duplicate HTML IDs');
