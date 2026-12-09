@@ -10,6 +10,7 @@ on:
         options:
           - debug
           - release
+          - demo
         default: debug
   pull_request:
     branches:
@@ -125,17 +126,19 @@ jobs:
           python3 scripts/patch-android-manifest.py
 
       - name: Apply Android FLAG_SECURE and rotation lifecycle protection
+        env:
+          SALARY_PRO_SCREEN_CAPTURE_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.build_type == 'demo' && 'demo' || 'secure' }}
         run: python3 scripts/patch-android-security.py
 
       - name: Restore stable debug signing key
-        if: github.event_name != 'workflow_dispatch' || inputs.build_type != 'release'
+        if: github.event_name != 'workflow_dispatch' || (inputs.build_type != 'release' && inputs.build_type != 'demo')
         uses: actions/cache/restore@v6
         with:
           path: ~/.android/debug.keystore
           key: salary-pro-debug-keystore-v3
 
       - name: Ensure stable debug signing key
-        if: github.event_name != 'workflow_dispatch' || inputs.build_type != 'release'
+        if: github.event_name != 'workflow_dispatch' || (inputs.build_type != 'release' && inputs.build_type != 'demo')
         shell: bash
         run: |
           set -euo pipefail
@@ -168,14 +171,14 @@ jobs:
           echo "SALARY_PRO_DEBUG_SHA256=$KEY_SHA256" >> "$GITHUB_ENV"
 
       - name: Save stable debug signing key
-        if: github.event_name != 'workflow_dispatch' || inputs.build_type != 'release'
+        if: github.event_name != 'workflow_dispatch' || (inputs.build_type != 'release' && inputs.build_type != 'demo')
         uses: actions/cache/save@v6
         with:
           path: ~/.android/debug.keystore
           key: salary-pro-debug-keystore-v3
 
       - name: Configure release signing key
-        if: github.event_name == 'workflow_dispatch' && inputs.build_type == 'release'
+        if: github.event_name == 'workflow_dispatch' && (inputs.build_type == 'release' || inputs.build_type == 'demo')
         shell: bash
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.SALARY_PRO_RELEASE_KEYSTORE_BASE64 }}
@@ -243,7 +246,7 @@ jobs:
           set -euo pipefail
           cd android
           chmod +x gradlew
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.build_type }}" = "release" ]; then
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && { [ "${{ inputs.build_type }}" = "release" ] || [ "${{ inputs.build_type }}" = "demo" ]; }; then
             ./gradlew assembleRelease
           else
             ./gradlew assembleDebug
@@ -253,7 +256,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.build_type }}" = "release" ]; then
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && { [ "${{ inputs.build_type }}" = "release" ] || [ "${{ inputs.build_type }}" = "demo" ]; }; then
             APK=android/app/build/outputs/apk/release/app-release.apk
             KEY_SHA1="$SALARY_PRO_RELEASE_SHA1"
             KEY_SHA256="$(keytool -list -v -keystore "$SALARY_PRO_RELEASE_KEYSTORE" -alias "$SALARY_PRO_RELEASE_KEY_ALIAS" -storepass "$SALARY_PRO_RELEASE_STORE_PASSWORD" 2>/dev/null | awk -F': ' '/SHA256:/{print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
@@ -282,5 +285,5 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v7
         with:
-          name: Salary-Pro-Android-${{ github.event_name == 'workflow_dispatch' && inputs.build_type == 'release' && 'Release' || 'Debug' }}
-          path: ${{ github.event_name == 'workflow_dispatch' && inputs.build_type == 'release' && 'android/app/build/outputs/apk/release/app-release.apk' || 'android/app/build/outputs/apk/debug/app-debug.apk' }}
+          name: Salary-Pro-Android-${{ github.event_name == 'workflow_dispatch' && inputs.build_type == 'demo' && 'Demo' || github.event_name == 'workflow_dispatch' && inputs.build_type == 'release' && 'Release' || 'Debug' }}
+          path: ${{ github.event_name == 'workflow_dispatch' && (inputs.build_type == 'release' || inputs.build_type == 'demo') && 'android/app/build/outputs/apk/release/app-release.apk' || 'android/app/build/outputs/apk/debug/app-debug.apk' }}

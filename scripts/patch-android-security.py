@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Apply Android screen privacy and lock-preserving lifecycle hooks to Salary Pro."""
 from pathlib import Path
+import os
 import re
 import sys
 
@@ -16,9 +17,9 @@ REQUIRED_CONFIG_CHANGES = (
 IMPORTS = (
     "import android.content.res.Configuration;",
     "import android.os.Bundle;",
-    "import android.view.WindowManager;",
     "import android.webkit.WebView;",
 )
+SECURE_IMPORTS = ("import android.view.WindowManager;",)
 
 
 def patch_manifest(path: Path) -> bool:
@@ -181,22 +182,27 @@ def patch_or_add_method(source: str, name: str, parameters: str, return_type: st
     return source[:match.end()] + body + source[end:]
 
 
-def patch_activity(path: Path) -> bool:
+def patch_activity(path: Path, screen_capture_mode: str = 'secure') -> bool:
     if not path.is_file():
         raise RuntimeError(f"MainActivity.java not found: {path}")
     original = path.read_text(encoding="utf-8")
     source = original
     if MARKER in source:
-        required = (
-            "WindowManager.LayoutParams.FLAG_SECURE",
+        required = [
             "salaryProAppBackground",
             "salaryProAppForeground",
             "salaryProAppConfigurationChanged",
             "onConfigurationChanged",
-        )
+        ]
+        if screen_capture_mode == "secure":
+            required.append("WindowManager.LayoutParams.FLAG_SECURE")
+        else:
+            required.append("SALARY_PRO_DEMO_CAPTURE_ENABLED")
         missing = [item for item in required if item not in source]
         if missing:
             raise RuntimeError("Partial Salary Pro Android security patch detected; missing: " + ", ".join(missing))
+        if screen_capture_mode == "demo" and "WindowManager.LayoutParams.FLAG_SECURE" in source:
+            raise RuntimeError("Demo capture mode must not contain FLAG_SECURE.")
         return False
 
     package = re.search(r"(?m)^\s*package\s+[A-Za-z0-9_.]+\s*;", source)
@@ -206,19 +212,28 @@ def patch_activity(path: Path) -> bool:
     imports = {item.strip() for item in re.findall(r"(?m)^\s*import\s+[^;]+;", source)}
     if "import com.getcapacitor.BridgeActivity;" not in imports:
         raise RuntimeError("Generated MainActivity is missing the Capacitor BridgeActivity import.")
-    missing_imports = [item for item in IMPORTS if item not in imports]
+    required_imports = list(IMPORTS)
+    if screen_capture_mode == "secure":
+        required_imports.extend(SECURE_IMPORTS)
+    missing_imports = [item for item in required_imports if item not in imports]
     if missing_imports:
         import_matches = list(re.finditer(r"(?m)^\s*import\s+[^;]+;", source))
         insert_at = max(m.end() for m in import_matches) if import_matches else package.end()
         source = source[:insert_at] + "\n" + "\n".join(missing_imports) + source[insert_at:]
 
-    helper_methods = f"""
-    // {MARKER}: hide screenshots/recordings/Recents and relay Android lifecycle to the app.
-    private void applySalaryProSecureWindow() {{
-        getWindow().setFlags(
+    if screen_capture_mode == "secure":
+        capture_method = """        getWindow().setFlags(
             WindowManager.LayoutParams.FLAG_SECURE,
             WindowManager.LayoutParams.FLAG_SECURE
-        );
+        );"""
+    else:
+        capture_method = """        // SALARY_PRO_DEMO_CAPTURE_ENABLED: verification-only build; do not enable FLAG_SECURE.
+        // Rebuild the normal release variant immediately after the demo recording."""
+
+    helper_methods = f"""
+    // {MARKER}: apply the selected capture mode and relay Android lifecycle to the app.
+    private void applySalaryProSecureWindow() {{
+{capture_method}
     }}
 
     private void dispatchSalaryProLifecycleEvent(String eventName) {{
@@ -262,23 +277,30 @@ def patch_activity(path: Path) -> bool:
     )
 
     # Verify every required hook before writing the generated Java source.
-    required = (
-        "WindowManager.LayoutParams.FLAG_SECURE",
+    required = [
         "salaryProAppBackground",
         "salaryProAppForeground",
         "salaryProAppConfigurationChanged",
         "onConfigurationChanged",
         "applySalaryProSecureWindow();",
-    )
+    ]
+    if screen_capture_mode == "secure":
+        required.append("WindowManager.LayoutParams.FLAG_SECURE")
+    else:
+        required.append("SALARY_PRO_DEMO_CAPTURE_ENABLED")
     missing = [item for item in required if item not in source]
     if missing:
         raise RuntimeError("Native Android patch is incomplete; missing: " + ", ".join(missing))
+    if screen_capture_mode == "demo" and "WindowManager.LayoutParams.FLAG_SECURE" in source:
+        raise RuntimeError("Demo capture mode unexpectedly contains FLAG_SECURE.")
 
     path.write_text(source, encoding="utf-8")
     return True
 
 
-def apply_security_patch(root: Path) -> tuple[bool, bool]:
+def apply_security_patch(root: Path, screen_capture_mode: str = "secure") -> tuple[bool, bool]:
+    if screen_capture_mode not in {"secure", "demo"}:
+        raise ValueError("SALARY_PRO_SCREEN_CAPTURE_MODE must be 'secure' or 'demo'.")
     android = root / "android"
     manifest = android / "app" / "src" / "main" / "AndroidManifest.xml"
     java_root = android / "app" / "src" / "main" / "java"
@@ -289,20 +311,24 @@ def apply_security_patch(root: Path) -> tuple[bool, bool]:
             f"{len(activities)}. Run npx cap sync android first."
         )
     manifest_changed = patch_manifest(manifest)
-    activity_changed = patch_activity(activities[0])
+    activity_changed = patch_activity(activities[0], screen_capture_mode)
     return manifest_changed, activity_changed
 
 
 def main() -> int:
     root = Path(__file__).resolve().parents[1]
+    screen_capture_mode = os.environ.get("SALARY_PRO_SCREEN_CAPTURE_MODE", "secure").strip().lower()
     try:
-        manifest_changed, activity_changed = apply_security_patch(root)
+        manifest_changed, activity_changed = apply_security_patch(root, screen_capture_mode)
     except Exception as error:
         print(f"ERROR: Android security hardening was not applied: {error}", file=sys.stderr)
         return 1
     print("Android manifest rotation handling: " + ("updated" if manifest_changed else "already configured"))
-    print("Android MainActivity FLAG_SECURE/lifecycle protection: " + ("updated" if activity_changed else "already configured"))
-    print("PASS: FLAG_SECURE + background/foreground + rotation lock-state bridge configured.")
+    print("Android MainActivity lifecycle protection: " + ("updated" if activity_changed else "already configured"))
+    if screen_capture_mode == "secure":
+        print("PASS: FLAG_SECURE + background/foreground + rotation lock-state bridge configured.")
+    else:
+        print("PASS: verification-demo capture enabled; FLAG_SECURE remains enabled in normal builds.")
     return 0
 
 
