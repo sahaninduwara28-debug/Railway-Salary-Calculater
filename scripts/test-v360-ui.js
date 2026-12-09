@@ -180,4 +180,29 @@ assert.ok(html.includes('#settingsPage-reminders .notification-option input[type
 assert.ok(html.includes('#syncCenter.sync-center-view{padding-bottom:18px}'),
   'Sync Center must retain scroll clearance above the dock.');
 
+
+/* V3.6.0 semantic colour system regression coverage */
+for (const token of ['--v36-blue:#3986ff','--v36-green:#2fc795','--v36-cyan:#29b8d8','--v36-violet:#8b79f6','--v36-amber:#f2b84b','--v36-coral:#f06b78']) {
+  assert.ok(html.includes(token), 'The shared semantic colour token must exist: '+token);
+}
+for (const tag of ['attendance-tag-duty','attendance-tag-bata','attendance-tag-cas','attendance-tag-med','attendance-tag-half','attendance-tag-short','attendance-tag-ot']) {
+  assert.ok(html.includes(tag), 'Attendance status must keep its semantic colour class: '+tag);
+}
+assert.ok(html.includes('#dashboard .dashboard-stat-ot .value{color:var(--v36-cyan-ink)}'),
+  'Overtime KPI must use the cyan semantic accent.');
+assert.ok(html.includes('#dashboard .dashboard-stat-incentive .value{color:var(--v36-violet-ink)}'),
+  'Incentive KPI must use the violet semantic accent.');
+assert.ok(html.includes('#dashboard .dashboard-stat-leave .value{color:var(--v36-amber-ink)}'),
+  'Leave KPI must use the amber semantic accent.');
+assert.ok(html.includes('#dashboard .dashboard-stat-primary .value{color:var(--txt)}'),
+  'Net salary must preserve high-contrast primary text.');
+assert.ok(html.includes('body.light{\n  --v36-blue-soft:'),
+  'The accent palette must provide a dedicated light-theme variant.');
+assert.ok(html.includes('css.getPropertyValue(\'--v36-chart-accent\')'),
+  'The salary trend chart must use the semantic blue accent token.');
+assert.ok(html.includes('#settings .settings-app-icon.security{background:linear-gradient(145deg,#e5ae4d,#bc7822)}'),
+  'Settings category icon tiles must use the shared accent palette.');
+assert.ok(html.includes('#entries .flex.flex-wrap.gap-3.subtle.text-xs.mt-3>span:before{'),
+  'Calendar legend must show coloured status markers.');
+
 console.log('PASS no duplicate HTML IDs');
