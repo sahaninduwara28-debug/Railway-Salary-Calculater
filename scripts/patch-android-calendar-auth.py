@@ -64,7 +64,7 @@ import java.util.List;
 @CapacitorPlugin(name = "SalaryProCalendarAuth")
 public class SalaryProCalendarAuthPlugin extends Plugin {
     private static final String CALENDAR_READONLY_SCOPE =
-        "https://www.googleapis.com/auth/calendar.readonly";
+        "https://www.googleapis.com/auth/calendar.events.owned.readonly";
 
     private AuthorizationClient getAuthorizationClient() {
         return Identity.getAuthorizationClient(getActivity());
