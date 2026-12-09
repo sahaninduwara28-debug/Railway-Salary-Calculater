@@ -58,4 +58,16 @@ assert.ok(app.includes('Google Calendar import'), 'In-app Privacy Policy must di
 assert.ok(app.includes('Calendar refresh token'), 'In-app Privacy Policy must disclose Calendar token processing.');
 assert.ok(app.includes('Sally Cloud AI'), 'In-app Privacy Policy must disclose optional cloud AI.');
 
+
+assert.match(app, /function renderAccountLegalConsent\(\)[\\s\\S]*?checkbox\\.checked=accepted;checkbox\\.disabled=accepted;/,
+  'Previously accepted current-version Privacy Policy and Terms must be restored as checked in both consent panels.');
+assert.match(app, /saved\\.version===SALARY_PRO_LEGAL_VERSION&&saved\\.privacy===true&&saved\\.terms===true/,
+  'Only complete acceptance of the current legal version may be restored.');
+assert.match(app, /renderAccountLegalConsent\(\);/,
+  'Saved legal acceptance must be rendered at startup and after explicit acceptance.');
+assert.ok(app.includes("id=\"legalPrivacyCheck\"") && app.includes("id=\"legalTermsCheck\""),
+  'Login registration consent checkboxes must exist.');
+assert.ok(app.includes("id=\"gateLegalPrivacyCheck\"") && app.includes("id=\"gateLegalTermsCheck\""),
+  'Profile gate consent checkboxes must exist.');
+
 console.log('Public OAuth pages and in-app legal disclosure tests passed.');
