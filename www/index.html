@@ -1439,6 +1439,176 @@ body.light #settings .settings-subpage .settings-search-item{
   #sally #sallyResearchConsent+span{font-size:11.5px}
 }
 
+
+/* V3.6.0 Premium Colour Identity — restrained semantic accents for Dark and Light themes. */
+:root{
+  --v36-blue:#3986ff;
+  --v36-green:#2fc795;
+  --v36-cyan:#29b8d8;
+  --v36-violet:#8b79f6;
+  --v36-amber:#f2b84b;
+  --v36-coral:#f06b78;
+  --v36-blue-soft:rgba(57,134,255,.14);
+  --v36-green-soft:rgba(47,199,149,.13);
+  --v36-cyan-soft:rgba(41,184,216,.13);
+  --v36-violet-soft:rgba(139,121,246,.14);
+  --v36-amber-soft:rgba(242,184,75,.13);
+  --v36-coral-soft:rgba(240,107,120,.13);
+  --v36-blue-ink:#79b1ff;
+  --v36-green-ink:#64e0b5;
+  --v36-cyan-ink:#69d8eb;
+  --v36-violet-ink:#b6aaff;
+  --v36-amber-ink:#ffd27b;
+  --v36-coral-ink:#ff9aa4;
+  --v36-chart-accent:#3986ff;
+}
+body.light{
+  --v36-blue-soft:rgba(36,111,226,.09);
+  --v36-green-soft:rgba(20,150,103,.09);
+  --v36-cyan-soft:rgba(17,145,176,.09);
+  --v36-violet-soft:rgba(110,88,211,.09);
+  --v36-amber-soft:rgba(178,120,12,.10);
+  --v36-coral-soft:rgba(204,67,84,.09);
+  --v36-blue-ink:#2167c7;
+  --v36-green-ink:#137c59;
+  --v36-cyan-ink:#117e99;
+  --v36-violet-ink:#6551b6;
+  --v36-amber-ink:#94620a;
+  --v36-coral-ink:#b83c51;
+  --v36-chart-accent:#246fe2;
+}
+
+/* Dashboard: one restrained colour per KPI, while keeping the neutral glass surface. */
+#dashboard .dashboard-stat{
+  border-color:var(--v36-edge);
+  box-shadow:inset 0 1px rgba(255,255,255,.07),0 9px 24px rgba(0,0,0,.06);
+}
+#dashboard .dashboard-stat-primary{
+  border-color:rgba(57,134,255,.32);
+  background:
+    radial-gradient(circle at 94% 6%,rgba(57,134,255,.34),transparent 42%),
+    linear-gradient(135deg,rgba(57,134,255,.20),rgba(47,199,149,.07)),
+    var(--panel);
+}
+#dashboard .dashboard-stat-ot{
+  border-color:rgba(41,184,216,.28);
+  background:radial-gradient(circle at 100% 0%,var(--v36-cyan-soft),transparent 58%),var(--panel);
+}
+#dashboard .dashboard-stat-incentive{
+  border-color:rgba(139,121,246,.27);
+  background:radial-gradient(circle at 100% 0%,var(--v36-violet-soft),transparent 58%),var(--panel);
+}
+#dashboard .dashboard-stat-leave{
+  border-color:rgba(242,184,75,.27);
+  background:radial-gradient(circle at 100% 0%,var(--v36-amber-soft),transparent 58%),var(--panel);
+}
+#dashboard .dashboard-stat-primary .dashboard-stat-icon{background:var(--v36-blue-soft);color:var(--v36-blue-ink)}
+#dashboard .dashboard-stat-ot .dashboard-stat-icon{background:var(--v36-cyan-soft);color:var(--v36-cyan-ink)}
+#dashboard .dashboard-stat-incentive .dashboard-stat-icon{background:var(--v36-violet-soft);color:var(--v36-violet-ink)}
+#dashboard .dashboard-stat-leave .dashboard-stat-icon{background:var(--v36-amber-soft);color:var(--v36-amber-ink)}
+#dashboard .dashboard-stat-primary .value{color:var(--txt)}
+#dashboard .dashboard-stat-primary .hint{color:var(--v36-green-ink)}
+#dashboard .dashboard-stat-ot .value{color:var(--v36-cyan-ink)}
+#dashboard .dashboard-stat-incentive .value{color:var(--v36-violet-ink)}
+#dashboard .dashboard-stat-leave .value{color:var(--v36-amber-ink)}
+body.light #dashboard .dashboard-stat-primary .value{color:#173a68}
+body.light #dashboard .dashboard-stat-primary .hint{color:#137c59}
+
+/* Quick-action icons use the same semantic colours as their destination. */
+#dashboard .dashboard-quick-action:nth-child(1)>span{background:var(--v36-green-soft);color:var(--v36-green-ink)}
+#dashboard .dashboard-quick-action:nth-child(2)>span{background:var(--v36-blue-soft);color:var(--v36-blue-ink)}
+#dashboard .dashboard-quick-action:nth-child(3)>span{background:var(--v36-violet-soft);color:var(--v36-violet-ink)}
+#dashboard .dashboard-quick-action:nth-child(4)>span{background:var(--v36-cyan-soft);color:var(--v36-cyan-ink)}
+#dashboard .dashboard-panel-title{color:var(--txt)}
+#dashboard .dashboard-breakdown-panel .dashboard-kicker{color:var(--v36-green-ink)}
+#dashboard .dashboard-trend-panel .dashboard-kicker{color:var(--v36-blue-ink)}
+#dashboard .dashboard-wide-panel .dashboard-kicker{color:var(--v36-cyan-ink)}
+
+/* Attendance: coloured day tags and matching legend markers. */
+#entries #attendanceCalendar .attendance-tag{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:15px;min-height:15px;padding:2px 5px;border:1px solid transparent;
+  border-radius:6px;font-size:8px;font-weight:850;line-height:1.2;
+}
+#entries #attendanceCalendar .attendance-tag-duty,
+#entries #attendanceCalendar .attendance-tag-bata{
+  color:var(--v36-green-ink);background:var(--v36-green-soft);border-color:rgba(47,199,149,.20);
+}
+#entries #attendanceCalendar .attendance-tag-cas{
+  color:var(--v36-blue-ink);background:var(--v36-blue-soft);border-color:rgba(57,134,255,.20);
+}
+#entries #attendanceCalendar .attendance-tag-med{
+  color:var(--v36-violet-ink);background:var(--v36-violet-soft);border-color:rgba(139,121,246,.20);
+}
+#entries #attendanceCalendar .attendance-tag-half{
+  color:var(--v36-amber-ink);background:var(--v36-amber-soft);border-color:rgba(242,184,75,.20);
+}
+#entries #attendanceCalendar .attendance-tag-short{
+  color:var(--v36-coral-ink);background:var(--v36-coral-soft);border-color:rgba(240,107,120,.20);
+}
+#entries #attendanceCalendar .attendance-tag-ot{
+  color:var(--v36-cyan-ink);background:var(--v36-cyan-soft);border-color:rgba(41,184,216,.20);
+}
+#entries .flex.flex-wrap.gap-3.subtle.text-xs.mt-3>span{
+  display:inline-flex;align-items:center;gap:6px;
+}
+#entries .flex.flex-wrap.gap-3.subtle.text-xs.mt-3>span:before{
+  content:"";width:7px;height:7px;flex:none;border-radius:50%;background:var(--v36-blue);
+}
+#entries .flex.flex-wrap.gap-3.subtle.text-xs.mt-3>span:nth-child(1):before{background:var(--v36-blue)}
+#entries .flex.flex-wrap.gap-3.subtle.text-xs.mt-3>span:nth-child(2):before{background:var(--v36-violet)}
+#entries .flex.flex-wrap.gap-3.subtle.text-xs.mt-3>span:nth-child(3):before{background:var(--v36-amber)}
+#entries .flex.flex-wrap.gap-3.subtle.text-xs.mt-3>span:nth-child(4):before{background:var(--v36-cyan)}
+#entries .flex.flex-wrap.gap-3.subtle.text-xs.mt-3>span:nth-child(5):before{background:var(--v36-green)}
+#entries .flex.flex-wrap.gap-3.subtle.text-xs.mt-3>span:nth-child(6):before{background:var(--v36-green)}
+#entries .flex.flex-wrap.gap-3.subtle.text-xs.mt-3>span:nth-child(7):before{background:var(--v36-coral)}
+
+/* Salary breakdown: soft semantic markers, never full saturated row backgrounds. */
+#dashboard #breakdown>div{position:relative;padding-left:10px}
+#dashboard #breakdown>div:before{
+  content:"";position:absolute;left:0;top:13px;bottom:13px;width:3px;
+  border-radius:4px;background:var(--v36-blue);opacity:.8;
+}
+#dashboard #breakdown>div:nth-child(3):before{background:var(--v36-violet)}
+#dashboard #breakdown>div:nth-child(4):before,
+#dashboard #breakdown>div:nth-child(5):before{background:var(--v36-cyan)}
+#dashboard #breakdown>div:last-child:before{background:var(--v36-green)}
+
+/* More hub and Settings categories: colourful icon tiles, neutral cards. */
+.more-view .more-link-card:nth-child(1) .more-link-icon{color:var(--v36-violet-ink);background:var(--v36-violet-soft)}
+.more-view .more-link-card:nth-child(2) .more-link-icon{color:var(--v36-blue-ink);background:var(--v36-blue-soft)}
+.more-view .more-link-card:nth-child(3) .more-link-icon{color:var(--v36-cyan-ink);background:var(--v36-cyan-soft)}
+.more-view .more-link-card:nth-child(4) .more-link-icon{color:var(--v36-green-ink);background:var(--v36-green-soft)}
+#settings .settings-app-icon.salary{background:linear-gradient(145deg,#2fc795,#148c68)}
+#settings .settings-app-icon.appearance{background:linear-gradient(145deg,#9b8af9,#6254cc)}
+#settings .settings-app-icon.calendar{background:linear-gradient(145deg,#3986ff,#2467ca)}
+#settings .settings-app-icon.security{background:linear-gradient(145deg,#e5ae4d,#bc7822)}
+#settings .settings-app-icon.reminders{background:linear-gradient(145deg,#f2b84b,#d68a26)}
+#settings .settings-app-icon.data{background:linear-gradient(145deg,#29b8d8,#137eaa)}
+#settings .settings-app-icon.developer{background:linear-gradient(145deg,#92a0b4,#596779)}
+#settings .settings-app-icon.updates{background:linear-gradient(145deg,#2fc795,#168e78)}
+
+/* Sally keeps its own violet identity; status badges carry clear semantic meaning. */
+#sally .sally-avatar{background:linear-gradient(145deg,#7968e8,#a18afc);box-shadow:0 9px 22px rgba(126,105,235,.24)}
+#sally .sally-head{border-color:rgba(139,121,246,.25)}
+#syncCenter .sync-status-card{border-color:rgba(47,199,149,.25)}
+#syncCenter .sync-section-icon{color:var(--v36-cyan-ink)}
+#settingsPage-calendar .security-badge{color:var(--v36-blue-ink);background:var(--v36-blue-soft);border-color:rgba(57,134,255,.24)}
+#settingsPage-reminders .security-badge{color:var(--v36-amber-ink);background:var(--v36-amber-soft);border-color:rgba(242,184,75,.24)}
+#settingsPage-updates #appUpdateBadge{color:var(--v36-green-ink);background:var(--v36-green-soft);border-color:rgba(47,199,149,.24)}
+#mainBottomNav .bottom-nav-item.active{
+  background:linear-gradient(145deg,#3986ff,#586fe8);
+}
+body.light #dashboard .dashboard-stat-ot,
+body.light #dashboard .dashboard-stat-incentive,
+body.light #dashboard .dashboard-stat-leave{
+  background:linear-gradient(145deg,#fff,var(--v36-surface));
+}
+@media(prefers-reduced-motion:reduce){
+  #dashboard .dashboard-stat,
+  #entries #attendanceCalendar .attendance-tag{transition:none!important}
+}
+
 </style></head><body>
 <div id="appBootGate" role="status" aria-live="polite" style="position:fixed;inset:0;z-index:45;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse at 10% 0%,rgba(65,130,245,.22),transparent 40%),linear-gradient(145deg,#07101e,#101a2b);color:#edf4ff;font-family:Inter,'Noto Sans Sinhala',sans-serif">
  <div style="width:min(100%,340px);padding:25px 22px;border:1px solid rgba(255,255,255,.16);border-radius:24px;background:rgba(255,255,255,.07);text-align:center;box-shadow:0 18px 48px rgba(0,0,0,.25)">
@@ -2219,7 +2389,7 @@ function renderSmartInsights(){
  host.innerHTML=items.map(x=>`<div class="security-card" style="padding:11px 12px"><div class="subtle text-[10px] font-semibold uppercase tracking-wide">${x.label}</div><div class="font-extrabold text-base mt-1" style="font-variant-numeric:tabular-nums">${x.value}</div><div class="subtle text-[10px] mt-1">${x.note}</div></div>`).join('');
 }
 function renderCore(){let c=calc(),e=entriesFor();document.getElementById('net').textContent=money(c.net);document.getElementById('otTotal').textContent=money(c.otPay);document.getElementById('otHint').textContent=c.ot+' hours logged';document.getElementById('incentive').textContent=money(c.inc);document.getElementById('leaveCount').textContent=c.leave.toFixed(2);let items=[['Basic salary',c.base],['COLA',c.cola],['Incentive',c.inc]];if(c.ot125Hours)items.push(['OT 1.25 / 1.0 ('+c.ot125Hours+' h)',c.ot125Pay]);if(c.ot150Hours)items.push(['OT 1.5 ('+c.ot150Hours+' h)',c.ot150Pay]);if(c.legacyOtHours)items.push(['Legacy OT ('+c.legacyOtHours+' h)',c.legacyOtPay]);items.push(['Bata',c.bataPay]);for(const x of c.payrollEarnings)items.push([x.name,x.amount]);items.push(['Gross pay',c.gross],['W & OP / Employee EPF deduction',-c.epf],['Employer EPF (informational)',c.employerEpf],['ETF employer (informational)',c.etf],['Advance',-c.advance]);for(const x of c.payrollDeductions)items.push([x.name,-x.amount]);items.push(['Unpaid leave deduction ('+c.leaveCutDays.toFixed(2)+' days)',-c.leaveCut],['Net salary',c.net]);document.getElementById('breakdown').innerHTML=items.map(([n,v])=>'<div class="flex justify-between gap-2 border-b border-[var(--line)] py-2"><span class="subtle">'+esc(n)+'</span><b>'+money(v)+'</b></div>').join('');let rows=e.map(x=>'<tr><td>'+x.date+'</td><td>'+labelType(x.type)+'</td><td>'+(x.type==='ot'?x.hours+' h · '+(x.otCategory==='ot125'?'1.25 / 1.0':x.otCategory==='ot150'?'1.5':'legacy'):'—')+'</td><td>'+esc(x.note||'')+'</td><td><button class="btn" onclick="editEntry(\''+x.id+'\')">Edit</button> <button class="btn" onclick="delEntry(\''+x.id+'\')">Delete</button></td></tr>').join('');document.getElementById('dashEntries').innerHTML=rows||'<tr><td colspan="5" class="subtle">No records for this month yet.</td></tr>';document.getElementById('allEntries').innerHTML=rows||'<tr><td colspan="5" class="subtle">No records yet.</td></tr>';renderHistory();renderChart();renderOTLedger();renderAnnualLeaveSummary(month());renderAttendanceCalendar(month());let set=(id,v)=>{let n=document.getElementById(id);if(n)n.textContent=v};set('activityRecords',e.length);set('activityOT',c.ot.toFixed(2)+' h');set('activityLeave',c.leave.toFixed(2));set('activityBata',c.bata)}
-function renderAttendanceCalendar(m=month()){const host=document.getElementById('attendanceCalendar'),label=document.getElementById('calendarMonthLabel');if(!host)return;const [year,monthNum]=m.split('-').map(Number),weekStart=localStorage.getItem('salaryProWeekStart')==='1'?1:0,first=(new Date(year,monthNum-1,1).getDay()-weekStart+7)%7,days=new Date(year,monthNum,0).getDate(),today=localDateString();const weekdays=document.getElementById('attendanceCalendarWeekdays'),labels=lang==='si'?['ඉරිදා','සඳුදා','අඟහරුවාදා','බදාදා','බ්‍රහස්පතින්දා','සිකුරාදා','සෙනසුරාදා']:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];if(weekdays)weekdays.innerHTML=Array.from({length:7},(_,i)=>'<span>'+labels[(weekStart+i)%7]+'</span>').join('');if(label)label.textContent=new Intl.DateTimeFormat(undefined,{month:'long',year:'numeric'}).format(new Date(year,monthNum-1,1));const byDate={};for(const e of state.entries.filter(x=>x.date.startsWith(m)))(byDate[e.date]??=[]).push(e);const cells=[];for(let i=0;i<first;i++)cells.push('<div class="calendar-day outside" aria-hidden="true"></div>');for(let d=1;d<=days;d++){const date=`${m}-${String(d).padStart(2,'0')}`,list=byDate[date]||[],tags=list.map(e=>{if(e.type==='ot')return `<span>OT ${Number(e.hours||0).toFixed(1)}h</span>`;return `<span>${({cas:'C',med:'M',half:'½',short:'S',duty:'D',bata:'B'})[e.type]||''}</span>`}).join('');cells.push(`<button type="button" class="calendar-day ${date===today?'today':''}" onclick="openEntryForDate('${date}')" aria-label="Add entry for ${date}"><span class="day-number">${d}</span><span class="day-items">${tags}</span></button>`)}host.innerHTML=cells.join('')}function openEntryForDate(date){openEntry();document.getElementById('entryDate').value=date}
+function renderAttendanceCalendar(m=month()){const host=document.getElementById('attendanceCalendar'),label=document.getElementById('calendarMonthLabel');if(!host)return;const [year,monthNum]=m.split('-').map(Number),weekStart=localStorage.getItem('salaryProWeekStart')==='1'?1:0,first=(new Date(year,monthNum-1,1).getDay()-weekStart+7)%7,days=new Date(year,monthNum,0).getDate(),today=localDateString();const weekdays=document.getElementById('attendanceCalendarWeekdays'),labels=lang==='si'?['ඉරිදා','සඳුදා','අඟහරුවාදා','බදාදා','බ්‍රහස්පතින්දා','සිකුරාදා','සෙනසුරාදා']:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];if(weekdays)weekdays.innerHTML=Array.from({length:7},(_,i)=>'<span>'+labels[(weekStart+i)%7]+'</span>').join('');if(label)label.textContent=new Intl.DateTimeFormat(undefined,{month:'long',year:'numeric'}).format(new Date(year,monthNum-1,1));const byDate={};for(const e of state.entries.filter(x=>x.date.startsWith(m)))(byDate[e.date]??=[]).push(e);const cells=[];for(let i=0;i<first;i++)cells.push('<div class="calendar-day outside" aria-hidden="true"></div>');for(let d=1;d<=days;d++){const date=`${m}-${String(d).padStart(2,'0')}`,list=byDate[date]||[],tags=list.map(e=>{if(e.type==='ot')return `<span class="attendance-tag attendance-tag-ot">OT ${Number(e.hours||0).toFixed(1)}h</span>`;const tagType=({cas:'cas',med:'med',half:'half',short:'short',duty:'duty',bata:'bata'})[e.type]||'other';return `<span class="attendance-tag attendance-tag-${tagType}">${({cas:'C',med:'M',half:'½',short:'S',duty:'D',bata:'B'})[e.type]||''}</span>`}).join('');cells.push(`<button type="button" class="calendar-day ${date===today?'today':''}" onclick="openEntryForDate('${date}')" aria-label="Add entry for ${date}"><span class="day-number">${d}</span><span class="day-items">${tags}</span></button>`)}host.innerHTML=cells.join('')}function openEntryForDate(date){openEntry();document.getElementById('entryDate').value=date}
 function renderAnnualLeaveSummary(m=month()){const c=calc(m),el=document.getElementById('annualLeaveSummary'),quotaLabel=document.getElementById('annualLeaveQuotaLabel');if(quotaLabel)quotaLabel.textContent=c.casualQuota+' Casual + '+c.medicalQuota+' Medical';if(!el)return;const pct=(used,quota)=>quota>0?Math.min(100,used/quota*100):0;el.innerHTML=`<div><div class="flex justify-between gap-2 text-sm mb-1"><b>Casual Leave</b><span>${c.casualRemaining.toFixed(1)} / ${c.casualQuota} days left</span></div><div class="h-2 rounded-full bg-slate-500/20 overflow-hidden"><div class="h-full rounded-full bg-blue-400" style="width:${pct(c.casualUsedYtd,c.casualQuota)}%"></div></div><div class="subtle text-xs mt-1">Used: ${c.casualUsedYtd.toFixed(1)} · Paid quota: ${c.casualQuota}</div></div><div><div class="flex justify-between gap-2 text-sm mb-1"><b>Medical Leave</b><span>${c.medicalRemaining.toFixed(1)} / ${c.medicalQuota} days left</span></div><div class="h-2 rounded-full bg-slate-500/20 overflow-hidden"><div class="h-full rounded-full bg-emerald-400" style="width:${pct(c.medicalUsedYtd,c.medicalQuota)}%"></div></div><div class="subtle text-xs mt-1">Used: ${c.medicalUsedYtd.toFixed(1)} · Paid quota: ${c.medicalQuota}</div></div>`}
 function labelType(t){return ({med:'Medical',cas:'Casual',half:'Half day',short:'Short leave',duty:'Duty leave',ot:'Overtime',bata:'Bata'})[t]||t}function esc(t){return String(t).replace(/[&<>"']/g,a=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[a]))}
 function openEntry(){document.getElementById('editId').value='';document.getElementById('entryDate').value=localDateString();document.getElementById('entryType').value='med';document.getElementById('entryHours').value=1;document.getElementById('entryOTCategory').value='ot125';document.getElementById('entryNote').value='';document.getElementById('entryTitle').textContent='Add entry';entryTypeChanged();entryDialog.showModal()}function entryTypeChanged(){document.getElementById('hoursBox').classList.toggle('hidden',entryType.value!=='ot');document.getElementById('otCategoryBox').classList.toggle('hidden',entryType.value!=='ot')}
@@ -2236,7 +2406,7 @@ function renderChart(){
  const width=Math.max(280,Math.floor(canvas.clientWidth||canvas.parentElement?.clientWidth||320)),height=245,dpr=Math.max(1,window.devicePixelRatio||1);
  canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);canvas.style.width='100%';canvas.style.height=height+'px';
  const ctx=canvas.getContext('2d');if(!ctx)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
- const css=getComputedStyle(document.body),muted=css.getPropertyValue('--muted').trim()||'#92a5bd',line=css.getPropertyValue('--line').trim()||'#23354a',accent=css.getPropertyValue('--accent').trim()||'#64a8ff',txt=css.getPropertyValue('--txt').trim()||'#edf4ff';
+ const css=getComputedStyle(document.body),muted=css.getPropertyValue('--muted').trim()||'#92a5bd',line=css.getPropertyValue('--line').trim()||'#23354a',accent=css.getPropertyValue('--v36-chart-accent').trim()||css.getPropertyValue('--accent').trim()||'#64a8ff',txt=css.getPropertyValue('--txt').trim()||'#edf4ff';
  const left=68,right=12,top=12,bottom=38,plotW=width-left-right,plotH=height-top-bottom;
  const maxValue=Math.max(1000,...hist.map(x=>Math.max(0,x[1])))*1.15;
  ctx.font='11px Inter, sans-serif';ctx.textBaseline='middle';ctx.textAlign='right';ctx.fillStyle=muted;ctx.strokeStyle=line;ctx.lineWidth=1;
