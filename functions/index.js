@@ -658,14 +658,17 @@ exports.deleteMyAccount = onCall({
 
     // Keep the security audit event, but remove the deleted account's UID from historical target references.
     stage.value = 'anonymize-audit';
-    const auditSnapshot = await db.collection('adminVaultAudit').where('targetUid', '==', uid).limit(400).get();
-    if (!auditSnapshot.empty) {
+    const auditQuery = db.collection('adminVaultAudit').where('targetUid', '==', uid);
+    while (true) {
+      const auditSnapshot = await auditQuery.limit(400).get();
+      if (auditSnapshot.empty) break;
       const batch = db.batch();
       auditSnapshot.docs.forEach((document) => batch.update(document.ref, {
         targetUid: admin.firestore.FieldValue.delete(),
         targetAccountDeleted: true
       }));
       await batch.commit();
+      if (auditSnapshot.size < 400) break;
     }
 
     stage.value = 'delete-auth-user';
