@@ -25,6 +25,7 @@ on:
       - diag/android-startup-isolate-calendar-2026-12-03
       - rebuild/salary-pro-build-197
       - feature/payroll-calculation-settings-build-283
+      - feature/v3.6.0-hybrid-ui
       - release/public-beta-signing-setup
 
 jobs:
