@@ -84,4 +84,34 @@ assert.ok(html.includes('#sally #sallyCloudAiToggle+span'),
 assert.ok(html.includes('.app-footer{'),
   'The app footer must leave enough room above the fixed bottom navigation.');
 
+
+assert.ok(html.includes('class="tabview hidden entries-view"'), 'Attendance screen must retain the new responsive entries-view.');
+assert.ok(html.includes('id="attendanceCalendar"') && html.includes('id="allEntries"'), 'Attendance calendar and entries table render targets must remain.');
+assert.ok(html.includes('#entries .overflow-x-auto tbody tr{'), 'Attendance table must convert into mobile row cards.');
+assert.ok(html.includes('#history .overflow-x-auto tbody tr{'), 'Salary history table must convert into mobile row cards.');
+assert.ok(html.includes('class="tabview hidden paysheet-view"'), 'Paysheet screen must retain its dedicated workflow styling.');
+assert.ok(html.includes('paysheet-step-heading') && html.includes('paysheet-saved-card'), 'Paysheet capture, verification and saved sheets must have step hierarchy.');
+for (const id of ['paysheetFile','paysheetPreview','paysheetText','ps_basic','ps_cola','ps_inc','ps_ot','ps_bata','ps_epf','ps_ded','ps_net','ps_month','paysheetCompare','paysheetRows']) {
+  assert.ok(html.includes('id="'+id+'"'), 'Paysheet OCR/verification target must remain: '+id);
+}
+assert.ok(html.includes('class="tabview hidden profile-view"'), 'Profile must retain its dedicated mobile form layout.');
+for (const id of ['p_name','p_nic','p_phone','p_employeeId','p_workplace','p_designation','p_address','p_email','profileAvatar','profilePreview']) {
+  assert.ok(html.includes('id="'+id+'"'), 'Profile control/preview must remain: '+id);
+}
+for (const [label,id] of [['Full name / සම්පූර්ණ නම *','p_name'],['NIC number / ජාතික හැඳුනුම්පත් අංකය *','p_nic'],['Phone number / දුරකථන අංකය *','p_phone'],['Employee ID / සේවක අංකය *','p_employeeId']]) {
+  assert.ok(html.includes('for="'+id+'"'), 'Profile form label must be associated with '+id);
+}
+assert.ok(html.includes('class="tabview hidden space-y-4 sally-view"'), 'Sally screen must retain its own responsive layout.');
+for (const id of ['sallyCloudAiToggle','sallyResearchConsent','sallyInternetLearning','sallyChatLog','sallyInput','sallySendBtn']) {
+  assert.ok(html.includes('id="'+id+'"'), 'Sally capability or chat target must remain: '+id);
+}
+assert.ok(html.includes('#sally .sally-quick{'), 'Sally quick actions must use a responsive grid.');
+assert.ok(html.includes('class="tabview hidden space-y-4 sync-center-view"'), 'Sync Center must retain its own hierarchy styles.');
+for (const id of ['cloudConsentCard','cloudConsentCheck','cloudConsentAcceptBtn','syncNetworkStatus','cloudStatus','autoSyncToggle','lastSyncLabel','syncProgressBar','syncProgressText','firebaseConfig','emailAuthEmail','emailAuthPassword','legalPrivacyCheck','legalTermsCheck','emailAuthStatus']) {
+  assert.ok(html.includes('id="'+id+'"'), 'Sync Center consent/status/auth target must remain: '+id);
+}
+assert.ok(html.includes('#syncCenter #cloudConsentCard>p{') && html.includes('#syncCenter .sync-status-card #cloudStatus{'),
+  'Sync Center privacy and status panels must have clearer hierarchy.');
+assert.ok(html.includes('#entries #attendanceCalendar .calendar-day{'), 'Attendance day cells must be touch-friendly on mobile.');
+
 console.log('PASS no duplicate HTML IDs');
