@@ -675,10 +675,18 @@ exports.deleteMyAccount = onCall({
     await admin.auth().deleteUser(uid);
 
     // No user UID or email is stored in this aggregate completion audit.
-    await db.collection('adminVaultAudit').add({
-      action: 'account_deleted',
-      createdAt: admin.firestore.FieldValue.serverTimestamp()
-    });
+    try {
+      await db.collection('adminVaultAudit').add({
+        action: 'account_deleted',
+        createdAt: admin.firestore.FieldValue.serverTimestamp()
+      });
+    } catch (auditError) {
+      // The Auth account and app data are already deleted; an audit write failure must not
+      // turn a completed deletion into a false failure response for the user.
+      console.warn('Account deletion completed but the aggregate audit event could not be saved:', {
+        code: auditError?.code || '', name: auditError?.name || 'Error'
+      });
+    }
 
     return { deleted: true, calendarAccessRevoked };
   } catch (error) {
