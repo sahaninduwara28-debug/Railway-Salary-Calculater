@@ -2016,7 +2016,7 @@ function showLegalDocument(which){
 function validateAccountLegalConsent(){
  if(user)return true;
  const saved=getAccountLegalConsent();
- if(saved&&saved.version===SALARY_PRO_LEGAL_VERSION)return true;
+ if(saved&&saved.version===SALARY_PRO_LEGAL_VERSION&&saved.privacy===true&&saved.terms===true){renderAccountLegalConsent();return true;}
  const gateP=document.getElementById('gateLegalPrivacyCheck'),gateT=document.getElementById('gateLegalTermsCheck');
  const mainP=document.getElementById('legalPrivacyCheck'),mainT=document.getElementById('legalTermsCheck');
  const accepted=(gateP?.checked&&gateT?.checked)||(mainP?.checked&&mainT?.checked);
@@ -2029,9 +2029,19 @@ function validateAccountLegalConsent(){
  }
  const previous=JSON.parse(localStorage.getItem('salaryProLegalConsentV1')||'{}');
  localStorage.setItem('salaryProLegalConsentV1',JSON.stringify({accepted:true,version:SALARY_PRO_LEGAL_VERSION,acceptedAt:previous.version===SALARY_PRO_LEGAL_VERSION&&previous.acceptedAt?previous.acceptedAt:new Date().toISOString(),privacy:true,terms:true}));
+ renderAccountLegalConsent();
  return true;
 }
 function getAccountLegalConsent(){try{const v=JSON.parse(localStorage.getItem('salaryProLegalConsentV1')||'null');return v&&v.accepted===true?v:null}catch(e){return null}}
+function renderAccountLegalConsent(){
+ const saved=getAccountLegalConsent();
+ const accepted=!!(saved&&saved.version===SALARY_PRO_LEGAL_VERSION&&saved.privacy===true&&saved.terms===true);
+ for(const id of ['gateLegalPrivacyCheck','legalPrivacyCheck','gateLegalTermsCheck','legalTermsCheck']){
+  const checkbox=document.getElementById(id);
+  if(checkbox){checkbox.checked=accepted;checkbox.disabled=accepted;}
+ }
+}
+renderAccountLegalConsent();
 function showOnboardingPermissions(){document.getElementById('onboardingWelcome')?.classList.add('hidden');document.getElementById('onboardingPermissions')?.classList.remove('hidden')}
 function finishFirstRunOnboarding(){localStorage.setItem('salaryProOnboardingV1','1');document.getElementById('firstRunOnboarding')?.classList.add('hidden')}
 async function requestSalaryProCameraPermission(){
