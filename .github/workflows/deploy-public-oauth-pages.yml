@@ -64,6 +64,7 @@ jobs:
           cp public-site/about.html pages-site/about.html
           cp public-site/privacy.html pages-site/privacy.html
           cp public-site/terms.html pages-site/terms.html
+          cp public-site/delete-account.html pages-site/delete-account.html
           touch pages-site/.nojekyll
 
           python3 - <<'PY'
@@ -75,19 +76,23 @@ jobs:
               "about.html",
               "privacy.html",
               "terms.html",
+              "delete-account.html",
               "admin/index.html",
               "admin/manifest.webmanifest",
           ]
           missing = [name for name in required if not (root / name).is_file()]
           if missing:
               raise SystemExit("Missing GitHub Pages files: " + ", ".join(missing))
-          for name in ("about.html", "privacy.html", "terms.html"):
+          for name in ("about.html", "privacy.html", "terms.html", "delete-account.html"):
               text = (root / name).read_text(encoding="utf-8")
               if "<title>" not in text or "<!doctype html>" not in text.lower():
                   raise SystemExit(f"{name} is not a valid standalone HTML page")
           home = (root / "about.html").read_text(encoding="utf-8")
-          if './privacy.html' not in home or './terms.html' not in home:
-              raise SystemExit("Public homepage must link to both legal pages")
+          if './privacy.html' not in home or './terms.html' not in home or './delete-account.html' not in home:
+              raise SystemExit("Public homepage must link to legal pages and account deletion")
+          deletion = (root / "delete-account.html").read_text(encoding="utf-8")
+          if 'mailto:sahaninduwara28@gmail.com' not in deletion or 'Salary Pro Ultimate' not in deletion:
+              raise SystemExit("Account deletion page must identify the app and provide a working request route")
           print("Validated Salary Pro app, public homepage, legal pages and Admin PWA.")
           PY
 
