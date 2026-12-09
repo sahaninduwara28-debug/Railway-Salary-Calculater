@@ -80,14 +80,15 @@ const consentContext = {
     setItem: (key, value) => consentValues.set(key, String(value)),
     removeItem: key => consentValues.delete(key)
   },
-  cloudConsentKey: uid => uid ? "salaryProCloudConsent:" + uid : null,
+  cloudConsentKey: uid => { const accountUid = uid || consentContext.user?.uid; return accountUid ? "salaryProCloudConsent:" + accountUid : null; },
   isCloudConsentAccepted: uid => {
-    const key = uid ? "salaryProCloudConsent:" + uid : null;
+    const accountUid = uid || consentContext.user?.uid;
+    const key = accountUid ? "salaryProCloudConsent:" + accountUid : null;
     if (!key) return false;
     try {
       const value = JSON.parse(consentValues.get(key) || "null");
       return !!(value && value.accepted === true &&
-        value.version === "salarypro-cloud-consent-v1" && value.uid === uid);
+        value.version === "salarypro-cloud-consent-v1" && value.uid === accountUid);
     } catch { return false; }
   },
   document: { getElementById: id => consentUi[id] ?? null },
