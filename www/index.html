@@ -695,6 +695,299 @@ body.light #dashboard .dashboard-month-actions #monthPick{
 }
 body:not(.light) #dashboard .dashboard-month-actions #monthPick{color-scheme:dark}
 
+
+/* V3.6.0 Phase 2 — remaining screens: responsive cards, form hierarchy and scan flow. */
+#entries.entries-view,#history.salary-history-view,#paysheet.paysheet-view,#profile.profile-view,
+#sally.sally-view,#syncCenter.sync-center-view{min-width:0}
+#entries.entries-view> .card,
+#history.salary-history-view> .card,
+#profile.profile-view> .card,
+#paysheet.paysheet-view> .card{
+  border:1px solid var(--v36-edge);
+  border-radius:22px;
+  background:linear-gradient(145deg,var(--v36-surface),rgba(255,255,255,.018)),var(--panel);
+  box-shadow:0 9px 25px rgba(0,0,0,.07);
+}
+body.light #entries.entries-view> .card,
+body.light #history.salary-history-view> .card,
+body.light #profile.profile-view> .card,
+body.light #paysheet.paysheet-view> .card{
+  background:linear-gradient(145deg,#fff,rgba(241,247,255,.86));
+  box-shadow:0 8px 22px rgba(35,64,105,.07);
+}
+
+/* Attendance calendar */
+#entries #attendanceCalendarWeekdays{gap:5px;margin-bottom:6px}
+#entries #attendanceCalendarWeekdays span{
+  padding:8px 1px;text-align:center;font-size:10px;font-weight:800;
+  color:var(--muted);letter-spacing:.02em;
+}
+#entries #attendanceCalendar{
+  gap:5px;
+  grid-auto-rows:minmax(59px,auto);
+}
+#entries #attendanceCalendar .calendar-day{
+  min-width:0;min-height:59px;padding:7px 5px;
+  border:1px solid var(--v36-edge);border-radius:13px;
+  background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.012));
+  display:flex;align-items:flex-start;gap:5px;
+  transition:border-color .16s ease,background .16s ease,transform .16s ease;
+}
+#entries #attendanceCalendar .calendar-day.today{
+  outline:2px solid var(--v36-blue);outline-offset:-2px;
+  background:rgba(57,134,255,.13);
+}
+#entries #attendanceCalendar .calendar-day:active{transform:scale(.96)}
+#entries #attendanceCalendar .day-number{font-size:12px;font-weight:800}
+#entries #attendanceCalendar .day-items{
+  display:flex;flex-wrap:wrap;align-content:flex-start;gap:3px;min-width:0;
+}
+#entries #attendanceCalendar .day-items span{
+  max-width:100%;padding:2px 4px;border-radius:6px;
+  font-size:8px;font-weight:750;line-height:1.2;
+  color:var(--accent);background:rgba(57,134,255,.12);
+  overflow-wrap:anywhere;
+}
+#entries .calendar-weekdays{border:0}
+#entries .flex.flex-wrap.gap-3.subtle.text-xs.mt-3{
+  padding:10px 11px;border:1px solid var(--v36-edge);
+  border-radius:13px;background:var(--v36-surface);
+  gap:8px 13px;line-height:1.4;
+}
+#entries .calendar-day.outside{visibility:hidden}
+
+/* Responsive data tables: readable mobile row-cards instead of tiny 600px tables. */
+@media(max-width:620px){
+  #entries .overflow-x-auto,#history .overflow-x-auto,#paysheet .overflow-x-auto{
+    overflow:visible;margin:0;
+  }
+  #entries .overflow-x-auto table,
+  #history .overflow-x-auto table,
+  #paysheet .overflow-x-auto table{
+    display:block;min-width:0;width:100%;border-collapse:separate;border-spacing:0;
+  }
+  #entries .overflow-x-auto thead,
+  #history .overflow-x-auto thead,
+  #paysheet .overflow-x-auto thead{display:none}
+  #entries .overflow-x-auto tbody,
+  #history .overflow-x-auto tbody,
+  #paysheet .overflow-x-auto tbody{display:grid;gap:9px}
+  #entries .overflow-x-auto tbody tr,
+  #history .overflow-x-auto tbody tr,
+  #paysheet .overflow-x-auto tbody tr{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;
+    padding:8px 10px;border:1px solid var(--v36-edge);border-radius:16px;
+    background:var(--v36-surface);min-width:0;
+  }
+  #entries .overflow-x-auto tbody td,
+  #history .overflow-x-auto tbody td,
+  #paysheet .overflow-x-auto tbody td{
+    display:flex;align-items:flex-start;justify-content:space-between;gap:8px;
+    min-width:0;padding:8px 5px;border-bottom:1px solid var(--v36-edge);
+    white-space:normal;text-align:right;font-size:11px;overflow-wrap:anywhere;
+  }
+  #entries .overflow-x-auto tbody td:before,
+  #history .overflow-x-auto tbody td:before,
+  #paysheet .overflow-x-auto tbody td:before{
+    flex:0 0 auto;max-width:48%;text-align:left;color:var(--muted);
+    font-size:9px;font-weight:750;letter-spacing:.01em;
+  }
+  #entries .overflow-x-auto tbody td:nth-child(1):before{content:"Date"}
+  #entries .overflow-x-auto tbody td:nth-child(2):before{content:"Type"}
+  #entries .overflow-x-auto tbody td:nth-child(3):before{content:"Hours"}
+  #entries .overflow-x-auto tbody td:nth-child(4):before{content:"Note"}
+  #entries .overflow-x-auto tbody td:nth-child(5):before{content:"Actions"}
+  #history .overflow-x-auto tbody td:nth-child(1):before{content:"Month"}
+  #history .overflow-x-auto tbody td:nth-child(2):before{content:"Net"}
+  #history .overflow-x-auto tbody td:nth-child(3):before{content:"OT"}
+  #history .overflow-x-auto tbody td:nth-child(4):before{content:"Incentive"}
+  #history .overflow-x-auto tbody td:nth-child(5):before{content:"Leave"}
+  #history .overflow-x-auto tbody td:nth-child(6):before{content:"Actions"}
+  #paysheet .overflow-x-auto tbody td:nth-child(1):before{content:"Month"}
+  #paysheet .overflow-x-auto tbody td:nth-child(2):before{content:"Net"}
+  #paysheet .overflow-x-auto tbody td:nth-child(3):before{content:"App calculation"}
+  #paysheet .overflow-x-auto tbody td:nth-child(4):before{content:"Difference"}
+  #paysheet .overflow-x-auto tbody td:nth-child(5):before{content:"Actions"}
+  #entries .overflow-x-auto tbody td:last-child,
+  #history .overflow-x-auto tbody td:last-child,
+  #paysheet .overflow-x-auto tbody td:last-child{
+    grid-column:1/-1;justify-content:flex-end;flex-wrap:wrap;border-bottom:0;
+  }
+  #entries .overflow-x-auto tbody td[colspan],
+  #history .overflow-x-auto tbody td[colspan],
+  #paysheet .overflow-x-auto tbody td[colspan]{
+    grid-column:1/-1;display:block;text-align:center;padding:13px 8px;
+  }
+  #entries .overflow-x-auto tbody td[colspan]:before,
+  #history .overflow-x-auto tbody td[colspan]:before,
+  #paysheet .overflow-x-auto tbody td[colspan]:before{display:none}
+  #entries .overflow-x-auto tbody td button,
+  #history .overflow-x-auto tbody td button,
+  #paysheet .overflow-x-auto tbody td button{min-height:34px;padding:6px 9px;font-size:10px}
+}
+
+/* Saved salary history */
+#history .card>div:first-child{align-items:center}
+#history .card>div:first-child h2{font-size:19px;letter-spacing:-.03em}
+#history .card>div:first-child .btn{white-space:nowrap}
+#history .overflow-x-auto{border-radius:15px}
+#history table{font-variant-numeric:tabular-nums}
+#history thead th{padding-top:12px;padding-bottom:12px}
+
+/* Paysheet: explicit three-step visual workflow */
+#paysheet .paysheet-workspace{align-items:stretch;gap:13px}
+#paysheet .paysheet-capture-card,
+#paysheet .paysheet-verify-card,
+#paysheet .paysheet-saved-card{position:relative;min-width:0}
+#paysheet .paysheet-step-heading{display:flex;align-items:center;gap:11px;margin-bottom:13px}
+#paysheet .paysheet-step-heading>span{
+  width:38px;height:38px;flex:none;display:grid;place-items:center;
+  border-radius:13px;color:white;font-size:11px;font-weight:850;
+  background:linear-gradient(145deg,#3986ff,#7772ed);
+  box-shadow:0 7px 16px rgba(57,126,234,.20);
+}
+#paysheet .paysheet-step-heading h2,
+#paysheet .paysheet-step-heading h3{margin:0}
+#paysheet #paysheetFile{
+  min-height:54px;padding:10px;border:1px dashed var(--v36-edge);
+  background:var(--v36-surface);border-radius:15px;
+}
+#paysheet #paysheetPreview:empty{display:none}
+#paysheet #paysheetPreview:not(:empty){
+  padding:10px;border:1px solid var(--v36-edge);
+  background:var(--v36-surface);border-radius:15px;
+}
+#paysheet #paysheetText{min-height:128px;line-height:1.55}
+#paysheet .paysheet-verify-card .grid.grid-cols-2{gap:11px}
+#paysheet .paysheet-verify-card label{display:block;min-height:17px;margin-bottom:4px}
+#paysheet .paysheet-verify-card .input{min-width:0;min-height:45px;font-variant-numeric:tabular-nums}
+#paysheet #paysheetCompare{
+  padding:12px;border:1px solid var(--v36-edge);border-radius:14px;
+  background:var(--v36-surface);line-height:1.5;
+}
+#paysheet .paysheet-saved-card{margin-top:13px!important}
+#paysheet .paysheet-saved-card .overflow-x-auto{margin-top:8px}
+
+/* Profile: clear identity header, aligned form controls and comfortable mobile form. */
+#profile .card:first-child{padding:clamp(15px,3vw,25px)}
+#profile .card:first-child>div:first-child{
+  padding:3px 0 15px;border-bottom:1px solid var(--v36-edge);
+}
+#profile #profileAvatar{
+  width:68px;height:68px;border:1px solid var(--v36-edge);
+  border-radius:21px;background:linear-gradient(145deg,rgba(57,134,255,.22),rgba(47,199,149,.12));
+  box-shadow:0 8px 22px rgba(0,0,0,.09);
+}
+#profile .grid.sm\:grid-cols-2.lg\:grid-cols-3{gap:15px}
+#profile .grid.sm\:grid-cols-2.lg\:grid-cols-3>div{min-width:0}
+#profile label{display:block;font-size:11px;font-weight:700;line-height:1.45}
+#profile .input{width:100%;min-width:0;min-height:46px;border-radius:13px;padding:10px 12px}
+#profile textarea.input{min-height:83px;resize:vertical}
+#profile #p_email{opacity:.78}
+#profile .card:last-child{border:1px solid var(--v36-edge);border-radius:22px}
+#profile #profilePreview{overflow-wrap:anywhere;line-height:1.6}
+
+/* Sally: keep each capability in a separate, readable glass card. */
+#sally.sally-view>.card{
+  border:1px solid var(--v36-edge);border-radius:22px;
+  background:linear-gradient(145deg,var(--v36-surface),rgba(255,255,255,.015)),var(--panel);
+  box-shadow:0 9px 25px rgba(0,0,0,.07);
+}
+#sally .sally-head{
+  padding:18px;background:radial-gradient(circle at 95% 0%,rgba(124,108,240,.17),transparent 42%),linear-gradient(145deg,var(--v36-surface),rgba(255,255,255,.02)),var(--panel);
+}
+#sally .sally-avatar{
+  width:52px;height:52px;border-radius:18px;display:grid;place-items:center;
+  background:linear-gradient(145deg,#3986ff,#8b72e8);color:#fff;font-size:27px;
+  box-shadow:0 9px 22px rgba(75,112,220,.24);
+}
+#sally .sally-head>p{max-width:76ch;line-height:1.55}
+#sally .sally-quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#sally .sally-quick .btn{
+  min-width:0;min-height:46px;white-space:normal;line-height:1.3;
+  padding:8px 9px;border-radius:14px;font-size:10px;
+}
+#sally #sallyInternetLearning{border-color:rgba(57,134,255,.22)}
+#sally #sallyCloudAiToggle,#sally #sallyResearchConsent{accent-color:var(--v36-blue)}
+#sally #sallyChatLog{
+  min-height:150px;max-height:46vh;overflow:auto;
+  border:1px solid var(--v36-edge);border-radius:17px;
+  background:rgba(4,12,24,.13);padding:12px;
+}
+#sally .sally-compose{position:relative}
+#sally #sallyInput{min-height:66px;border-radius:15px;line-height:1.5}
+#sally .sally-compose>div button{min-width:42px}
+#sally #sallyStatus{line-height:1.45}
+
+/* Sync Center: consent, live status and account setup hierarchy. */
+#syncCenter.sync-center-view>div:first-child{padding:5px 2px 4px}
+#syncCenter.sync-center-view>div:first-child h2{font-size:25px;letter-spacing:-.035em}
+#syncCenter #cloudConsentCard{
+  border:1px solid rgba(57,134,255,.25);border-radius:22px;
+  background:linear-gradient(145deg,rgba(57,134,255,.11),rgba(47,199,149,.045)),var(--panel);
+}
+#syncCenter #cloudConsentCard>p{
+  font-size:11px;line-height:1.65;color:var(--muted);
+  padding:12px;border:1px solid var(--v36-edge);
+  border-radius:14px;background:rgba(0,0,0,.08);
+}
+#syncCenter #cloudConsentCard label{
+  padding:12px;border:1px solid var(--v36-edge);border-radius:14px;
+  background:var(--v36-surface);font-size:11px;line-height:1.55;
+}
+#syncCenter #cloudConsentCard input{width:19px;height:19px;flex:none;accent-color:var(--v36-blue)}
+#syncCenter #cloudConsentCard .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#syncCenter .sync-status-card{
+  border:1px solid var(--v36-edge);border-radius:22px;
+  background:linear-gradient(145deg,rgba(47,199,149,.08),var(--v36-surface)),var(--panel);
+}
+#syncCenter .sync-status-card #cloudStatus{
+  padding:11px 12px;border:1px solid var(--v36-edge);
+  border-radius:13px;background:var(--v36-surface);line-height:1.5;
+}
+#syncCenter .sync-status-card #lastSyncLabel{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#syncCenter .sync-status-card #syncProgressText{line-height:1.4}
+#syncCenter .sync-account-card{border:1px solid var(--v36-edge);border-radius:22px}
+#syncCenter .sync-section-heading{display:flex;align-items:center;gap:11px;margin-bottom:12px}
+#syncCenter .sync-section-icon{
+  width:41px;height:41px;border-radius:14px;display:grid;place-items:center;
+  background:linear-gradient(145deg,rgba(57,134,255,.20),rgba(47,199,149,.12));
+  border:1px solid var(--v36-edge);font-size:19px;
+}
+#syncCenter .sync-account-card>div.space-y-2{min-width:0}
+#syncCenter .sync-account-card .input{
+  min-width:0;width:100%;min-height:44px;border-radius:12px;
+}
+#syncCenter .sync-account-card textarea.input{min-height:110px;line-height:1.45}
+#syncCenter .sync-account-card .rounded-xl.border{
+  border-color:var(--v36-edge);border-radius:15px;
+}
+#syncCenter .sync-account-actions{border:1px solid var(--v36-edge);border-radius:21px}
+#syncCenter #emailAuthStatus{line-height:1.45;overflow-wrap:anywhere}
+@media(max-width:760px){
+  #entries #attendanceCalendar{gap:3px;grid-auto-rows:minmax(48px,auto)}
+  #entries #attendanceCalendar .calendar-day{min-height:48px;padding:5px 3px;border-radius:10px}
+  #entries #attendanceCalendar .day-number{font-size:11px}
+  #entries #attendanceCalendar .day-items{gap:2px}
+  #entries #attendanceCalendar .day-items span{font-size:7px;padding:2px 3px}
+  #entries .flex.flex-wrap.gap-3.subtle.text-xs.mt-3{gap:7px 10px}
+  #paysheet .paysheet-workspace{grid-template-columns:minmax(0,1fr)}
+  #paysheet .paysheet-verify-card .grid.grid-cols-2{gap:9px}
+  #profile .grid.sm\:grid-cols-2.lg\:grid-cols-3{grid-template-columns:minmax(0,1fr);gap:12px}
+  #profile .flex.flex-wrap.gap-2.mt-4 .btn{flex:1 1 140px}
+  #sally .sally-quick{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #sally .sally-quick .btn{min-height:43px}
+  #sally #sallyChatLog{max-height:40vh}
+  #syncCenter #cloudConsentCard .grid{grid-template-columns:minmax(0,1fr)}
+  #syncCenter .sync-account-card .flex.flex-wrap.gap-2>button{flex:1 1 130px}
+}
+@media(max-width:380px){
+  #entries #attendanceCalendar{grid-auto-rows:minmax(43px,auto)}
+  #entries #attendanceCalendar .calendar-day{min-height:43px;padding:4px 2px}
+  #sally .sally-quick{gap:6px}
+  #sally .sally-quick .btn{padding:7px 6px;font-size:9px}
+}
+
 </style></head><body>
 <div id="appBootGate" role="status" aria-live="polite" style="position:fixed;inset:0;z-index:45;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse at 10% 0%,rgba(65,130,245,.22),transparent 40%),linear-gradient(145deg,#07101e,#101a2b);color:#edf4ff;font-family:Inter,'Noto Sans Sinhala',sans-serif">
  <div style="width:min(100%,340px);padding:25px 22px;border:1px solid rgba(255,255,255,.16);border-radius:24px;background:rgba(255,255,255,.07);text-align:center;box-shadow:0 18px 48px rgba(0,0,0,.25)">
@@ -791,10 +1084,10 @@ body:not(.light) #dashboard .dashboard-month-actions #monthPick{color-scheme:dar
     </div>
   </div>
 </section>
-<section id="entries" class="tabview hidden"><div class="card p-4 mb-3"><div class="flex flex-wrap items-center justify-between gap-2 mb-3"><h2 class="font-bold text-lg">Attendance calendar / පැමිණීමේ දින දර්ශනය</h2><span id="calendarMonthLabel" class="subtle text-sm"></span></div><div id="attendanceCalendarWeekdays" class="calendar-grid calendar-weekdays"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div><div id="attendanceCalendar" class="calendar-grid" aria-label="Monthly attendance calendar"></div><div class="flex flex-wrap gap-3 subtle text-xs mt-3"><span>C = Casual</span><span>M = Medical</span><span>½ = Half-day</span><span>OT = Overtime</span><span>B = Bata</span><span>D = Duty</span><span>S = Short leave</span></div></div><div class="card p-4"><div class="flex justify-between items-center gap-2 flex-wrap mb-3"><div><h2 class="font-bold text-lg">Attendance & OT entries</h2><p class="subtle text-sm">Edit or remove records any time</p></div><button class="btn primary" onclick="openEntry()">＋ Add entry</button></div><div class="overflow-x-auto"><table><thead><tr><th>Date</th><th>Type</th><th>Hours</th><th>Note</th><th>Actions</th></tr></thead><tbody id="allEntries"></tbody></table></div></div></section>
-<section id="history" class="tabview hidden"><div class="card p-4"><div class="flex justify-between items-center flex-wrap gap-2 mb-3"><div><h2 class="font-bold text-lg">Saved salary months</h2><p class="subtle text-sm">Save monthly snapshots to keep historical values</p></div><button class="btn primary" onclick="saveMonth()">Save current month</button></div><div class="overflow-x-auto"><table><thead><tr><th>Month</th><th>Net</th><th>OT</th><th>Incentive</th><th>Leave</th><th>Actions</th></tr></thead><tbody id="historyRows"></tbody></table></div></div></section>
+<section id="entries" class="tabview hidden entries-view"><div class="card p-4 mb-3"><div class="flex flex-wrap items-center justify-between gap-2 mb-3"><h2 class="font-bold text-lg">Attendance calendar / පැමිණීමේ දින දර්ශනය</h2><span id="calendarMonthLabel" class="subtle text-sm"></span></div><div id="attendanceCalendarWeekdays" class="calendar-grid calendar-weekdays"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div><div id="attendanceCalendar" class="calendar-grid" aria-label="Monthly attendance calendar"></div><div class="flex flex-wrap gap-3 subtle text-xs mt-3"><span>C = Casual</span><span>M = Medical</span><span>½ = Half-day</span><span>OT = Overtime</span><span>B = Bata</span><span>D = Duty</span><span>S = Short leave</span></div></div><div class="card p-4"><div class="flex justify-between items-center gap-2 flex-wrap mb-3"><div><h2 class="font-bold text-lg">Attendance & OT entries</h2><p class="subtle text-sm">Edit or remove records any time</p></div><button class="btn primary" onclick="openEntry()">＋ Add entry</button></div><div class="overflow-x-auto"><table><thead><tr><th>Date</th><th>Type</th><th>Hours</th><th>Note</th><th>Actions</th></tr></thead><tbody id="allEntries"></tbody></table></div></div></section>
+<section id="history" class="tabview hidden salary-history-view"><div class="card p-4"><div class="flex justify-between items-center flex-wrap gap-2 mb-3"><div><h2 class="font-bold text-lg">Saved salary months</h2><p class="subtle text-sm">Save monthly snapshots to keep historical values</p></div><button class="btn primary" onclick="saveMonth()">Save current month</button></div><div class="overflow-x-auto"><table><thead><tr><th>Month</th><th>Net</th><th>OT</th><th>Incentive</th><th>Leave</th><th>Actions</th></tr></thead><tbody id="historyRows"></tbody></table></div></div></section>
 
-<section id="sally" class="tabview hidden space-y-4" data-sally-assistant="1">
+<section id="sally" class="tabview hidden space-y-4 sally-view" data-sally-assistant="1">
  <div class="card p-4 sally-head">
   <div class="flex items-center gap-3">
    <div class="sally-avatar" aria-hidden="true">✦</div>
@@ -857,17 +1150,17 @@ body:not(.light) #dashboard .dashboard-month-actions #monthPick{color-scheme:dar
   </div>
  </div>
 </section>
-<section id="paysheet" class="tabview hidden"><div class="grid lg:grid-cols-2 gap-3"><div class="card p-4"><h2 class="font-bold text-lg mb-2">Paysheet photo OCR</h2><p class="subtle text-sm mb-3">Upload or capture a paysheet photo. Review OCR results before saving.</p><input id="paysheetFile" class="input" type="file" accept="image/*" capture="environment"><div id="paysheetPreview" class="mt-2"></div><button class="btn primary w-full mt-3" onclick="scanPaysheet()">Scan photo</button><label class="subtle text-xs mt-3 block">OCR text</label><textarea id="paysheetText" class="input mt-1" rows="6"></textarea></div><div class="card p-4"><h3 class="font-bold mb-3">Verify values</h3><div class="grid grid-cols-2 gap-2"><div><label class="subtle text-xs">Basic salary</label><input id="ps_basic" class="input" type="number"></div><div><label class="subtle text-xs">COLA</label><input id="ps_cola" class="input" type="number"></div><div><label class="subtle text-xs">Incentive</label><input id="ps_inc" class="input" type="number"></div><div><label class="subtle text-xs">OT pay</label><input id="ps_ot" class="input" type="number"></div><div><label class="subtle text-xs">Bata/allowance</label><input id="ps_bata" class="input" type="number"></div><div><label class="subtle text-xs">EPF deduction</label><input id="ps_epf" class="input" type="number"></div><div><label class="subtle text-xs">Other deductions</label><input id="ps_ded" class="input" type="number"></div><div><label class="subtle text-xs">Net salary</label><input id="ps_net" class="input" type="number"></div><div class="col-span-2"><label class="subtle text-xs">Month</label><input id="ps_month" class="input" type="month"></div></div><button class="btn primary w-full mt-3" onclick="savePaysheet()">Save paysheet</button><div id="paysheetCompare" class="subtle text-sm mt-3"></div></div></div><div class="card p-4 mt-3"><h3 class="font-bold">Saved monthly sheets</h3><div class="overflow-x-auto"><table><thead><tr><th>Month</th><th>Net</th><th>App calculation</th><th>Difference</th><th></th></tr></thead><tbody id="paysheetRows"></tbody></table></div></div></section><section id="profile" class="tabview hidden">
+<section id="paysheet" class="tabview hidden paysheet-view"><div class="grid lg:grid-cols-2 gap-3 paysheet-workspace"><div class="card p-4 paysheet-capture-card"><div class="paysheet-step-heading"><span>01</span><div><h2 class="font-bold text-lg mb-1">Paysheet photo OCR</h2><p class="subtle text-xs">Capture your monthly paysheet</p></div></div><p class="subtle text-sm mb-3">Upload or capture a paysheet photo. Review OCR results before saving.</p><input id="paysheetFile" class="input" type="file" accept="image/*" capture="environment"><div id="paysheetPreview" class="mt-2"></div><button class="btn primary w-full mt-3" onclick="scanPaysheet()">Scan photo</button><label class="subtle text-xs mt-3 block" for="paysheetText">OCR text</label><textarea id="paysheetText" class="input mt-1" rows="6"></textarea></div><div class="card p-4 paysheet-verify-card"><div class="paysheet-step-heading"><span>02</span><div><h3 class="font-bold mb-1">Verify values</h3><p class="subtle text-xs">Check every amount before saving</p></div></div><div class="grid grid-cols-2 gap-2"><div><label class="subtle text-xs" for="ps_basic">Basic salary</label><input id="ps_basic" class="input" type="number"></div><div><label class="subtle text-xs" for="ps_cola">COLA</label><input id="ps_cola" class="input" type="number"></div><div><label class="subtle text-xs" for="ps_inc">Incentive</label><input id="ps_inc" class="input" type="number"></div><div><label class="subtle text-xs" for="ps_ot">OT pay</label><input id="ps_ot" class="input" type="number"></div><div><label class="subtle text-xs" for="ps_bata">Bata/allowance</label><input id="ps_bata" class="input" type="number"></div><div><label class="subtle text-xs" for="ps_epf">EPF deduction</label><input id="ps_epf" class="input" type="number"></div><div><label class="subtle text-xs" for="ps_ded">Other deductions</label><input id="ps_ded" class="input" type="number"></div><div><label class="subtle text-xs" for="ps_net">Net salary</label><input id="ps_net" class="input" type="number"></div><div class="col-span-2"><label class="subtle text-xs" for="ps_month">Month</label><input id="ps_month" class="input" type="month"></div></div><button class="btn primary w-full mt-3" onclick="savePaysheet()">Save paysheet</button><div id="paysheetCompare" class="subtle text-sm mt-3"></div></div></div><div class="card p-4 mt-3 paysheet-saved-card"><div class="paysheet-step-heading"><span>03</span><div><h3 class="font-bold mb-1">Saved monthly sheets</h3><p class="subtle text-xs">Compare saved figures with your app calculation</p></div></div><div class="overflow-x-auto"><table><thead><tr><th>Month</th><th>Net</th><th>App calculation</th><th>Difference</th><th></th></tr></thead><tbody id="paysheetRows"></tbody></table></div></div></section><section id="profile" class="tabview hidden profile-view">
 <div class="card p-4 md:p-6 mb-3"><div class="flex items-center gap-3 mb-5"><div id="profileAvatar" class="w-16 h-16 rounded-2xl grid place-items-center text-xl font-extrabold bg-blue-500/20 text-blue-300 overflow-hidden flex-none">👤</div><div><h2 class="font-bold text-xl">Personal Details</h2><p class="subtle text-sm">ඔබගේ පුද්ගලික සහ රැකියා තොරතුරු මෙතැනින් ඇතුළත් කරන්න</p><div class="flex gap-2 mt-2"><button class="btn" style="padding:5px 10px;font-size:12px" onclick="document.getElementById('photoFile').click()">📷 Change photo</button><button class="btn" style="padding:5px 10px;font-size:12px" onclick="removePhoto()">Remove</button></div><input type="file" id="photoFile" accept="image/*" class="hidden" onchange="handlePhoto(event)"></div></div>
 <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-<div><label class="text-xs subtle">Full name / සම්පූර්ණ නම *</label><input class="input mt-1" id="p_name" placeholder="Your full name"></div>
-<div><label class="text-xs subtle">NIC number / ජාතික හැඳුනුම්පත් අංකය *</label><input class="input mt-1" id="p_nic" placeholder="NIC number"></div>
-<div><label class="text-xs subtle">Phone number / දුරකථන අංකය *</label><input class="input mt-1" id="p_phone" type="tel" placeholder="07XXXXXXXX"></div>
-<div><label class="text-xs subtle">Employee ID / සේවක අංකය *</label><input class="input mt-1" id="p_employeeId" placeholder="Employee ID"></div>
-<div><label class="text-xs subtle">Workplace / සේවා ස්ථානය</label><input class="input mt-1" id="p_workplace" placeholder="Company / workplace"></div>
-<div><label class="text-xs subtle">Job title / තනතුර</label><input class="input mt-1" id="p_designation" placeholder="Your designation"></div>
-<div class="sm:col-span-2 lg:col-span-3"><label class="text-xs subtle">Address / ලිපිනය</label><textarea class="input mt-1" id="p_address" rows="2" placeholder="Your address"></textarea></div>
-<div><label class="text-xs subtle">Email / ඊමේල් (from your Google account)</label><input class="input mt-1" id="p_email" type="email" placeholder="Filled automatically after Google sign-in" readonly></div>
+<div><label class="text-xs subtle" for="p_name">Full name / සම්පූර්ණ නම *</label><input class="input mt-1" id="p_name" placeholder="Your full name"></div>
+<div><label class="text-xs subtle" for="p_nic">NIC number / ජාතික හැඳුනුම්පත් අංකය *</label><input class="input mt-1" id="p_nic" placeholder="NIC number"></div>
+<div><label class="text-xs subtle" for="p_phone">Phone number / දුරකථන අංකය *</label><input class="input mt-1" id="p_phone" type="tel" placeholder="07XXXXXXXX"></div>
+<div><label class="text-xs subtle" for="p_employeeId">Employee ID / සේවක අංකය *</label><input class="input mt-1" id="p_employeeId" placeholder="Employee ID"></div>
+<div><label class="text-xs subtle" for="p_workplace">Workplace / සේවා ස්ථානය</label><input class="input mt-1" id="p_workplace" placeholder="Company / workplace"></div>
+<div><label class="text-xs subtle" for="p_designation">Job title / තනතුර</label><input class="input mt-1" id="p_designation" placeholder="Your designation"></div>
+<div class="sm:col-span-2 lg:col-span-3"><label class="text-xs subtle" for="p_address">Address / ලිපිනය</label><textarea class="input mt-1" id="p_address" rows="2" placeholder="Your address"></textarea></div>
+<div><label class="text-xs subtle" for="p_email">Email / ඊමේල් (from your Google account)</label><input class="input mt-1" id="p_email" type="email" placeholder="Filled automatically after Google sign-in" readonly></div>
 </div><div class="flex flex-wrap gap-2 mt-4"><button class="btn primary" onclick="saveProfile()">Save personal details</button><button class="btn" onclick="clearProfile()">Clear fields</button></div><p class="subtle text-xs mt-3">මෙම තොරතුරු ඔබගේ Salary Pro data සමඟ මෙම device/browser එකේ save වේ. Cloud sync සකසා ඇත්නම් backup සමඟ sync කළ හැක.</p></div>
 <div class="card p-4"><h3 class="font-bold mb-2">Profile preview</h3><div id="profilePreview" class="subtle text-sm">No personal details saved yet.</div></div>
 </section>
@@ -1072,13 +1365,13 @@ body:not(.light) #dashboard .dashboard-month-actions #monthPick{color-scheme:dar
   <div class="card p-4"><h3 class="font-bold mb-2">Legal & Privacy</h3><p class="subtle text-xs mb-3">Review the documents that explain how Salary Pro works and how your information is handled.</p><div class="flex flex-wrap gap-2"><button class="btn" onclick="showLegalDocument('privacy')">Privacy Policy</button><button class="btn" onclick="showLegalDocument('terms')">Terms & Conditions</button></div></div>
 
 </section>
-<section id="syncCenter" class="tabview hidden space-y-4"><div><h2 class="text-xl font-extrabold">Sync Center</h2><p class="subtle text-xs">Manage your cloud account and backups</p></div>
+<section id="syncCenter" class="tabview hidden space-y-4 sync-center-view"><div><h2 class="text-xl font-extrabold">Sync Center</h2><p class="subtle text-xs">Manage your cloud account and backups</p></div>
   <div class="card p-4" id="cloudConsentCard"><div class="flex items-center gap-3 mb-2"><span class="security-symbol">🛡️</span><div><h3 class="font-bold">Cloud Data Privacy & Consent</h3><p class="subtle text-xs">Required before any cloud backup or restore</p></div></div><p class="subtle text-sm">When you enable Cloud Sync, your Salary, Attendance, Overtime, Paysheet, Profile and related app data will be stored in the Firebase cloud. The Salary Pro developer/admin account can access and view the cloud records for administration and support. Cloud data is not end-to-end encrypted from the developer/admin. When Master Password is enabled, cloud backups contain AES-256-GCM encrypted data. A server-held recovery key is used for approved OTP recovery and admin support access; this is not end-to-end encryption.</p><label class="flex items-start gap-3 mt-3 text-sm"><input id="cloudConsentCheck" type="checkbox" class="mt-1"><span>I have read this notice and I agree to store my app data in the cloud where the developer/admin can view it.</span></label><div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3"><button class="btn primary" id="cloudConsentAcceptBtn" onclick="acceptCloudConsent()">I Agree & Enable Cloud Sync</button><button class="btn" onclick="revokeCloudConsent()">Revoke Cloud Consent</button></div><p id="cloudConsentStatus" class="subtle text-xs mt-2" aria-live="polite">Cloud Sync is not enabled until you accept.</p><p class="subtle text-xs mt-2">If you decline or revoke consent, the app remains Local-only and future cloud sync is blocked. Revoking consent does not automatically erase data already uploaded; contact the administrator or delete the cloud record separately.</p></div>
-  <div class="card p-4"><div class="flex items-center justify-between gap-3"><div><h3 class="font-bold">Connection Status</h3><p class="subtle text-xs">Cloud backup and account status</p></div><span id="syncNetworkStatus" class="v3-chip">Checking…</span></div><div id="cloudStatus" class="subtle text-sm mt-3" aria-live="polite">Cloud: not configured</div><div class="mt-3"><div class="flex justify-between text-xs"><span>Auto Sync</span><span id="autoSyncLabel" class="subtle">On</span></div><label class="ios-switch mt-2"><input type="checkbox" id="autoSyncToggle" onchange="setAutoSync(this.checked)"><span></span></label></div><div class="mt-3"><div class="flex justify-between text-xs"><span>Last successful sync</span><span id="lastSyncLabel" class="subtle">Never</span></div></div><div class="sync-progress mt-3"><div id="syncProgressBar"></div></div><p id="syncProgressText" class="subtle text-xs mt-2">Ready to sync</p><button class="btn primary w-full mt-3" onclick="cloudSync()">Sync Now</button></div>
-  <div class="card p-4"><h2 class="font-bold text-lg mb-3">Cloud Account & Sync</h2><p class="subtle text-sm mb-3">Sign in to back up your data and manage your Firebase cloud connection.</p><div class="space-y-2"><label class="text-xs subtle">Firebase web config (JSON)</label><textarea class="input" id="firebaseConfig" rows="5" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'></textarea><button class="btn w-full" onclick="saveFirebaseConfig()">Save Firebase config</button><div class="flex gap-2"><button class="btn primary flex-1" onclick="loginGoogle()">Sign in with Google</button></div><div class="mt-3 rounded-xl border border-[var(--line)] p-3 space-y-2"><div class="font-semibold text-sm">Email / Password sign in</div><label class="text-xs subtle" for="emailAuthEmail">Email address</label><input class="input" id="emailAuthEmail" type="email" autocomplete="username" placeholder="name@example.com"><label class="text-xs subtle" for="emailAuthPassword">Password (minimum 8 characters)</label><input class="input" id="emailAuthPassword" type="password" autocomplete="current-password" placeholder="Enter password"><div class="rounded-xl border border-[var(--line)] p-3 space-y-2"><p class="text-xs font-semibold">Account registration consent (English only)</p><label class="flex items-start gap-2 text-xs"><input id="legalPrivacyCheck" type="checkbox" class="mt-0.5"><span>I have read and agree to the <button type="button" class="underline text-blue-400" onclick="showLegalDocument('privacy')">Privacy Policy</button>.</span></label><label class="flex items-start gap-2 text-xs"><input id="legalTermsCheck" type="checkbox" class="mt-0.5"><span>I have read and agree to the <button type="button" class="underline text-blue-400" onclick="showLegalDocument('terms')">Terms & Conditions</button>.</span></label><p class="subtle text-[10px]">Both boxes are required before Google sign-in or creating a new account. Existing email/password users can sign in without accepting them again.</p></div><div class="flex flex-wrap gap-2"><button class="btn primary flex-1" onclick="emailSignIn()">Sign in</button><button class="btn flex-1" onclick="emailSignUp()">Create account</button></div><button class="btn w-full" onclick="emailResetPassword()">Forgot password?</button><p id="emailAuthStatus" class="subtle text-xs" aria-live="polite"></p></div>
+  <div class="card p-4 sync-status-card"><div class="flex items-center justify-between gap-3"><div><h3 class="font-bold">Connection Status</h3><p class="subtle text-xs">Cloud backup and account status</p></div><span id="syncNetworkStatus" class="v3-chip">Checking…</span></div><div id="cloudStatus" class="subtle text-sm mt-3" aria-live="polite">Cloud: not configured</div><div class="mt-3"><div class="flex justify-between text-xs"><span>Auto Sync</span><span id="autoSyncLabel" class="subtle">On</span></div><label class="ios-switch mt-2"><input type="checkbox" id="autoSyncToggle" onchange="setAutoSync(this.checked)"><span></span></label></div><div class="mt-3"><div class="flex justify-between text-xs"><span>Last successful sync</span><span id="lastSyncLabel" class="subtle">Never</span></div></div><div class="sync-progress mt-3"><div id="syncProgressBar"></div></div><p id="syncProgressText" class="subtle text-xs mt-2">Ready to sync</p><button class="btn primary w-full mt-3" onclick="cloudSync()">Sync Now</button></div>
+  <div class="card p-4 sync-account-card"><div class="sync-section-heading"><span class="sync-section-icon">☁</span><div><h2 class="font-bold text-lg mb-1">Cloud Account & Sync</h2><p class="subtle text-xs">Connect your account and manage backups</p></div></div><p class="subtle text-sm mb-3">Sign in to back up your data and manage your Firebase cloud connection.</p><div class="space-y-2"><label class="text-xs subtle">Firebase web config (JSON)</label><textarea class="input" id="firebaseConfig" rows="5" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'></textarea><button class="btn w-full" onclick="saveFirebaseConfig()">Save Firebase config</button><div class="flex gap-2"><button class="btn primary flex-1" onclick="loginGoogle()">Sign in with Google</button></div><div class="mt-3 rounded-xl border border-[var(--line)] p-3 space-y-2"><div class="font-semibold text-sm">Email / Password sign in</div><label class="text-xs subtle" for="emailAuthEmail">Email address</label><input class="input" id="emailAuthEmail" type="email" autocomplete="username" placeholder="name@example.com"><label class="text-xs subtle" for="emailAuthPassword">Password (minimum 8 characters)</label><input class="input" id="emailAuthPassword" type="password" autocomplete="current-password" placeholder="Enter password"><div class="rounded-xl border border-[var(--line)] p-3 space-y-2"><p class="text-xs font-semibold">Account registration consent (English only)</p><label class="flex items-start gap-2 text-xs"><input id="legalPrivacyCheck" type="checkbox" class="mt-0.5"><span>I have read and agree to the <button type="button" class="underline text-blue-400" onclick="showLegalDocument('privacy')">Privacy Policy</button>.</span></label><label class="flex items-start gap-2 text-xs"><input id="legalTermsCheck" type="checkbox" class="mt-0.5"><span>I have read and agree to the <button type="button" class="underline text-blue-400" onclick="showLegalDocument('terms')">Terms & Conditions</button>.</span></label><p class="subtle text-[10px]">Both boxes are required before Google sign-in or creating a new account. Existing email/password users can sign in without accepting them again.</p></div><div class="flex flex-wrap gap-2"><button class="btn primary flex-1" onclick="emailSignIn()">Sign in</button><button class="btn flex-1" onclick="emailSignUp()">Create account</button></div><button class="btn w-full" onclick="emailResetPassword()">Forgot password?</button><p id="emailAuthStatus" class="subtle text-xs" aria-live="polite"></p></div>
 </div>
 
-  <div class="card p-4"><h3 class="font-bold">Account</h3><p class="subtle text-xs mt-1">Sign out of the connected Google account on this device.</p><button class="btn w-full mt-3" onclick="logoutGoogle()">Google Logout</button></div>
+  <div class="card p-4 sync-account-actions"><h3 class="font-bold">Account</h3><p class="subtle text-xs mt-1">Sign out of the connected Google account on this device.</p><button class="btn w-full mt-3" onclick="logoutGoogle()">Google Logout</button></div>
 </section>
 <section id="more" class="tabview hidden space-y-4 more-view">
   <div class="more-header"><span class="dashboard-kicker">TOOLS & PREFERENCES</span><h2 class="dashboard-title">More</h2><p class="subtle text-sm">Everything else in Salary Pro, organised in one place.</p></div>
@@ -1138,7 +1431,7 @@ body:not(.light) #dashboard .dashboard-month-actions #monthPick{color-scheme:dar
 <div id="profileGate" class="hidden fixed inset-0 z-40 overflow-y-auto bg-[#07101d]" style="z-index:40"><div class="max-w-lg mx-auto p-5"><div class="card p-5"><h2 class="font-extrabold text-xl mb-1">Complete your profile</h2><p class="subtle text-sm mb-4">ඉදිරියට යාමට * ලකුණු කළ තොරතුරු අනිවාර්යයි. Complete these details to use the app.</p>
 <div class="flex items-center gap-3 mb-4"><div id="gAvatar" class="w-16 h-16 rounded-2xl grid place-items-center text-xl font-extrabold bg-blue-500/20 text-blue-300 overflow-hidden flex-none">👤</div><div class="flex flex-col gap-2"><button class="btn" style="padding:6px 10px;font-size:12px" onclick="document.getElementById('gPhoto').click()">📷 Add photo</button><button class="btn" style="padding:6px 10px;font-size:12px" onclick="loginGoogle()">Use my Google account</button></div><input type="file" id="gPhoto" accept="image/*" class="hidden" onchange="handlePhoto(event)"></div>
 <div class="rounded-xl border border-[var(--line)] p-3 space-y-2 mb-3"><p class="text-xs font-semibold">Account registration consent (English only)</p><label class="flex items-start gap-2 text-xs"><input id="gateLegalPrivacyCheck" type="checkbox" class="mt-0.5"><span>I have read and agree to the <button type="button" class="underline text-blue-400" onclick="showLegalDocument('privacy')">Privacy Policy</button>.</span></label><label class="flex items-start gap-2 text-xs"><input id="gateLegalTermsCheck" type="checkbox" class="mt-0.5"><span>I have read and agree to the <button type="button" class="underline text-blue-400" onclick="showLegalDocument('terms')">Terms & Conditions</button>.</span></label><p class="subtle text-[10px]">Both boxes are required before Google sign-in or account creation.</p></div>
-<div class="space-y-3"><div><label class="text-xs subtle">Full name / සම්පූර්ණ නම *</label><input class="input mt-1" id="g_name" autocomplete="name"></div><div><label class="text-xs subtle">NIC number / ජාතික හැඳුනුම්පත් අංකය *</label><input class="input mt-1" id="g_nic" placeholder="123456789V / 200012345678"></div><div><label class="text-xs subtle">Phone number / දුරකථන අංකය *</label><input class="input mt-1" id="g_phone" type="tel" placeholder="07XXXXXXXX"></div><div><label class="text-xs subtle">Employee ID / සේවක අංකය *</label><input class="input mt-1" id="g_emp"></div><div><label class="text-xs subtle">Email (from your Google account)</label><input class="input mt-1" id="g_email" type="email" readonly placeholder="Filled after Google sign-in"></div></div>
+<div class="space-y-3"><div><label class="text-xs subtle" for="p_name">Full name / සම්පූර්ණ නම *</label><input class="input mt-1" id="g_name" autocomplete="name"></div><div><label class="text-xs subtle" for="p_nic">NIC number / ජාතික හැඳුනුම්පත් අංකය *</label><input class="input mt-1" id="g_nic" placeholder="123456789V / 200012345678"></div><div><label class="text-xs subtle" for="p_phone">Phone number / දුරකථන අංකය *</label><input class="input mt-1" id="g_phone" type="tel" placeholder="07XXXXXXXX"></div><div><label class="text-xs subtle" for="p_employeeId">Employee ID / සේවක අංකය *</label><input class="input mt-1" id="g_emp"></div><div><label class="text-xs subtle">Email (from your Google account)</label><input class="input mt-1" id="g_email" type="email" readonly placeholder="Filled after Google sign-in"></div></div>
 <p id="gErr" class="text-rose-400 text-xs font-semibold mt-3"></p><button class="btn primary w-full mt-3" onclick="saveGate()">Save and continue</button></div></div></div>
 <div id="lockOverlay" class="hidden fixed inset-0 z-50 bg-[#07101d] flex items-center justify-center p-4" style="z-index:50"><div class="card p-6 max-w-sm w-full text-center"><div class="text-3xl mb-2">🔒</div><h2 class="font-bold text-xl">Salary Pro locked</h2><p class="subtle text-sm mt-1">Enter your PIN to continue</p><input class="input text-center text-xl tracking-[.5em] mt-4" id="unlockPin" type="password" inputmode="numeric" maxlength="6" placeholder="••••••"><button class="btn primary w-full mt-3" onclick="unlock()">Unlock</button><button class="btn w-full mt-2" onclick="unlockBio()">Use fingerprint / face</button><p id="unlockErr" class="text-red-400 text-sm mt-2"></p></div></div>
 <script src="./native-auth.js"></script>
