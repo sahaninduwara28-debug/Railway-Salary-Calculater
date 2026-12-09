@@ -14,6 +14,19 @@ const deletionPage = read('public-site/delete-account.html');
 const privacy = read('public-site/privacy.html');
 const terms = read('public-site/terms.html');
 
+
+assert.ok(app.includes('/* Salary Pro V3.5.9 — Security Center smart iOS glass refresh.'),
+  'Security Center iOS glass styling must be present.');
+assert.ok(app.includes('#settingsPage-security .security-card{'),
+  'Security card visual refresh must be scoped to Security & Privacy.');
+assert.ok(app.includes('#settingsPage-security .security-action{'),
+  'Security action rows must use the refreshed touch-friendly style.');
+assert.ok(app.includes('#settingsPage-security .ios-switch{'),
+  'Security toggles must use the refreshed iOS switch style.');
+for (const id of ['appLockToggle','autoLockToggle','screenCaptureProtectionToggle','otpRecoveryToggle','otpStatus','vaultTotpRecoveryStatus','encryptionStatus']) {
+  assert.ok(app.includes('id="'+id+'"'), 'Existing Security Center control must remain: '+id);
+}
+
 assert.match(app, /id="screenCaptureProtectionToggle"/, 'Security settings must expose a screen-capture toggle.');
 assert.match(app, /function isScreenCaptureProtectionEnabled\(\)[\s\S]*?localStorage\.getItem\(SCREEN_CAPTURE_PROTECTION_KEY\)!=='0'/,
   'Screen-capture protection must default to ON unless the user explicitly turns it off.');
