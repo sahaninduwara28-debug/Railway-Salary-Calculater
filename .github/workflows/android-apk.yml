@@ -95,6 +95,8 @@ jobs:
         run: python3 scripts/test-android-security-hardening.py
       - name: Run App Updates release-check regression tests
         run: node scripts/test-app-updates.js
+      - name: Run V3.6.0 hybrid UI and navigation regression tests
+        run: node scripts/test-v360-ui.js
 
       - name: Add Android platform
         run: |
