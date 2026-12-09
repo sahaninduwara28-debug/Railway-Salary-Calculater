@@ -91,7 +91,8 @@ assert.match(html, /renderCalendarSettings\(\)/, 'Settings tab must refresh Cale
 
 assert.match(html, /window\.SalaryProCalendarAuthorization/, 'Android Calendar must use the on-device authorization bridge');
 assert.match(html, /getCalendarAccessToken/, 'Silent Calendar sync must use non-interactive authorization');
-assert.match(html, /calendar\.events\.readonly/, 'Calendar must request the narrow read-only events scope');
+assert.match(html, /calendar\.events\.owned\.readonly/, 'Calendar must request the owned-calendar read-only events scope');
+assert.doesNotMatch(html, /calendar\.events\.readonly(?!\.owned)/, 'Calendar must not request the broader all-calendars events scope');
 assert.doesNotMatch(html, /window\.SalaryProGoogleAuth/, 'The legacy server-auth-code bridge must not be used');
 const connectStart = html.indexOf('async function connectGoogleCalendar(){');
 const disconnectStart = html.indexOf('async function disconnectGoogleCalendar(){', connectStart);
