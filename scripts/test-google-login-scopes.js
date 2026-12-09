@@ -18,7 +18,7 @@ assert.match(
 );
 assert.match(
   html,
-  /const GOOGLE_CALENDAR_SCOPE='https:\/\/www\.googleapis\.com\/auth\/calendar\.events\.readonly'/,
+  /const GOOGLE_CALENDAR_SCOPE='https:\/\/www\.googleapis\.com\/auth\/calendar\.events\.owned\.readonly'/,
   'The narrowly scoped read-only Calendar permission must remain available for the optional Calendar connection.'
 );
 
@@ -33,7 +33,7 @@ assert.match(
 );
 assert.doesNotMatch(
   loginBlock,
-  /googleCalendarProvider|calendar\.events\.readonly|credentialFromResult/,
+  /googleCalendarProvider|calendar\.events|credentialFromResult/,
   'Basic sign-in must not request Calendar data access or consume a Calendar access token.'
 );
 

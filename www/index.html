@@ -1921,7 +1921,7 @@ async function loadFirebase(){
 }
 async function saveFirebaseConfig(){try{const cfg=JSON.parse(document.getElementById('firebaseConfig').value);if(!isPlainObject(cfg)||!cfg.apiKey||!cfg.authDomain||!cfg.projectId||!cfg.appId)throw new Error('Missing apiKey, authDomain, projectId or appId');localStorage.setItem('firebaseConfig',JSON.stringify(cfg));const connected=await loadFirebase();if(!connected)return alert('Firebase config saved, but initialization failed. Check the Cloud status message and project settings.');alert('Firebase config saved. Sign in to enable cloud sync.')}catch(e){alert('Please enter valid Firebase web config JSON: '+e.message)}}
 let calToken=null;
-const GOOGLE_CALENDAR_SCOPE='https://www.googleapis.com/auth/calendar.events.readonly';
+const GOOGLE_CALENDAR_SCOPE='https://www.googleapis.com/auth/calendar.events.owned.readonly';
 // Keep basic Google sign-in limited to identity. Calendar access is requested only when the user explicitly connects Calendar.
 function googleProvider(){return new window._authMod.GoogleAuthProvider()}
 function googleCalendarProvider(){const p=new window._authMod.GoogleAuthProvider();p.addScope(GOOGLE_CALENDAR_SCOPE);return p}

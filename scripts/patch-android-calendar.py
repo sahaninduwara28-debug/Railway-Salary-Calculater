@@ -32,7 +32,7 @@ import java.util.List;
 
 @CapacitorPlugin(name = "SalaryProCalendarAuthorization")
 public class SalaryProCalendarAuthorizationPlugin extends Plugin {
-    private static final String CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar.events.readonly";
+    private static final String CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar.events.owned.readonly";
     private static final String EMAIL_SCOPE = "https://www.googleapis.com/auth/userinfo.email";
 
     private ActivityResultLauncher<IntentSenderRequest> authorizationLauncher;
