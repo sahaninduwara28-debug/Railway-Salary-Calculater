@@ -120,4 +120,16 @@ assert.ok(html.includes('html[lang="si"] #history .overflow-x-auto tbody td:nth-
 assert.ok(html.includes('html[lang="si"] #paysheet .overflow-x-auto tbody td:nth-child(4):before{content:"වෙනස"}'),
   'Paysheet comparison labels must localize in Sinhala mode.');
 
+
+assert.ok(html.includes('#appShell.max-w-6xl{'),
+  'The app shell must provide Android/iOS status-bar safe-area clearance.');
+assert.ok(html.includes('padding-top:max(calc(20px + env(safe-area-inset-top)),44px)!important;'),
+  'The top application content must not sit beneath the Android status bar.');
+assert.ok(html.includes('#dashboard #breakdown{'),
+  'Salary breakdown must use a single-column layout on compact mobile screens.');
+assert.ok(html.includes('grid-template-columns:minmax(0,1fr)!important;'),
+  'Salary breakdown values must not become cramped in two narrow columns.');
+assert.ok(html.includes('margin-bottom:calc(158px + env(safe-area-inset-bottom))!important;'),
+  'The footer must clear the fixed bottom navigation dock.');
+
 console.log('PASS no duplicate HTML IDs');
