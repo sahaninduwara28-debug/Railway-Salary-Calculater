@@ -7,7 +7,10 @@ const assert = require('node:assert/strict');
 const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'www', 'index.html'), 'utf8');
 
-assert.match(html, /<meta name="application-version" content="3\.5\.7"/);
+const packageJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+const appVersion = html.match(/<meta name="application-version" content="([^"]+)"/)?.[1];
+assert.equal(appVersion, packageJson.version,
+  'HTML application version must match package.json; update tests dynamically when the app version changes.');
 assert.match(html, /<option value="0">Immediately · App goes to background<\/option>/);
 assert.match(html, /if \(minutes === 0\) return;/, 'Immediate must be background-only, not a foreground timeout');
 assert.match(html, /FLAG_SECURE blocks screenshots, screen recording and Recent Apps previews/);
