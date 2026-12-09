@@ -13,7 +13,10 @@ if (!nativeBridge.includes("registerPlugin('SalaryProCalendarAuth')")) {
 }
 if (!patcher.includes('@CapacitorPlugin(name = "SalaryProCalendarAuth")') ||
     !patcher.includes('registerPlugin(SalaryProCalendarAuthPlugin.class);') ||
-    !patcher.includes('CalendarAuthorizationActivity')) {
+    !patcher.includes('CalendarAuthorizationActivity') ||
+    !patcher.includes('calendar.events.owned.readonly') ||
+    patcher.includes('https://www.googleapis.com/auth/calendar.events.readonly') ||
+    patcher.includes('https://www.googleapis.com/auth/calendar.readonly')) {
   throw new Error('The Android Calendar plugin or authorization activity registration is incomplete.');
 }
 const syncAt = workflow.indexOf('npx cap sync android');
