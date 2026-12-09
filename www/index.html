@@ -1328,6 +1328,117 @@ body.light #settings .settings-subpage .settings-search-item{
   #settingsPage-updates .security-card strong{font-size:14px}
 }
 
+
+/* V3.6.0 final readability and dock-clearance polish based on device walkthrough. */
+@media(max-width:760px){
+  /* Keep the last card/control reachable above the fixed five-tab dock. */
+  #appShell.max-w-6xl{
+    padding-bottom:calc(184px + env(safe-area-inset-bottom))!important;
+  }
+  #appShell .tabview{
+    scroll-margin-top:calc(48px + env(safe-area-inset-top));
+    scroll-margin-bottom:calc(92px + env(safe-area-inset-bottom));
+  }
+  #settings #settingsHome,
+  #settings .settings-subpage{
+    padding-bottom:16px;
+  }
+
+  /* Attendance day tags and row labels: more legible at phone scale. */
+  #entries #attendanceCalendar .day-items span{
+    font-size:8px;
+    line-height:1.25;
+    padding:2px 4px;
+  }
+  #entries .overflow-x-auto tbody td:before,
+  #history .overflow-x-auto tbody td:before,
+  #paysheet .overflow-x-auto tbody td:before{
+    font-size:10px;
+  }
+
+  /* Profile form labels and input text. */
+  #profile label{
+    font-size:12px;
+    line-height:1.5;
+    margin-bottom:5px;
+  }
+  #profile .input{
+    min-height:48px;
+    font-size:14px;
+  }
+  #profile textarea.input{min-height:92px}
+  #profile .card:first-child{gap:14px}
+
+  /* Sally consent language is easier to read without crowding the controls. */
+  #sally label:has(#sallyCloudAiToggle),
+  #sally label:has(#sallyResearchConsent){
+    padding:12px;
+    border:1px solid var(--v36-edge);
+    border-radius:15px;
+    background:var(--v36-surface);
+  }
+  #sally #sallyCloudAiToggle+span,
+  #sally #sallyResearchConsent+span{
+    font-size:12px;
+    line-height:1.6;
+  }
+  #sally #sallyCloudAiToggle+span>b,
+  #sally #sallyResearchConsent+span>b{
+    font-size:13px;
+    margin-bottom:6px;
+  }
+
+  /* Settings search and subpage headings have a reliable top breathing space. */
+  #settings #settingsSearch{
+    min-height:48px;
+    font-size:14px;
+  }
+  #settings .settings-subpage-header{
+    padding-top:7px;
+    padding-bottom:10px;
+  }
+  #settings .settings-subpage-header p{
+    font-size:11.5px;
+  }
+
+  /* Calendar actions and reminder controls use reliable touch-sized targets. */
+  #settingsPage-calendar .compact-action-grid .btn,
+  #settingsPage-calendar .grid.grid-cols-2 .btn,
+  #settingsPage-reminders .compact-action-grid .btn{
+    min-height:47px;
+    font-size:12px;
+  }
+  #settingsPage-calendar #calendarConnectionStatus{
+    font-size:11px;
+    line-height:1.55;
+  }
+  #settingsPage-reminders .notification-option label{
+    font-size:12px;
+  }
+  #settingsPage-reminders .notification-option input[type="time"],
+  #settingsPage-reminders .notification-option input[type="number"]{
+    min-height:47px;
+    font-size:14px;
+  }
+  #settingsPage-reminders #notificationScheduleStatus{
+    font-size:12px;
+    line-height:1.6;
+  }
+
+  /* Make final Settings entries and Sync Center controls scroll fully above the dock. */
+  #settings .settings-home-group:last-of-type{margin-bottom:10px}
+  #syncCenter.sync-center-view{padding-bottom:18px}
+  #syncCenter .sync-account-actions{margin-bottom:8px}
+}
+@media(max-width:380px){
+  #appShell.max-w-6xl{
+    padding-bottom:calc(192px + env(safe-area-inset-bottom))!important;
+  }
+  #profile .input{font-size:13px}
+  #sally #sallyCloudAiToggle+span,
+  #sally #sallyResearchConsent+span{font-size:11.5px}
+}
+
 </style></head><body>
 <div id="appBootGate" role="status" aria-live="polite" style="position:fixed;inset:0;z-index:45;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse at 10% 0%,rgba(65,130,245,.22),transparent 40%),linear-gradient(145deg,#07101e,#101a2b);color:#edf4ff;font-family:Inter,'Noto Sans Sinhala',sans-serif">
  <div style="width:min(100%,340px);padding:25px 22px;border:1px solid rgba(255,255,255,.16);border-radius:24px;background:rgba(255,255,255,.07);text-align:center;box-shadow:0 18px 48px rgba(0,0,0,.25)">
