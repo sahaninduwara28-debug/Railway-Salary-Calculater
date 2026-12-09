@@ -7,10 +7,13 @@ const assert = require('node:assert/strict');
 const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'www', 'index.html'), 'utf8');
 
-assert.match(html, /<meta name="application-version" content="3\.5\.6"/);
+assert.match(html, /<meta name="application-version" content="3\.5\.7"/);
 assert.match(html, /<option value="0">Immediately · App goes to background<\/option>/);
 assert.match(html, /if \(minutes === 0\) return;/, 'Immediate must be background-only, not a foreground timeout');
 assert.match(html, /FLAG_SECURE blocks screenshots, screen recording and Recent Apps previews/);
+assert.match(html, /id="screenCaptureProtectionToggle"/);
+assert.match(html, /function isScreenCaptureProtectionEnabled\(\)[\s\S]*?return localStorage.getItem\(SCREEN_CAPTURE_PROTECTION_KEY\)!=='0'/);
+assert.match(html, /function toggleScreenCaptureProtection\(enabled\)[\s\S]*?setProtectionEnabled\(!!enabled\)/);
 assert.match(html, /window\.addEventListener\('salaryProAppBackground'/);
 assert.match(html, /window\.addEventListener\('salaryProAppForeground'/);
 assert.match(html, /window\.addEventListener\('salaryProAppConfigurationChanged'/);
