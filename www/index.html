@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Salary Pro Ultimate V3.5.9</title><meta name="application-version" content="3.5.9"><meta name="theme-color" content="#101827"><meta name="description" content="Offline-first salary, attendance and overtime tracker"><link rel="manifest" href="./manifest.webmanifest">
+<title>Salary Pro Ultimate V3.6.0</title><meta name="application-version" content="3.6.0"><meta name="theme-color" content="#101827"><meta name="description" content="Offline-first salary, attendance and overtime tracker"><link rel="manifest" href="./manifest.webmanifest">
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
@@ -162,7 +162,7 @@ dialog::backdrop{background:rgba(2,7,15,.72);backdrop-filter:blur(8px)}
 @media(max-width:640px){.btn{min-height:38px;padding:8px 10px;}#settings .notification-grid{grid-template-columns:1fr;}#settings .compact-action-grid .btn{font-size:11px;}#profileGate .card{padding:14px;}}
 
 
-/* V3.5.9 iOS-inspired compact controls and consistent spacing */
+/* V3.6.0 iOS-inspired compact controls and consistent spacing */
 :root{--ios-radius:18px;--ios-control:44px}
 .btn{min-height:44px;padding:9px 13px;border-radius:14px;font-size:13px;font-weight:650;letter-spacing:-.01em;box-shadow:0 2px 10px rgba(0,0,0,.07)}
 .btn.primary{border:0;color:#fff;box-shadow:0 7px 18px rgba(57,126,234,.20)}
@@ -331,7 +331,7 @@ body.light #settings .settings-home-group{background:#fff;box-shadow:0 5px 18px 
 /* Optional accessibility and feedback preferences */
 body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 
-/* Salary Pro V3.5.9 — Security Center smart iOS glass refresh.
+/* Salary Pro V3.6.0 — Security Center smart iOS glass refresh.
    Presentation-only overrides scoped to Security & Privacy. */
 #settingsPage-security .security-glass{
   padding:18px;
@@ -491,6 +491,1124 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{an
   #settingsPage-security .security-action{transition:none}
 }
 
+ 
+/* Salary Pro Ultimate V3.6.0 — Hybrid Smart UI foundation.
+   CSS/layout-only refresh; existing calculations, IDs and data handlers stay intact. */
+:root{--v36-blue:#3986ff;--v36-violet:#8b79f6;--v36-mint:#2fc795;--v36-surface:rgba(255,255,255,.075);--v36-edge:rgba(155,190,232,.18);--v36-dock:rgba(8,18,33,.82)}
+body.light{--v36-surface:rgba(255,255,255,.82);--v36-edge:rgba(75,110,158,.15);--v36-dock:rgba(246,249,255,.88)}
+.max-w-6xl{padding-bottom:124px!important}
+.app-topbar{position:relative;gap:12px;padding:12px 15px;margin-bottom:18px;border-radius:22px}
+#mainBottomNav.main-bottom-nav{
+  position:fixed;z-index:45;left:50%;bottom:calc(8px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  width:min(720px,calc(100vw - 22px));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;
+  padding:7px 8px;border:1px solid var(--v36-edge);border-radius:24px;
+  background:var(--v36-dock);box-shadow:0 14px 42px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.12);
+  -webkit-backdrop-filter:blur(26px) saturate(160%);backdrop-filter:blur(26px) saturate(160%);
+}
+body.light #mainBottomNav.main-bottom-nav{box-shadow:0 12px 35px rgba(42,65,106,.16),inset 0 1px #fff}
+#mainBottomNav .bottom-nav-item{
+  min-width:0;min-height:58px;padding:7px 3px;border:1px solid transparent;border-radius:17px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  color:var(--muted);background:transparent;font-size:10px;font-weight:650;line-height:1.15;
+  transition:background .18s ease,color .18s ease,transform .18s ease;
+}
+#mainBottomNav .bottom-nav-item svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#mainBottomNav .bottom-nav-item.active{color:#fff;background:linear-gradient(145deg,#3986ff,#586fe8);border-color:rgba(255,255,255,.20);box-shadow:0 7px 18px rgba(57,126,234,.30),inset 0 1px rgba(255,255,255,.25)}
+#mainBottomNav .bottom-nav-item:active{transform:scale(.96)}
+#mainBottomNav .bottom-nav-item:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#dashboard.dashboard-view{display:block}
+#dashboard .dashboard-header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:4px 0 15px}
+#dashboard .dashboard-kicker,.more-view .dashboard-kicker{display:block;margin-bottom:5px;color:var(--accent);font-size:9px;font-weight:850;letter-spacing:.15em;line-height:1.35}
+#dashboard .dashboard-title,.more-view .dashboard-title{font-size:clamp(24px,4vw,31px);font-weight:850;line-height:1.12;letter-spacing:-.045em}
+#dashboard .dashboard-month-actions{display:grid;grid-template-columns:minmax(130px,1fr) auto;align-items:end;gap:7px;min-width:min(100%,260px)}
+#dashboard .dashboard-month-label{grid-column:1/-1;font-size:10px;color:var(--muted);font-weight:700}
+#dashboard .dashboard-month-actions .input{min-width:0;min-height:43px;font-size:12px}
+#dashboard .dashboard-calendar-done{min-height:43px;padding:8px 12px;font-size:11px;white-space:nowrap}
+#dashboard .dashboard-summary-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin-bottom:13px}
+#dashboard .dashboard-stat{position:relative;min-width:0;min-height:120px;padding:15px 16px;border:1px solid var(--v36-edge);border-radius:22px;overflow:hidden}
+#dashboard .dashboard-stat-primary{grid-column:span 2;min-height:132px;background:radial-gradient(circle at 93% 8%,rgba(48,164,255,.32),transparent 40%),linear-gradient(135deg,rgba(33,117,206,.30),rgba(39,196,157,.12)),var(--panel)}
+body.light #dashboard .dashboard-stat-primary{background:radial-gradient(circle at 93% 8%,rgba(56,148,255,.20),transparent 40%),linear-gradient(135deg,#e6f2ff,#e7fbf5);border-color:rgba(69,133,213,.20)}
+#dashboard .dashboard-stat-ot{background:linear-gradient(145deg,rgba(41,142,221,.13),var(--panel))}
+#dashboard .dashboard-stat-incentive{background:linear-gradient(145deg,rgba(155,118,234,.13),var(--panel))}
+#dashboard .dashboard-stat-leave{background:linear-gradient(145deg,rgba(42,190,143,.13),var(--panel))}
+#dashboard .dashboard-stat-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#dashboard .dashboard-stat-label{font-size:11px;font-weight:750;color:var(--muted)}
+#dashboard .dashboard-stat-icon{width:32px;height:32px;display:grid;place-items:center;border-radius:11px;background:rgba(105,160,235,.14);color:var(--accent);font-size:21px}
+#dashboard .dashboard-stat-primary .dashboard-stat-icon{width:40px;height:40px;border-radius:14px;color:#fff;background:rgba(255,255,255,.14)}
+#dashboard .dashboard-stat .value{position:relative;z-index:1;margin-top:8px;font-size:clamp(18px,3vw,25px);font-weight:850;letter-spacing:-.045em;line-height:1.16;overflow-wrap:anywhere}
+#dashboard .dashboard-stat-primary .value{font-size:clamp(24px,4.2vw,34px);color:var(--txt)}
+#dashboard .dashboard-stat .hint{font-size:10px;margin-top:5px;color:var(--muted)}
+#dashboard .dashboard-stat-primary .hint{color:var(--green)}
+#dashboard .dashboard-quick-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:0 0 15px}
+#dashboard .dashboard-quick-action{min-width:0;min-height:83px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;padding:11px;border:1px solid var(--v36-edge);border-radius:18px;background:var(--v36-surface);color:var(--txt);text-align:left}
+#dashboard .dashboard-quick-action>span{width:27px;height:27px;display:grid;place-items:center;border-radius:9px;background:rgba(57,134,255,.16);color:var(--accent);font-size:18px}
+#dashboard .dashboard-quick-action b{font-size:11px;line-height:1.2}
+#dashboard .dashboard-quick-action small{font-size:9px;line-height:1.25;color:var(--muted)}
+#dashboard .dashboard-panel{border:1px solid var(--v36-edge);border-radius:22px;background:linear-gradient(145deg,var(--v36-surface),rgba(255,255,255,.018)),var(--panel);box-shadow:0 9px 25px rgba(0,0,0,.08)}
+body.light #dashboard .dashboard-panel{background:linear-gradient(145deg,#fff,rgba(240,246,255,.86));box-shadow:0 8px 23px rgba(38,69,112,.07)}
+#dashboard .dashboard-panel-title{margin-top:2px;font-size:16px;letter-spacing:-.025em}
+#dashboard .dashboard-content-grid{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:12px}
+#dashboard .dashboard-wide-panel{grid-column:1/-1;min-width:0}
+#dashboard #salaryChart{max-height:230px}
+#dashboard .overflow-x-auto{border-radius:13px}
+.more-view .more-header{padding:8px 1px 7px}
+.more-view .more-feature-card{display:flex;align-items:center;gap:12px;padding:16px;border-radius:22px;border:1px solid var(--v36-edge);background:linear-gradient(135deg,rgba(57,134,255,.17),rgba(139,121,246,.10)),var(--panel)}
+.more-view .more-feature-icon{width:46px;height:46px;display:grid;place-items:center;border-radius:15px;background:linear-gradient(145deg,#3986ff,#7a70ee);color:white;font-size:21px}
+.more-view .more-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.more-view .more-link-card{min-width:0;min-height:88px;display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--v36-edge);border-radius:19px;background:var(--v36-surface);color:var(--txt);text-align:left}
+.more-view .more-link-icon{width:36px;height:36px;display:grid;place-items:center;flex:none;border-radius:12px;background:rgba(57,134,255,.14);color:var(--accent);font-size:19px}
+.more-view .more-link-card b{display:block;font-size:12px;line-height:1.3}
+.more-view .more-link-card small{display:block;margin-top:4px;color:var(--muted);font-size:9px;line-height:1.35}
+.more-view .more-chevron{margin-left:auto;color:var(--muted);font-size:22px}
+.more-view .more-preservation-note{border-radius:19px;border-color:var(--v36-edge)}
+@media(max-width:760px){
+  .max-w-6xl{padding-bottom:132px!important}
+  header.app-topbar{align-items:center;padding:10px 12px;margin-bottom:12px;border-radius:19px}
+  header.app-topbar>div:first-child{gap:9px}
+  header.app-topbar>div:first-child h1{font-size:17px}
+  header.app-topbar>div:first-child p{font-size:10px}
+  header.app-topbar>div:last-child{gap:5px}
+  header.app-topbar #livePanel{display:none}
+  header.app-topbar #homeProfile{display:none!important}
+  header.app-topbar .btn{min-height:37px;padding:6px 9px;font-size:10px}
+  #dashboard .dashboard-header{align-items:stretch;gap:11px}
+  #dashboard .dashboard-month-actions{grid-template-columns:1fr auto;width:100%}
+  #dashboard .dashboard-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  #dashboard .dashboard-stat{min-height:102px;padding:12px;border-radius:18px}
+  #dashboard .dashboard-stat-primary{grid-column:1/-1;min-height:126px}
+  #dashboard .dashboard-stat .value{font-size:19px}
+  #dashboard .dashboard-stat-primary .value{font-size:30px}
+  #dashboard .dashboard-quick-actions{gap:7px}
+  #dashboard .dashboard-quick-action{min-height:78px;padding:9px;border-radius:15px}
+  #dashboard .dashboard-quick-action b{font-size:10px}
+  #dashboard .dashboard-quick-action small{font-size:8px}
+  #dashboard .dashboard-content-grid{grid-template-columns:1fr}
+  #dashboard .dashboard-wide-panel{grid-column:1}
+  #dashboard .dashboard-panel{border-radius:19px}
+  .more-view .more-grid{gap:8px}
+}
+@media(max-width:380px){
+  #mainBottomNav.main-bottom-nav{width:calc(100vw - 14px);padding:5px;gap:3px;border-radius:20px}
+  #mainBottomNav .bottom-nav-item{min-height:54px;font-size:9px}
+  #mainBottomNav .bottom-nav-item svg{width:19px;height:19px}
+  #dashboard .dashboard-quick-action{padding:7px}
+}
+@media(prefers-reduced-motion:reduce){
+  #mainBottomNav .bottom-nav-item{transition:none}
+  #dashboard .dashboard-quick-action,.more-view .more-link-card{transition:none}
+}
+
+
+/* V3.6.0 device-preview polish — fix small-screen control fit and long consent labels. */
+@media(max-width:760px){
+  #dashboard .dashboard-month-actions{
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    width:100%;
+    min-width:0;
+    gap:8px;
+  }
+  #dashboard .dashboard-month-label{grid-column:1}
+  #dashboard .dashboard-month-actions #monthPick{
+    width:100%;
+    max-width:none;
+    min-width:0;
+    min-height:47px;
+    padding:9px 12px;
+  }
+  #dashboard .dashboard-month-actions .dashboard-calendar-done{
+    width:100%;
+    min-width:0;
+    min-height:44px;
+    white-space:normal;
+    line-height:1.2;
+  }
+  #dashboard .dashboard-stat-leave{
+    grid-column:1/-1;
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    align-items:center;
+    column-gap:12px;
+    min-height:76px;
+    padding:11px 14px;
+  }
+  #dashboard .dashboard-stat-leave .dashboard-stat-top{
+    grid-column:1;
+    grid-row:1;
+    min-width:0;
+  }
+  #dashboard .dashboard-stat-leave .dashboard-stat-icon{display:none}
+  #dashboard .dashboard-stat-leave .value{
+    grid-column:2;
+    grid-row:1/3;
+    justify-self:end;
+    align-self:center;
+    margin:0!important;
+    font-size:22px;
+    white-space:nowrap;
+  }
+  #dashboard .dashboard-stat-leave .hint{
+    grid-column:1;
+    grid-row:2;
+    margin-top:2px;
+    align-self:start;
+  }
+  #sally label:has(#sallyCloudAiToggle),
+  #sally label:has(#sallyResearchConsent){
+    align-items:flex-start;
+    gap:11px;
+  }
+  #sally #sallyCloudAiToggle,
+  #sally #sallyResearchConsent{
+    display:block;
+    flex:0 0 19px;
+    width:19px!important;
+    height:19px!important;
+    margin-top:3px!important;
+  }
+  #sally #sallyCloudAiToggle+span,
+  #sally #sallyResearchConsent+span{
+    display:block;
+    flex:1 1 auto;
+    min-width:0;
+    line-height:1.5;
+    overflow-wrap:anywhere;
+  }
+  #sally #sallyCloudAiToggle+span>b,
+  #sally #sallyResearchConsent+span>b{
+    display:block;
+    line-height:1.4;
+    margin-bottom:5px;
+  }
+}
+.app-footer{
+  max-width:920px;
+  margin:18px auto calc(92px + env(safe-area-inset-bottom));
+  padding:0 14px 12px;
+  line-height:1.55;
+}
+body.light #dashboard .dashboard-month-actions #monthPick{
+  color:#172438;
+  background:#fff;
+  border-color:#d3deec;
+  color-scheme:light;
+}
+body:not(.light) #dashboard .dashboard-month-actions #monthPick{color-scheme:dark}
+
+
+/* V3.6.0 Phase 2 — remaining screens: responsive cards, form hierarchy and scan flow. */
+#entries.entries-view,#history.salary-history-view,#paysheet.paysheet-view,#profile.profile-view,
+#sally.sally-view,#syncCenter.sync-center-view{min-width:0}
+#entries.entries-view> .card,
+#history.salary-history-view> .card,
+#profile.profile-view> .card,
+#paysheet.paysheet-view> .card{
+  border:1px solid var(--v36-edge);
+  border-radius:22px;
+  background:linear-gradient(145deg,var(--v36-surface),rgba(255,255,255,.018)),var(--panel);
+  box-shadow:0 9px 25px rgba(0,0,0,.07);
+}
+body.light #entries.entries-view> .card,
+body.light #history.salary-history-view> .card,
+body.light #profile.profile-view> .card,
+body.light #paysheet.paysheet-view> .card{
+  background:linear-gradient(145deg,#fff,rgba(241,247,255,.86));
+  box-shadow:0 8px 22px rgba(35,64,105,.07);
+}
+
+/* Attendance calendar */
+#entries #attendanceCalendarWeekdays{gap:5px;margin-bottom:6px}
+#entries #attendanceCalendarWeekdays span{
+  padding:8px 1px;text-align:center;font-size:10px;font-weight:800;
+  color:var(--muted);letter-spacing:.02em;
+}
+#entries #attendanceCalendar{
+  gap:5px;
+  grid-auto-rows:minmax(59px,auto);
+}
+#entries #attendanceCalendar .calendar-day{
+  min-width:0;min-height:59px;padding:7px 5px;
+  border:1px solid var(--v36-edge);border-radius:13px;
+  background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.012));
+  display:flex;align-items:flex-start;gap:5px;
+  transition:border-color .16s ease,background .16s ease,transform .16s ease;
+}
+#entries #attendanceCalendar .calendar-day.today{
+  outline:2px solid var(--v36-blue);outline-offset:-2px;
+  background:rgba(57,134,255,.13);
+}
+#entries #attendanceCalendar .calendar-day:active{transform:scale(.96)}
+#entries #attendanceCalendar .day-number{font-size:12px;font-weight:800}
+#entries #attendanceCalendar .day-items{
+  display:flex;flex-wrap:wrap;align-content:flex-start;gap:3px;min-width:0;
+}
+#entries #attendanceCalendar .day-items span{
+  max-width:100%;padding:2px 4px;border-radius:6px;
+  font-size:8px;font-weight:750;line-height:1.2;
+  color:var(--accent);background:rgba(57,134,255,.12);
+  overflow-wrap:anywhere;
+}
+#entries .calendar-weekdays{border:0}
+#entries .flex.flex-wrap.gap-3.subtle.text-xs.mt-3{
+  padding:10px 11px;border:1px solid var(--v36-edge);
+  border-radius:13px;background:var(--v36-surface);
+  gap:8px 13px;line-height:1.4;
+}
+#entries .calendar-day.outside{visibility:hidden}
+
+/* Responsive data tables: readable mobile row-cards instead of tiny 600px tables. */
+@media(max-width:620px){
+  #entries .overflow-x-auto,#history .overflow-x-auto,#paysheet .overflow-x-auto{
+    overflow:visible;margin:0;
+  }
+  #entries .overflow-x-auto table,
+  #history .overflow-x-auto table,
+  #paysheet .overflow-x-auto table{
+    display:block;min-width:0;width:100%;border-collapse:separate;border-spacing:0;
+  }
+  #entries .overflow-x-auto thead,
+  #history .overflow-x-auto thead,
+  #paysheet .overflow-x-auto thead{display:none}
+  #entries .overflow-x-auto tbody,
+  #history .overflow-x-auto tbody,
+  #paysheet .overflow-x-auto tbody{display:grid;gap:9px}
+  #entries .overflow-x-auto tbody tr,
+  #history .overflow-x-auto tbody tr,
+  #paysheet .overflow-x-auto tbody tr{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;
+    padding:8px 10px;border:1px solid var(--v36-edge);border-radius:16px;
+    background:var(--v36-surface);min-width:0;
+  }
+  #entries .overflow-x-auto tbody td,
+  #history .overflow-x-auto tbody td,
+  #paysheet .overflow-x-auto tbody td{
+    display:flex;align-items:flex-start;justify-content:space-between;gap:8px;
+    min-width:0;padding:8px 5px;border-bottom:1px solid var(--v36-edge);
+    white-space:normal;text-align:right;font-size:11px;overflow-wrap:anywhere;
+  }
+  #entries .overflow-x-auto tbody td:before,
+  #history .overflow-x-auto tbody td:before,
+  #paysheet .overflow-x-auto tbody td:before{
+    flex:0 0 auto;max-width:48%;text-align:left;color:var(--muted);
+    font-size:9px;font-weight:750;letter-spacing:.01em;
+  }
+  #entries .overflow-x-auto tbody td:nth-child(1):before{content:"Date"}
+  #entries .overflow-x-auto tbody td:nth-child(2):before{content:"Type"}
+  #entries .overflow-x-auto tbody td:nth-child(3):before{content:"Hours"}
+  #entries .overflow-x-auto tbody td:nth-child(4):before{content:"Note"}
+  #entries .overflow-x-auto tbody td:nth-child(5):before{content:"Actions"}
+  #history .overflow-x-auto tbody td:nth-child(1):before{content:"Month"}
+  #history .overflow-x-auto tbody td:nth-child(2):before{content:"Net"}
+  #history .overflow-x-auto tbody td:nth-child(3):before{content:"OT"}
+  #history .overflow-x-auto tbody td:nth-child(4):before{content:"Incentive"}
+  #history .overflow-x-auto tbody td:nth-child(5):before{content:"Leave"}
+  #history .overflow-x-auto tbody td:nth-child(6):before{content:"Actions"}
+  #paysheet .overflow-x-auto tbody td:nth-child(1):before{content:"Month"}
+  #paysheet .overflow-x-auto tbody td:nth-child(2):before{content:"Net"}
+  #paysheet .overflow-x-auto tbody td:nth-child(3):before{content:"App calculation"}
+  #paysheet .overflow-x-auto tbody td:nth-child(4):before{content:"Difference"}
+  #paysheet .overflow-x-auto tbody td:nth-child(5):before{content:"Actions"}
+  #entries .overflow-x-auto tbody td:last-child,
+  #history .overflow-x-auto tbody td:last-child,
+  #paysheet .overflow-x-auto tbody td:last-child{
+    grid-column:1/-1;justify-content:flex-end;flex-wrap:wrap;border-bottom:0;
+  }
+  #entries .overflow-x-auto tbody td[colspan],
+  #history .overflow-x-auto tbody td[colspan],
+  #paysheet .overflow-x-auto tbody td[colspan]{
+    grid-column:1/-1;display:block;text-align:center;padding:13px 8px;
+  }
+  #entries .overflow-x-auto tbody td[colspan]:before,
+  #history .overflow-x-auto tbody td[colspan]:before,
+  #paysheet .overflow-x-auto tbody td[colspan]:before{display:none}
+  #entries .overflow-x-auto tbody td button,
+  #history .overflow-x-auto tbody td button,
+  #paysheet .overflow-x-auto tbody td button{min-height:34px;padding:6px 9px;font-size:10px}
+}
+
+/* Saved salary history */
+#history .card>div:first-child{align-items:center}
+#history .card>div:first-child h2{font-size:19px;letter-spacing:-.03em}
+#history .card>div:first-child .btn{white-space:nowrap}
+#history .overflow-x-auto{border-radius:15px}
+#history table{font-variant-numeric:tabular-nums}
+#history thead th{padding-top:12px;padding-bottom:12px}
+
+/* Paysheet: explicit three-step visual workflow */
+#paysheet .paysheet-workspace{align-items:stretch;gap:13px}
+#paysheet .paysheet-capture-card,
+#paysheet .paysheet-verify-card,
+#paysheet .paysheet-saved-card{position:relative;min-width:0}
+#paysheet .paysheet-step-heading{display:flex;align-items:center;gap:11px;margin-bottom:13px}
+#paysheet .paysheet-step-heading>span{
+  width:38px;height:38px;flex:none;display:grid;place-items:center;
+  border-radius:13px;color:white;font-size:11px;font-weight:850;
+  background:linear-gradient(145deg,#3986ff,#7772ed);
+  box-shadow:0 7px 16px rgba(57,126,234,.20);
+}
+#paysheet .paysheet-step-heading h2,
+#paysheet .paysheet-step-heading h3{margin:0}
+#paysheet #paysheetFile{
+  min-height:54px;padding:10px;border:1px dashed var(--v36-edge);
+  background:var(--v36-surface);border-radius:15px;
+}
+#paysheet #paysheetPreview:empty{display:none}
+#paysheet #paysheetPreview:not(:empty){
+  padding:10px;border:1px solid var(--v36-edge);
+  background:var(--v36-surface);border-radius:15px;
+}
+#paysheet #paysheetText{min-height:128px;line-height:1.55}
+#paysheet .paysheet-verify-card .grid.grid-cols-2{gap:11px}
+#paysheet .paysheet-verify-card label{display:block;min-height:17px;margin-bottom:4px}
+#paysheet .paysheet-verify-card .input{min-width:0;min-height:45px;font-variant-numeric:tabular-nums}
+#paysheet #paysheetCompare{
+  padding:12px;border:1px solid var(--v36-edge);border-radius:14px;
+  background:var(--v36-surface);line-height:1.5;
+}
+#paysheet .paysheet-saved-card{margin-top:13px!important}
+#paysheet .paysheet-saved-card .overflow-x-auto{margin-top:8px}
+
+/* Profile: clear identity header, aligned form controls and comfortable mobile form. */
+#profile .card:first-child{padding:clamp(15px,3vw,25px)}
+#profile .card:first-child>div:first-child{
+  padding:3px 0 15px;border-bottom:1px solid var(--v36-edge);
+}
+#profile #profileAvatar{
+  width:68px;height:68px;border:1px solid var(--v36-edge);
+  border-radius:21px;background:linear-gradient(145deg,rgba(57,134,255,.22),rgba(47,199,149,.12));
+  box-shadow:0 8px 22px rgba(0,0,0,.09);
+}
+#profile .grid.sm\:grid-cols-2.lg\:grid-cols-3{gap:15px}
+#profile .grid.sm\:grid-cols-2.lg\:grid-cols-3>div{min-width:0}
+#profile label{display:block;font-size:11px;font-weight:700;line-height:1.45}
+#profile .input{width:100%;min-width:0;min-height:46px;border-radius:13px;padding:10px 12px}
+#profile textarea.input{min-height:83px;resize:vertical}
+#profile #p_email{opacity:.78}
+#profile .card:last-child{border:1px solid var(--v36-edge);border-radius:22px}
+#profile #profilePreview{overflow-wrap:anywhere;line-height:1.6}
+
+/* Sally: keep each capability in a separate, readable glass card. */
+#sally.sally-view>.card{
+  border:1px solid var(--v36-edge);border-radius:22px;
+  background:linear-gradient(145deg,var(--v36-surface),rgba(255,255,255,.015)),var(--panel);
+  box-shadow:0 9px 25px rgba(0,0,0,.07);
+}
+#sally .sally-head{
+  padding:18px;background:radial-gradient(circle at 95% 0%,rgba(124,108,240,.17),transparent 42%),linear-gradient(145deg,var(--v36-surface),rgba(255,255,255,.02)),var(--panel);
+}
+#sally .sally-avatar{
+  width:52px;height:52px;border-radius:18px;display:grid;place-items:center;
+  background:linear-gradient(145deg,#3986ff,#8b72e8);color:#fff;font-size:27px;
+  box-shadow:0 9px 22px rgba(75,112,220,.24);
+}
+#sally .sally-head>p{max-width:76ch;line-height:1.55}
+#sally .sally-quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#sally .sally-quick .btn{
+  min-width:0;min-height:46px;white-space:normal;line-height:1.3;
+  padding:8px 9px;border-radius:14px;font-size:10px;
+}
+#sally #sallyInternetLearning{border-color:rgba(57,134,255,.22)}
+#sally #sallyCloudAiToggle,#sally #sallyResearchConsent{accent-color:var(--v36-blue)}
+#sally #sallyChatLog{
+  min-height:150px;max-height:46vh;overflow:auto;
+  border:1px solid var(--v36-edge);border-radius:17px;
+  background:rgba(4,12,24,.13);padding:12px;
+}
+#sally .sally-compose{position:relative}
+#sally #sallyInput{min-height:66px;border-radius:15px;line-height:1.5}
+#sally .sally-compose>div button{min-width:42px}
+#sally #sallyStatus{line-height:1.45}
+
+/* Sync Center: consent, live status and account setup hierarchy. */
+#syncCenter.sync-center-view>div:first-child{padding:5px 2px 4px}
+#syncCenter.sync-center-view>div:first-child h2{font-size:25px;letter-spacing:-.035em}
+#syncCenter #cloudConsentCard{
+  border:1px solid rgba(57,134,255,.25);border-radius:22px;
+  background:linear-gradient(145deg,rgba(57,134,255,.11),rgba(47,199,149,.045)),var(--panel);
+}
+#syncCenter #cloudConsentCard>p{
+  font-size:11px;line-height:1.65;color:var(--muted);
+  padding:12px;border:1px solid var(--v36-edge);
+  border-radius:14px;background:rgba(0,0,0,.08);
+}
+#syncCenter #cloudConsentCard label{
+  padding:12px;border:1px solid var(--v36-edge);border-radius:14px;
+  background:var(--v36-surface);font-size:11px;line-height:1.55;
+}
+#syncCenter #cloudConsentCard input{width:19px;height:19px;flex:none;accent-color:var(--v36-blue)}
+#syncCenter #cloudConsentCard .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#syncCenter .sync-status-card{
+  border:1px solid var(--v36-edge);border-radius:22px;
+  background:linear-gradient(145deg,rgba(47,199,149,.08),var(--v36-surface)),var(--panel);
+}
+#syncCenter .sync-status-card #cloudStatus{
+  padding:11px 12px;border:1px solid var(--v36-edge);
+  border-radius:13px;background:var(--v36-surface);line-height:1.5;
+}
+#syncCenter .sync-status-card #lastSyncLabel{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#syncCenter .sync-status-card #syncProgressText{line-height:1.4}
+#syncCenter .sync-account-card{border:1px solid var(--v36-edge);border-radius:22px}
+#syncCenter .sync-section-heading{display:flex;align-items:center;gap:11px;margin-bottom:12px}
+#syncCenter .sync-section-icon{
+  width:41px;height:41px;border-radius:14px;display:grid;place-items:center;
+  background:linear-gradient(145deg,rgba(57,134,255,.20),rgba(47,199,149,.12));
+  border:1px solid var(--v36-edge);font-size:19px;
+}
+#syncCenter .sync-account-card>div.space-y-2{min-width:0}
+#syncCenter .sync-account-card .input{
+  min-width:0;width:100%;min-height:44px;border-radius:12px;
+}
+#syncCenter .sync-account-card textarea.input{min-height:110px;line-height:1.45}
+#syncCenter .sync-account-card .rounded-xl.border{
+  border-color:var(--v36-edge);border-radius:15px;
+}
+#syncCenter .sync-account-actions{border:1px solid var(--v36-edge);border-radius:21px}
+#syncCenter #emailAuthStatus{line-height:1.45;overflow-wrap:anywhere}
+@media(max-width:760px){
+  #entries #attendanceCalendar{gap:3px;grid-auto-rows:minmax(48px,auto)}
+  #entries #attendanceCalendar .calendar-day{min-height:48px;padding:5px 3px;border-radius:10px}
+  #entries #attendanceCalendar .day-number{font-size:11px}
+  #entries #attendanceCalendar .day-items{gap:2px}
+  #entries #attendanceCalendar .day-items span{font-size:7px;padding:2px 3px}
+  #entries .flex.flex-wrap.gap-3.subtle.text-xs.mt-3{gap:7px 10px}
+  #paysheet .paysheet-workspace{grid-template-columns:minmax(0,1fr)}
+  #paysheet .paysheet-verify-card .grid.grid-cols-2{gap:9px}
+  #profile .grid.sm\:grid-cols-2.lg\:grid-cols-3{grid-template-columns:minmax(0,1fr);gap:12px}
+  #profile .flex.flex-wrap.gap-2.mt-4 .btn{flex:1 1 140px}
+  #sally .sally-quick{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #sally .sally-quick .btn{min-height:43px}
+  #sally #sallyChatLog{max-height:40vh}
+  #syncCenter #cloudConsentCard .grid{grid-template-columns:minmax(0,1fr)}
+  #syncCenter .sync-account-card .flex.flex-wrap.gap-2>button{flex:1 1 130px}
+}
+@media(max-width:380px){
+  #entries #attendanceCalendar{grid-auto-rows:minmax(43px,auto)}
+  #entries #attendanceCalendar .calendar-day{min-height:43px;padding:4px 2px}
+  #sally .sally-quick{gap:6px}
+  #sally .sally-quick .btn{padding:7px 6px;font-size:9px}
+}
+
+
+/* Sinhala table-card labels follow the active application language. */
+html[lang="si"] #entries .overflow-x-auto tbody td:nth-child(1):before{content:"දිනය"}
+html[lang="si"] #entries .overflow-x-auto tbody td:nth-child(2):before{content:"වර්ගය"}
+html[lang="si"] #entries .overflow-x-auto tbody td:nth-child(3):before{content:"පැය"}
+html[lang="si"] #entries .overflow-x-auto tbody td:nth-child(4):before{content:"සටහන"}
+html[lang="si"] #entries .overflow-x-auto tbody td:nth-child(5):before{content:"ක්‍රියාමාර්ග"}
+html[lang="si"] #history .overflow-x-auto tbody td:nth-child(1):before{content:"මාසය"}
+html[lang="si"] #history .overflow-x-auto tbody td:nth-child(2):before{content:"ශුද්ධ වැටුප"}
+html[lang="si"] #history .overflow-x-auto tbody td:nth-child(3):before{content:"OT"}
+html[lang="si"] #history .overflow-x-auto tbody td:nth-child(4):before{content:"දිරි දීමනා"}
+html[lang="si"] #history .overflow-x-auto tbody td:nth-child(5):before{content:"නිවාඩු"}
+html[lang="si"] #history .overflow-x-auto tbody td:nth-child(6):before{content:"ක්‍රියාමාර්ග"}
+html[lang="si"] #paysheet .overflow-x-auto tbody td:nth-child(1):before{content:"මාසය"}
+html[lang="si"] #paysheet .overflow-x-auto tbody td:nth-child(2):before{content:"ශුද්ධ වැටුප"}
+html[lang="si"] #paysheet .overflow-x-auto tbody td:nth-child(3):before{content:"App ගණනය"}
+html[lang="si"] #paysheet .overflow-x-auto tbody td:nth-child(4):before{content:"වෙනස"}
+html[lang="si"] #paysheet .overflow-x-auto tbody td:nth-child(5):before{content:"ක්‍රියාමාර්ග"}
+
+
+/* V3.6.0 final device-review polish: Android status-bar clearance and compact-phone spacing. */
+@media(max-width:760px){
+  #appShell.max-w-6xl{
+    padding-top:max(calc(20px + env(safe-area-inset-top)),44px)!important;
+  }
+  #dashboard #breakdown{
+    grid-template-columns:minmax(0,1fr)!important;
+    gap:0 12px;
+  }
+  #dashboard #breakdown>div{
+    min-width:0;
+    padding:10px 2px;
+    border-bottom:1px solid var(--v36-edge);
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:12px;
+  }
+  #dashboard #breakdown>div>*{min-width:0}
+  #dashboard #breakdown>div>:last-child{
+    flex:0 0 auto;
+    text-align:right;
+    overflow-wrap:anywhere;
+  }
+}
+.app-footer{
+  margin-bottom:calc(158px + env(safe-area-inset-bottom))!important;
+}
+@media(max-width:380px){
+  #appShell.max-w-6xl{
+    padding-top:max(calc(18px + env(safe-area-inset-top)),42px)!important;
+  }
+  #dashboard #breakdown>div{gap:8px;font-size:11px}
+}
+
+
+/* V3.6.0 Phase 3 — all Settings subpages share the Hybrid Smart UI system.
+   Scoped visual layer only. Existing settings IDs, inputs and action handlers are preserved. */
+#settings .settings-subpage{gap:14px!important;min-width:0}
+#settings .settings-subpage-header{
+  padding:5px 2px 9px;gap:10px;
+}
+#settings .settings-subpage-header>div{min-width:0}
+#settings .settings-back-button{
+  min-height:37px;padding:5px 10px 5px 0;border-radius:11px;
+}
+#settings .settings-back-button:focus-visible{
+  outline:3px solid var(--v36-blue);outline-offset:3px;
+}
+#settings .settings-subpage-title{
+  font-size:clamp(23px,4vw,29px);letter-spacing:-.045em;
+}
+#settings .settings-subpage-header p{line-height:1.5}
+#settings .settings-subpage>.card,
+#settings .settings-subpage .settings-search-item{
+  min-width:0;border:1px solid var(--v36-edge)!important;
+  border-radius:22px!important;
+  background:linear-gradient(145deg,var(--v36-surface),rgba(255,255,255,.018)),var(--panel)!important;
+  box-shadow:0 9px 25px rgba(0,0,0,.075),inset 0 1px rgba(255,255,255,.045)!important;
+}
+body.light #settings .settings-subpage>.card,
+body.light #settings .settings-subpage .settings-search-item{
+  background:linear-gradient(145deg,#fff,rgba(240,246,255,.82))!important;
+  border-color:rgba(85,120,168,.16)!important;
+  box-shadow:0 8px 22px rgba(35,64,105,.065)!important;
+}
+#settings .settings-subpage .card h3{
+  font-size:15px;letter-spacing:-.025em;line-height:1.3;
+}
+#settings .settings-subpage .card p.subtle{
+  line-height:1.55;overflow-wrap:anywhere;
+}
+#settings .settings-subpage .input,
+#settings .settings-subpage input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+#settings .settings-subpage select,
+#settings .settings-subpage textarea{
+  min-width:0;max-width:100%;min-height:44px;
+  border-radius:13px;padding:10px 12px;
+}
+#settings .settings-subpage label{
+  line-height:1.45;overflow-wrap:anywhere;
+}
+#settings .settings-subpage .btn{
+  min-height:42px;border-radius:13px;font-size:12px;
+}
+#settings .settings-subpage .btn.primary{
+  box-shadow:0 6px 16px rgba(57,126,234,.16);
+}
+#settings .settings-subpage .security-separator{
+  height:1px;margin:4px 0;background:var(--v36-edge);opacity:1;
+}
+
+/* Salary & Leave: group payroll configuration, dynamic items and month-based amounts. */
+#settingsPage-salary #settingsForm{
+  grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;
+}
+#settingsPage-salary #settingsForm>div{min-width:0}
+#settingsPage-salary #settingsForm label,
+#settingsPage-salary #payrollMonthlyInputs label{
+  display:block;margin-bottom:5px;font-size:10px;font-weight:750;line-height:1.45;color:var(--muted);
+}
+#settingsPage-salary #settingsForm input,
+#settingsPage-salary #payrollMonthlyInputs input{
+  width:100%;font-variant-numeric:tabular-nums;
+}
+#settingsPage-salary #settingsForm .col-span-2{grid-column:1/-1}
+#settingsPage-salary #payrollEarningItems,
+#settingsPage-salary #payrollDeductionItems{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;
+}
+#settingsPage-salary [data-payitem-row]{
+  min-width:0;padding:13px!important;border:1px solid var(--v36-edge)!important;
+  border-radius:17px!important;background:var(--v36-surface)!important;
+}
+#settingsPage-salary [data-payitem-row] label{
+  font-size:10px;font-weight:700;line-height:1.4;
+}
+#settingsPage-salary [data-payitem-row] .input{
+  width:100%;font-size:12px;
+}
+#settingsPage-salary #payrollInputMonth{
+  width:100%;max-width:230px;
+}
+#settingsPage-salary #payrollMonthlyInputs{
+  grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;
+}
+#settingsPage-salary .settings-search-item>button.w-full{margin-top:13px}
+
+/* Google Calendar: connection hero, clear actions and a tidy historical-month picker. */
+#settingsPage-calendar #calendarSettingsCard{
+  background:radial-gradient(circle at 95% 0%,rgba(57,134,255,.13),transparent 43%),linear-gradient(145deg,var(--v36-surface),rgba(255,255,255,.02)),var(--panel)!important;
+}
+#settingsPage-calendar #calendarSettingsCard>.flex:first-child{
+  padding-bottom:10px;border-bottom:1px solid var(--v36-edge);
+}
+#settingsPage-calendar .compact-action-grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;
+}
+#settingsPage-calendar .compact-action-grid button:first-child{grid-column:1/-1}
+#settingsPage-calendar #calendarConnectionStatus{
+  min-height:39px;display:flex;align-items:center;padding:9px 11px;
+  border:1px solid var(--v36-edge);border-radius:12px;background:var(--v36-surface);
+}
+#calendarHistoryDialog{
+  max-width:520px;border:1px solid var(--v36-edge);border-radius:25px;
+  background:var(--panel);color:var(--txt);
+  box-shadow:0 25px 85px rgba(0,0,0,.34);
+}
+#calendarHistoryDialog::backdrop{background:rgba(2,9,20,.68);backdrop-filter:blur(8px)}
+#calendarHistoryDialog #calendarHistoryMonthList{
+  grid-template-columns:repeat(2,minmax(0,1fr));
+}
+#calendarHistoryDialog #calendarHistoryMonthList>*{
+  min-width:0;border:1px solid var(--v36-edge);border-radius:13px;
+  background:var(--v36-surface);padding:10px;
+}
+
+/* Appearance & Language: clear preference rows and full-width preference controls. */
+#settingsPage-appearance .settings-search-item>div:first-child{
+  padding:2px 0 5px;
+}
+#settingsPage-appearance .settings-search-item>div:first-child .flex.flex-wrap{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;
+}
+#settingsPage-appearance .settings-search-item>div:first-child .btn{
+  min-height:48px;white-space:normal;line-height:1.35;
+}
+#settingsPage-appearance #calendarWeekStart{
+  width:100%;max-width:360px;
+}
+#settingsPage-appearance .security-row{
+  min-height:67px;padding:12px 13px;border:1px solid var(--v36-edge);
+  border-radius:16px;background:var(--v36-surface);
+}
+#settingsPage-appearance .ios-switch,
+#settingsPage-reminders .ios-switch,
+#settingsPage-data .ios-switch{flex:none}
+
+/* Smart Reminders: each reminder becomes a separate schedule tile. */
+#settingsPage-reminders .notification-grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;
+}
+#settingsPage-reminders .notification-option{
+  min-width:0;padding:13px;border:1px solid var(--v36-edge);
+  border-radius:17px;background:var(--v36-surface);
+}
+#settingsPage-reminders .notification-option>div:first-child{
+  display:flex;align-items:flex-start;gap:9px;min-height:38px;
+}
+#settingsPage-reminders .notification-option input[type="checkbox"]{
+  width:18px;height:18px;flex:none;margin-top:1px;accent-color:var(--v36-blue);
+}
+#settingsPage-reminders .notification-option label{
+  font-size:11px;font-weight:700;
+}
+#settingsPage-reminders .notification-option input[type="time"],
+#settingsPage-reminders .notification-option input[type="number"]{
+  width:100%;min-height:44px;border:1px solid var(--v36-edge);
+  border-radius:12px;padding:8px 10px;background:var(--v36-surface);color:var(--txt);
+}
+#settingsPage-reminders #notificationScheduleStatus{
+  margin-top:12px;min-height:38px;padding:10px 12px;
+  border:1px solid var(--v36-edge);border-radius:13px;
+  background:var(--v36-surface);font-size:11px;line-height:1.5;
+}
+#settingsPage-reminders .compact-action-grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;
+}
+
+/* Data & Backup: primary backup actions are visually distinct from preferences. */
+#settingsPage-data .settings-search-item>div:first-child>div.flex.flex-wrap{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;
+}
+#settingsPage-data .settings-search-item>div:first-child>div.flex.flex-wrap .btn{
+  min-height:61px;display:flex;align-items:center;justify-content:center;
+  white-space:normal;line-height:1.35;padding:10px;
+  background:var(--v36-surface);border:1px solid var(--v36-edge);
+}
+#settingsPage-data .settings-search-item>div:first-child>div.flex.flex-wrap .btn:first-child{
+  grid-column:1/-1;background:linear-gradient(135deg,rgba(57,134,255,.18),rgba(47,199,149,.08)),var(--panel);
+  border-color:rgba(57,134,255,.25);
+}
+#settingsPage-data .security-row{
+  padding:13px;border:1px solid var(--v36-edge);
+  border-radius:16px;background:var(--v36-surface);
+}
+
+/* Developer Diagnostics: protected gate, secure dialog and readable local event console. */
+#settingsPage-developer #developerDiagnosticsGate{
+  background:radial-gradient(circle at 94% 0%,rgba(139,121,246,.16),transparent 42%),linear-gradient(145deg,var(--v36-surface),rgba(255,255,255,.02)),var(--panel)!important;
+}
+#settingsPage-developer #developerDiagnosticsGate>.flex{
+  align-items:center;gap:12px;flex-wrap:wrap;
+}
+#settingsPage-developer #developerDiagnosticsGate>.flex>div{flex:1 1 180px;min-width:0}
+#developerDiagnosticsDialog{
+  max-width:560px;max-height:min(88dvh,760px);overflow:auto;
+  border:1px solid var(--v36-edge);border-radius:25px;
+  background:var(--panel);color:var(--txt);
+  box-shadow:0 25px 85px rgba(0,0,0,.38);
+}
+#developerDiagnosticsDialog::backdrop{background:rgba(2,9,20,.72);backdrop-filter:blur(8px)}
+#developerDiagnosticsDialog .dialog-content{padding:17px}
+#developerDiagnosticsDialog #developerDiagnosticsPasscode{
+  width:100%;min-height:48px;letter-spacing:.2em;font-variant-numeric:tabular-nums;
+}
+#developerDiagnosticsDialog #developerDiagnosticsConsole .grid{
+  grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+}
+#developerDiagnosticsDialog #developerDiagnosticsConsole .btn{
+  min-height:46px;white-space:normal;line-height:1.3;padding:8px;
+}
+#developerDiagnosticsDialog #developerDiagnosticsSummary{
+  max-width:100%;white-space:normal;overflow-wrap:anywhere;
+}
+#developerDiagnosticsDialog #developerDiagnosticsPreview{
+  max-height:36dvh;overflow:auto;padding:12px;
+  border:1px solid var(--v36-edge);border-radius:14px;
+  background:rgba(0,0,0,.18);font-size:10px;line-height:1.5;
+  white-space:pre-wrap;overflow-wrap:anywhere;
+}
+
+/* App Updates: version comparison, action states and release-note panel. */
+#settingsPage-updates .settings-search-item:first-of-type{
+  background:radial-gradient(circle at 95% 0%,rgba(47,199,149,.13),transparent 43%),linear-gradient(145deg,var(--v36-surface),rgba(255,255,255,.02)),var(--panel)!important;
+}
+#settingsPage-updates .security-card{
+  min-width:0;padding:13px;border:1px solid var(--v36-edge);
+  border-radius:16px;background:var(--v36-surface);
+}
+#settingsPage-updates .security-card strong{
+  display:block;margin-top:6px;font-size:17px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;
+}
+#settingsPage-updates #appUpdateBadge{
+  flex:none;max-width:104px;white-space:normal;text-align:center;line-height:1.3;
+}
+#settingsPage-updates #appUpdateStatus{
+  min-height:45px;padding:11px 12px;border:1px solid var(--v36-edge);
+  border-radius:13px;background:var(--v36-surface);line-height:1.5;
+}
+#settingsPage-updates #appUpdateCheckButton,
+#settingsPage-updates #appUpdateDownloadLink,
+#settingsPage-updates #appUpdateReleaseLink{min-height:47px;display:flex;align-items:center;justify-content:center}
+#settingsPage-updates #appUpdateDownloadLink.hidden,
+#settingsPage-updates #appUpdateReleaseLink.hidden{display:none}
+#settingsPage-updates #appUpdateReleaseNotes{max-height:300px;line-height:1.6}
+#settingsPage-updates .settings-search-item:last-child p{
+  padding:10px 12px;border:1px solid var(--v36-edge);
+  border-radius:13px;background:var(--v36-surface);
+}
+
+/* Responsive adjustments for compact Android screens. */
+@media(max-width:760px){
+  #settings .settings-subpage{gap:12px!important}
+  #settings .settings-subpage>.card,
+  #settings .settings-subpage .settings-search-item{border-radius:19px!important}
+  #settingsPage-salary #settingsForm,
+  #settingsPage-salary #payrollEarningItems,
+  #settingsPage-salary #payrollDeductionItems,
+  #settingsPage-salary #payrollMonthlyInputs{grid-template-columns:minmax(0,1fr)}
+  #settingsPage-calendar .compact-action-grid{grid-template-columns:minmax(0,1fr)}
+  #settingsPage-calendar .compact-action-grid button:first-child{grid-column:1}
+  #calendarHistoryDialog{width:calc(100% - 20px);max-width:480px}
+  #settingsPage-appearance .settings-search-item>div:first-child .flex.flex-wrap{grid-template-columns:minmax(0,1fr)}
+  #settingsPage-reminders .notification-grid{grid-template-columns:minmax(0,1fr)}
+  #settingsPage-reminders .compact-action-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #settingsPage-data .settings-search-item>div:first-child>div.flex.flex-wrap{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #settingsPage-developer #developerDiagnosticsGate>.flex{align-items:flex-start}
+  #settingsPage-developer #developerDiagnosticsGate>.flex>button{flex:1 1 100%}
+  #developerDiagnosticsDialog{width:calc(100% - 20px)}
+  #settingsPage-updates .security-card{padding:11px}
+}
+@media(max-width:380px){
+  #settingsPage-reminders .compact-action-grid,
+  #settingsPage-data .settings-search-item>div:first-child>div.flex.flex-wrap,
+  #developerDiagnosticsDialog #developerDiagnosticsConsole .grid{grid-template-columns:minmax(0,1fr)}
+  #settingsPage-reminders .compact-action-grid button{width:100%}
+  #settingsPage-updates .security-card strong{font-size:14px}
+}
+
+
+/* V3.6.0 final readability and dock-clearance polish based on device walkthrough. */
+@media(max-width:760px){
+  /* Keep the last card/control reachable above the fixed five-tab dock. */
+  #appShell.max-w-6xl{
+    padding-bottom:calc(184px + env(safe-area-inset-bottom))!important;
+  }
+  #appShell .tabview{
+    scroll-margin-top:calc(48px + env(safe-area-inset-top));
+    scroll-margin-bottom:calc(92px + env(safe-area-inset-bottom));
+  }
+  #settings #settingsHome,
+  #settings .settings-subpage{
+    padding-bottom:16px;
+  }
+
+  /* Attendance day tags and row labels: more legible at phone scale. */
+  #entries #attendanceCalendar .day-items span{
+    font-size:8px;
+    line-height:1.25;
+    padding:2px 4px;
+  }
+  #entries .overflow-x-auto tbody td:before,
+  #history .overflow-x-auto tbody td:before,
+  #paysheet .overflow-x-auto tbody td:before{
+    font-size:10px;
+  }
+
+  /* Profile form labels and input text. */
+  #profile label{
+    font-size:12px;
+    line-height:1.5;
+    margin-bottom:5px;
+  }
+  #profile .input{
+    min-height:48px;
+    font-size:14px;
+  }
+  #profile textarea.input{min-height:92px}
+  #profile .card:first-child{gap:14px}
+
+  /* Sally consent language is easier to read without crowding the controls. */
+  #sally label:has(#sallyCloudAiToggle),
+  #sally label:has(#sallyResearchConsent){
+    padding:12px;
+    border:1px solid var(--v36-edge);
+    border-radius:15px;
+    background:var(--v36-surface);
+  }
+  #sally #sallyCloudAiToggle+span,
+  #sally #sallyResearchConsent+span{
+    font-size:12px;
+    line-height:1.6;
+  }
+  #sally #sallyCloudAiToggle+span>b,
+  #sally #sallyResearchConsent+span>b{
+    font-size:13px;
+    margin-bottom:6px;
+  }
+
+  /* Settings search and subpage headings have a reliable top breathing space. */
+  #settings #settingsSearch{
+    min-height:48px;
+    font-size:14px;
+  }
+  #settings .settings-subpage-header{
+    padding-top:7px;
+    padding-bottom:10px;
+  }
+  #settings .settings-subpage-header p{
+    font-size:11.5px;
+  }
+
+  /* Calendar actions and reminder controls use reliable touch-sized targets. */
+  #settingsPage-calendar .compact-action-grid .btn,
+  #settingsPage-calendar .grid.grid-cols-2 .btn,
+  #settingsPage-reminders .compact-action-grid .btn{
+    min-height:47px;
+    font-size:12px;
+  }
+  #settingsPage-calendar #calendarConnectionStatus{
+    font-size:11px;
+    line-height:1.55;
+  }
+  #settingsPage-reminders .notification-option label{
+    font-size:12px;
+  }
+  #settingsPage-reminders .notification-option input[type="time"],
+  #settingsPage-reminders .notification-option input[type="number"]{
+    min-height:47px;
+    font-size:14px;
+  }
+  #settingsPage-reminders #notificationScheduleStatus{
+    font-size:12px;
+    line-height:1.6;
+  }
+
+  /* Make final Settings entries and Sync Center controls scroll fully above the dock. */
+  #settings .settings-home-group:last-of-type{margin-bottom:10px}
+  #syncCenter.sync-center-view{padding-bottom:18px}
+  #syncCenter .sync-account-actions{margin-bottom:8px}
+}
+@media(max-width:380px){
+  #appShell.max-w-6xl{
+    padding-bottom:calc(192px + env(safe-area-inset-bottom))!important;
+  }
+  #profile .input{font-size:13px}
+  #sally #sallyCloudAiToggle+span,
+  #sally #sallyResearchConsent+span{font-size:11.5px}
+}
+
+
+/* V3.6.0 Premium Colour Identity — restrained semantic accents for Dark and Light themes. */
+:root{
+  --v36-blue:#3986ff;
+  --v36-green:#2fc795;
+  --v36-cyan:#29b8d8;
+  --v36-violet:#8b79f6;
+  --v36-amber:#f2b84b;
+  --v36-coral:#f06b78;
+  --v36-blue-soft:rgba(57,134,255,.14);
+  --v36-green-soft:rgba(47,199,149,.13);
+  --v36-cyan-soft:rgba(41,184,216,.13);
+  --v36-violet-soft:rgba(139,121,246,.14);
+  --v36-amber-soft:rgba(242,184,75,.13);
+  --v36-coral-soft:rgba(240,107,120,.13);
+  --v36-blue-ink:#79b1ff;
+  --v36-green-ink:#64e0b5;
+  --v36-cyan-ink:#69d8eb;
+  --v36-violet-ink:#b6aaff;
+  --v36-amber-ink:#ffd27b;
+  --v36-coral-ink:#ff9aa4;
+  --v36-chart-accent:#3986ff;
+}
+body.light{
+  --v36-blue-soft:rgba(36,111,226,.09);
+  --v36-green-soft:rgba(20,150,103,.09);
+  --v36-cyan-soft:rgba(17,145,176,.09);
+  --v36-violet-soft:rgba(110,88,211,.09);
+  --v36-amber-soft:rgba(178,120,12,.10);
+  --v36-coral-soft:rgba(204,67,84,.09);
+  --v36-blue-ink:#2167c7;
+  --v36-green-ink:#137c59;
+  --v36-cyan-ink:#117e99;
+  --v36-violet-ink:#6551b6;
+  --v36-amber-ink:#94620a;
+  --v36-coral-ink:#b83c51;
+  --v36-chart-accent:#246fe2;
+}
+
+/* Dashboard: one restrained colour per KPI, while keeping the neutral glass surface. */
+#dashboard .dashboard-stat{
+  border-color:var(--v36-edge);
+  box-shadow:inset 0 1px rgba(255,255,255,.07),0 9px 24px rgba(0,0,0,.06);
+}
+#dashboard .dashboard-stat-primary{
+  border-color:rgba(57,134,255,.32);
+  background:
+    radial-gradient(circle at 94% 6%,rgba(57,134,255,.34),transparent 42%),
+    linear-gradient(135deg,rgba(57,134,255,.20),rgba(47,199,149,.07)),
+    var(--panel);
+}
+#dashboard .dashboard-stat-ot{
+  border-color:rgba(41,184,216,.28);
+  background:radial-gradient(circle at 100% 0%,var(--v36-cyan-soft),transparent 58%),var(--panel);
+}
+#dashboard .dashboard-stat-incentive{
+  border-color:rgba(139,121,246,.27);
+  background:radial-gradient(circle at 100% 0%,var(--v36-violet-soft),transparent 58%),var(--panel);
+}
+#dashboard .dashboard-stat-leave{
+  border-color:rgba(242,184,75,.27);
+  background:radial-gradient(circle at 100% 0%,var(--v36-amber-soft),transparent 58%),var(--panel);
+}
+#dashboard .dashboard-stat-primary .dashboard-stat-icon{background:var(--v36-blue-soft);color:var(--v36-blue-ink)}
+#dashboard .dashboard-stat-ot .dashboard-stat-icon{background:var(--v36-cyan-soft);color:var(--v36-cyan-ink)}
+#dashboard .dashboard-stat-incentive .dashboard-stat-icon{background:var(--v36-violet-soft);color:var(--v36-violet-ink)}
+#dashboard .dashboard-stat-leave .dashboard-stat-icon{background:var(--v36-amber-soft);color:var(--v36-amber-ink)}
+#dashboard .dashboard-stat-primary .value{color:var(--txt)}
+#dashboard .dashboard-stat-primary .hint{color:var(--v36-green-ink)}
+#dashboard .dashboard-stat-ot .value{color:var(--v36-cyan-ink)}
+#dashboard .dashboard-stat-incentive .value{color:var(--v36-violet-ink)}
+#dashboard .dashboard-stat-leave .value{color:var(--v36-amber-ink)}
+body.light #dashboard .dashboard-stat-primary .value{color:#173a68}
+body.light #dashboard .dashboard-stat-primary .hint{color:#137c59}
+
+/* Quick-action icons use the same semantic colours as their destination. */
+#dashboard .dashboard-quick-action:nth-child(1)>span{background:var(--v36-green-soft);color:var(--v36-green-ink)}
+#dashboard .dashboard-quick-action:nth-child(2)>span{background:var(--v36-blue-soft);color:var(--v36-blue-ink)}
+#dashboard .dashboard-quick-action:nth-child(3)>span{background:var(--v36-violet-soft);color:var(--v36-violet-ink)}
+#dashboard .dashboard-quick-action:nth-child(4)>span{background:var(--v36-cyan-soft);color:var(--v36-cyan-ink)}
+#dashboard .dashboard-panel-title{color:var(--txt)}
+#dashboard .dashboard-breakdown-panel .dashboard-kicker{color:var(--v36-green-ink)}
+#dashboard .dashboard-trend-panel .dashboard-kicker{color:var(--v36-blue-ink)}
+#dashboard .dashboard-wide-panel .dashboard-kicker{color:var(--v36-cyan-ink)}
+
+/* Attendance: coloured day tags and matching legend markers. */
+#entries #attendanceCalendar .attendance-tag{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:15px;min-height:15px;padding:2px 5px;border:1px solid transparent;
+  border-radius:6px;font-size:8px;font-weight:850;line-height:1.2;
+}
+#entries #attendanceCalendar .attendance-tag-duty,
+#entries #attendanceCalendar .attendance-tag-bata{
+  color:var(--v36-green-ink);background:var(--v36-green-soft);border-color:rgba(47,199,149,.20);
+}
+#entries #attendanceCalendar .attendance-tag-cas{
+  color:var(--v36-blue-ink);background:var(--v36-blue-soft);border-color:rgba(57,134,255,.20);
+}
+#entries #attendanceCalendar .attendance-tag-med{
+  color:var(--v36-violet-ink);background:var(--v36-violet-soft);border-color:rgba(139,121,246,.20);
+}
+#entries #attendanceCalendar .attendance-tag-half{
+  color:var(--v36-amber-ink);background:var(--v36-amber-soft);border-color:rgba(242,184,75,.20);
+}
+#entries #attendanceCalendar .attendance-tag-short{
+  color:var(--v36-coral-ink);background:var(--v36-coral-soft);border-color:rgba(240,107,120,.20);
+}
+#entries #attendanceCalendar .attendance-tag-ot{
+  color:var(--v36-cyan-ink);background:var(--v36-cyan-soft);border-color:rgba(41,184,216,.20);
+}
+#entries .flex.flex-wrap.gap-3.subtle.text-xs.mt-3>span{
+  display:inline-flex;align-items:center;gap:6px;
+}
+#entries .flex.flex-wrap.gap-3.subtle.text-xs.mt-3>span:before{
+  content:"";width:7px;height:7px;flex:none;border-radius:50%;background:var(--v36-blue);
+}
+#entries .flex.flex-wrap.gap-3.subtle.text-xs.mt-3>span:nth-child(1):before{background:var(--v36-blue)}
+#entries .flex.flex-wrap.gap-3.subtle.text-xs.mt-3>span:nth-child(2):before{background:var(--v36-violet)}
+#entries .flex.flex-wrap.gap-3.subtle.text-xs.mt-3>span:nth-child(3):before{background:var(--v36-amber)}
+#entries .flex.flex-wrap.gap-3.subtle.text-xs.mt-3>span:nth-child(4):before{background:var(--v36-cyan)}
+#entries .flex.flex-wrap.gap-3.subtle.text-xs.mt-3>span:nth-child(5):before{background:var(--v36-green)}
+#entries .flex.flex-wrap.gap-3.subtle.text-xs.mt-3>span:nth-child(6):before{background:var(--v36-green)}
+#entries .flex.flex-wrap.gap-3.subtle.text-xs.mt-3>span:nth-child(7):before{background:var(--v36-coral)}
+
+/* Salary breakdown: soft semantic markers, never full saturated row backgrounds. */
+#dashboard #breakdown>div{position:relative;padding-left:10px}
+#dashboard #breakdown>div:before{
+  content:"";position:absolute;left:0;top:13px;bottom:13px;width:3px;
+  border-radius:4px;background:var(--v36-blue);opacity:.8;
+}
+#dashboard #breakdown>div:nth-child(3):before{background:var(--v36-violet)}
+#dashboard #breakdown>div:nth-child(4):before,
+#dashboard #breakdown>div:nth-child(5):before{background:var(--v36-cyan)}
+#dashboard #breakdown>div:last-child:before{background:var(--v36-green)}
+
+/* More hub and Settings categories: colourful icon tiles, neutral cards. */
+.more-view .more-link-card:nth-child(1) .more-link-icon{color:var(--v36-violet-ink);background:var(--v36-violet-soft)}
+.more-view .more-link-card:nth-child(2) .more-link-icon{color:var(--v36-blue-ink);background:var(--v36-blue-soft)}
+.more-view .more-link-card:nth-child(3) .more-link-icon{color:var(--v36-cyan-ink);background:var(--v36-cyan-soft)}
+.more-view .more-link-card:nth-child(4) .more-link-icon{color:var(--v36-green-ink);background:var(--v36-green-soft)}
+#settings .settings-app-icon.salary{background:linear-gradient(145deg,#2fc795,#148c68)}
+#settings .settings-app-icon.appearance{background:linear-gradient(145deg,#9b8af9,#6254cc)}
+#settings .settings-app-icon.calendar{background:linear-gradient(145deg,#3986ff,#2467ca)}
+#settings .settings-app-icon.security{background:linear-gradient(145deg,#e5ae4d,#bc7822)}
+#settings .settings-app-icon.reminders{background:linear-gradient(145deg,#f2b84b,#d68a26)}
+#settings .settings-app-icon.data{background:linear-gradient(145deg,#29b8d8,#137eaa)}
+#settings .settings-app-icon.developer{background:linear-gradient(145deg,#92a0b4,#596779)}
+#settings .settings-app-icon.updates{background:linear-gradient(145deg,#2fc795,#168e78)}
+
+/* Sally keeps its own violet identity; status badges carry clear semantic meaning. */
+#sally .sally-avatar{background:linear-gradient(145deg,#7968e8,#a18afc);box-shadow:0 9px 22px rgba(126,105,235,.24)}
+#sally .sally-head{border-color:rgba(139,121,246,.25)}
+#syncCenter .sync-status-card{border-color:rgba(47,199,149,.25)}
+#syncCenter .sync-section-icon{color:var(--v36-cyan-ink)}
+#settingsPage-calendar .security-badge{color:var(--v36-blue-ink);background:var(--v36-blue-soft);border-color:rgba(57,134,255,.24)}
+#settingsPage-reminders .security-badge{color:var(--v36-amber-ink);background:var(--v36-amber-soft);border-color:rgba(242,184,75,.24)}
+#settingsPage-updates #appUpdateBadge{color:var(--v36-green-ink);background:var(--v36-green-soft);border-color:rgba(47,199,149,.24)}
+#mainBottomNav .bottom-nav-item.active{
+  background:linear-gradient(145deg,#3986ff,#586fe8);
+}
+body.light #dashboard .dashboard-stat-ot,
+body.light #dashboard .dashboard-stat-incentive,
+body.light #dashboard .dashboard-stat-leave{
+  background:linear-gradient(145deg,#fff,var(--v36-surface));
+}
+@media(prefers-reduced-motion:reduce){
+  #dashboard .dashboard-stat,
+  #entries #attendanceCalendar .attendance-tag{transition:none!important}
+}
+
 </style></head><body>
 <div id="appBootGate" role="status" aria-live="polite" style="position:fixed;inset:0;z-index:45;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse at 10% 0%,rgba(65,130,245,.22),transparent 40%),linear-gradient(145deg,#07101e,#101a2b);color:#edf4ff;font-family:Inter,'Noto Sans Sinhala',sans-serif">
  <div style="width:min(100%,340px);padding:25px 22px;border:1px solid rgba(255,255,255,.16);border-radius:24px;background:rgba(255,255,255,.07);text-align:center;box-shadow:0 18px 48px rgba(0,0,0,.25)">
@@ -500,19 +1618,97 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{an
  </div>
 </div>
 <div id="appShell" class="max-w-6xl mx-auto px-4 py-5 md:px-7" style="visibility:hidden">
-<header class="flex flex-wrap items-center justify-between gap-3 mb-5">
-<div class="flex items-center gap-3"><div class="w-11 h-11 rounded-2xl overflow-hidden flex-none"><img src="data:image/webp;base64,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" alt="Train logo" style="width:100%;height:100%;object-fit:cover;border-radius:16px"></div><div><h1 class="font-extrabold text-xl">Salary Pro <span class="text-blue-400">Ultimate</span></h1><p class="subtle text-xs">Personal payroll & attendance manager · V3.5.9</p></div></div>
+<header class="app-topbar flex flex-wrap items-center justify-between gap-3 mb-5">
+<div class="flex items-center gap-3"><div class="w-11 h-11 rounded-2xl overflow-hidden flex-none"><img src="data:image/webp;base64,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" alt="Train logo" style="width:100%;height:100%;object-fit:cover;border-radius:16px"></div><div><h1 class="font-extrabold text-xl">Salary Pro <span class="text-blue-400">Ultimate</span></h1><p class="subtle text-xs">Personal payroll & attendance manager · V3.6.0</p></div></div>
 <div class="flex items-center gap-2 flex-wrap"><button id="homeProfile" class="btn" style="padding:6px 12px;gap:10px;display:none" onclick="tab('profile',document.querySelector('[data-tab=profile]'))"><span id="hpAv" class="w-9 h-9 rounded-full overflow-hidden grid place-items-center bg-blue-500/20 text-blue-300 font-extrabold flex-none">👤</span><span style="text-align:left;line-height:1.2"><b id="hpName" style="display:block;font-size:13px"></b><span id="hpId" class="subtle" style="font-size:11px"></span></span></button><div id="livePanel" aria-live="off"><span class="live-dot"></span><div><div id="liveClock" class="font-extrabold text-lg">--:--:--</div><div id="liveDate" class="subtle text-[11px]">Loading date…</div></div></div><button class="btn" onclick="toggleTheme()">◐ Theme</button><button class="btn" onclick="toggleLang()" id="langBtn">සිංහල</button><button class="btn" onclick="loginGoogle()" id="authBtn">Google Login</button></div></header>
-<div class="flex flex-wrap gap-2 mb-5"><button class="navbtn active" data-tab="dashboard" onclick="tab('dashboard',this)">Dashboard</button><button class="navbtn" data-tab="entries" onclick="tab('entries',this)">Attendance & OT</button><button class="navbtn" data-tab="sally" onclick="tab('sally',this)">Sally</button><button class="navbtn" data-tab="history" onclick="tab('history',this)">Salary History</button><button class="navbtn" data-tab="profile" onclick="tab('profile',this)">My Profile</button><button class="navbtn" data-tab="paysheet" onclick="tab('paysheet',this)">Paysheet Scan</button><button class="navbtn" data-tab="settings" onclick="tab('settings',this)">Settings</button><button class="navbtn" data-tab="syncCenter" onclick="tab('syncCenter',this)">Sync Center</button><button class="navbtn" data-tab="about" onclick="tab('about',this)">About Us</button></div>
-<section id="dashboard" class="tabview">
-<div class="flex items-center justify-between gap-3 mb-4 flex-wrap"><div><h2 class="text-xl font-bold" data-en="Monthly overview" data-si="මාසික සාරාංශය">Monthly overview</h2><p class="subtle text-sm">Salary and attendance overview</p></div><div class="dashboard-month-actions"><input class="input" type="month" id="monthPick" onchange="render()" aria-label="Select dashboard month"><button id="dashboardCalendarDone" class="btn primary dashboard-calendar-done" type="button" onclick="importDashboardCalendar()" aria-label="Import Google Calendar events for selected month">Done</button></div></div><p id="dashboardCalendarImportStatus" class="subtle text-[10px] mt-1 mb-3 text-right hidden" role="status" aria-live="polite"></p>
-<div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4"><div class="card stat"><div class="label">Net salary / අතට ලැබෙන</div><div class="value" id="net">Rs. 0</div><div class="hint">After deductions</div></div><div class="card stat"><div class="label">Overtime / OT</div><div class="value" id="otTotal">Rs. 0</div><div class="hint" id="otHint">OT recorded</div></div><div class="card stat"><div class="label">Incentive</div><div class="value" id="incentive">Rs. 0</div><div class="hint">Attendance based</div></div><div class="card stat"><div class="label">Leave count</div><div class="value" id="leaveCount">0</div><div class="hint">Weighted leave total</div></div></div>
-<div class="card p-4 mb-4" id="smartInsightsCard"><div class="flex flex-wrap items-center justify-between gap-2 mb-3"><div><h3 class="font-bold">Smart insights</h3><p class="subtle text-xs">A live overview from your saved records</p></div><span class="pill">Live</span></div><div id="smartInsightsGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-2" aria-live="polite"></div></div><div id="startupWarning" class="hidden card p-4 mb-4 border border-amber-400/50"><b class="text-amber-400">Saved data needs recovery</b><p id="startupWarningText" class="subtle text-sm mt-1"></p><button class="btn mt-2" onclick="downloadRawRecovery()">Download raw recovery copy</button></div><div class="card p-4 mb-4" id="annualLeaveCard"><div class="flex flex-wrap items-center justify-between gap-2 mb-3"><h3 class="font-bold">Annual paid leave balance / වාර්ෂික වැටුප් සහිත නිවාඩු</h3><span class="pill" id="annualLeaveQuotaLabel">21 Casual + 24 Medical</span></div><div id="annualLeaveSummary" class="grid sm:grid-cols-2 gap-3"><div class="subtle">Loading leave balances…</div></div><p class="subtle text-xs mt-3">Half-day counts as 0.5 Casual day. Salary is not reduced within each annual entitlement; only the excess is treated as unpaid. Incentive tiers remain a separate attendance rule.</p></div><div class="grid lg:grid-cols-3 gap-3"><div class="card p-4 lg:col-span-2"><h3 class="font-bold mb-3">Salary breakdown</h3><div class="grid sm:grid-cols-2 gap-2 text-sm" id="breakdown"></div></div><div class="card p-4"><h3 class="font-bold mb-3">Monthly salary trend</h3><canvas id="salaryChart" height="220"></canvas></div><div class="card p-4 lg:col-span-3"><div class="flex flex-wrap items-center justify-between gap-2 mb-3"><h3 class="font-bold">OT payout tracking / ගෙවිය යුතු OT</h3><span class="subtle text-xs">Mark each month as paid when received</span></div><div class="overflow-x-auto"><table><thead><tr><th>OT earned month</th><th>Hours</th><th>Amount</th><th>Expected payout</th><th>Status</th><th></th></tr></thead><tbody id="otLedgerRows"></tbody></table></div></div><div class="card p-4 lg:col-span-3"><div class="flex justify-between items-center mb-2"><h3 class="font-bold">This month's entries</h3><button class="btn primary" onclick="openEntry()">＋ Add Entry</button></div><div class="overflow-x-auto"><table><thead><tr><th>Date</th><th>Type</th><th>Hours</th><th>Notes</th><th></th></tr></thead><tbody id="dashEntries"></tbody></table></div></div></div>
-</section>
-<section id="entries" class="tabview hidden"><div class="card p-4 mb-3"><div class="flex flex-wrap items-center justify-between gap-2 mb-3"><h2 class="font-bold text-lg">Attendance calendar / පැමිණීමේ දින දර්ශනය</h2><span id="calendarMonthLabel" class="subtle text-sm"></span></div><div id="attendanceCalendarWeekdays" class="calendar-grid calendar-weekdays"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div><div id="attendanceCalendar" class="calendar-grid" aria-label="Monthly attendance calendar"></div><div class="flex flex-wrap gap-3 subtle text-xs mt-3"><span>C = Casual</span><span>M = Medical</span><span>½ = Half-day</span><span>OT = Overtime</span><span>B = Bata</span><span>D = Duty</span><span>S = Short leave</span></div></div><div class="card p-4"><div class="flex justify-between items-center gap-2 flex-wrap mb-3"><div><h2 class="font-bold text-lg">Attendance & OT entries</h2><p class="subtle text-sm">Edit or remove records any time</p></div><button class="btn primary" onclick="openEntry()">＋ Add entry</button></div><div class="overflow-x-auto"><table><thead><tr><th>Date</th><th>Type</th><th>Hours</th><th>Note</th><th>Actions</th></tr></thead><tbody id="allEntries"></tbody></table></div></div></section>
-<section id="history" class="tabview hidden"><div class="card p-4"><div class="flex justify-between items-center flex-wrap gap-2 mb-3"><div><h2 class="font-bold text-lg">Saved salary months</h2><p class="subtle text-sm">Save monthly snapshots to keep historical values</p></div><button class="btn primary" onclick="saveMonth()">Save current month</button></div><div class="overflow-x-auto"><table><thead><tr><th>Month</th><th>Net</th><th>OT</th><th>Incentive</th><th>Leave</th><th>Actions</th></tr></thead><tbody id="historyRows"></tbody></table></div></div></section>
 
-<section id="sally" class="tabview hidden space-y-4" data-sally-assistant="1">
+<section id="dashboard" class="tabview dashboard-view">
+  <div class="dashboard-header">
+    <div class="dashboard-heading">
+      <span class="dashboard-kicker">RAILWAY PAYROLL · MONTHLY OVERVIEW</span>
+      <h2 class="dashboard-title" data-en="Monthly overview" data-si="මාසික සාරාංශය">Monthly overview</h2>
+      <p class="subtle text-sm">Your salary, attendance and overtime at a glance.</p>
+    </div>
+    <div class="dashboard-month-actions">
+      <label for="monthPick" class="dashboard-month-label">Salary month</label>
+      <input class="input" type="month" id="monthPick" onchange="render()" aria-label="Select dashboard month">
+      <button id="dashboardCalendarDone" class="btn primary dashboard-calendar-done" type="button" onclick="importDashboardCalendar()" aria-label="Import Google Calendar events for selected month">
+        <span aria-hidden="true">↻</span> Import Calendar
+      </button>
+    </div>
+  </div>
+  <p id="dashboardCalendarImportStatus" class="subtle text-xs mt-2 mb-3 text-right hidden" role="status" aria-live="polite"></p>
+
+  <div class="dashboard-summary-grid">
+    <div class="card stat dashboard-stat dashboard-stat-primary">
+      <div class="dashboard-stat-top"><span class="dashboard-stat-label">Net salary / අතට ලැබෙන</span><span class="dashboard-stat-icon" aria-hidden="true">◈</span></div>
+      <div class="value" id="net">Rs. 0</div>
+      <div class="hint">Take-home after deductions</div>
+    </div>
+    <div class="card stat dashboard-stat dashboard-stat-ot">
+      <div class="dashboard-stat-top"><span class="dashboard-stat-label">Overtime / OT</span><span class="dashboard-stat-icon" aria-hidden="true">◷</span></div>
+      <div class="value" id="otTotal">Rs. 0</div>
+      <div class="hint" id="otHint">OT recorded</div>
+    </div>
+    <div class="card stat dashboard-stat dashboard-stat-incentive">
+      <div class="dashboard-stat-top"><span class="dashboard-stat-label">Incentive</span><span class="dashboard-stat-icon" aria-hidden="true">✧</span></div>
+      <div class="value" id="incentive">Rs. 0</div>
+      <div class="hint">Attendance based</div>
+    </div>
+    <div class="card stat dashboard-stat dashboard-stat-leave">
+      <div class="dashboard-stat-top"><span class="dashboard-stat-label">Leave count</span><span class="dashboard-stat-icon" aria-hidden="true">▦</span></div>
+      <div class="value" id="leaveCount">0</div>
+      <div class="hint">Weighted leave total</div>
+    </div>
+  </div>
+
+  <div class="dashboard-quick-actions" aria-label="Quick actions">
+    <button type="button" class="dashboard-quick-action" onclick="openEntry()"><span>＋</span><b>Add Entry</b><small>Attendance or OT</small></button>
+    <button type="button" class="dashboard-quick-action" onclick="tab('entries')"><span>▦</span><b>Calendar</b><small>View this month</small></button>
+    <button type="button" class="dashboard-quick-action" onclick="tab('paysheet')"><span>▤</span><b>Paysheet</b><small>Scan and compare</small></button>
+    <button type="button" class="dashboard-quick-action" onclick="tab('syncCenter')"><span>☁</span><b>Cloud Sync</b><small>Backup status</small></button>
+  </div>
+
+  <div class="card p-4 mb-4 dashboard-panel" id="smartInsightsCard">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+      <div><span class="dashboard-kicker">PERSONAL SNAPSHOT</span><h3 class="font-bold dashboard-panel-title">Smart insights</h3><p class="subtle text-xs">A live overview from your saved records</p></div>
+      <span class="pill">Live</span>
+    </div>
+    <div id="smartInsightsGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-2" aria-live="polite"></div>
+  </div>
+
+  <div id="startupWarning" class="hidden card p-4 mb-4 border border-amber-400/50">
+    <b class="text-amber-400">Saved data needs recovery</b>
+    <p id="startupWarningText" class="subtle text-sm mt-1"></p>
+    <button class="btn mt-2" onclick="downloadRawRecovery()">Download raw recovery copy</button>
+  </div>
+
+  <div class="card p-4 mb-4 dashboard-panel" id="annualLeaveCard">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+      <div><span class="dashboard-kicker">TIME OFF</span><h3 class="font-bold dashboard-panel-title">Annual paid leave balance / වාර්ෂික වැටුප් සහිත නිවාඩු</h3></div>
+      <span class="pill" id="annualLeaveQuotaLabel">21 Casual + 24 Medical</span>
+    </div>
+    <div id="annualLeaveSummary" class="grid sm:grid-cols-2 gap-3"><div class="subtle">Loading leave balances…</div></div>
+    <p class="subtle text-xs mt-3">Half-day counts as 0.5 Casual day. Salary is not reduced within each annual entitlement; only the excess is treated as unpaid. Incentive tiers remain a separate attendance rule.</p>
+  </div>
+
+  <div class="dashboard-content-grid">
+    <div class="card p-4 dashboard-panel dashboard-breakdown-panel"><span class="dashboard-kicker">PAY COMPONENTS</span><h3 class="font-bold mb-3 dashboard-panel-title">Salary breakdown</h3><div class="grid sm:grid-cols-2 gap-2 text-sm" id="breakdown"></div></div>
+    <div class="card p-4 dashboard-panel dashboard-trend-panel"><span class="dashboard-kicker">MONTHLY PERFORMANCE</span><h3 class="font-bold mb-3 dashboard-panel-title">Monthly salary trend</h3><canvas id="salaryChart" height="220"></canvas></div>
+    <div class="card p-4 dashboard-panel dashboard-wide-panel">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3"><div><span class="dashboard-kicker">PAYMENT FOLLOW-UP</span><h3 class="font-bold dashboard-panel-title">OT payout tracking / ගෙවිය යුතු OT</h3></div><span class="subtle text-xs">Mark each month as paid when received</span></div>
+      <div class="overflow-x-auto"><table><thead><tr><th>OT earned month</th><th>Hours</th><th>Amount</th><th>Expected payout</th><th>Status</th><th></th></tr></thead><tbody id="otLedgerRows"></tbody></table></div>
+    </div>
+    <div class="card p-4 dashboard-panel dashboard-wide-panel">
+      <div class="flex justify-between items-center gap-2 mb-2"><div><span class="dashboard-kicker">RECENT ACTIVITY</span><h3 class="font-bold dashboard-panel-title">This month's entries</h3></div><button class="btn primary" onclick="openEntry()">＋ Add Entry</button></div>
+      <div class="overflow-x-auto"><table><thead><tr><th>Date</th><th>Type</th><th>Hours</th><th>Notes</th><th></th></tr></thead><tbody id="dashEntries"></tbody></table></div>
+    </div>
+  </div>
+</section>
+<section id="entries" class="tabview hidden entries-view"><div class="card p-4 mb-3"><div class="flex flex-wrap items-center justify-between gap-2 mb-3"><h2 class="font-bold text-lg">Attendance calendar / පැමිණීමේ දින දර්ශනය</h2><span id="calendarMonthLabel" class="subtle text-sm"></span></div><div id="attendanceCalendarWeekdays" class="calendar-grid calendar-weekdays"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div><div id="attendanceCalendar" class="calendar-grid" aria-label="Monthly attendance calendar"></div><div class="flex flex-wrap gap-3 subtle text-xs mt-3"><span>C = Casual</span><span>M = Medical</span><span>½ = Half-day</span><span>OT = Overtime</span><span>B = Bata</span><span>D = Duty</span><span>S = Short leave</span></div></div><div class="card p-4"><div class="flex justify-between items-center gap-2 flex-wrap mb-3"><div><h2 class="font-bold text-lg">Attendance & OT entries</h2><p class="subtle text-sm">Edit or remove records any time</p></div><button class="btn primary" onclick="openEntry()">＋ Add entry</button></div><div class="overflow-x-auto"><table><thead><tr><th>Date</th><th>Type</th><th>Hours</th><th>Note</th><th>Actions</th></tr></thead><tbody id="allEntries"></tbody></table></div></div></section>
+<section id="history" class="tabview hidden salary-history-view"><div class="card p-4"><div class="flex justify-between items-center flex-wrap gap-2 mb-3"><div><h2 class="font-bold text-lg">Saved salary months</h2><p class="subtle text-sm">Save monthly snapshots to keep historical values</p></div><button class="btn primary" onclick="saveMonth()">Save current month</button></div><div class="overflow-x-auto"><table><thead><tr><th>Month</th><th>Net</th><th>OT</th><th>Incentive</th><th>Leave</th><th>Actions</th></tr></thead><tbody id="historyRows"></tbody></table></div></div></section>
+
+<section id="sally" class="tabview hidden space-y-4 sally-view" data-sally-assistant="1">
  <div class="card p-4 sally-head">
   <div class="flex items-center gap-3">
    <div class="sally-avatar" aria-hidden="true">✦</div>
@@ -575,17 +1771,17 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{an
   </div>
  </div>
 </section>
-<section id="paysheet" class="tabview hidden"><div class="grid lg:grid-cols-2 gap-3"><div class="card p-4"><h2 class="font-bold text-lg mb-2">Paysheet photo OCR</h2><p class="subtle text-sm mb-3">Upload or capture a paysheet photo. Review OCR results before saving.</p><input id="paysheetFile" class="input" type="file" accept="image/*" capture="environment"><div id="paysheetPreview" class="mt-2"></div><button class="btn primary w-full mt-3" onclick="scanPaysheet()">Scan photo</button><label class="subtle text-xs mt-3 block">OCR text</label><textarea id="paysheetText" class="input mt-1" rows="6"></textarea></div><div class="card p-4"><h3 class="font-bold mb-3">Verify values</h3><div class="grid grid-cols-2 gap-2"><div><label class="subtle text-xs">Basic salary</label><input id="ps_basic" class="input" type="number"></div><div><label class="subtle text-xs">COLA</label><input id="ps_cola" class="input" type="number"></div><div><label class="subtle text-xs">Incentive</label><input id="ps_inc" class="input" type="number"></div><div><label class="subtle text-xs">OT pay</label><input id="ps_ot" class="input" type="number"></div><div><label class="subtle text-xs">Bata/allowance</label><input id="ps_bata" class="input" type="number"></div><div><label class="subtle text-xs">EPF deduction</label><input id="ps_epf" class="input" type="number"></div><div><label class="subtle text-xs">Other deductions</label><input id="ps_ded" class="input" type="number"></div><div><label class="subtle text-xs">Net salary</label><input id="ps_net" class="input" type="number"></div><div class="col-span-2"><label class="subtle text-xs">Month</label><input id="ps_month" class="input" type="month"></div></div><button class="btn primary w-full mt-3" onclick="savePaysheet()">Save paysheet</button><div id="paysheetCompare" class="subtle text-sm mt-3"></div></div></div><div class="card p-4 mt-3"><h3 class="font-bold">Saved monthly sheets</h3><div class="overflow-x-auto"><table><thead><tr><th>Month</th><th>Net</th><th>App calculation</th><th>Difference</th><th></th></tr></thead><tbody id="paysheetRows"></tbody></table></div></div></section><section id="profile" class="tabview hidden">
+<section id="paysheet" class="tabview hidden paysheet-view"><div class="grid lg:grid-cols-2 gap-3 paysheet-workspace"><div class="card p-4 paysheet-capture-card"><div class="paysheet-step-heading"><span>01</span><div><h2 class="font-bold text-lg mb-1">Paysheet photo OCR</h2><p class="subtle text-xs">Capture your monthly paysheet</p></div></div><p class="subtle text-sm mb-3">Upload or capture a paysheet photo. Review OCR results before saving.</p><input id="paysheetFile" class="input" type="file" accept="image/*" capture="environment"><div id="paysheetPreview" class="mt-2"></div><button class="btn primary w-full mt-3" onclick="scanPaysheet()">Scan photo</button><label class="subtle text-xs mt-3 block" for="paysheetText">OCR text</label><textarea id="paysheetText" class="input mt-1" rows="6"></textarea></div><div class="card p-4 paysheet-verify-card"><div class="paysheet-step-heading"><span>02</span><div><h3 class="font-bold mb-1">Verify values</h3><p class="subtle text-xs">Check every amount before saving</p></div></div><div class="grid grid-cols-2 gap-2"><div><label class="subtle text-xs" for="ps_basic">Basic salary</label><input id="ps_basic" class="input" type="number"></div><div><label class="subtle text-xs" for="ps_cola">COLA</label><input id="ps_cola" class="input" type="number"></div><div><label class="subtle text-xs" for="ps_inc">Incentive</label><input id="ps_inc" class="input" type="number"></div><div><label class="subtle text-xs" for="ps_ot">OT pay</label><input id="ps_ot" class="input" type="number"></div><div><label class="subtle text-xs" for="ps_bata">Bata/allowance</label><input id="ps_bata" class="input" type="number"></div><div><label class="subtle text-xs" for="ps_epf">EPF deduction</label><input id="ps_epf" class="input" type="number"></div><div><label class="subtle text-xs" for="ps_ded">Other deductions</label><input id="ps_ded" class="input" type="number"></div><div><label class="subtle text-xs" for="ps_net">Net salary</label><input id="ps_net" class="input" type="number"></div><div class="col-span-2"><label class="subtle text-xs" for="ps_month">Month</label><input id="ps_month" class="input" type="month"></div></div><button class="btn primary w-full mt-3" onclick="savePaysheet()">Save paysheet</button><div id="paysheetCompare" class="subtle text-sm mt-3"></div></div></div><div class="card p-4 mt-3 paysheet-saved-card"><div class="paysheet-step-heading"><span>03</span><div><h3 class="font-bold mb-1">Saved monthly sheets</h3><p class="subtle text-xs">Compare saved figures with your app calculation</p></div></div><div class="overflow-x-auto"><table><thead><tr><th>Month</th><th>Net</th><th>App calculation</th><th>Difference</th><th></th></tr></thead><tbody id="paysheetRows"></tbody></table></div></div></section><section id="profile" class="tabview hidden profile-view">
 <div class="card p-4 md:p-6 mb-3"><div class="flex items-center gap-3 mb-5"><div id="profileAvatar" class="w-16 h-16 rounded-2xl grid place-items-center text-xl font-extrabold bg-blue-500/20 text-blue-300 overflow-hidden flex-none">👤</div><div><h2 class="font-bold text-xl">Personal Details</h2><p class="subtle text-sm">ඔබගේ පුද්ගලික සහ රැකියා තොරතුරු මෙතැනින් ඇතුළත් කරන්න</p><div class="flex gap-2 mt-2"><button class="btn" style="padding:5px 10px;font-size:12px" onclick="document.getElementById('photoFile').click()">📷 Change photo</button><button class="btn" style="padding:5px 10px;font-size:12px" onclick="removePhoto()">Remove</button></div><input type="file" id="photoFile" accept="image/*" class="hidden" onchange="handlePhoto(event)"></div></div>
 <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-<div><label class="text-xs subtle">Full name / සම්පූර්ණ නම *</label><input class="input mt-1" id="p_name" placeholder="Your full name"></div>
-<div><label class="text-xs subtle">NIC number / ජාතික හැඳුනුම්පත් අංකය *</label><input class="input mt-1" id="p_nic" placeholder="NIC number"></div>
-<div><label class="text-xs subtle">Phone number / දුරකථන අංකය *</label><input class="input mt-1" id="p_phone" type="tel" placeholder="07XXXXXXXX"></div>
-<div><label class="text-xs subtle">Employee ID / සේවක අංකය *</label><input class="input mt-1" id="p_employeeId" placeholder="Employee ID"></div>
-<div><label class="text-xs subtle">Workplace / සේවා ස්ථානය</label><input class="input mt-1" id="p_workplace" placeholder="Company / workplace"></div>
-<div><label class="text-xs subtle">Job title / තනතුර</label><input class="input mt-1" id="p_designation" placeholder="Your designation"></div>
-<div class="sm:col-span-2 lg:col-span-3"><label class="text-xs subtle">Address / ලිපිනය</label><textarea class="input mt-1" id="p_address" rows="2" placeholder="Your address"></textarea></div>
-<div><label class="text-xs subtle">Email / ඊමේල් (from your Google account)</label><input class="input mt-1" id="p_email" type="email" placeholder="Filled automatically after Google sign-in" readonly></div>
+<div><label class="text-xs subtle" for="p_name">Full name / සම්පූර්ණ නම *</label><input class="input mt-1" id="p_name" placeholder="Your full name"></div>
+<div><label class="text-xs subtle" for="p_nic">NIC number / ජාතික හැඳුනුම්පත් අංකය *</label><input class="input mt-1" id="p_nic" placeholder="NIC number"></div>
+<div><label class="text-xs subtle" for="p_phone">Phone number / දුරකථන අංකය *</label><input class="input mt-1" id="p_phone" type="tel" placeholder="07XXXXXXXX"></div>
+<div><label class="text-xs subtle" for="p_employeeId">Employee ID / සේවක අංකය *</label><input class="input mt-1" id="p_employeeId" placeholder="Employee ID"></div>
+<div><label class="text-xs subtle" for="p_workplace">Workplace / සේවා ස්ථානය</label><input class="input mt-1" id="p_workplace" placeholder="Company / workplace"></div>
+<div><label class="text-xs subtle" for="p_designation">Job title / තනතුර</label><input class="input mt-1" id="p_designation" placeholder="Your designation"></div>
+<div class="sm:col-span-2 lg:col-span-3"><label class="text-xs subtle" for="p_address">Address / ලිපිනය</label><textarea class="input mt-1" id="p_address" rows="2" placeholder="Your address"></textarea></div>
+<div><label class="text-xs subtle" for="p_email">Email / ඊමේල් (from your Google account)</label><input class="input mt-1" id="p_email" type="email" placeholder="Filled automatically after Google sign-in" readonly></div>
 </div><div class="flex flex-wrap gap-2 mt-4"><button class="btn primary" onclick="saveProfile()">Save personal details</button><button class="btn" onclick="clearProfile()">Clear fields</button></div><p class="subtle text-xs mt-3">මෙම තොරතුරු ඔබගේ Salary Pro data සමඟ මෙම device/browser එකේ save වේ. Cloud sync සකසා ඇත්නම් backup සමඟ sync කළ හැක.</p></div>
 <div class="card p-4"><h3 class="font-bold mb-2">Profile preview</h3><div id="profilePreview" class="subtle text-sm">No personal details saved yet.</div></div>
 </section>
@@ -763,7 +1959,7 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{an
         <span id="appUpdateBadge" class="security-badge">READY</span>
       </div>
       <div class="grid grid-cols-2 gap-2">
-        <div class="security-card"><p class="subtle text-xs">Installed version</p><strong id="appUpdateCurrentVersion" class="text-sm">3.5.9</strong></div>
+        <div class="security-card"><p class="subtle text-xs">Installed version</p><strong id="appUpdateCurrentVersion" class="text-sm">3.6.0</strong></div>
         <div class="security-card"><p class="subtle text-xs">Latest version</p><strong id="appUpdateLatestVersion" class="text-sm">Not checked</strong></div>
       </div>
       <p id="appUpdateStatus" class="subtle text-sm" role="status" aria-live="polite">Tap Check for Updates to check the official release channel.</p>
@@ -785,21 +1981,50 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{an
   </div>
 </section>
 <section id="about" class="tabview hidden space-y-4"><div><h2 class="text-xl font-extrabold">About Us</h2><p class="subtle text-xs">The people behind Salary Pro Ultimate</p></div>
-  <div class="card p-5"><div class="flex items-center gap-4"><div class="security-icon" style="width:62px;height:62px;font-size:30px">🚆</div><div><h3 class="font-extrabold text-lg">Salary Pro Ultimate</h3><p class="subtle text-xs">Version 3.5.9 · Salary, attendance and overtime manager</p></div></div><p class="subtle text-sm mt-4">Salary Pro Ultimate is designed to help employees manage salary estimates, attendance, overtime, leave balances and paysheet records in one place. The app supports offline local storage, optional encrypted cloud backup, secure vault recovery, reminders, and read-only Google Calendar import.</p></div>
+  <div class="card p-5"><div class="flex items-center gap-4"><div class="security-icon" style="width:62px;height:62px;font-size:30px">🚆</div><div><h3 class="font-extrabold text-lg">Salary Pro Ultimate</h3><p class="subtle text-xs">Version 3.6.0 · Salary, attendance and overtime manager</p></div></div><p class="subtle text-sm mt-4">Salary Pro Ultimate is designed to help employees manage salary estimates, attendance, overtime, leave balances and paysheet records in one place. The app supports offline local storage, optional encrypted cloud backup, secure vault recovery, reminders, and read-only Google Calendar import.</p></div>
   <div class="card p-5"><div class="flex items-center gap-3 mb-3"><span class="security-symbol">👨‍💻</span><div><h3 class="font-bold">Founder & Developer</h3><p class="subtle text-xs">Created and maintained by</p></div></div><h3 class="font-extrabold text-xl">Sahan Induwara</h3><p class="subtle text-sm mt-1">Creator of Salary Pro Ultimate</p><div class="security-separator"></div><a class="btn block text-center mt-2" href="mailto:sahaninduwara28@gmail.com">✉️ Contact: sahaninduwara28@gmail.com</a><a class="btn block text-center mt-2" href="https://www.facebook.com/share/1SQP3DHATm/" target="_blank" rel="noopener noreferrer">ⓕ Facebook Page</a></div>
   <div class="card p-4"><h3 class="font-bold mb-2">Legal & Privacy</h3><p class="subtle text-xs mb-3">Review the documents that explain how Salary Pro works and how your information is handled.</p><div class="flex flex-wrap gap-2"><button class="btn" onclick="showLegalDocument('privacy')">Privacy Policy</button><button class="btn" onclick="showLegalDocument('terms')">Terms & Conditions</button></div></div>
 
 </section>
-<section id="syncCenter" class="tabview hidden space-y-4"><div><h2 class="text-xl font-extrabold">Sync Center</h2><p class="subtle text-xs">Manage your cloud account and backups</p></div>
+<section id="syncCenter" class="tabview hidden space-y-4 sync-center-view"><div><h2 class="text-xl font-extrabold">Sync Center</h2><p class="subtle text-xs">Manage your cloud account and backups</p></div>
   <div class="card p-4" id="cloudConsentCard"><div class="flex items-center gap-3 mb-2"><span class="security-symbol">🛡️</span><div><h3 class="font-bold">Cloud Data Privacy & Consent</h3><p class="subtle text-xs">Required before any cloud backup or restore</p></div></div><p class="subtle text-sm">When you enable Cloud Sync, your Salary, Attendance, Overtime, Paysheet, Profile and related app data will be stored in the Firebase cloud. The Salary Pro developer/admin account can access and view the cloud records for administration and support. Cloud data is not end-to-end encrypted from the developer/admin. When Master Password is enabled, cloud backups contain AES-256-GCM encrypted data. A server-held recovery key is used for approved OTP recovery and admin support access; this is not end-to-end encryption.</p><label class="flex items-start gap-3 mt-3 text-sm"><input id="cloudConsentCheck" type="checkbox" class="mt-1"><span>I have read this notice and I agree to store my app data in the cloud where the developer/admin can view it.</span></label><div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3"><button class="btn primary" id="cloudConsentAcceptBtn" onclick="acceptCloudConsent()">I Agree & Enable Cloud Sync</button><button class="btn" onclick="revokeCloudConsent()">Revoke Cloud Consent</button></div><p id="cloudConsentStatus" class="subtle text-xs mt-2" aria-live="polite">Cloud Sync is not enabled until you accept.</p><p class="subtle text-xs mt-2">If you decline or revoke consent, the app remains Local-only and future cloud sync is blocked. Revoking consent does not automatically erase data already uploaded; contact the administrator or delete the cloud record separately.</p></div>
-  <div class="card p-4"><div class="flex items-center justify-between gap-3"><div><h3 class="font-bold">Connection Status</h3><p class="subtle text-xs">Cloud backup and account status</p></div><span id="syncNetworkStatus" class="v3-chip">Checking…</span></div><div id="cloudStatus" class="subtle text-sm mt-3" aria-live="polite">Cloud: not configured</div><div class="mt-3"><div class="flex justify-between text-xs"><span>Auto Sync</span><span id="autoSyncLabel" class="subtle">On</span></div><label class="ios-switch mt-2"><input type="checkbox" id="autoSyncToggle" onchange="setAutoSync(this.checked)"><span></span></label></div><div class="mt-3"><div class="flex justify-between text-xs"><span>Last successful sync</span><span id="lastSyncLabel" class="subtle">Never</span></div></div><div class="sync-progress mt-3"><div id="syncProgressBar"></div></div><p id="syncProgressText" class="subtle text-xs mt-2">Ready to sync</p><button class="btn primary w-full mt-3" onclick="cloudSync()">Sync Now</button></div>
-  <div class="card p-4"><h2 class="font-bold text-lg mb-3">Cloud Account & Sync</h2><p class="subtle text-sm mb-3">Sign in to back up your data and manage your Firebase cloud connection.</p><div class="space-y-2"><label class="text-xs subtle">Firebase web config (JSON)</label><textarea class="input" id="firebaseConfig" rows="5" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'></textarea><button class="btn w-full" onclick="saveFirebaseConfig()">Save Firebase config</button><div class="flex gap-2"><button class="btn primary flex-1" onclick="loginGoogle()">Sign in with Google</button></div><div class="mt-3 rounded-xl border border-[var(--line)] p-3 space-y-2"><div class="font-semibold text-sm">Email / Password sign in</div><label class="text-xs subtle" for="emailAuthEmail">Email address</label><input class="input" id="emailAuthEmail" type="email" autocomplete="username" placeholder="name@example.com"><label class="text-xs subtle" for="emailAuthPassword">Password (minimum 8 characters)</label><input class="input" id="emailAuthPassword" type="password" autocomplete="current-password" placeholder="Enter password"><div class="rounded-xl border border-[var(--line)] p-3 space-y-2"><p class="text-xs font-semibold">Account registration consent (English only)</p><label class="flex items-start gap-2 text-xs"><input id="legalPrivacyCheck" type="checkbox" class="mt-0.5"><span>I have read and agree to the <button type="button" class="underline text-blue-400" onclick="showLegalDocument('privacy')">Privacy Policy</button>.</span></label><label class="flex items-start gap-2 text-xs"><input id="legalTermsCheck" type="checkbox" class="mt-0.5"><span>I have read and agree to the <button type="button" class="underline text-blue-400" onclick="showLegalDocument('terms')">Terms & Conditions</button>.</span></label><p class="subtle text-[10px]">Both boxes are required before Google sign-in or creating a new account. Existing email/password users can sign in without accepting them again.</p></div><div class="flex flex-wrap gap-2"><button class="btn primary flex-1" onclick="emailSignIn()">Sign in</button><button class="btn flex-1" onclick="emailSignUp()">Create account</button></div><button class="btn w-full" onclick="emailResetPassword()">Forgot password?</button><p id="emailAuthStatus" class="subtle text-xs" aria-live="polite"></p></div>
+  <div class="card p-4 sync-status-card"><div class="flex items-center justify-between gap-3"><div><h3 class="font-bold">Connection Status</h3><p class="subtle text-xs">Cloud backup and account status</p></div><span id="syncNetworkStatus" class="v3-chip">Checking…</span></div><div id="cloudStatus" class="subtle text-sm mt-3" aria-live="polite">Cloud: not configured</div><div class="mt-3"><div class="flex justify-between text-xs"><span>Auto Sync</span><span id="autoSyncLabel" class="subtle">On</span></div><label class="ios-switch mt-2"><input type="checkbox" id="autoSyncToggle" onchange="setAutoSync(this.checked)"><span></span></label></div><div class="mt-3"><div class="flex justify-between text-xs"><span>Last successful sync</span><span id="lastSyncLabel" class="subtle">Never</span></div></div><div class="sync-progress mt-3"><div id="syncProgressBar"></div></div><p id="syncProgressText" class="subtle text-xs mt-2">Ready to sync</p><button class="btn primary w-full mt-3" onclick="cloudSync()">Sync Now</button></div>
+  <div class="card p-4 sync-account-card"><div class="sync-section-heading"><span class="sync-section-icon">☁</span><div><h2 class="font-bold text-lg mb-1">Cloud Account & Sync</h2><p class="subtle text-xs">Connect your account and manage backups</p></div></div><p class="subtle text-sm mb-3">Sign in to back up your data and manage your Firebase cloud connection.</p><div class="space-y-2"><label class="text-xs subtle">Firebase web config (JSON)</label><textarea class="input" id="firebaseConfig" rows="5" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'></textarea><button class="btn w-full" onclick="saveFirebaseConfig()">Save Firebase config</button><div class="flex gap-2"><button class="btn primary flex-1" onclick="loginGoogle()">Sign in with Google</button></div><div class="mt-3 rounded-xl border border-[var(--line)] p-3 space-y-2"><div class="font-semibold text-sm">Email / Password sign in</div><label class="text-xs subtle" for="emailAuthEmail">Email address</label><input class="input" id="emailAuthEmail" type="email" autocomplete="username" placeholder="name@example.com"><label class="text-xs subtle" for="emailAuthPassword">Password (minimum 8 characters)</label><input class="input" id="emailAuthPassword" type="password" autocomplete="current-password" placeholder="Enter password"><div class="rounded-xl border border-[var(--line)] p-3 space-y-2"><p class="text-xs font-semibold">Account registration consent (English only)</p><label class="flex items-start gap-2 text-xs"><input id="legalPrivacyCheck" type="checkbox" class="mt-0.5"><span>I have read and agree to the <button type="button" class="underline text-blue-400" onclick="showLegalDocument('privacy')">Privacy Policy</button>.</span></label><label class="flex items-start gap-2 text-xs"><input id="legalTermsCheck" type="checkbox" class="mt-0.5"><span>I have read and agree to the <button type="button" class="underline text-blue-400" onclick="showLegalDocument('terms')">Terms & Conditions</button>.</span></label><p class="subtle text-[10px]">Both boxes are required before Google sign-in or creating a new account. Existing email/password users can sign in without accepting them again.</p></div><div class="flex flex-wrap gap-2"><button class="btn primary flex-1" onclick="emailSignIn()">Sign in</button><button class="btn flex-1" onclick="emailSignUp()">Create account</button></div><button class="btn w-full" onclick="emailResetPassword()">Forgot password?</button><p id="emailAuthStatus" class="subtle text-xs" aria-live="polite"></p></div>
 </div>
 
-  <div class="card p-4"><h3 class="font-bold">Account</h3><p class="subtle text-xs mt-1">Sign out of the connected Google account on this device.</p><button class="btn w-full mt-3" onclick="logoutGoogle()">Google Logout</button></div>
+  <div class="card p-4 sync-account-actions"><h3 class="font-bold">Account</h3><p class="subtle text-xs mt-1">Sign out of the connected Google account on this device.</p><button class="btn w-full mt-3" onclick="logoutGoogle()">Google Logout</button></div>
 </section>
+<section id="more" class="tabview hidden space-y-4 more-view">
+  <div class="more-header"><span class="dashboard-kicker">TOOLS & PREFERENCES</span><h2 class="dashboard-title">More</h2><p class="subtle text-sm">Everything else in Salary Pro, organised in one place.</p></div>
+  <div class="more-feature-card"><div class="more-feature-icon">⚙</div><div class="flex-1"><b>Settings & preferences</b><p class="subtle text-xs">Salary rules, Security Center, Calendar, reminders, backup and app updates.</p></div><button class="btn primary" type="button" onclick="tab('settings')">Open</button></div>
+  <div class="more-grid">
+    <button type="button" class="more-link-card" onclick="tab('paysheet')"><span class="more-link-icon">▤</span><span><b>Paysheet Scan</b><small>OCR, verify and compare paysheets</small></span><span class="more-chevron">›</span></button>
+    <button type="button" class="more-link-card" onclick="tab('profile')"><span class="more-link-icon">♙</span><span><b>My Profile</b><small>Employee and personal details</small></span><span class="more-chevron">›</span></button>
+    <button type="button" class="more-link-card" onclick="tab('syncCenter')"><span class="more-link-icon">☁</span><span><b>Sync Center</b><small>Cloud consent, account and backup</small></span><span class="more-chevron">›</span></button>
+    <button type="button" class="more-link-card" onclick="tab('about')"><span class="more-link-icon">ⓘ</span><span><b>About & Legal</b><small>App information and privacy documents</small></span><span class="more-chevron">›</span></button>
+  </div>
+  <div class="card p-4 more-preservation-note"><b>All your tools are still here.</b><p class="subtle text-xs mt-1">The new navigation only reorganises access. Existing salary, leave, attendance, security, cloud and offline features remain available.</p></div>
+</section>
+
 </div>
-<div class="subtle text-xs text-center pb-3">Salary Pro Ultimate V3.5.9 · Offline-ready app shell · FLAG_SECURE protects screenshots and Recent Apps previews on Android. AES-256-GCM Master Password vault available on supported devices.</div>
+<div class="app-footer subtle text-xs text-center pb-3">Salary Pro Ultimate V3.6.0 · Offline-ready app shell · FLAG_SECURE protects screenshots and Recent Apps previews on Android. AES-256-GCM Master Password vault available on supported devices.</div>
+<nav id="mainBottomNav" class="main-bottom-nav" aria-label="Main navigation">
+  <button type="button" class="navbtn bottom-nav-item active" data-tab="dashboard" aria-label="Home dashboard" aria-current="page" onclick="tab('dashboard',this)">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Home</span>
+  </button>
+  <button type="button" class="navbtn bottom-nav-item" data-tab="entries" aria-label="Attendance calendar" onclick="tab('entries',this)">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M16 3v4M8 3v4M3 10h18"/></svg><span>Calendar</span>
+  </button>
+  <button type="button" class="navbtn bottom-nav-item" data-tab="history" aria-label="Salary history" onclick="tab('history',this)">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M8 15h3M16 15h.01"/></svg><span>Salary</span>
+  </button>
+  <button type="button" class="navbtn bottom-nav-item" data-tab="sally" aria-label="Sally assistant" onclick="tab('sally',this)">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-2-5.8L4 11l6-2.2zM19 15l1 2.5 2.5 1L20 20l-1 2-1-2-2.5-1 2.5-.5z"/></svg><span>Sally</span>
+  </button>
+  <button type="button" class="navbtn bottom-nav-item" data-tab="more" aria-label="More tools and settings" onclick="tab('more',this)">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span>More</span>
+  </button>
+</nav>
 <dialog id="deleteAccountDialog" class="w-full"><form class="dialog-content space-y-3" onsubmit="event.preventDefault();confirmDeleteAccount()">
   <div class="flex items-center justify-between gap-3"><h2 class="font-bold text-lg text-rose-300">Delete Salary Pro Account</h2><button class="btn" type="button" onclick="document.getElementById('deleteAccountDialog').close()">✕</button></div>
   <p class="subtle text-sm">You are deleting the account <b id="deleteAccountIdentity"></b>.</p>
@@ -827,7 +2052,7 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{an
 <div id="profileGate" class="hidden fixed inset-0 z-40 overflow-y-auto bg-[#07101d]" style="z-index:40"><div class="max-w-lg mx-auto p-5"><div class="card p-5"><h2 class="font-extrabold text-xl mb-1">Complete your profile</h2><p class="subtle text-sm mb-4">ඉදිරියට යාමට * ලකුණු කළ තොරතුරු අනිවාර්යයි. Complete these details to use the app.</p>
 <div class="flex items-center gap-3 mb-4"><div id="gAvatar" class="w-16 h-16 rounded-2xl grid place-items-center text-xl font-extrabold bg-blue-500/20 text-blue-300 overflow-hidden flex-none">👤</div><div class="flex flex-col gap-2"><button class="btn" style="padding:6px 10px;font-size:12px" onclick="document.getElementById('gPhoto').click()">📷 Add photo</button><button class="btn" style="padding:6px 10px;font-size:12px" onclick="loginGoogle()">Use my Google account</button></div><input type="file" id="gPhoto" accept="image/*" class="hidden" onchange="handlePhoto(event)"></div>
 <div class="rounded-xl border border-[var(--line)] p-3 space-y-2 mb-3"><p class="text-xs font-semibold">Account registration consent (English only)</p><label class="flex items-start gap-2 text-xs"><input id="gateLegalPrivacyCheck" type="checkbox" class="mt-0.5"><span>I have read and agree to the <button type="button" class="underline text-blue-400" onclick="showLegalDocument('privacy')">Privacy Policy</button>.</span></label><label class="flex items-start gap-2 text-xs"><input id="gateLegalTermsCheck" type="checkbox" class="mt-0.5"><span>I have read and agree to the <button type="button" class="underline text-blue-400" onclick="showLegalDocument('terms')">Terms & Conditions</button>.</span></label><p class="subtle text-[10px]">Both boxes are required before Google sign-in or account creation.</p></div>
-<div class="space-y-3"><div><label class="text-xs subtle">Full name / සම්පූර්ණ නම *</label><input class="input mt-1" id="g_name" autocomplete="name"></div><div><label class="text-xs subtle">NIC number / ජාතික හැඳුනුම්පත් අංකය *</label><input class="input mt-1" id="g_nic" placeholder="123456789V / 200012345678"></div><div><label class="text-xs subtle">Phone number / දුරකථන අංකය *</label><input class="input mt-1" id="g_phone" type="tel" placeholder="07XXXXXXXX"></div><div><label class="text-xs subtle">Employee ID / සේවක අංකය *</label><input class="input mt-1" id="g_emp"></div><div><label class="text-xs subtle">Email (from your Google account)</label><input class="input mt-1" id="g_email" type="email" readonly placeholder="Filled after Google sign-in"></div></div>
+<div class="space-y-3"><div><label class="text-xs subtle" for="p_name">Full name / සම්පූර්ණ නම *</label><input class="input mt-1" id="g_name" autocomplete="name"></div><div><label class="text-xs subtle" for="p_nic">NIC number / ජාතික හැඳුනුම්පත් අංකය *</label><input class="input mt-1" id="g_nic" placeholder="123456789V / 200012345678"></div><div><label class="text-xs subtle" for="p_phone">Phone number / දුරකථන අංකය *</label><input class="input mt-1" id="g_phone" type="tel" placeholder="07XXXXXXXX"></div><div><label class="text-xs subtle" for="p_employeeId">Employee ID / සේවක අංකය *</label><input class="input mt-1" id="g_emp"></div><div><label class="text-xs subtle">Email (from your Google account)</label><input class="input mt-1" id="g_email" type="email" readonly placeholder="Filled after Google sign-in"></div></div>
 <p id="gErr" class="text-rose-400 text-xs font-semibold mt-3"></p><button class="btn primary w-full mt-3" onclick="saveGate()">Save and continue</button></div></div></div>
 <div id="lockOverlay" class="hidden fixed inset-0 z-50 bg-[#07101d] flex items-center justify-center p-4" style="z-index:50"><div class="card p-6 max-w-sm w-full text-center"><div class="text-3xl mb-2">🔒</div><h2 class="font-bold text-xl">Salary Pro locked</h2><p class="subtle text-sm mt-1">Enter your PIN to continue</p><input class="input text-center text-xl tracking-[.5em] mt-4" id="unlockPin" type="password" inputmode="numeric" maxlength="6" placeholder="••••••"><button class="btn primary w-full mt-3" onclick="unlock()">Unlock</button><button class="btn w-full mt-2" onclick="unlockBio()">Use fingerprint / face</button><p id="unlockErr" class="text-red-400 text-sm mt-2"></p></div></div>
 <script src="./native-auth.js"></script>
@@ -1026,7 +2251,7 @@ let lang='en',chart,fbApp,auth,db,functions,user,fbAuthListener=null,authStateIn
 let appReady=false,vaultBootPending=false,vaultSaveQueue=Promise.resolve(),calendarConnectBusy=false,pendingTotpSecret=null,pendingSmsVerificationId=null,pendingSmsRecaptcha=null,mfaResolver=null,mfaChallengeHint=null,mfaMode='enroll',recoveryChannel='email',recoveryToken=null;
 function persist(){
  try{
-  state.appVersion='3.5.9';state.migratedAt=state.migratedAt||new Date().toISOString();
+  state.appVersion='3.6.0';state.migratedAt=state.migratedAt||new Date().toISOString();
   if(localStorage.getItem('salaryProVaultEnabled')==='1'){
    if(!window.SalaryProVault?.isUnlocked())throw new Error('The secure vault is locked. Unlock it before saving changes.');
    const snapshot=JSON.parse(JSON.stringify(state));
@@ -1101,7 +2326,7 @@ function queueCloudSync(){
 }
 function persistLocalOnly(){
  try{
-  state.appVersion='3.5.9';state.migratedAt=state.migratedAt||new Date().toISOString();
+  state.appVersion='3.6.0';state.migratedAt=state.migratedAt||new Date().toISOString();
   if(localStorage.getItem('salaryProVaultEnabled')==='1'){
    if(!window.SalaryProVault?.isUnlocked())return false;
    const snapshot=JSON.parse(JSON.stringify(state));vaultSaveQueue=vaultSaveQueue.catch(()=>{}).then(()=>window.SalaryProVault.updateState(snapshot));
@@ -1164,7 +2389,7 @@ function renderSmartInsights(){
  host.innerHTML=items.map(x=>`<div class="security-card" style="padding:11px 12px"><div class="subtle text-[10px] font-semibold uppercase tracking-wide">${x.label}</div><div class="font-extrabold text-base mt-1" style="font-variant-numeric:tabular-nums">${x.value}</div><div class="subtle text-[10px] mt-1">${x.note}</div></div>`).join('');
 }
 function renderCore(){let c=calc(),e=entriesFor();document.getElementById('net').textContent=money(c.net);document.getElementById('otTotal').textContent=money(c.otPay);document.getElementById('otHint').textContent=c.ot+' hours logged';document.getElementById('incentive').textContent=money(c.inc);document.getElementById('leaveCount').textContent=c.leave.toFixed(2);let items=[['Basic salary',c.base],['COLA',c.cola],['Incentive',c.inc]];if(c.ot125Hours)items.push(['OT 1.25 / 1.0 ('+c.ot125Hours+' h)',c.ot125Pay]);if(c.ot150Hours)items.push(['OT 1.5 ('+c.ot150Hours+' h)',c.ot150Pay]);if(c.legacyOtHours)items.push(['Legacy OT ('+c.legacyOtHours+' h)',c.legacyOtPay]);items.push(['Bata',c.bataPay]);for(const x of c.payrollEarnings)items.push([x.name,x.amount]);items.push(['Gross pay',c.gross],['W & OP / Employee EPF deduction',-c.epf],['Employer EPF (informational)',c.employerEpf],['ETF employer (informational)',c.etf],['Advance',-c.advance]);for(const x of c.payrollDeductions)items.push([x.name,-x.amount]);items.push(['Unpaid leave deduction ('+c.leaveCutDays.toFixed(2)+' days)',-c.leaveCut],['Net salary',c.net]);document.getElementById('breakdown').innerHTML=items.map(([n,v])=>'<div class="flex justify-between gap-2 border-b border-[var(--line)] py-2"><span class="subtle">'+esc(n)+'</span><b>'+money(v)+'</b></div>').join('');let rows=e.map(x=>'<tr><td>'+x.date+'</td><td>'+labelType(x.type)+'</td><td>'+(x.type==='ot'?x.hours+' h · '+(x.otCategory==='ot125'?'1.25 / 1.0':x.otCategory==='ot150'?'1.5':'legacy'):'—')+'</td><td>'+esc(x.note||'')+'</td><td><button class="btn" onclick="editEntry(\''+x.id+'\')">Edit</button> <button class="btn" onclick="delEntry(\''+x.id+'\')">Delete</button></td></tr>').join('');document.getElementById('dashEntries').innerHTML=rows||'<tr><td colspan="5" class="subtle">No records for this month yet.</td></tr>';document.getElementById('allEntries').innerHTML=rows||'<tr><td colspan="5" class="subtle">No records yet.</td></tr>';renderHistory();renderChart();renderOTLedger();renderAnnualLeaveSummary(month());renderAttendanceCalendar(month());let set=(id,v)=>{let n=document.getElementById(id);if(n)n.textContent=v};set('activityRecords',e.length);set('activityOT',c.ot.toFixed(2)+' h');set('activityLeave',c.leave.toFixed(2));set('activityBata',c.bata)}
-function renderAttendanceCalendar(m=month()){const host=document.getElementById('attendanceCalendar'),label=document.getElementById('calendarMonthLabel');if(!host)return;const [year,monthNum]=m.split('-').map(Number),weekStart=localStorage.getItem('salaryProWeekStart')==='1'?1:0,first=(new Date(year,monthNum-1,1).getDay()-weekStart+7)%7,days=new Date(year,monthNum,0).getDate(),today=localDateString();const weekdays=document.getElementById('attendanceCalendarWeekdays'),labels=lang==='si'?['ඉරිදා','සඳුදා','අඟහරුවාදා','බදාදා','බ්‍රහස්පතින්දා','සිකුරාදා','සෙනසුරාදා']:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];if(weekdays)weekdays.innerHTML=Array.from({length:7},(_,i)=>'<span>'+labels[(weekStart+i)%7]+'</span>').join('');if(label)label.textContent=new Intl.DateTimeFormat(undefined,{month:'long',year:'numeric'}).format(new Date(year,monthNum-1,1));const byDate={};for(const e of state.entries.filter(x=>x.date.startsWith(m)))(byDate[e.date]??=[]).push(e);const cells=[];for(let i=0;i<first;i++)cells.push('<div class="calendar-day outside" aria-hidden="true"></div>');for(let d=1;d<=days;d++){const date=`${m}-${String(d).padStart(2,'0')}`,list=byDate[date]||[],tags=list.map(e=>{if(e.type==='ot')return `<span>OT ${Number(e.hours||0).toFixed(1)}h</span>`;return `<span>${({cas:'C',med:'M',half:'½',short:'S',duty:'D',bata:'B'})[e.type]||''}</span>`}).join('');cells.push(`<button type="button" class="calendar-day ${date===today?'today':''}" onclick="openEntryForDate('${date}')" aria-label="Add entry for ${date}"><span class="day-number">${d}</span><span class="day-items">${tags}</span></button>`)}host.innerHTML=cells.join('')}function openEntryForDate(date){openEntry();document.getElementById('entryDate').value=date}
+function renderAttendanceCalendar(m=month()){const host=document.getElementById('attendanceCalendar'),label=document.getElementById('calendarMonthLabel');if(!host)return;const [year,monthNum]=m.split('-').map(Number),weekStart=localStorage.getItem('salaryProWeekStart')==='1'?1:0,first=(new Date(year,monthNum-1,1).getDay()-weekStart+7)%7,days=new Date(year,monthNum,0).getDate(),today=localDateString();const weekdays=document.getElementById('attendanceCalendarWeekdays'),labels=lang==='si'?['ඉරිදා','සඳුදා','අඟහරුවාදා','බදාදා','බ්‍රහස්පතින්දා','සිකුරාදා','සෙනසුරාදා']:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];if(weekdays)weekdays.innerHTML=Array.from({length:7},(_,i)=>'<span>'+labels[(weekStart+i)%7]+'</span>').join('');if(label)label.textContent=new Intl.DateTimeFormat(undefined,{month:'long',year:'numeric'}).format(new Date(year,monthNum-1,1));const byDate={};for(const e of state.entries.filter(x=>x.date.startsWith(m)))(byDate[e.date]??=[]).push(e);const cells=[];for(let i=0;i<first;i++)cells.push('<div class="calendar-day outside" aria-hidden="true"></div>');for(let d=1;d<=days;d++){const date=`${m}-${String(d).padStart(2,'0')}`,list=byDate[date]||[],tags=list.map(e=>{if(e.type==='ot')return `<span class="attendance-tag attendance-tag-ot">OT ${Number(e.hours||0).toFixed(1)}h</span>`;const tagType=({cas:'cas',med:'med',half:'half',short:'short',duty:'duty',bata:'bata'})[e.type]||'other';return `<span class="attendance-tag attendance-tag-${tagType}">${({cas:'C',med:'M',half:'½',short:'S',duty:'D',bata:'B'})[e.type]||''}</span>`}).join('');cells.push(`<button type="button" class="calendar-day ${date===today?'today':''}" onclick="openEntryForDate('${date}')" aria-label="Add entry for ${date}"><span class="day-number">${d}</span><span class="day-items">${tags}</span></button>`)}host.innerHTML=cells.join('')}function openEntryForDate(date){openEntry();document.getElementById('entryDate').value=date}
 function renderAnnualLeaveSummary(m=month()){const c=calc(m),el=document.getElementById('annualLeaveSummary'),quotaLabel=document.getElementById('annualLeaveQuotaLabel');if(quotaLabel)quotaLabel.textContent=c.casualQuota+' Casual + '+c.medicalQuota+' Medical';if(!el)return;const pct=(used,quota)=>quota>0?Math.min(100,used/quota*100):0;el.innerHTML=`<div><div class="flex justify-between gap-2 text-sm mb-1"><b>Casual Leave</b><span>${c.casualRemaining.toFixed(1)} / ${c.casualQuota} days left</span></div><div class="h-2 rounded-full bg-slate-500/20 overflow-hidden"><div class="h-full rounded-full bg-blue-400" style="width:${pct(c.casualUsedYtd,c.casualQuota)}%"></div></div><div class="subtle text-xs mt-1">Used: ${c.casualUsedYtd.toFixed(1)} · Paid quota: ${c.casualQuota}</div></div><div><div class="flex justify-between gap-2 text-sm mb-1"><b>Medical Leave</b><span>${c.medicalRemaining.toFixed(1)} / ${c.medicalQuota} days left</span></div><div class="h-2 rounded-full bg-slate-500/20 overflow-hidden"><div class="h-full rounded-full bg-emerald-400" style="width:${pct(c.medicalUsedYtd,c.medicalQuota)}%"></div></div><div class="subtle text-xs mt-1">Used: ${c.medicalUsedYtd.toFixed(1)} · Paid quota: ${c.medicalQuota}</div></div>`}
 function labelType(t){return ({med:'Medical',cas:'Casual',half:'Half day',short:'Short leave',duty:'Duty leave',ot:'Overtime',bata:'Bata'})[t]||t}function esc(t){return String(t).replace(/[&<>"']/g,a=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[a]))}
 function openEntry(){document.getElementById('editId').value='';document.getElementById('entryDate').value=localDateString();document.getElementById('entryType').value='med';document.getElementById('entryHours').value=1;document.getElementById('entryOTCategory').value='ot125';document.getElementById('entryNote').value='';document.getElementById('entryTitle').textContent='Add entry';entryTypeChanged();entryDialog.showModal()}function entryTypeChanged(){document.getElementById('hoursBox').classList.toggle('hidden',entryType.value!=='ot');document.getElementById('otCategoryBox').classList.toggle('hidden',entryType.value!=='ot')}
@@ -1181,7 +2406,7 @@ function renderChart(){
  const width=Math.max(280,Math.floor(canvas.clientWidth||canvas.parentElement?.clientWidth||320)),height=245,dpr=Math.max(1,window.devicePixelRatio||1);
  canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);canvas.style.width='100%';canvas.style.height=height+'px';
  const ctx=canvas.getContext('2d');if(!ctx)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
- const css=getComputedStyle(document.body),muted=css.getPropertyValue('--muted').trim()||'#92a5bd',line=css.getPropertyValue('--line').trim()||'#23354a',accent=css.getPropertyValue('--accent').trim()||'#64a8ff',txt=css.getPropertyValue('--txt').trim()||'#edf4ff';
+ const css=getComputedStyle(document.body),muted=css.getPropertyValue('--muted').trim()||'#92a5bd',line=css.getPropertyValue('--line').trim()||'#23354a',accent=css.getPropertyValue('--v36-chart-accent').trim()||css.getPropertyValue('--accent').trim()||'#64a8ff',txt=css.getPropertyValue('--txt').trim()||'#edf4ff';
  const left=68,right=12,top=12,bottom=38,plotW=width-left-right,plotH=height-top-bottom;
  const maxValue=Math.max(1000,...hist.map(x=>Math.max(0,x[1])))*1.15;
  ctx.font='11px Inter, sans-serif';ctx.textBaseline='middle';ctx.textAlign='right';ctx.fillStyle=muted;ctx.strokeStyle=line;ctx.lineWidth=1;
@@ -1193,7 +2418,7 @@ function renderChart(){
  points.forEach(p=>{ctx.beginPath();ctx.arc(p.x,p.y,4,0,Math.PI*2);ctx.fillStyle=accent;ctx.fill();ctx.strokeStyle=txt;ctx.lineWidth=1.5;ctx.stroke();});
  ctx.fillStyle=muted;ctx.textAlign='center';ctx.textBaseline='top';points.forEach(p=>ctx.fillText(p.label,p.x,height-bottom+10));
 }
-function tab(id,btn){if(id==='profile')loadProfile();if(id==='paysheet')renderPaysheets();document.querySelectorAll('.tabview').forEach(x=>x.classList.add('hidden'));const page=document.getElementById(id);if(!page)return;page.classList.remove('hidden');document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));(btn||document.querySelector('[data-tab='+id+']'))?.classList.add('active');if(id==='settings'){closeSettingsPage();buildSettings();renderLockSettings();renderSecurityPreferences();renderCalendarSettings();renderAppPreferences()}if(id==='syncCenter')renderSyncSettings()}
+function tab(id,btn){if(id==='profile')loadProfile();if(id==='paysheet')renderPaysheets();document.querySelectorAll('.tabview').forEach(x=>x.classList.add('hidden'));const page=document.getElementById(id);if(!page)return;page.classList.remove('hidden');const primaryTab=['dashboard','entries','history','sally'].includes(id)?id:'more';document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));(btn||document.querySelector('[data-tab='+primaryTab+']'))?.classList.add('active');if(id==='settings'){closeSettingsPage();buildSettings();renderLockSettings();renderSecurityPreferences();renderCalendarSettings();renderAppPreferences()}if(id==='syncCenter')renderSyncSettings();window.scrollTo?.({top:0,behavior:'smooth'})}
 function openSettingsPage(key){const page=document.getElementById('settingsPage-'+key);if(!page)return false;document.getElementById('settingsHome')?.classList.add('hidden');document.querySelectorAll('#settings .settings-subpage').forEach(x=>x.classList.add('hidden'));page.classList.remove('hidden');const search=document.getElementById('settingsSearch');if(search){search.value='';filterSettings('')}window.scrollTo?.({top:0,behavior:'smooth'});if(key==='updates')checkForAppUpdates(false);if(key==='security'){renderLockSettings();renderSecurityPreferences();}return true}
 function closeSettingsPage(){document.querySelectorAll('#settings .settings-subpage').forEach(x=>x.classList.add('hidden'));document.getElementById('settingsHome')?.classList.remove('hidden');const search=document.getElementById('settingsSearch');if(search&&search.value){search.value='';filterSettings('')}return true}
 function filterSettings(query){const q=String(query||'').trim().toLocaleLowerCase();document.querySelectorAll('#settings .settings-home-item').forEach(item=>{item.classList.toggle('hidden',!!q&&!item.textContent.toLocaleLowerCase().includes(q))});document.querySelectorAll('#settings .settings-home-group').forEach(group=>{group.classList.toggle('hidden',!group.querySelector('.settings-home-item:not(.hidden)'))});}
@@ -1378,8 +2603,8 @@ function toggleTheme(){document.body.classList.toggle('light');localStorage.sala
 // Robust bilingual UI: translate exact UI text nodes, including dynamically rendered rows.
 const SI_TEXT={
 'Dashboard':'පාලක පුවරුව','Attendance & OT':'පැමිණීම සහ අතිකාල','Salary History':'වැටුප් ඉතිහාසය','My Profile':'මගේ පැතිකඩ','Settings & Sync':'සැකසුම් සහ සමමුහුර්තකරණය','Monthly overview':'මාසික සාරාංශය','Salary and attendance overview':'වැටුප් සහ පැමිණීමේ සාරාංශය','Net salary / අතට ලැබෙන':'ශුද්ධ වැටුප / අතට ලැබෙන','After deductions':'අඩුකිරීම්වලින් පසු','Overtime / OT':'අතිකාල / OT','OT recorded':'සටහන් කළ OT','Incentive':'දිරි දීමනාව','Attendance based':'පැමිණීම මත පදනම්ව','Leave count':'නිවාඩු ගණන','Weighted leave total':'බරිත නිවාඩු එකතුව','Salary breakdown':'වැටුප් විස්තරය','Monthly salary trend':'මාසික වැටුප් ප්‍රවණතාව','OT payout tracking / ගෙවිය යුතු OT':'OT ගෙවීම් සටහන','Mark each month as paid when received':'ලැබුණු විට මාසය ගෙවා අවසන් ලෙස සලකුණු කරන්න','OT earned month':'OT උපයාගත් මාසය','Hours':'පැය','Amount':'මුදල','Expected payout':'අපේක්ෂිත ගෙවීම','Status':'තත්ත්වය','This month\'s entries':'මෙම මාසයේ සටහන්','Add Entry':'සටහනක් එක් කරන්න','Add entry':'සටහනක් එක් කරන්න','Attendance calendar / පැමිණීමේ දින දර්ශනය':'පැමිණීමේ දින දර්ශනය','Attendance & OT entries':'පැමිණීම සහ OT සටහන්','Edit or remove records any time':'ඕනෑම වේලාවක සටහන් සංස්කරණය හෝ මකා දැමිය හැක','Date':'දිනය','Type':'වර්ගය','Note':'සටහන','Actions':'ක්‍රියාමාර්ග','Saved salary months':'සුරැකි වැටුප් මාස','Save current month':'වත්මන් මාසය සුරකින්න','Save monthly snapshots to keep historical values':'පැරණි අගයන් තබාගැනීමට මාසික සාරාංශ සුරකින්න','Personal Details':'පුද්ගලික විස්තර','Change photo':'ඡායාරූපය වෙනස් කරන්න','Remove':'ඉවත් කරන්න','Full name / සම්පූර්ණ නම *':'සම්පූර්ණ නම *','NIC number / ජාතික හැඳුනුම්පත් අංකය *':'ජාතික හැඳුනුම්පත් අංකය *','Phone number / දුරකථන අංකය *':'දුරකථන අංකය *','Employee ID / සේවක අංකය *':'සේවක අංකය *','Workplace / සේවා ස්ථානය':'සේවා ස්ථානය','Job title / තනතුර':'තනතුර','Address / ලිපිනය':'ලිපිනය','Email / ඊමේල් (from your Google account)':'ඊමේල් (Google ගිණුමෙන්)','Save personal details':'පුද්ගලික විස්තර සුරකින්න','Clear fields':'හිස් කරන්න','Profile preview':'පැතිකඩ පෙරදසුන','Salary settings':'වැටුප් සැකසුම්','Save salary settings':'වැටුප් සැකසුම් සුරකින්න','Security & Cloud':'ආරක්ෂාව සහ Cloud','Sign in with Google to back up your data to the cloud and to import your Google Calendar. Your Firebase settings are already built in.':'ඔබගේ දත්ත Cloud වෙත උපස්ථ කිරීමට සහ Google Calendar ආයාත කිරීමට Google සමඟ ඇතුළු වන්න. Firebase සැකසුම් දැනටමත් ඇතුළත් කර ඇත.','Firebase web config (JSON)':'Firebase Web සැකසුම (JSON)','Save Firebase config':'Firebase සැකසුම සුරකින්න','Sign in with Google':'Google සමඟ ඇතුළු වන්න','Sync now':'දැන් සමමුහුර්ත කරන්න','Import selected month from Google Calendar':'Google Calendar වෙතින් තෝරාගත් මාසය ආයාත කරන්න','Set / Change PIN':'PIN සකසන්න / වෙනස් කරන්න','Lock now':'දැන් අගුළු දමන්න','Enable fingerprint / face':'ඇඟිලි සලකුණ / මුහුණ සක්‍රිය කරන්න','Turn off fingerprint / face':'ඇඟිලි සලකුණ / මුහුණ අක්‍රිය කරන්න','Screen Capture Protection':'තිර රූගත කිරීමේ ආරක්ෂාව','Block screenshots, screen recording and Recent Apps previews':'තිර රූප, තිර පටිගත කිරීම් සහ Recent Apps පෙරදසුන් අවහිර කරන්න','Protection is ON. Screenshots and screen recordings are blocked.':'ආරක්ෂාව ක්‍රියාත්මකයි. තිර රූප සහ තිර පටිගත කිරීම් අවහිර කර ඇත.','Protection is OFF. Screenshots and screen recordings are allowed on this device.':'ආරක්ෂාව අක්‍රියයි. මෙම උපාංගයේ තිර රූප සහ තිර පටිගත කිරීම් කළ හැක.','Account & Data':'ගිණුම සහ දත්ත','Permanently remove your Salary Pro account and associated cloud data':'ඔබගේ Salary Pro ගිණුම සහ සම්බන්ධ Cloud දත්ත ස්ථිරව ඉවත් කරන්න','Delete Account & Data':'ගිණුම සහ දත්ත මකන්න','Delete Salary Pro Account':'Salary Pro ගිණුම මකන්න','This action is permanent.':'මෙම ක්‍රියාව ආපසු හැරවිය නොහැක.','Type DELETE to confirm':'තහවුරු කිරීමට DELETE ටයිප් කරන්න','Delete permanently':'ස්ථිරව මකන්න','Backup / Export':'උපස්ථ / අපනයනය','Download JSON backup':'JSON උපස්ථය බාගන්න','Restore backup':'උපස්ථය නැවත ලබාගන්න','Export CSV':'CSV අපනයනය','Print / Save PDF':'මුද්‍රණය / PDF ලෙස සුරකින්න','Google Logout':'Google වෙතින් ඉවත් වන්න','Theme':'තේමාව','Google Login':'Google පිවිසුම','English':'English','සිංහල':'සිංහල','Medical leave':'වෛද්‍ය නිවාඩු','Casual leave':'අනියම් නිවාඩු','Half day':'අර්ධ දින නිවාඩු','Short leave':'කෙටි නිවාඩු','Duty leave':'රාජකාරි නිවාඩු','Overtime':'අතිකාල','Bata':'බටා','Edit':'සංස්කරණය','Delete':'මකන්න','View':'බලන්න','Paid':'ගෙවා ඇත','Pending':'බලාපොරොත්තුවෙන්','No records yet.':'තවම සටහන් නැත.','No saved months yet.':'සුරැකි මාස නැත.','No records for this month yet.':'මෙම මාසයට තවම සටහන් නැත.','No saved paysheets':'සුරැකි වැටුප් පත්‍රිකා නැත.',
-// Additional complete labels used by the current V3.5.9 screens and dialogs.
-'Personal payroll & attendance manager · V3.5.9':'පුද්ගලික වැටුප් සහ පැමිණීමේ කළමනාකරණය · V3.5.9',
+// Additional complete labels used by the current V3.6.0 screens and dialogs.
+'Personal payroll & attendance manager · V3.6.0':'පුද්ගලික වැටුප් සහ පැමිණීමේ කළමනාකරණය · V3.6.0',
 'Loading date…':'දිනය පූරණය වෙමින්…','Salary and attendance overview':'වැටුප් සහ පැමිණීමේ සාරාංශය',
 'OT recorded':'සටහන් කළ අතිකාල','Attendance based':'පැමිණීම මත පදනම්ව','Weighted leave total':'බරිත නිවාඩු එකතුව','Smart insights':'බුද්ධිමත් විශ්ලේෂණ','A live overview from your saved records':'සුරැකි සටහන් මත පදනම් වූ සජීවී සාරාංශය','Live':'සජීවී','Today\'s records':'අද දින සටහන්','No entry saved':'සටහනක් සුරැකී නැත','Attendance / OT recorded today':'අද පැමිණීම / OT සටහන් කර ඇත','Add an entry when you have duty or OT':'රාජකාරි හෝ OT ඇති විට සටහනක් එක් කරන්න','Overtime this month':'මෙම මාසයේ අතිකාල','hours':'පැය','estimated OT pay':'ඇස්තමේන්තුගත OT ගෙවීම','No overtime hours recorded yet':'තවම OT පැය සටහන් කර නැත','Casual leave remaining':'ඉතිරි අනියම් නිවාඩු','Medical leave remaining':'ඉතිරි වෛද්‍ය නිවාඩු','days':'දින','Annual paid leave balance':'වාර්ෂික වැටුප් සහිත නිවාඩු ශේෂය','Annual paid quota exceeded this month':'මෙම මාසයේ වාර්ෂික වැටුප් සහිත හිමිකම ඉක්මවා ඇත','Annual paid leave balance':'වාර්ෂික වැටුප් සහිත නිවාඩු ශේෂය','Estimated net salary':'ඇස්තමේන්තුගත ශුද්ධ වැටුප','Estimate based on current settings and entries':'වත්මන් සැකසුම් සහ සටහන් මත පදනම් වූ ඇස්තමේන්තුව','Suggested next step':'ඊළඟට කළ යුතු දේ','Review OT payout':'OT ගෙවීම් පරීක්ෂා කරන්න','Check attendance records':'පැමිණීමේ සටහන් පරීක්ෂා කරන්න','Open Salary History / OT payout tracking':'වැටුප් ඉතිහාසය / OT ගෙවීම් සටහන විවෘත කරන්න','Make sure all duty and leave entries are up to date':'රාජකාරි සහ නිවාඩු සටහන් යාවත්කාලීන බව තහවුරු කරන්න',
 'Saved data needs recovery':'සුරැකි දත්ත නැවත ලබාගැනීම අවශ්‍යයි','Download raw recovery copy':'මුල් දත්ත පිටපත බාගන්න',
@@ -1397,12 +2622,12 @@ const SI_TEXT={
 'ඔබගේ පුද්ගලික සහ රැකියා තොරතුරු මෙතැනින් ඇතුළත් කරන්න':'ඔබගේ පුද්ගලික සහ රැකියා තොරතුරු මෙතැනින් ඇතුළත් කරන්න',
 '📷 Change photo':'📷 ඡායාරූපය වෙනස් කරන්න','මෙම තොරතුරු ඔබගේ Salary Pro data සමඟ මෙම device/browser එකේ save වේ. Cloud sync සකසා ඇත්නම් backup සමඟ sync කළ හැක.':'මෙම තොරතුරු ඔබගේ Salary Pro දත්ත සමඟ මෙම උපාංගයේ සුරැකේ. Cloud සමමුහුර්තකරණය සකසා ඇත්නම් උපස්ථය සමඟ සමමුහුර්ත කළ හැක.',
 'Fingerprint/face unlock asks for your phone fingerprint or face when the app opens, when the screen turns on again, and after Google sign-in. Like the PIN, it protects the app on this device only; it does not encrypt your data.':'ඇඟිලි සලකුණ / මුහුණ මඟින් අගුළු හැරීම යෙදුම විවෘත කරන විට, තිරය නැවත සක්‍රිය කරන විට සහ Google පිවිසුමෙන් පසු තහවුරු කිරීම ඉල්ලයි. මෙය මෙම උපාංගයේ ප්‍රවේශය පමණක් සීමා කරයි; දත්ත සංකේතනය නොකරයි.',
-'Salary Pro Ultimate V3.5.9 · Offline-ready app shell · AES-256-GCM Master Password vault and local reminder scheduling available on supported devices.':'Salary Pro Ultimate V3.5.9 · අන්තර්ජාලය නොමැතිවද භාවිත කළ හැක · දත්ත මෙම බ්‍රවුසරයේ සුරැකේ. PIN සහ ජෛවමිතික අගුළු දත්ත සංකේතනය නොකරයි.',
+'Salary Pro Ultimate V3.6.0 · Offline-ready app shell · AES-256-GCM Master Password vault and local reminder scheduling available on supported devices.':'Salary Pro Ultimate V3.6.0 · අන්තර්ජාලය නොමැතිවද භාවිත කළ හැක · දත්ත මෙම බ්‍රවුසරයේ සුරැකේ. PIN සහ ජෛවමිතික අගුළු දත්ත සංකේතනය නොකරයි.',
 'Complete your profile':'ඔබගේ පැතිකඩ සම්පූර්ණ කරන්න','Complete these details to use the app.':'යෙදුම භාවිත කිරීමට මෙම තොරතුරු සම්පූර්ණ කරන්න.',
 '📷 Add photo':'📷 ඡායාරූපයක් එක් කරන්න','Use my Google account':'මගේ Google ගිණුම භාවිත කරන්න','Email (from your Google account)':'ඊමේල් (Google ගිණුමෙන්)','Save and continue':'සුරකින්න සහ ඉදිරියට යන්න',
 'Salary Pro locked':'Salary Pro අගුළු දමා ඇත','Enter your PIN to continue':'ඉදිරියට යාමට PIN අංකය ඇතුළත් කරන්න','Unlock':'අගුළු හරින්න','Use fingerprint / face':'ඇඟිලි සලකුණ / මුහුණ භාවිත කරන්න',
 'No personal details saved yet.':'තවම පුද්ගලික විස්තර සුරැකී නැත.','No records for this month yet.':'මෙම මාසයට තවම සටහන් නැත.','No records yet.':'තවම සටහන් නැත.',
-'Google: Signed in':'Google: පිවිස ඇත','Cloud: not configured':'Cloud: සකසා නැත','Cloud: configured, signed out':'Cloud: සකසා ඇත, පිවිසී නැත','Email / Password sign in':'ඊමේල් / මුරපදය මඟින් පිවිසීම','Email address':'ඊමේල් ලිපිනය','Password (minimum 8 characters)':'මුරපදය (අවම අකුරු 6)','Sign in':'පිවිසෙන්න','Create account':'ගිණුමක් සාදන්න','Forgot password?':'මුරපදය අමතකද?','Sign out':'ඉවත් වන්න','Personal payroll & attendance manager · V3.5.9':'පුද්ගලික වැටුප් සහ පැමිණීමේ කළමනාකරණය · V3.5.9','Paysheet Scan':'වැටුප් පත්‍රිකා පරීක්ෂාව','Monthly overview':'මාසික සාරාංශය','21 Casual + 24 Medical':'අනියම් දින 21 + වෛද්‍ය දින 24','Salary breakdown':'වැටුප් විස්තරය','Monthly salary trend':'මාසික වැටුප් ප්‍රවණතාව','Mark each month as paid when received':'ගෙවීම ලැබුණු විට මාසය ගෙවා අවසන් ලෙස සලකුණු කරන්න','OT earned month':'OT උපයාගත් මාසය','Expected payout':'අපේක්ෂිත ගෙවීම',"This month's entries":'මෙම මාසයේ සටහන්','Saved salary months':'සුරැකි වැටුප් මාස','Save monthly snapshots to keep historical values':'පැරණි අගයන් තබාගැනීමට මාසික සාරාංශ සුරකින්න','Save current month':'වත්මන් මාසය සුරකින්න','Paysheet photo OCR':'වැටුප් පත්‍රිකා ඡායාරූප OCR','Upload or capture a paysheet photo. Review OCR results before saving.':'වැටුප් පත්‍රිකාවේ ඡායාරූපයක් උඩුගත කරන්න හෝ ගන්න. සුරැකීමට පෙර ප්‍රතිඵල පරීක්ෂා කරන්න.','Scan photo':'ඡායාරූපය පරීක්ෂා කරන්න','OCR text':'OCR පෙළ','Verify values':'අගයන් තහවුරු කරන්න','Net salary':'ශුද්ධ වැටුප','Incentive':'දිරි දීමනාව','Medical':'වෛද්‍ය','Casual':'අනියම්','Half day':'අර්ධ දින','Short leave':'කෙටි නිවාඩු','Duty leave':'රාජකාරි නිවාඩු','Overtime':'අතිකාල','Basic salary':'මූලික වැටුප','Base incentive':'මූලික දිරි දීමනාව','OT hourly rate':'OT පැයක ගාස්තුව','Bata per entry':'එක් සටහනකට බටා','Employee EPF %':'සේවක EPF %','Employer EPF %':'සේවායෝජක EPF %','Employer ETF %':'සේවායෝජක ETF %','Advance deduction':'අත්තිකාරම් අඩු කිරීම','OT payout delay (months)':'OT ගෙවීමේ ප්‍රමාදය (මාස)','Annual Casual paid leave quota':'වාර්ෂික වැටුප් සහිත අනියම් නිවාඩු','Annual Medical paid leave quota':'වාර්ෂික වැටුප් සහිත වෛද්‍ය නිවාඩු','Free short leave count':'නොමිලේ කෙටි නිවාඩු ගණන','Short leave multiplier':'කෙටි නිවාඩු ගුණකය','Medical unpaid-day divisor':'වෛද්‍ය වැටුප් රහිත දින බෙදුම් අගය','Casual unpaid-day divisor':'අනියම් වැටුප් රහිත දින බෙදුම් අගය','Casual Leave':'අනියම් නිවාඩු','Medical Leave':'වෛද්‍ය නිවාඩු','days left':'දින ඉතිරිව ඇත','Used:':'භාවිතා කර ඇත:','Paid quota:':'වැටුප් සහිත හිමිකම:','Gross pay':'දළ වැටුප','Employee EPF deduction':'සේවක EPF අඩු කිරීම','Employer EPF (informational)':'සේවායෝජක EPF (තොරතුරු)','ETF employer (informational)':'සේවායෝජක ETF (තොරතුරු)','Advance':'අත්තිකාරම්','Unpaid leave deduction':'වැටුප් රහිත නිවාඩු අඩු කිරීම','Add OT entries to start tracking payouts.':'OT ගෙවීම් සටහන් කිරීමට OT සටහන් එක් කරන්න.','Mark paid':'ගෙවා ඇත ලෙස සලකුණු කරන්න','Undo paid':'ගෙවූ ලෙස සලකුණු කිරීම ඉවත් කරන්න','No saved months yet.':'සුරැකි මාස නැත.','No records for this month yet.':'මෙම මාසයට තවම සටහන් නැත.','No records yet.':'තවම සටහන් නැත.','No saved paysheets':'සුරැකි වැටුප් පත්‍රිකා නැත.','For':'සඳහා','App net':'යෙදුමේ ශුද්ධ වැටුප','vs paysheet net':'වැටුප් පත්‍රිකාවේ ශුද්ධ වැටුප සමඟ සැසඳීම','not entered':'ඇතුළත් කර නැත' 
+'Google: Signed in':'Google: පිවිස ඇත','Cloud: not configured':'Cloud: සකසා නැත','Cloud: configured, signed out':'Cloud: සකසා ඇත, පිවිසී නැත','Email / Password sign in':'ඊමේල් / මුරපදය මඟින් පිවිසීම','Email address':'ඊමේල් ලිපිනය','Password (minimum 8 characters)':'මුරපදය (අවම අකුරු 6)','Sign in':'පිවිසෙන්න','Create account':'ගිණුමක් සාදන්න','Forgot password?':'මුරපදය අමතකද?','Sign out':'ඉවත් වන්න','Personal payroll & attendance manager · V3.6.0':'පුද්ගලික වැටුප් සහ පැමිණීමේ කළමනාකරණය · V3.6.0','Paysheet Scan':'වැටුප් පත්‍රිකා පරීක්ෂාව','Monthly overview':'මාසික සාරාංශය','21 Casual + 24 Medical':'අනියම් දින 21 + වෛද්‍ය දින 24','Salary breakdown':'වැටුප් විස්තරය','Monthly salary trend':'මාසික වැටුප් ප්‍රවණතාව','Mark each month as paid when received':'ගෙවීම ලැබුණු විට මාසය ගෙවා අවසන් ලෙස සලකුණු කරන්න','OT earned month':'OT උපයාගත් මාසය','Expected payout':'අපේක්ෂිත ගෙවීම',"This month's entries":'මෙම මාසයේ සටහන්','Saved salary months':'සුරැකි වැටුප් මාස','Save monthly snapshots to keep historical values':'පැරණි අගයන් තබාගැනීමට මාසික සාරාංශ සුරකින්න','Save current month':'වත්මන් මාසය සුරකින්න','Paysheet photo OCR':'වැටුප් පත්‍රිකා ඡායාරූප OCR','Upload or capture a paysheet photo. Review OCR results before saving.':'වැටුප් පත්‍රිකාවේ ඡායාරූපයක් උඩුගත කරන්න හෝ ගන්න. සුරැකීමට පෙර ප්‍රතිඵල පරීක්ෂා කරන්න.','Scan photo':'ඡායාරූපය පරීක්ෂා කරන්න','OCR text':'OCR පෙළ','Verify values':'අගයන් තහවුරු කරන්න','Net salary':'ශුද්ධ වැටුප','Incentive':'දිරි දීමනාව','Medical':'වෛද්‍ය','Casual':'අනියම්','Half day':'අර්ධ දින','Short leave':'කෙටි නිවාඩු','Duty leave':'රාජකාරි නිවාඩු','Overtime':'අතිකාල','Basic salary':'මූලික වැටුප','Base incentive':'මූලික දිරි දීමනාව','OT hourly rate':'OT පැයක ගාස්තුව','Bata per entry':'එක් සටහනකට බටා','Employee EPF %':'සේවක EPF %','Employer EPF %':'සේවායෝජක EPF %','Employer ETF %':'සේවායෝජක ETF %','Advance deduction':'අත්තිකාරම් අඩු කිරීම','OT payout delay (months)':'OT ගෙවීමේ ප්‍රමාදය (මාස)','Annual Casual paid leave quota':'වාර්ෂික වැටුප් සහිත අනියම් නිවාඩු','Annual Medical paid leave quota':'වාර්ෂික වැටුප් සහිත වෛද්‍ය නිවාඩු','Free short leave count':'නොමිලේ කෙටි නිවාඩු ගණන','Short leave multiplier':'කෙටි නිවාඩු ගුණකය','Medical unpaid-day divisor':'වෛද්‍ය වැටුප් රහිත දින බෙදුම් අගය','Casual unpaid-day divisor':'අනියම් වැටුප් රහිත දින බෙදුම් අගය','Casual Leave':'අනියම් නිවාඩු','Medical Leave':'වෛද්‍ය නිවාඩු','days left':'දින ඉතිරිව ඇත','Used:':'භාවිතා කර ඇත:','Paid quota:':'වැටුප් සහිත හිමිකම:','Gross pay':'දළ වැටුප','Employee EPF deduction':'සේවක EPF අඩු කිරීම','Employer EPF (informational)':'සේවායෝජක EPF (තොරතුරු)','ETF employer (informational)':'සේවායෝජක ETF (තොරතුරු)','Advance':'අත්තිකාරම්','Unpaid leave deduction':'වැටුප් රහිත නිවාඩු අඩු කිරීම','Add OT entries to start tracking payouts.':'OT ගෙවීම් සටහන් කිරීමට OT සටහන් එක් කරන්න.','Mark paid':'ගෙවා ඇත ලෙස සලකුණු කරන්න','Undo paid':'ගෙවූ ලෙස සලකුණු කිරීම ඉවත් කරන්න','No saved months yet.':'සුරැකි මාස නැත.','No records for this month yet.':'මෙම මාසයට තවම සටහන් නැත.','No records yet.':'තවම සටහන් නැත.','No saved paysheets':'සුරැකි වැටුප් පත්‍රිකා නැත.','For':'සඳහා','App net':'යෙදුමේ ශුද්ධ වැටුප','vs paysheet net':'වැටුප් පත්‍රිකාවේ ශුද්ධ වැටුප සමඟ සැසඳීම','not entered':'ඇතුළත් කර නැත' 
 };
 Object.assign(SI_TEXT,{"Sally":"සැලි","Monthly salary":"මාසික වැටුප","OT details":"OT විස්තර","Leave balance":"නිවාඩු ශේෂය","Analyze this month":"මෙම මාසය විශ්ලේෂණය කරන්න","Help":"උදව්",
 "Import last 12 months":"පසුගිය මාස 12 ආයාත කරන්න","Choose months":"මාස තෝරන්න","Historical Calendar Import":"පැරණි දින දර්ශන තොරතුරු ආයාත කිරීම","Choose months to import from Google Calendar":"Google Calendar වෙතින් ආයාත කිරීමට මාස තෝරන්න","The list shows the current month and previous 11 months. Existing manual records are kept.":"ලැයිස්තුවේ වත්මන් මාසය සහ පෙර මාස 11 ඇතුළත් වේ. ඔබ විසින් අතින් ඇතුළත් කළ සටහන් ආරක්ෂා වේ.","Select all":"සියල්ල තෝරන්න","Clear selection":"තේරීම ඉවත් කරන්න","Cancel":"අවලංගු කරන්න","Import selected":"තෝරාගත් මාස ආයාත කරන්න","Close":"වසන්න","Historical import includes this month and the previous 11 calendar months. You can also select individual months.":"මෙම මාසය සහ පෙර දින දර්ශන මාස 11 ආයාත කළ හැක. අවශ්‍ය මාස පමණක්ද තෝරාගත හැක."});

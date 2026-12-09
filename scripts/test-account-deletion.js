@@ -15,8 +15,10 @@ const privacy = read('public-site/privacy.html');
 const terms = read('public-site/terms.html');
 
 
-assert.ok(app.includes('/* Salary Pro V3.5.9 — Security Center smart iOS glass refresh.'),
-  'Security Center iOS glass styling must be present.');
+const appVersion = app.match(/<meta name="application-version" content="([^"]+)"/)?.[1];
+assert.ok(appVersion, 'The app version metadata must be present.');
+assert.ok(app.includes('/* Salary Pro V' + appVersion + ' — Security Center smart iOS glass refresh.'),
+  'Security Center iOS glass styling must be present for the current app version.');
 assert.ok(app.includes('#settingsPage-security .security-card{'),
   'Security card visual refresh must be scoped to Security & Privacy.');
 assert.ok(app.includes('#settingsPage-security .security-action{'),

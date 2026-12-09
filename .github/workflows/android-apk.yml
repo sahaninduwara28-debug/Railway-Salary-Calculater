@@ -25,6 +25,7 @@ on:
       - diag/android-startup-isolate-calendar-2026-12-03
       - rebuild/salary-pro-build-197
       - feature/payroll-calculation-settings-build-283
+      - feature/v3.6.0-hybrid-ui
       - release/public-beta-signing-setup
 
 jobs:
@@ -95,6 +96,8 @@ jobs:
         run: python3 scripts/test-android-security-hardening.py
       - name: Run App Updates release-check regression tests
         run: node scripts/test-app-updates.js
+      - name: Run V3.6.0 hybrid UI and navigation regression tests
+        run: node scripts/test-v360-ui.js
 
       - name: Add Android platform
         run: |
