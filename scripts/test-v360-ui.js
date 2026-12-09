@@ -113,4 +113,11 @@ assert.ok(html.includes('#syncCenter #cloudConsentCard>p{') && html.includes('#s
   'Sync Center privacy and status panels must have clearer hierarchy.');
 assert.ok(html.includes('#entries #attendanceCalendar .calendar-day{'), 'Attendance day cells must be touch-friendly on mobile.');
 
+assert.ok(html.includes('html[lang="si"] #entries .overflow-x-auto tbody td:nth-child(1):before{content:"දිනය"}'),
+  'Attendance row labels must localize in Sinhala mode.');
+assert.ok(html.includes('html[lang="si"] #history .overflow-x-auto tbody td:nth-child(2):before{content:"ශුද්ධ වැටුප"}'),
+  'Salary history labels must localize in Sinhala mode.');
+assert.ok(html.includes('html[lang="si"] #paysheet .overflow-x-auto tbody td:nth-child(4):before{content:"වෙනස"}'),
+  'Paysheet comparison labels must localize in Sinhala mode.');
+
 console.log('PASS no duplicate HTML IDs');
