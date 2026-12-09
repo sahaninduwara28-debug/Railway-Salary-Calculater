@@ -18,7 +18,7 @@ assert.match(
 );
 assert.match(
   html,
-  /const GOOGLE_CALENDAR_SCOPE='https:\/\/www\.googleapis\.com\/auth\/calendar\.events\.readonly'/,
+  /const GOOGLE_CALENDAR_SCOPE='https:\/\/www\.googleapis\.com\/auth\/calendar\.events\.owned\.readonly'/,
   'The narrowly scoped read-only Calendar permission must remain available for the optional Calendar connection.'
 );
 
