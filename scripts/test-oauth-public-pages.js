@@ -75,7 +75,7 @@ assert.ok(app.includes('id="gateLegalPrivacyCheck"') && app.includes('id="gateLe
   'Profile gate consent checkboxes must exist.');
 
 const legalConsentStart = app.indexOf("function getAccountLegalConsent()");
-const legalConsentEnd = app.indexOf("\\nfunction showOnboardingPermissions()", legalConsentStart);
+const legalConsentEnd = app.indexOf("\nfunction showOnboardingPermissions()", legalConsentStart);
 assert.ok(legalConsentStart >= 0 && legalConsentEnd > legalConsentStart,
   'Account legal-consent renderer must be extractable for behavior tests.');
 const legalRenderer = app.slice(legalConsentStart, legalConsentEnd);
