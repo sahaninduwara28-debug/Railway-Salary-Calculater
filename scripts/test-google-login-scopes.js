@@ -33,7 +33,7 @@ assert.match(
 );
 assert.doesNotMatch(
   loginBlock,
-  /googleCalendarProvider|calendar\.events\.readonly|credentialFromResult/,
+  /googleCalendarProvider|calendar\.events|credentialFromResult/,
   'Basic sign-in must not request Calendar data access or consume a Calendar access token.'
 );
 
