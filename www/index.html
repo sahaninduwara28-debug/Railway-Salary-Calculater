@@ -531,7 +531,7 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{an
       <div class="flex items-center gap-3 mb-2"><span class="security-symbol">🗑️</span><div class="flex-1"><b class="text-sm">Account & Data</b><p class="subtle text-xs">Permanently remove your Salary Pro account and associated cloud data</p></div></div>
       <p id="accountDeletionStatus" class="subtle text-xs" role="status" aria-live="polite">Sign in to manage your Salary Pro account.</p>
       <button class="btn w-full mt-3" style="border-color:#b91c1c;color:#fca5a5" id="deleteAccountOpenButton" type="button" onclick="openDeleteAccountDialog()" disabled>Delete Account & Data</button>
-      <p class="subtle text-[10px] mt-2">This does not delete your Google Account or Google Calendar events. Local copies on other devices and exported files must be removed separately.</p>
+      <p class="subtle text-[10px] mt-2">This does not delete your Google Account or Google Calendar events. Local copies on other devices and exported files must be removed separately.</p><p class="subtle text-xs mt-2"><a href="https://railwaysalarypro.dpdns.org/delete-account.html" target="_blank" rel="noopener noreferrer">Request account deletion without this app</a></p>
     </div>
   </div>
   </div>
@@ -1674,7 +1674,7 @@ function openDeleteAccountDialog(){
  const status=document.getElementById('deleteAccountStatusDialog');
  if(identity)identity.textContent=user.email||user.uid;
  if(input)input.value='';
- if(acknowledgement)acknowledgement.checked=true;
+ if(acknowledgement)acknowledgement.checked=false;
  if(status)status.textContent='You will be asked to verify your identity again before deletion.';
  dialog?.showModal();
 }
