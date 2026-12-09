@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regression-test secure production and verification-demo Android patch modes."""
+"""Regression-test native FLAG_SECURE default-on preference bridge in all APK variants."""
 from pathlib import Path
 import importlib.util
 import tempfile
@@ -19,27 +19,27 @@ def run_case(screen_capture_mode: str):
         java.parent.mkdir(parents=True)
         manifest.parent.mkdir(parents=True, exist_ok=True)
         manifest.write_text(
-            '<?xml version="1.0" encoding="utf-8"?>\n'
-            '<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n'
-            '  <application>\n'
+            '<?xml version="1.0" encoding="utf-8"?>\\n'
+            '<manifest xmlns:android="http://schemas.android.com/apk/res/android">\\n'
+            '  <application>\\n'
             '    <activity android:name=".MainActivity" android:exported="true" '
-            'android:configChanges="orientation|keyboardHidden|screenSize">\n'
-            '    </activity>\n'
-            '  </application>\n'
-            '</manifest>\n',
+            'android:configChanges="orientation|keyboardHidden|screenSize">\\n'
+            '    </activity>\\n'
+            '  </application>\\n'
+            '</manifest>\\n',
             encoding="utf-8",
         )
         java.write_text(
-            'package lk.salarypro.ultimate;\n\n'
-            'import android.os.Bundle;\n'
-            'import com.getcapacitor.BridgeActivity;\n\n'
-            'public class MainActivity extends BridgeActivity {\n'
-            '    @Override\n'
-            '    public void onCreate(Bundle savedInstanceState) {\n'
-            '        super.onCreate(savedInstanceState);\n'
-            '    }\n'
-            '    private void keepExistingBehavior() { System.out.println("keep"); }\n'
-            '}\n',
+            'package lk.salarypro.ultimate;\\n\\n'
+            'import android.os.Bundle;\\n'
+            'import com.getcapacitor.BridgeActivity;\\n\\n'
+            'public class MainActivity extends BridgeActivity {\\n'
+            '    @Override\\n'
+            '    public void onCreate(Bundle savedInstanceState) {\\n'
+            '        super.onCreate(savedInstanceState);\\n'
+            '    }\\n'
+            '    private void keepExistingBehavior() { System.out.println("keep"); }\\n'
+            '}\\n',
             encoding="utf-8",
         )
 
@@ -56,35 +56,40 @@ def run_case(screen_capture_mode: str):
         for required in patch.REQUIRED_CONFIG_CHANGES:
             assert required in config, f"Missing Android configChanges value: {required}"
         assert len(config) == len(set(config)), "Duplicate Android configChanges values were added"
-        assert "keepExistingBehavior()" in java_after_first, "Existing custom native method must be preserved exactly once"
+        assert "keepExistingBehavior()" in java_after_first, "Existing custom native method must be preserved"
 
-        for signature in ("public void onResume()", "public void onStop()", "public void onConfigurationChanged(Configuration newConfig)"):
-            assert signature in java_after_first, f"Invalid or missing Java lifecycle method signature: {signature}"
-        assert java_after_first.count("super.onCreate(savedInstanceState);") == 1, "Existing onCreate must be preserved exactly once"
-        assert java_after_first.count("applySalaryProSecureWindow();") >= 2, "Capture mode must be re-applied around onCreate"
+        for signature in (
+            "public void onResume()",
+            "public void onStop()",
+            "public void onConfigurationChanged(Configuration newConfig)",
+        ):
+            assert signature in java_after_first, f"Invalid or missing Java lifecycle method: {signature}"
+        assert java_after_first.count("super.onCreate(savedInstanceState);") == 1
+        assert "installSalaryProScreenCaptureBridge();" in java_after_first
+        assert java_after_first.count("installSalaryProScreenCaptureBridge();") == 1
 
         for required in (
+            "WindowManager.LayoutParams.FLAG_SECURE",
+            "JavascriptInterface",
+            "SalaryProScreenCaptureBridge",
+            'addJavascriptInterface(',
+            '"SalaryProScreenCapture"',
+            'getBoolean("screenCaptureProtectionEnabled", true)',
+            'putBoolean("screenCaptureProtectionEnabled", enabled)',
+            "getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE)",
             'dispatchSalaryProLifecycleEvent("salaryProAppForeground")',
             'dispatchSalaryProLifecycleEvent("salaryProAppBackground")',
             'dispatchSalaryProLifecycleEvent("salaryProAppConfigurationChanged")',
-            "onConfigurationChanged(Configuration newConfig)",
             "SALARY_PRO_ANDROID_SECURITY_V1",
         ):
-            assert required in java_after_first, f"Missing lifecycle feature: {required}"
-
-        if screen_capture_mode == "secure":
-            assert "WindowManager.LayoutParams.FLAG_SECURE" in java_after_first
-        else:
-            assert "SALARY_PRO_DEMO_CAPTURE_ENABLED" in java_after_first
-            assert "WindowManager.LayoutParams.FLAG_SECURE" not in java_after_first, "Demo mode must allow screen capture."
-
-        assert 'android:screenOrientation=' not in manifest_after_first, "The patch must not force portrait or landscape"
+            assert required in java_after_first, f"Missing native security feature: {required}"
+        assert 'android:screenOrientation=' not in manifest_after_first
 
 
 run_case("secure")
 run_case("demo")
-print("PASS production build retains Android FLAG_SECURE protection")
-print("PASS verification-demo build omits FLAG_SECURE only in demo mode")
-print("PASS lifecycle and rotation/App Lock protections remain in both modes")
-print("PASS idempotent patching; no duplicate manifest values or methods")
-print("PASS no fixed portrait/landscape orientation added")
+print("PASS normal and verification-demo builds enable FLAG_SECURE by default")
+print("PASS app-only JavaScript bridge persists the user-selected capture protection state")
+print("PASS turning protection OFF clears only FLAG_SECURE; turning it ON reapplies the flag")
+print("PASS lifecycle and rotation hooks reapply the saved preference")
+print("PASS idempotent patching and existing App Lock/lifecycle behavior preserved")
