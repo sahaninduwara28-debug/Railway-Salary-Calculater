@@ -575,6 +575,119 @@ exports.disconnectGoogleCalendar = onCall(async (request) => {
   }
 });
 
+
+/**
+ * Permanently deletes the authenticated user's Salary Pro account and app-managed data.
+ * Requires a fresh sign-in, and never deletes the user's external Google Account or Calendar events.
+ */
+async function deleteQueryDocuments(query) {
+  let deleted = 0;
+  while (true) {
+    const snapshot = await query.limit(400).get();
+    if (snapshot.empty) break;
+    const batch = db.batch();
+    snapshot.docs.forEach((document) => batch.delete(document.ref));
+    await batch.commit();
+    deleted += snapshot.size;
+    if (snapshot.size < 400) break;
+  }
+  return deleted;
+}
+
+exports.deleteMyAccount = onCall({
+  secrets: [GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET],
+  timeoutSeconds: 120,
+  memory: '256MiB'
+}, async (request) => {
+  const uid = requireAuth(request);
+  if (request.data?.confirmation !== 'DELETE') {
+    throw new HttpsError('invalid-argument', 'Explicit account deletion confirmation is required.');
+  }
+
+  // Firebase ID tokens contain auth_time (seconds since epoch). Require recent re-authentication.
+  const authTime = Number(request.auth?.token?.auth_time || 0);
+  const ageSeconds = Math.floor(Date.now() / 1000) - authTime;
+  if (!authTime || ageSeconds < 0 || ageSeconds > 5 * 60) {
+    throw new HttpsError('failed-precondition', 'For your security, sign in again before deleting your Salary Pro account.');
+  }
+
+  const stage = { value: 'lookup' };
+  let calendarAccessRevoked = true;
+  try {
+    await admin.auth().getUser(uid);
+
+    stage.value = 'revoke-calendar';
+    const calendarRef = db.collection('calendarTokens').doc(uid);
+    const calendarSnap = await calendarRef.get();
+    const refreshToken = String(calendarSnap.data()?.refreshToken || '');
+    if (refreshToken) {
+      try {
+        const credentials = getCalendarOAuthCredentials();
+        const response = await fetch('https://oauth2.googleapis.com/revoke', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({ token: refreshToken }),
+          signal: AbortSignal.timeout(10000)
+        });
+        calendarAccessRevoked = response.ok;
+      } catch (error) {
+        calendarAccessRevoked = false;
+        console.warn('Calendar token revocation during account deletion did not complete:', {
+          uid, errorName: error?.name || 'Error'
+        });
+      }
+    }
+
+    stage.value = 'delete-user-records';
+    const documentRefs = [
+      db.collection('users').doc(uid),
+      db.collection('calendarTokens').doc(uid),
+      db.collection('vaultRecoverySettings').doc(uid),
+      db.collection('vaultTotpEnrollments').doc(uid),
+      db.collection('vaultTotpFactors').doc(uid),
+      db.collection('sallyCloudRateLimits').doc(uid),
+      db.collection('sallyAiUsage').doc(uid)
+    ];
+    await Promise.all(documentRefs.map((ref) => db.recursiveDelete(ref)));
+
+    await Promise.all([
+      db.collection('vaultOtp').doc(uid + '_email').delete(),
+      db.collection('vaultOtp').doc(uid + '_sms').delete(),
+      deleteQueryDocuments(db.collection('vaultRecoveryTokens').where('uid', '==', uid))
+    ]);
+
+    // Keep the security audit event, but remove the deleted account's UID from historical target references.
+    stage.value = 'anonymize-audit';
+    const auditSnapshot = await db.collection('adminVaultAudit').where('targetUid', '==', uid).limit(400).get();
+    if (!auditSnapshot.empty) {
+      const batch = db.batch();
+      auditSnapshot.docs.forEach((document) => batch.update(document.ref, {
+        targetUid: admin.firestore.FieldValue.delete(),
+        targetAccountDeleted: true
+      }));
+      await batch.commit();
+    }
+
+    stage.value = 'delete-auth-user';
+    await admin.auth().deleteUser(uid);
+
+    // No user UID or email is stored in this aggregate completion audit.
+    await db.collection('adminVaultAudit').add({
+      action: 'account_deleted',
+      createdAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    return { deleted: true, calendarAccessRevoked };
+  } catch (error) {
+    console.error('Salary Pro account deletion did not complete:', {
+      uid, stage: stage.value, code: error?.code || '', name: error?.name || 'Error'
+    });
+    if (error instanceof HttpsError) throw error;
+    throw new HttpsError('internal',
+      'Account deletion could not be fully completed. Contact support before retrying so the remaining account records can be checked.');
+  }
+});
+
 // Optional Sally Cloud AI. The API key stays in Secret Manager; no salary records or prompts are persisted.
 exports.sallyCloudReply = onCall({ secrets: [OPENAI_API_KEY], timeoutSeconds: 45, memory: '256MiB' }, async (request) => {
   const uid = requireAuth(request);
