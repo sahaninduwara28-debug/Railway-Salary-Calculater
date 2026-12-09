@@ -598,6 +598,103 @@ body.light #dashboard .dashboard-panel{background:linear-gradient(145deg,#fff,rg
   #dashboard .dashboard-quick-action,.more-view .more-link-card{transition:none}
 }
 
+
+/* V3.6.0 device-preview polish — fix small-screen control fit and long consent labels. */
+@media(max-width:760px){
+  #dashboard .dashboard-month-actions{
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    width:100%;
+    min-width:0;
+    gap:8px;
+  }
+  #dashboard .dashboard-month-label{grid-column:1}
+  #dashboard .dashboard-month-actions #monthPick{
+    width:100%;
+    max-width:none;
+    min-width:0;
+    min-height:47px;
+    padding:9px 12px;
+  }
+  #dashboard .dashboard-month-actions .dashboard-calendar-done{
+    width:100%;
+    min-width:0;
+    min-height:44px;
+    white-space:normal;
+    line-height:1.2;
+  }
+  #dashboard .dashboard-stat-leave{
+    grid-column:1/-1;
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    align-items:center;
+    column-gap:12px;
+    min-height:76px;
+    padding:11px 14px;
+  }
+  #dashboard .dashboard-stat-leave .dashboard-stat-top{
+    grid-column:1;
+    grid-row:1;
+    min-width:0;
+  }
+  #dashboard .dashboard-stat-leave .dashboard-stat-icon{display:none}
+  #dashboard .dashboard-stat-leave .value{
+    grid-column:2;
+    grid-row:1/3;
+    justify-self:end;
+    align-self:center;
+    margin:0!important;
+    font-size:22px;
+    white-space:nowrap;
+  }
+  #dashboard .dashboard-stat-leave .hint{
+    grid-column:1;
+    grid-row:2;
+    margin-top:2px;
+    align-self:start;
+  }
+  #sally label:has(#sallyCloudAiToggle),
+  #sally label:has(#sallyResearchConsent){
+    align-items:flex-start;
+    gap:11px;
+  }
+  #sally #sallyCloudAiToggle,
+  #sally #sallyResearchConsent{
+    display:block;
+    flex:0 0 19px;
+    width:19px!important;
+    height:19px!important;
+    margin-top:3px!important;
+  }
+  #sally #sallyCloudAiToggle+span,
+  #sally #sallyResearchConsent+span{
+    display:block;
+    flex:1 1 auto;
+    min-width:0;
+    line-height:1.5;
+    overflow-wrap:anywhere;
+  }
+  #sally #sallyCloudAiToggle+span>b,
+  #sally #sallyResearchConsent+span>b{
+    display:block;
+    line-height:1.4;
+    margin-bottom:5px;
+  }
+}
+.app-footer{
+  max-width:920px;
+  margin:18px auto calc(92px + env(safe-area-inset-bottom));
+  padding:0 14px 12px;
+  line-height:1.55;
+}
+body.light #dashboard .dashboard-month-actions #monthPick{
+  color:#172438;
+  background:#fff;
+  border-color:#d3deec;
+  color-scheme:light;
+}
+body:not(.light) #dashboard .dashboard-month-actions #monthPick{color-scheme:dark}
+
 </style></head><body>
 <div id="appBootGate" role="status" aria-live="polite" style="position:fixed;inset:0;z-index:45;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse at 10% 0%,rgba(65,130,245,.22),transparent 40%),linear-gradient(145deg,#07101e,#101a2b);color:#edf4ff;font-family:Inter,'Noto Sans Sinhala',sans-serif">
  <div style="width:min(100%,340px);padding:25px 22px;border:1px solid rgba(255,255,255,.16);border-radius:24px;background:rgba(255,255,255,.07);text-align:center;box-shadow:0 18px 48px rgba(0,0,0,.25)">
@@ -996,7 +1093,7 @@ body.light #dashboard .dashboard-panel{background:linear-gradient(145deg,#fff,rg
 </section>
 
 </div>
-<div class="subtle text-xs text-center pb-3">Salary Pro Ultimate V3.6.0 · Offline-ready app shell · FLAG_SECURE protects screenshots and Recent Apps previews on Android. AES-256-GCM Master Password vault available on supported devices.</div>
+<div class="app-footer subtle text-xs text-center pb-3">Salary Pro Ultimate V3.6.0 · Offline-ready app shell · FLAG_SECURE protects screenshots and Recent Apps previews on Android. AES-256-GCM Master Password vault available on supported devices.</div>
 <nav id="mainBottomNav" class="main-bottom-nav" aria-label="Main navigation">
   <button type="button" class="navbtn bottom-nav-item active" data-tab="dashboard" aria-label="Home dashboard" aria-current="page" onclick="tab('dashboard',this)">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Home</span>
