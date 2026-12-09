@@ -3,6 +3,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 
 const root = path.join(__dirname, '..');
 const read = (name) => fs.readFileSync(path.join(root, 'public-site', name), 'utf8');
@@ -59,15 +60,59 @@ assert.ok(app.includes('Calendar refresh token'), 'In-app Privacy Policy must di
 assert.ok(app.includes('Sally Cloud AI'), 'In-app Privacy Policy must disclose optional cloud AI.');
 
 
-assert.match(app, /function renderAccountLegalConsent\(\)[\\s\\S]*?checkbox\\.checked=accepted;checkbox\\.disabled=accepted;/,
-  'Previously accepted current-version Privacy Policy and Terms must be restored as checked in both consent panels.');
-assert.match(app, /saved\\.version===SALARY_PRO_LEGAL_VERSION&&saved\\.privacy===true&&saved\\.terms===true/,
+
+assert.ok(app.includes("function renderAccountLegalConsent(){"),
+  'Previously accepted current-version account legal consent must have a renderer.');
+assert.ok(app.includes("if(checkbox){checkbox.checked=accepted;checkbox.disabled=accepted;}"),
+  'Accepted Privacy Policy and Terms must be restored as checked in both consent panels.');
+assert.ok(app.includes("saved&&saved.version===SALARY_PRO_LEGAL_VERSION&&saved.privacy===true&&saved.terms===true"),
   'Only complete acceptance of the current legal version may be restored.');
-assert.match(app, /renderAccountLegalConsent\(\);/,
+assert.ok(app.includes("renderAccountLegalConsent();"),
   'Saved legal acceptance must be rendered at startup and after explicit acceptance.');
-assert.ok(app.includes("id=\"legalPrivacyCheck\"") && app.includes("id=\"legalTermsCheck\""),
+assert.ok(app.includes('id="legalPrivacyCheck"') && app.includes('id="legalTermsCheck"'),
   'Login registration consent checkboxes must exist.');
-assert.ok(app.includes("id=\"gateLegalPrivacyCheck\"") && app.includes("id=\"gateLegalTermsCheck\""),
+assert.ok(app.includes('id="gateLegalPrivacyCheck"') && app.includes('id="gateLegalTermsCheck"'),
   'Profile gate consent checkboxes must exist.');
+
+const legalConsentStart = app.indexOf("function getAccountLegalConsent()");
+const legalConsentEnd = app.indexOf("\\nfunction showOnboardingPermissions()", legalConsentStart);
+assert.ok(legalConsentStart >= 0 && legalConsentEnd > legalConsentStart,
+  'Account legal-consent renderer must be extractable for behavior tests.');
+const legalRenderer = app.slice(legalConsentStart, legalConsentEnd);
+const legalIds = ['gateLegalPrivacyCheck', 'legalPrivacyCheck', 'gateLegalTermsCheck', 'legalTermsCheck'];
+function legalUiContext(savedValue) {
+  const elements = Object.fromEntries(legalIds.map(id => [id, { checked: false, disabled: false }]));
+  const store = new Map();
+  if (savedValue !== undefined) store.set('salaryProLegalConsentV1', JSON.stringify(savedValue));
+  const context = {
+    SALARY_PRO_LEGAL_VERSION: '1.2',
+    localStorage: { getItem: key => store.get(key) ?? null },
+    document: { getElementById: id => elements[id] ?? null }
+  };
+  vm.createContext(context);
+  vm.runInContext(legalRenderer, context);
+  return elements;
+}
+const newUserLegalUi = legalUiContext(undefined);
+for (const id of legalIds) {
+  assert.equal(newUserLegalUi[id].checked, false, 'New users must not have legal consent preselected: ' + id);
+  assert.equal(newUserLegalUi[id].disabled, false, 'New users must be able to make an explicit choice: ' + id);
+}
+const acceptedLegalUi = legalUiContext({
+  accepted: true, version: '1.2', privacy: true, terms: true,
+  acceptedAt: '2026-12-09T00:00:00.000Z'
+});
+for (const id of legalIds) {
+  assert.equal(acceptedLegalUi[id].checked, true, 'Previously accepted consent must be restored: ' + id);
+  assert.equal(acceptedLegalUi[id].disabled, true, 'Saved acknowledgement should not be silently unchecked: ' + id);
+}
+const oldLegalUi = legalUiContext({
+  accepted: true, version: '1.1', privacy: true, terms: true,
+  acceptedAt: '2026-12-01T00:00:00.000Z'
+});
+for (const id of legalIds) {
+  assert.equal(oldLegalUi[id].checked, false, 'An old legal version must require fresh consent: ' + id);
+  assert.equal(oldLegalUi[id].disabled, false, 'Old consent controls must remain available: ' + id);
+}
 
 console.log('Public OAuth pages and in-app legal disclosure tests passed.');
