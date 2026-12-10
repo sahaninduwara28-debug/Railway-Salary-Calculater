@@ -12,7 +12,7 @@ const sw = fs.readFileSync(path.join(root, 'admin', 'sw.js'), 'utf8');
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'admin', 'manifest.webmanifest'), 'utf8'));
 
 const version = html.match(/<meta name="application-version" content="([^"]+)"/)?.[1];
-assert.equal(version, '3.6.0-admin.1', 'Admin PWA must identify the V3.6.0-aligned UI build.');
+assert.equal(version, '3.6.0-admin.2', 'Admin PWA must identify the V3.6.0-aligned UI build.');
 assert.match(html, /<meta name="theme-color" content="#071321">/);
 assert.equal(manifest.display, 'standalone', 'Admin must remain installable as a PWA.');
 assert.equal(manifest.theme_color, '#071321', 'Manifest theme must match the new glass UI.');
@@ -82,16 +82,22 @@ assert.ok(moduleSource.includes('adminListConsentedUsers'));
 assert.ok(moduleSource.includes('adminReadUserData'));
 assert.ok(moduleSource.includes('signInWithEmailAndPassword'));
 assert.ok(moduleSource.includes('signInWithPopup'));
+assert.ok(moduleSource.includes('signInWithRedirect'));
+assert.ok(moduleSource.includes('getRedirectResult'));
+assert.ok(moduleSource.includes('authDomain:"salarypro-admin-1fd86.web.app"'));
+assert.ok(moduleSource.includes('function isMobileAdminLogin()'));
 for (const writeMethod of ['setDoc(', 'updateDoc(', 'addDoc(', 'deleteDoc(']) {
   assert.ok(!moduleSource.includes(writeMethod), 'Admin PWA must remain read-only; found ' + writeMethod);
 }
 
 // The shell cache is versioned and the Service Worker does not cache cross-origin Firebase requests.
-assert.ok(sw.includes("const CACHE_NAME = 'salary-pro-admin-shell-v2'"));
+assert.ok(sw.includes("const CACHE_NAME = 'salary-pro-admin-shell-v3'"));
 assert.ok(sw.includes("url.origin !== self.location.origin"));
 assert.ok(sw.includes("request.mode === 'navigate'"));
 assert.ok(sw.includes("key.startsWith('salary-pro-admin-shell-')"));
-assert.ok(html.includes('salary-pro-admin-shell-v2'));
+assert.ok(html.includes('salary-pro-admin-shell-v3'));
+assert.ok(html.includes('alt="S14 train"'));
+assert.ok((html.match(/alt="S14 train"/g)||[]).length===2, 'S14 train photo must replace both SP badges.');
 assert.ok(!html.includes('v3.5.1'), 'Old release-process version text must be removed.');
 
 console.log('PASS Admin PWA V3.6.0 UI metadata and installable manifest');
