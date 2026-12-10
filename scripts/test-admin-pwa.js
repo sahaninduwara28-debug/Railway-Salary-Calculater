@@ -119,7 +119,7 @@ assert.ok(sw.includes("url.pathname.startsWith('/__/auth/')"), 'Firebase OAuth c
 assert.ok(sw.includes("url.pathname.startsWith('/__/firebase/')"), 'Firebase helper requests must bypass the shell cache.');
 assert.ok(sw.includes("request.mode === 'navigate'"));
 assert.ok(sw.includes("key.startsWith('salary-pro-admin-shell-')"));
-assert.ok(html.includes('salary-pro-admin-shell-v3'));
+assert.ok(html.includes('salary-pro-admin-shell-v4'));
 assert.ok(html.includes('alt="S14 train"'));
 assert.ok((html.match(/alt="S14 train"/g)||[]).length===2, 'S14 train photo must replace both SP badges.');
 assert.ok(!html.includes('v3.5.1'), 'Old release-process version text must be removed.');
