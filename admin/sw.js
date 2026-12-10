@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'salary-pro-admin-shell-v2';
+const CACHE_NAME = 'salary-pro-admin-shell-v3';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', event => {
@@ -25,6 +25,10 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const request = event.request;
   const url = new URL(request.url);
+
+  // Keep Firebase's same-origin OAuth callback endpoints out of the PWA shell cache.
+  // This is required when Google redirect authentication uses the Hosting domain.
+  if (url.pathname.startsWith('/__/auth/') || url.pathname.startsWith('/__/firebase/')) return;
 
   // Never cache cross-origin Firebase or Google requests, mutations, or private API calls.
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
