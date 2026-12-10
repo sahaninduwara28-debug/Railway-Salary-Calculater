@@ -1,0 +1,29 @@
+name: Admin PWA Regression
+
+on:
+  push:
+    branches:
+      - feature/admin-pwa-v3.6.0-redesign
+  pull_request:
+    branches:
+      - feature/v3.6.0-onboarding-flow
+    paths:
+      - "admin/**"
+      - "scripts/test-admin-pwa.js"
+      - ".github/workflows/admin-pwa-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run Admin PWA regression tests
+        run: node scripts/test-admin-pwa.js
