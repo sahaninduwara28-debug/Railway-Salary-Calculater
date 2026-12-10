@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#071321">
-<meta name="application-version" content="3.6.0-admin.6">
+<meta name="application-version" content="3.6.0-admin.7">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -274,10 +274,10 @@ input,select{width:100%;min-height:46px;background:var(--surface3);border:1px so
   <div class="settings-subpage-header"><button type="button" class="back-settings" data-settings-back>‹ <span data-en="Settings" data-si="සැකසුම්">Settings</span></button><div><h3 data-en="PWA &amp; Diagnostics" data-si="PWA සහ දෝෂ පරීක්ෂාව">PWA & Diagnostics</h3><p class="muted small">Admin PWA environment status සහ cache refresh.</p></div></div>
   <div class="panel setting-panel">
    <div class="grid">
-    <div class="kv"><small data-en="Admin PWA build" data-si="Admin PWA අනුවාදය">Admin PWA build</small><b id="pwaVersion">3.6.0-admin.6</b></div>
+    <div class="kv"><small data-en="Admin PWA build" data-si="Admin PWA අනුවාදය">Admin PWA build</small><b id="pwaVersion">3.6.0-admin.7</b></div>
     <div class="kv"><small data-en="Network" data-si="ජාලය">Network</small><b id="pwaNetwork">Checking…</b></div>
     <div class="kv"><small data-en="Service Worker" data-si="Service Worker">Service Worker</small><b id="pwaWorkerStatus">Checking…</b></div>
-    <div class="kv"><small data-en="Cache name" data-si="Cache නම">Cache name</small><b id="pwaCacheName">salary-pro-admin-shell-v7</b></div>
+    <div class="kv"><small data-en="Cache name" data-si="Cache නම">Cache name</small><b id="pwaCacheName">salary-pro-admin-shell-v8</b></div>
    </div>
    <p id="pwaDiagnosticsStatus" class="status" role="status" aria-live="polite" data-en="Loading PWA status…" data-si="PWA තත්ත්වය ලබාගනිමින්…">Loading PWA status…</p>
    <div class="actions"><button id="refreshPwaStatusBtn" type="button" data-en="↻ Refresh Status" data-si="↻ තත්ත්වය යාවත්කාලීන කරන්න">↻ Refresh Status</button><button class="primary" id="updateAdminPwaBtn" type="button" data-en="Check for PWA Update" data-si="PWA යාවත්කාලීන පරීක්ෂා කරන්න">Check for PWA Update</button></div>
@@ -289,7 +289,7 @@ input,select{width:100%;min-height:46px;background:var(--surface3);border:1px so
   <div class="panel setting-panel">
    <div class="about-mark">SP</div><h3>Salary Pro Ultimate · Admin Console</h3><p class="muted small">V3.6.0 Hybrid UI aligned administrator PWA.</p>
    <div class="setting-row"><span data-en="Application" data-si="යෙදුම">Application</span><b>Salary Pro Ultimate</b></div>
-   <div class="setting-row"><span data-en="Admin PWA build" data-si="Admin PWA අනුවාදය">Admin PWA build</span><b>3.6.0-admin.6</b></div>
+   <div class="setting-row"><span data-en="Admin PWA build" data-si="Admin PWA අනුවාදය">Admin PWA build</span><b>3.6.0-admin.7</b></div>
    <div class="setting-row"><span data-en="Repository" data-si="Repository">Repository</span><a href="https://github.com/sahaninduwara28-debug/Railway-Salary-Calculater" target="_blank" rel="noopener noreferrer" data-en="GitHub project" data-si="GitHub ව්‍යාපෘතිය">GitHub project</a></div>
    <p class="notice">Admin Console එක සේවකයන්ගේ app එක වෙනුවට භාවිතා කරන එකක් නොවේ. මෙය අවසරය තහවුරු කළ cloud account records සඳහා සීමා කළ පරිපාලන interface එකකි.</p>
   </div>
@@ -322,8 +322,8 @@ const firebaseConfig={
 const ADMIN_UID="1X8eXTwV5Aa1JX8EzgOYdbF7Gpr2";
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),functions=getFunctions(app);
 const $=id=>document.getElementById(id);
-const ADMIN_PWA_VERSION="3.6.0-admin.6";
-const ADMIN_CACHE_NAME="salary-pro-admin-shell-v7";
+const ADMIN_PWA_VERSION="3.6.0-admin.7";
+const ADMIN_CACHE_NAME="salary-pro-admin-shell-v8";
 const ADMIN_PIN_KEY="salaryProAdminPinV1",ADMIN_LOCK_KEY="salaryProAdminLockEnabled",ADMIN_AUTO_LOCK_KEY="salaryProAdminAutoLockEnabled",ADMIN_LOCK_MINUTES_KEY="salaryProAdminAutoLockMinutes",ADMIN_LAST_ACTIVITY_KEY="salaryProAdminLastActivity",ADMIN_LOCK_FAILS_KEY="salaryProAdminLockFails",ADMIN_LOCK_UNTIL_KEY="salaryProAdminLockUntil"; let adminLockTimer=null,adminIsLocked=false,adminWorkspaceLoadedUid="";
 let users=[],selectedUser=null,nextCursor=null,activeTab="overview",activeAdminView="home",currentAdmin=null;
 let adminTheme=localStorage.getItem("salaryProAdminTheme")==="light"?"light":"dark";
