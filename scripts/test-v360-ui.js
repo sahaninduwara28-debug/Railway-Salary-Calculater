@@ -67,6 +67,41 @@ const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
 const duplicateIds = [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))];
 assert.deepEqual(duplicateIds, [], 'The UI redesign must not introduce duplicate IDs.');
 
+// First-run onboarding must be a guided, resumable sequence without removing existing auth/profile/calendar handlers.
+const onboardingSteps = [0, 1, 2, 3, 4, 6];
+for (const step of onboardingSteps) {
+  assert.ok(html.includes('id="onboardingStep-' + step + '"'), 'Onboarding step must exist: ' + step);
+}
+for (const fn of [
+  'startPremiumOnboarding', 'onboardingShowStep', 'onboardingAcceptLegal',
+  'onboardingGoogleLogin', 'onboardingConnectCalendar', 'onboardingContinueOffline',
+  'finishPremiumOnboarding'
+]) {
+  assert.ok(html.includes('function ' + fn + '(') || html.includes('async function ' + fn + '('),
+    'Onboarding action must exist: ' + fn);
+}
+for (const id of ['onboardingPrivacyCheck', 'onboardingTermsCheck', 'onboardingGoogleStatus',
+  'onboardingCalendarStatus', 'onboardingProgressFill', 'onboardingStepLabel']) {
+  assert.ok(html.includes('id="' + id + '"'), 'Onboarding control/status must exist: ' + id);
+}
+assert.ok(html.includes("localStorage.setItem('salaryProLegalConsentV1'"),
+  'Onboarding legal acceptance must use the existing versioned consent record.');
+assert.ok(html.includes("localStorage.setItem('salaryProOnboardingFlowV2','1')"),
+  'Onboarding completion must be persisted to avoid showing the guide repeatedly.');
+assert.ok(html.includes("localStorage.setItem('salaryProOnboardingStepV2'"),
+  'Onboarding progress must be resumable after app restarts.');
+assert.ok(html.includes('await loginGoogle()'), 'The new Google step must reuse the existing Google authentication flow.');
+assert.ok(html.includes('await connectGoogleCalendar()'), 'The new Calendar step must reuse the existing Calendar authorization flow.');
+assert.ok(html.includes("if(premiumOnboardingActive){document.getElementById('profileGate')?.classList.add('hidden');onboardingShowStep(6)}"),
+  'Saving the existing secure profile must advance to the guide rather than jumping straight to the dashboard.');
+assert.ok(html.includes('function enforceProfile(){const g=document.getElementById(\'profileGate\')'),
+  'Existing profile enforcement must remain present.');
+assert.ok(html.includes('function profileError(p)'), 'Existing profile validation must remain present.');
+assert.ok(html.includes('function saveGate()'), 'Existing secure profile-save action must remain present.');
+assert.ok(html.includes('function connectGoogleCalendar()'), 'Existing Calendar connection implementation must remain present.');
+assert.ok(html.includes('function loginGoogle()'), 'Existing Google sign-in implementation must remain present.');
+assert.ok(html.includes('prefers-reduced-motion:reduce'), 'Onboarding animations must respect reduced-motion preferences.');
+assert.ok(html.includes('env(safe-area-inset-top)'), 'Onboarding must respect the mobile safe area.');
 console.log('PASS V3.6.0 version metadata and package version');
 console.log('PASS five-tab bottom navigation and More routes');
 console.log('PASS all existing feature screens remain available');
