@@ -14,6 +14,7 @@ on:
       - "scripts/test-admin-pwa.js"
       - ".github/workflows/admin-pwa-check.yml"
 
+# Dashboard navigation, settings and cloud-status regression coverage.
 permissions:
   contents: read
 
