@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#071321">
-<meta name="application-version" content="3.6.0-admin.3">
+<meta name="application-version" content="3.6.0-admin.4">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -45,6 +45,7 @@ input,select{width:100%;min-height:46px;background:var(--surface3);border:1px so
 .settings-subpage{min-width:0;animation:settingsIn .18s ease-out}@keyframes settingsIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}.settings-subpage-header{display:flex;align-items:center;gap:13px;margin:4px 0 15px}.settings-subpage-header>div{min-width:0}.settings-subpage-header h3{font-size:22px;letter-spacing:-.04em;margin:0}.settings-subpage-header p{margin:5px 0 0}
 .back-settings{flex:none;min-height:39px;padding:8px 11px}.setting-panel{display:grid;gap:12px}.setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.setting-row:last-of-type{border-bottom:0}.setting-row>div{min-width:0}.setting-row p{margin:4px 0 0}.setting-row strong{font-size:11px;overflow-wrap:anywhere;text-align:right}
 .privacy-point{padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface3)}.privacy-point b{font-size:12px}.privacy-point p{margin:5px 0 0;line-height:1.55}.about-mark{width:60px;height:60px;display:grid;place-items:center;border-radius:20px;background:linear-gradient(145deg,#3986ff,#35c4ac);font-size:25px;font-weight:950;color:white;box-shadow:0 10px 25px #3986ff30}
+.admin-lock-overlay{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:22px;background:radial-gradient(ellipse at 20% 0%,rgba(36,93,155,.42),transparent 48%),rgba(3,10,19,.97);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}.admin-lock-overlay.hidden{display:none!important}.admin-lock-card{width:min(100%,420px);padding:26px;border:1px solid rgba(130,166,205,.28);border-radius:26px;background:linear-gradient(145deg,rgba(21,42,66,.98),rgba(8,23,40,.98));box-shadow:0 28px 90px rgba(0,0,0,.5);color:#edf5ff}.admin-lock-mark{width:64px;height:64px;margin:0 auto 15px;display:grid;place-items:center;border:1px solid rgba(95,160,232,.35);border-radius:21px;background:rgba(65,137,224,.16);font-size:28px}.admin-lock-card h2{text-align:center;font-size:24px;margin:0 0 6px}.admin-lock-card p{text-align:center;color:#a9bdd3;font-size:12px;line-height:1.6}.admin-lock-card label{display:block;margin:18px 0 7px;color:#c7d7e8;font-size:12px}.admin-lock-card input{width:100%;min-height:52px;text-align:center;letter-spacing:.32em;font-size:21px;background:#081728;border:1px solid #385574;border-radius:14px;color:#fff;padding:12px}.admin-lock-card .lock-actions{display:grid;gap:9px;margin-top:14px}.admin-lock-card button{width:100%;min-height:46px}.admin-lock-muted{display:block;text-align:center;color:#8198b3;font-size:10px;line-height:1.55;margin-top:18px}.admin-security-note{padding:13px;border:1px solid var(--line);border-radius:15px;background:var(--surface3);font-size:11px;line-height:1.6;color:var(--muted)}.admin-security-controls{display:grid;gap:8px}.admin-security-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px;border:1px solid var(--line);border-radius:14px;background:var(--surface3)}.admin-security-toggle>span{min-width:0}.admin-security-toggle b{display:block;font-size:12px}.admin-security-toggle small{display:block;color:var(--muted);font-size:10px;margin-top:4px}.admin-security-toggle input{width:20px;height:20px;flex:none;accent-color:var(--blue)}.admin-pin-form{display:grid;gap:9px}.admin-pin-form input{width:100%;min-height:44px}.admin-lock-top{white-space:nowrap}
 .footer{text-align:center;color:var(--muted);font-size:10px;padding:12px 0 6px}
 #adminBottomNav.main-bottom-nav{position:fixed;z-index:45;left:50%;bottom:calc(7px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(690px,calc(100vw - 22px));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;padding:7px 8px;border:1px solid var(--line);border-radius:24px;background:var(--dock);box-shadow:0 14px 42px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.12);backdrop-filter:blur(26px) saturate(160%);-webkit-backdrop-filter:blur(26px) saturate(160%)}
 #adminBottomNav .bottom-nav-item{min-width:0;min-height:58px;padding:6px 3px;border:1px solid transparent;border-radius:17px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--muted);background:transparent;font-size:10px;font-weight:700;line-height:1.15}
@@ -64,7 +65,7 @@ input,select{width:100%;min-height:46px;background:var(--surface3);border:1px so
  </div>
  <div id="topActions" class="topright hidden">
   <span class="badge" id="adminEmail"></span><button id="themeQuickBtn" type="button" aria-label="Toggle theme">◐</button>
-  <button id="languageQuickBtn" type="button" aria-label="Switch language">සිංහල</button><button id="logoutBtn" type="button">Logout</button>
+  <button id="languageQuickBtn" type="button" aria-label="Switch language">සිංහල</button><button id="lockNowQuickBtn" class="admin-lock-top" type="button" data-en="Lock" data-si="අගුළු දමන්න" title="Lock Admin screen">🔒 Lock</button><button id="logoutBtn" type="button">Logout</button>
  </div>
 </header>
 
@@ -208,6 +209,7 @@ input,select{width:100%;min-height:46px;background:var(--surface3);border:1px so
   <div class="settings-home-group"><div class="settings-group-title" data-en="Administrator" data-si="පරිපාලක">Administrator</div>
    <button type="button" class="settings-card" data-settings-tab="access"><span class="settings-icon access">♙</span><span><b data-en="Admin Access &amp; Session" data-si="පරිපාලක ප්‍රවේශය සහ සැසිය">Admin Access & Session</b><small data-en="Signed-in account and authorised access" data-si="පිවිසි ගිණුම සහ අවසර ලත් ප්‍රවේශය">Signed-in account and authorised access</small></span><span class="chevron">›</span></button>
    <button type="button" class="settings-card" data-settings-tab="privacy"><span class="settings-icon privacy">🛡</span><span><b data-en="Data &amp; Privacy" data-si="දත්ත සහ පෞද්ගලිකත්වය">Data & Privacy</b><small data-en="Consent, read-only access and export controls" data-si="එකඟතාව, කියවීමේ අවසර සහ export පාලන">Consent, read-only access and export controls</small></span><span class="chevron">›</span></button>
+   <button type="button" class="settings-card" data-settings-tab="security"><span class="settings-icon privacy">🔐</span><span><b data-en="Security &amp; Lock Screen" data-si="ආරක්ෂාව සහ Lock Screen">Security & Lock Screen</b><small data-en="PIN lock, auto-lock and device session" data-si="PIN lock, auto-lock සහ උපාංග සැසිය">PIN lock, auto-lock and device session</small></span><span class="chevron">›</span></button>
   </div>
   <div class="settings-home-group"><div class="settings-group-title" data-en="System" data-si="පද්ධතිය">System</div>
    <button type="button" class="settings-card" data-settings-tab="diagnostics"><span class="settings-icon diagnostics">⚙</span><span><b data-en="PWA &amp; Diagnostics" data-si="PWA සහ දෝෂ පරීක්ෂාව">PWA & Diagnostics</b><small data-en="Network, service worker and app refresh" data-si="ජාලය, service worker සහ app යාවත්කාලීන කිරීම">Network, service worker and app refresh</small></span><span class="chevron">›</span></button>
@@ -241,14 +243,39 @@ input,select{width:100%;min-height:46px;background:var(--surface3);border:1px so
    <button id="privacyExportBtn" type="button">↓ Export Users CSV</button>
   </div>
  </section>
+ <section id="adminSettingsPage-security" class="settings-subpage hidden">
+  <div class="settings-subpage-header"><button type="button" class="back-settings" data-settings-back>‹ <span data-en="Settings" data-si="සැකසුම්">Settings</span></button><div><h3 data-en="Security &amp; Lock Screen" data-si="ආරක්ෂාව සහ Lock Screen">Security & Lock Screen</h3><p class="muted small" data-en="Protect this browser session on this device." data-si="මෙම උපාංගයේ browser සැසිය PIN එකකින් ආරක්ෂා කරන්න.">Protect this browser session on this device.</p></div></div>
+  <div class="panel setting-panel">
+   <div class="headrow"><div><b data-en="Device Lock" data-si="උපාංග Lock">Device Lock</b><p class="muted small" data-en="A separate PIN for this Admin PWA on this browser." data-si="මෙම browser එකේ Admin PWA සඳහා වෙනම PIN එකක්.">A separate PIN for this Admin PWA on this browser.</p></div><span class="badge" id="adminPinStatus">NOT SET</span></div>
+   <div class="admin-security-controls">
+    <label class="admin-security-toggle"><span><b data-en="App Lock" data-si="App Lock">App Lock</b><small data-en="Require your PIN when this PWA is reopened or manually locked." data-si="PWA නැවත විවෘත කරන විට හෝ අතින් Lock කළ විට PIN ඉල්ලන්න.">Require your PIN when this PWA is reopened or manually locked.</small></span><input id="adminAppLockToggle" type="checkbox" aria-label="Enable Admin PWA App Lock"></label>
+    <label class="admin-security-toggle"><span><b data-en="Auto Lock" data-si="Auto Lock">Auto Lock</b><small data-en="Lock after the selected period without activity." data-si="තෝරාගත් කාලයක් භාවිත නොකළ විට ස්වයංක්‍රීයව Lock කරන්න.">Lock after the selected period without activity.</small></span><input id="adminAutoLockToggle" type="checkbox" aria-label="Enable automatic Admin PWA lock"></label>
+   </div>
+   <label for="adminAutoLockMinutes" data-en="Lock after" data-si="Lock කරන කාලය">Lock after</label>
+   <select id="adminAutoLockMinutes"><option value="0.25">15 seconds</option><option value="0.5">30 seconds</option><option value="1">1 minute</option><option value="2">2 minutes</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">60 minutes</option></select>
+   <div class="setting-row"><div><b data-en="Lock immediately" data-si="දැන්ම Lock කරන්න">Lock immediately</b><p class="muted small" data-en="Hide the dashboard until the PIN is entered." data-si="PIN එක ඇතුළත් කරන තෙක් Dashboard එක වසන්න.">Hide the dashboard until the PIN is entered.</p></div><button id="adminSecurityLockNow" type="button" data-en="🔒 Lock Now" data-si="🔒 දැන් Lock කරන්න">🔒 Lock Now</button></div>
+  </div>
+  <div class="panel setting-panel">
+   <h3 class="section-title" data-en="Set or change PIN" data-si="PIN එකක් සකස් කිරීම / වෙනස් කිරීම">Set or change PIN</h3>
+   <form id="adminPinForm" class="admin-pin-form">
+    <div id="adminCurrentPinWrap"><label for="adminCurrentPin" data-en="Current PIN (only when changing)" data-si="දැනට ඇති PIN (වෙනස් කරන විට පමණි)">Current PIN (only when changing)</label><input id="adminCurrentPin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="12" pattern="[0-9]{6,12}" placeholder="6–12 digits"></div>
+    <label for="adminNewPin" data-en="New PIN (6–12 digits)" data-si="අලුත් PIN (ඉලක්කම් 6–12)">New PIN (6–12 digits)</label><input id="adminNewPin" type="password" inputmode="numeric" autocomplete="new-password" minlength="6" maxlength="12" pattern="[0-9]{6,12}" required>
+    <label for="adminConfirmPin" data-en="Confirm new PIN" data-si="අලුත් PIN එක නැවත ඇතුළත් කරන්න">Confirm new PIN</label><input id="adminConfirmPin" type="password" inputmode="numeric" autocomplete="new-password" minlength="6" maxlength="12" pattern="[0-9]{6,12}" required>
+    <button class="primary" type="submit" data-en="Save PIN" data-si="PIN එක සුරකින්න">Save PIN</button>
+   </form>
+   <div class="actions"><button id="adminRemovePinBtn" class="danger-button" type="button" data-en="Remove PIN &amp; disable lock" data-si="PIN ඉවත් කර Lock අක්‍රිය කරන්න">Remove PIN & disable lock</button></div>
+   <p id="adminSecurityStatus" class="status" role="status" aria-live="polite"></p>
+  </div>
+  <div class="admin-security-note"><strong>Important security limits:</strong> This is a device-local convenience lock. It does not replace Firebase sign-in, Admin UID enforcement, server-side permissions or phone screen lock. PIN data is stored as a salted PBKDF2 hash, never as plain text. Biometrics and screenshot blocking are not exposed by a normal browser PWA; Android APK security remains separate.</div>
+ </section>
  <section id="adminSettingsPage-diagnostics" class="settings-subpage hidden">
   <div class="settings-subpage-header"><button type="button" class="back-settings" data-settings-back>‹ <span data-en="Settings" data-si="සැකසුම්">Settings</span></button><div><h3 data-en="PWA &amp; Diagnostics" data-si="PWA සහ දෝෂ පරීක්ෂාව">PWA & Diagnostics</h3><p class="muted small">Admin PWA environment status සහ cache refresh.</p></div></div>
   <div class="panel setting-panel">
    <div class="grid">
-    <div class="kv"><small data-en="Admin PWA build" data-si="Admin PWA අනුවාදය">Admin PWA build</small><b id="pwaVersion">3.6.0-admin.3</b></div>
+    <div class="kv"><small data-en="Admin PWA build" data-si="Admin PWA අනුවාදය">Admin PWA build</small><b id="pwaVersion">3.6.0-admin.4</b></div>
     <div class="kv"><small data-en="Network" data-si="ජාලය">Network</small><b id="pwaNetwork">Checking…</b></div>
     <div class="kv"><small data-en="Service Worker" data-si="Service Worker">Service Worker</small><b id="pwaWorkerStatus">Checking…</b></div>
-    <div class="kv"><small data-en="Cache name" data-si="Cache නම">Cache name</small><b id="pwaCacheName">salary-pro-admin-shell-v4</b></div>
+    <div class="kv"><small data-en="Cache name" data-si="Cache නම">Cache name</small><b id="pwaCacheName">salary-pro-admin-shell-v5</b></div>
    </div>
    <p id="pwaDiagnosticsStatus" class="status" role="status" aria-live="polite" data-en="Loading PWA status…" data-si="PWA තත්ත්වය ලබාගනිමින්…">Loading PWA status…</p>
    <div class="actions"><button id="refreshPwaStatusBtn" type="button" data-en="↻ Refresh Status" data-si="↻ තත්ත්වය යාවත්කාලීන කරන්න">↻ Refresh Status</button><button class="primary" id="updateAdminPwaBtn" type="button" data-en="Check for PWA Update" data-si="PWA යාවත්කාලීන පරීක්ෂා කරන්න">Check for PWA Update</button></div>
@@ -260,7 +287,7 @@ input,select{width:100%;min-height:46px;background:var(--surface3);border:1px so
   <div class="panel setting-panel">
    <div class="about-mark">SP</div><h3>Salary Pro Ultimate · Admin Console</h3><p class="muted small">V3.6.0 Hybrid UI aligned administrator PWA.</p>
    <div class="setting-row"><span data-en="Application" data-si="යෙදුම">Application</span><b>Salary Pro Ultimate</b></div>
-   <div class="setting-row"><span data-en="Admin PWA build" data-si="Admin PWA අනුවාදය">Admin PWA build</span><b>3.6.0-admin.3</b></div>
+   <div class="setting-row"><span data-en="Admin PWA build" data-si="Admin PWA අනුවාදය">Admin PWA build</span><b>3.6.0-admin.4</b></div>
    <div class="setting-row"><span data-en="Repository" data-si="Repository">Repository</span><a href="https://github.com/sahaninduwara28-debug/Railway-Salary-Calculater" target="_blank" rel="noopener noreferrer" data-en="GitHub project" data-si="GitHub ව්‍යාපෘතිය">GitHub project</a></div>
    <p class="notice">Admin Console එක සේවකයන්ගේ app එක වෙනුවට භාවිතා කරන එකක් නොවේ. මෙය අවසරය තහවුරු කළ cloud account records සඳහා සීමා කළ පරිපාලන interface එකකි.</p>
   </div>
@@ -293,8 +320,10 @@ const firebaseConfig={
 const ADMIN_UID="1X8eXTwV5Aa1JX8EzgOYdbF7Gpr2";
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),functions=getFunctions(app);
 const $=id=>document.getElementById(id);
-const ADMIN_PWA_VERSION="3.6.0-admin.3";
-const ADMIN_CACHE_NAME="salary-pro-admin-shell-v4";
+const ADMIN_PWA_VERSION="3.6.0-admin.4";
+const ADMIN_CACHE_NAME="salary-pro-admin-shell-v5";
+const ADMIN_PIN_KEY="salaryProAdminPinV1",ADMIN_LOCK_KEY="salaryProAdminLockEnabled",ADMIN_AUTO_LOCK_KEY="salaryProAdminAutoLockEnabled",ADMIN_LOCK_MINUTES_KEY="salaryProAdminAutoLockMinutes",ADMIN_LAST_ACTIVITY_KEY="salaryProAdminLastActivity",ADMIN_LOCK_FAILS_KEY="salaryProAdminLockFails",ADMIN_LOCK_UNTIL_KEY="salaryProAdminLockUntil"; let adminLockTimer=null,adminIsLocked=false,adminWorkspaceLoadedUid="";
+const ADMIN_PIN_KEY="salaryProAdminPinV1",ADMIN_LOCK_KEY="salaryProAdminLockEnabled",ADMIN_AUTO_LOCK_KEY="salaryProAdminAutoLockEnabled",ADMIN_LOCK_MINUTES_KEY="salaryProAdminAutoLockMinutes",ADMIN_LAST_ACTIVITY_KEY="salaryProAdminLastActivity",ADMIN_LOCK_FAILS_KEY="salaryProAdminLockFails",ADMIN_LOCK_UNTIL_KEY="salaryProAdminLockUntil"; let adminLockTimer=null,adminIsLocked=false,adminWorkspaceLoadedUid="";
 let users=[],selectedUser=null,activeTab="overview",activeAdminView="home",currentAdmin=null;
 let adminTheme=localStorage.getItem("salaryProAdminTheme")==="light"?"light":"dark";
 let adminLanguage=localStorage.getItem("salaryProAdminLanguage")==="si"?"si":"en";
@@ -555,7 +584,7 @@ function showAdminView(view){
 function openAdminSettingsPage(key){
  const page=$("adminSettingsPage-"+key);if(!page)return;$("adminSettingsHome").classList.add("hidden");
  document.querySelectorAll("#adminSettingsView .settings-subpage").forEach(el=>el.classList.add("hidden"));page.classList.remove("hidden");
- if(key==="diagnostics")refreshPwaDiagnostics();window.scrollTo({top:0,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+ if(key==="diagnostics")refreshPwaDiagnostics();if(key==="security")updateAdminSecurityUI();window.scrollTo({top:0,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
 }
 function closeAdminSettingsPage(){document.querySelectorAll("#adminSettingsView .settings-subpage").forEach(el=>el.classList.add("hidden"));$("adminSettingsHome").classList.remove("hidden");window.scrollTo({top:0,behavior:"auto"});}
 async function refreshPwaDiagnostics(){
@@ -572,6 +601,28 @@ async function updateAdminPwa(){
   await registration.update();status("pwaDiagnosticsStatus","Update check completed. අලුත් shell එක install වී ඇත්නම් page එක refresh කරන්න.");
  }catch(error){status("pwaDiagnosticsStatus",error.message,"error");}finally{button.disabled=false;await refreshPwaDiagnostics();}
 }
+function readAdminPinRecord(){try{const r=JSON.parse(localStorage.getItem(ADMIN_PIN_KEY)||"null");if(!r||r.version!==1||r.algorithm!=="PBKDF2-SHA-256"||!Number.isInteger(r.iterations)||r.iterations<100000||r.iterations>1000000||!/^[a-f0-9]{32}$/i.test(r.salt)||!/^[a-f0-9]{64}$/i.test(r.hash))return null;return r}catch{return null}}
+function hasAdminPin(){return !!readAdminPinRecord()}
+function isAdminLockEnabled(){return localStorage.getItem(ADMIN_LOCK_KEY)==="1"&&hasAdminPin()}
+function isAdminAutoLockEnabled(){return localStorage.getItem(ADMIN_AUTO_LOCK_KEY)==="1"&&isAdminLockEnabled()}
+function getAdminAutoLockMinutes(){const n=Number(localStorage.getItem(ADMIN_LOCK_MINUTES_KEY)||5);return [0.25,0.5,1,2,5,10,15,30,60].includes(n)?n:5}
+function bytesToHex(a){return Array.from(a).map(v=>v.toString(16).padStart(2,"0")).join("")}
+function hexToBytes(s){return Uint8Array.from(s.match(/.{2}/g)||[],v=>parseInt(v,16))}
+async function deriveAdminPinHash(pin,salt,iterations=210000){if(!globalThis.crypto?.subtle)throw new Error("Secure browser cryptography unavailable. Open this PWA over HTTPS.");const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(pin),"PBKDF2",false,["deriveBits"]);const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt:hexToBytes(salt),iterations,hash:"SHA-256"},key,256);return bytesToHex(new Uint8Array(bits))}
+async function verifyAdminPin(pin){const r=readAdminPinRecord();return !!r&&(await deriveAdminPinHash(pin,r.salt,r.iterations))===r.hash}
+function updateAdminSecurityUI(){const r=readAdminPinRecord(),statusEl=$("adminPinStatus"),appToggle=$("adminAppLockToggle"),autoToggle=$("adminAutoLockToggle"),minutes=$("adminAutoLockMinutes");if(statusEl)statusEl.textContent=r?(isAdminLockEnabled()?"PIN LOCK ON":"PIN SAVED · LOCK OFF"):"NOT SET";if(appToggle){appToggle.checked=isAdminLockEnabled();appToggle.disabled=!r}if(autoToggle){autoToggle.checked=isAdminAutoLockEnabled();autoToggle.disabled=!isAdminLockEnabled()}if(minutes){minutes.value=String(getAdminAutoLockMinutes());minutes.disabled=!isAdminLockEnabled()}$("adminCurrentPinWrap")?.classList.toggle("hidden",!r);if($("adminRemovePinBtn"))$("adminRemovePinBtn").disabled=!r;if($("lockNowQuickBtn"))$("lockNowQuickBtn").disabled=!isAdminLockEnabled()}
+function showAdminLockScreen(){if(!currentAdmin||!isAdminLockEnabled())return;clearTimeout(adminLockTimer);adminIsLocked=true;$("adminLockAccount").textContent=currentAdmin.email||"Authorized administrator";$("adminLockScreen").classList.remove("hidden");$("adminUnlockPin").value="";$("adminUnlockStatus").textContent="";document.body.classList.add("admin-locked");setTimeout(()=>$("adminUnlockPin")?.focus(),40)}
+async function enterAdminWorkspace(){if(!currentAdmin)return;adminIsLocked=false;$("adminLockScreen").classList.add("hidden");document.body.classList.remove("admin-locked");localStorage.setItem(ADMIN_LAST_ACTIVITY_KEY,String(Date.now()));if(adminWorkspaceLoadedUid===currentAdmin.uid){scheduleAdminAutoLock();updateAdminSecurityUI();return}adminWorkspaceLoadedUid=currentAdmin.uid;showAdminView("home");await loadUsers();loadAppRelease();refreshPwaDiagnostics();updateAdminSecurityUI();scheduleAdminAutoLock()}
+function lockAdminNow(){if(!currentAdmin)return;if(!isAdminLockEnabled()){showAdminView("settings");openAdminSettingsPage("security");status("adminSecurityStatus","පළමුව PIN එකක් සකස් කර App Lock සක්‍රීය කරන්න.","error");return}showAdminLockScreen()}
+function scheduleAdminAutoLock(){clearTimeout(adminLockTimer);if(adminIsLocked||!currentAdmin||!isAdminAutoLockEnabled())return;const last=Number(localStorage.getItem(ADMIN_LAST_ACTIVITY_KEY)||Date.now()),wait=getAdminAutoLockMinutes()*60000-(Date.now()-last);if(wait<=0){lockAdminNow();return}adminLockTimer=setTimeout(scheduleAdminAutoLock,wait)}
+function recordAdminLockActivity(){if(document.hidden||adminIsLocked||!currentAdmin||!isAdminAutoLockEnabled())return;localStorage.setItem(ADMIN_LAST_ACTIVITY_KEY,String(Date.now()));scheduleAdminAutoLock()}
+async function saveAdminPin(e){e.preventDefault();const current=$("adminCurrentPin").value,pin=$("adminNewPin").value,confirmPin=$("adminConfirmPin").value,r=readAdminPinRecord();if(!/^\d{6,12}$/.test(pin)){status("adminSecurityStatus","PIN එක ඉලක්කම් 6–12 අතර විය යුතුයි.","error");return}if(pin!==confirmPin){status("adminSecurityStatus","PIN දෙක ගැළපෙන්නේ නැහැ.","error");return}try{if(r&&!await verifyAdminPin(current)){status("adminSecurityStatus","දැනට ඇති PIN එක වැරදියි.","error");return}const salt=bytesToHex(crypto.getRandomValues(new Uint8Array(16))),iterations=210000,hash=await deriveAdminPinHash(pin,salt,iterations);localStorage.setItem(ADMIN_PIN_KEY,JSON.stringify({version:1,algorithm:"PBKDF2-SHA-256",iterations,salt,hash,updatedAt:new Date().toISOString()}));localStorage.setItem(ADMIN_LOCK_KEY,"1");localStorage.setItem(ADMIN_AUTO_LOCK_KEY,"0");localStorage.setItem(ADMIN_LAST_ACTIVITY_KEY,String(Date.now()));$("adminPinForm").reset();updateAdminSecurityUI();status("adminSecurityStatus","PIN එක salted PBKDF2 hash එකක් ලෙස සුරක්ෂිත කළා. App Lock සක්‍රීයයි.","success");scheduleAdminAutoLock()}catch(err){status("adminSecurityStatus","PIN සුරැකීමට නොහැකි වුණා: "+err.message,"error")}}
+function toggleAdminAppLock(on){if(on&&!hasAdminPin()){status("adminSecurityStatus","පළමුව PIN එකක් සකස් කරන්න.","error");updateAdminSecurityUI();return}localStorage.setItem(ADMIN_LOCK_KEY,on?"1":"0");if(!on){localStorage.setItem(ADMIN_AUTO_LOCK_KEY,"0");clearTimeout(adminLockTimer)}else localStorage.setItem(ADMIN_LAST_ACTIVITY_KEY,String(Date.now()));updateAdminSecurityUI();if(on)scheduleAdminAutoLock()}
+function toggleAdminAutoLock(on){if(on&&!isAdminLockEnabled()){status("adminSecurityStatus","Auto Lock සඳහා මුලින් PIN App Lock සක්‍රීය කරන්න.","error");updateAdminSecurityUI();return}localStorage.setItem(ADMIN_AUTO_LOCK_KEY,on?"1":"0");if(on)localStorage.setItem(ADMIN_LAST_ACTIVITY_KEY,String(Date.now()));updateAdminSecurityUI();scheduleAdminAutoLock()}
+function saveAdminAutoLockMinutes(v){const n=Number(v);if(![0.25,0.5,1,2,5,10,15,30,60].includes(n))return;localStorage.setItem(ADMIN_LOCK_MINUTES_KEY,String(n));updateAdminSecurityUI();scheduleAdminAutoLock()}
+async function removeAdminPin(){if(!hasAdminPin())return;const pin=prompt("Enter your current Admin PIN to remove it.");if(pin===null)return;try{if(!await verifyAdminPin(pin)){status("adminSecurityStatus","PIN එක වැරදියි. ඉවත් කළේ නැහැ.","error");return}localStorage.removeItem(ADMIN_PIN_KEY);localStorage.setItem(ADMIN_LOCK_KEY,"0");localStorage.setItem(ADMIN_AUTO_LOCK_KEY,"0");clearTimeout(adminLockTimer);updateAdminSecurityUI();status("adminSecurityStatus","PIN එක ඉවත් කර App Lock අක්‍රිය කළා.","success")}catch(err){status("adminSecurityStatus","PIN පරීක්ෂා කිරීමට නොහැකි වුණා: "+err.message,"error")}}
+async function unlockAdminScreen(e){e.preventDefault();const button=$("adminUnlockButton"),pin=$("adminUnlockPin").value,until=Number(localStorage.getItem(ADMIN_LOCK_UNTIL_KEY)||0);if(Date.now()<until){status("adminUnlockStatus","තාවකාලික Lock එකක් ක්‍රියාත්මකයි. තත්පර "+Math.ceil((until-Date.now())/1000)+" කින් නැවත උත්සාහ කරන්න.","error");return}button.disabled=true;status("adminUnlockStatus","PIN එක පරීක්ෂා කරමින්…");try{if(await verifyAdminPin(pin)){localStorage.removeItem(ADMIN_LOCK_FAILS_KEY);localStorage.removeItem(ADMIN_LOCK_UNTIL_KEY);$("adminUnlockPin").value="";await enterAdminWorkspace()}else{const n=Number(localStorage.getItem(ADMIN_LOCK_FAILS_KEY)||0)+1;if(n>=5){localStorage.setItem(ADMIN_LOCK_FAILS_KEY,"0");localStorage.setItem(ADMIN_LOCK_UNTIL_KEY,String(Date.now()+60000));status("adminUnlockStatus","උත්සාහ 5ක් අසාර්ථකයි. තත්පර 60ක් පසු නැවත උත්සාහ කරන්න.","error")}else{localStorage.setItem(ADMIN_LOCK_FAILS_KEY,String(n));status("adminUnlockStatus","PIN එක වැරදියි. ඉතිරි උත්සාහ: "+(5-n),"error")}$("adminUnlockPin").value="";$("adminUnlockPin").focus()}}catch(err){status("adminUnlockStatus","PIN පරීක්ෂාව අසාර්ථකයි: "+err.message,"error")}finally{button.disabled=false}}
+async function resetAdminDeviceLock(){if(!confirm("මෙම උපාංගයේ Admin PIN settings ඉවත් කර Firebase වෙතින් Sign out කරන්නද? නැවත පිවිසීමට Firebase credentials අවශ්‍යයි."))return;for(const k of [ADMIN_PIN_KEY,ADMIN_LOCK_KEY,ADMIN_AUTO_LOCK_KEY,ADMIN_LAST_ACTIVITY_KEY,ADMIN_LOCK_FAILS_KEY,ADMIN_LOCK_UNTIL_KEY])localStorage.removeItem(k);clearTimeout(adminLockTimer);await signOut(auth)}
 $("loginForm").addEventListener("submit",async event=>{
  event.preventDefault();const button=$("emailLogin");button.disabled=true;status("loginStatus","පිවිසෙමින්…");
  try{await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value)}
@@ -625,6 +676,7 @@ document.querySelectorAll("[data-settings-back]").forEach(button=>{
 });
 // Appearance and language controls.
 $("themeQuickBtn").addEventListener("click",toggleAdminTheme);
+$("lockNowQuickBtn").addEventListener("click",lockAdminNow);$("adminSecurityLockNow").addEventListener("click",lockAdminNow);$("adminPinForm").addEventListener("submit",saveAdminPin);$("adminAppLockToggle").addEventListener("change",e=>toggleAdminAppLock(e.target.checked));$("adminAutoLockToggle").addEventListener("change",e=>toggleAdminAutoLock(e.target.checked));$("adminAutoLockMinutes").addEventListener("change",e=>saveAdminAutoLockMinutes(e.target.value));$("adminRemovePinBtn").addEventListener("click",removeAdminPin);$("adminUnlockForm").addEventListener("submit",unlockAdminScreen);$("adminResetLockBtn").addEventListener("click",resetAdminDeviceLock);document.addEventListener("pointerdown",recordAdminLockActivity,{passive:true});document.addEventListener("keydown",recordAdminLockActivity,{passive:true});document.addEventListener("touchstart",recordAdminLockActivity,{passive:true});document.addEventListener("click",recordAdminLockActivity,{passive:true});document.addEventListener("visibilitychange",()=>{if(document.hidden||adminIsLocked||!currentAdmin||!isAdminAutoLockEnabled())return;const last=Number(localStorage.getItem(ADMIN_LAST_ACTIVITY_KEY)||Date.now());if(Date.now()-last>=getAdminAutoLockMinutes()*60000)lockAdminNow();else scheduleAdminAutoLock()});
 $("themeSettingsBtn").addEventListener("click",toggleAdminTheme);
 $("languageQuickBtn").addEventListener("click",toggleAdminLanguage);
 $("languageSettingsBtn").addEventListener("click",toggleAdminLanguage);
@@ -648,11 +700,9 @@ document.querySelectorAll("[data-user-tab]").forEach(b=>b.addEventListener("clic
 
 applyAdminTheme(adminTheme);applyAdminLanguage(adminLanguage);
 onAuthStateChanged(auth,async user=>{
- if(!user){users=[];selectedUser=null;currentAdmin=null;$("loginPanel").classList.remove("hidden");$("appPanel").classList.add("hidden");$("topActions").classList.add("hidden");$("adminUsersView")?.classList.remove("has-selected-user");return;}
+ if(!user){clearTimeout(adminLockTimer);adminWorkspaceLoadedUid="";adminIsLocked=false;currentAdmin=null;users=[];selectedUser=null;$("adminLockScreen").classList.add("hidden");document.body.classList.remove("admin-locked");$("loginPanel").classList.remove("hidden");$("appPanel").classList.add("hidden");$("topActions").classList.add("hidden");$("adminUsersView")?.classList.remove("has-selected-user");return;}
  if(user.uid!==ADMIN_UID){await signOut(auth);status("loginStatus","මෙම ගිණුමට Admin අවසර නැහැ.","error");return;}
- currentAdmin=user;$("loginPanel").classList.add("hidden");$("appPanel").classList.remove("hidden");$("topActions").classList.remove("hidden");
- $("adminEmail").textContent=user.email||"Admin";$("settingsAdminEmail").textContent=user.email||"Admin";
- showAdminView("home");await loadUsers();loadAppRelease();refreshPwaDiagnostics();
+ currentAdmin=user;$("loginPanel").classList.add("hidden");$("appPanel").classList.remove("hidden");$("topActions").classList.remove("hidden");$("adminEmail").textContent=user.email||"Admin";$("settingsAdminEmail").textContent=user.email||"Admin";updateAdminSecurityUI();if(isAdminLockEnabled()){showAdminLockScreen();return}await enterAdminWorkspace();
 });
 </script>
 <script>
@@ -663,5 +713,6 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
   });
 }
 </script>
+<section id="adminLockScreen" class="admin-lock-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="adminLockTitle"><div class="admin-lock-card"><div class="admin-lock-mark">🔐</div><h2 id="adminLockTitle" data-en="Admin Dashboard Locked" data-si="Admin Dashboard එක Lock කර ඇත">Admin Dashboard Locked</h2><p data-en="Enter your device PIN to continue." data-si="ඉදිරියට යාමට ඔබගේ උපාංග PIN එක ඇතුළත් කරන්න.">Enter your device PIN to continue.</p><p id="adminLockAccount"></p><form id="adminUnlockForm"><label for="adminUnlockPin" data-en="Admin PIN" data-si="Admin PIN">Admin PIN</label><input id="adminUnlockPin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="12" pattern="[0-9]{6,12}" required><div id="adminUnlockStatus" class="status" role="status" aria-live="polite"></div><div class="lock-actions"><button class="primary" type="submit" id="adminUnlockButton" data-en="Unlock Dashboard" data-si="Dashboard එක Unlock කරන්න">Unlock Dashboard</button><button type="button" id="adminResetLockBtn" data-en="Forgot PIN? Sign out &amp; reset this device" data-si="PIN අමතකද? Sign out කර මේ උපාංගය Reset කරන්න">Forgot PIN? Sign out & reset this device</button></div></form><span class="admin-lock-muted" data-en="Use your Firebase account to sign in again after resetting this device lock." data-si="මෙම උපාංග Lock එක Reset කළ පසු නැවත Firebase ගිණුමෙන් පිවිසෙන්න.">Use your Firebase account to sign in again after resetting this device lock.</span></div></section>
 </body>
 </html>
