@@ -27,10 +27,13 @@ on:
       - feature/payroll-calculation-settings-build-283
       - feature/v3.6.0-hybrid-ui
       - release/public-beta-signing-setup
+      - release/v3.6.0
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      SALARY_PRO_RELEASE_BUILD: ${{ (github.event_name == 'workflow_dispatch' && (inputs.build_type == 'release' || inputs.build_type == 'demo')) || (github.event_name == 'push' && github.ref == 'refs/heads/release/v3.6.0') }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -130,13 +133,16 @@ jobs:
           python3 scripts/prepare-android-firebase.py
           python3 scripts/patch-android-manifest.py
 
+      - name: Verify native Android version metadata
+        run: python3 scripts/verify-android-version.py
+
       - name: Apply Android FLAG_SECURE and rotation lifecycle protection
         env:
           SALARY_PRO_SCREEN_CAPTURE_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.build_type == 'demo' && 'demo' || 'secure' }}
         run: python3 scripts/patch-android-security.py
 
       - name: Restore stable debug signing key
-        if: github.event_name != 'workflow_dispatch' || (inputs.build_type != 'release' && inputs.build_type != 'demo')
+        if: ${{ env.SALARY_PRO_RELEASE_BUILD != 'true' }}
         uses: actions/cache/restore@v6
         with:
           path: ~/.android/debug.keystore
@@ -183,7 +189,7 @@ jobs:
           key: salary-pro-debug-keystore-v3
 
       - name: Configure release signing key
-        if: github.event_name == 'workflow_dispatch' && (inputs.build_type == 'release' || inputs.build_type == 'demo')
+        if: ${{ env.SALARY_PRO_RELEASE_BUILD == 'true' }}
         shell: bash
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.SALARY_PRO_RELEASE_KEYSTORE_BASE64 }}
@@ -207,6 +213,14 @@ jobs:
             echo "ERROR: Could not read release keystore certificate fingerprints."
             exit 1
           fi
+          EXPECTED_RELEASE_SHA1="4e080933bb5d8dfce7525e395ebba6d5250f3097"
+          EXPECTED_RELEASE_SHA256="3b493e136caaa162b43930169cabe625d8eed1cea30039c9f68bc8becf6c7c1b"
+          if [ "$KEY_SHA1" != "$EXPECTED_RELEASE_SHA1" ] || [ "$KEY_SHA256" != "$EXPECTED_RELEASE_SHA256" ]; then
+            echo "ERROR: Release keystore fingerprint differs from the existing Salary Pro release key."
+            echo "Refusing to build an APK that could not update the currently released app."
+            exit 1
+          fi
+          echo "Verified: existing Salary Pro release certificate is selected."
           echo "Release signing certificate SHA-1: $KEY_SHA1"
           echo "Release signing certificate SHA-256: $KEY_SHA256"
           echo "SALARY_PRO_RELEASE_KEYSTORE=$KEYSTORE" >> "$GITHUB_ENV"
@@ -240,6 +254,8 @@ jobs:
                   )
           if current in registered:
               print(f"Firebase OAuth config matches the selected APK signing SHA-1: {current}")
+          elif os.environ.get("SALARY_PRO_RELEASE_BUILD") == "true":
+              raise SystemExit(f"ERROR: Release signing SHA-1 is not registered in Firebase OAuth: {current}")
           else:
               print("::warning::Firebase google-services.json does not yet contain the selected APK signing SHA-1.")
               print(f"Required SHA-1 to add in Firebase: {current}")
@@ -251,7 +267,7 @@ jobs:
           set -euo pipefail
           cd android
           chmod +x gradlew
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && { [ "${{ inputs.build_type }}" = "release" ] || [ "${{ inputs.build_type }}" = "demo" ]; }; then
+          if [ "$SALARY_PRO_RELEASE_BUILD" = "true" ]; then
             ./gradlew assembleRelease
           else
             ./gradlew assembleDebug
@@ -261,7 +277,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && { [ "${{ inputs.build_type }}" = "release" ] || [ "${{ inputs.build_type }}" = "demo" ]; }; then
+          if [ "$SALARY_PRO_RELEASE_BUILD" = "true" ]; then
             APK=android/app/build/outputs/apk/release/app-release.apk
             KEY_SHA1="$SALARY_PRO_RELEASE_SHA1"
             KEY_SHA256="$(keytool -list -v -keystore "$SALARY_PRO_RELEASE_KEYSTORE" -alias "$SALARY_PRO_RELEASE_KEY_ALIAS" -storepass "$SALARY_PRO_RELEASE_STORE_PASSWORD" 2>/dev/null | awk -F': ' '/SHA256:/{print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
@@ -286,9 +302,33 @@ jobs:
             exit 1
           fi
           echo "Verified: APK and selected keystore use the same SHA-1/SHA-256."
+          VERSION="$(node -p "require('./package.json').version")"
+          VERSION_CODE="$(python3 - <<'PY'
+          import json, re
+          v=json.load(open("package.json", encoding="utf-8"))["version"]
+          m=re.fullmatch(r"(\\d+)\\.(\\d+)\\.(\\d+)", str(v))
+          if not m: raise SystemExit("Invalid package version")
+          a,b,c=map(int,m.groups())
+          print(a*1000000+b*1000+c)
+          PY
+          )"
+          {
+            echo "App: Salary Pro Ultimate"
+            echo "Package: lk.salarypro.ultimate"
+            echo "Version: $VERSION"
+            echo "Android versionCode: $VERSION_CODE"
+            echo "Build type: $([ "$SALARY_PRO_RELEASE_BUILD" = "true" ] && echo Release || echo Debug)"
+            echo "Source commit: $GITHUB_SHA"
+            echo "Signing SHA-1: $APK_SHA1"
+            echo "Signing SHA-256: $APK_SHA256"
+          } > release-build-info.txt
 
       - name: Upload APK
         uses: actions/upload-artifact@v7
         with:
-          name: Salary-Pro-Android-${{ github.event_name == 'workflow_dispatch' && inputs.build_type == 'demo' && 'Demo' || github.event_name == 'workflow_dispatch' && inputs.build_type == 'release' && 'Release' || 'Debug' }}
-          path: ${{ github.event_name == 'workflow_dispatch' && (inputs.build_type == 'release' || inputs.build_type == 'demo') && 'android/app/build/outputs/apk/release/app-release.apk' || 'android/app/build/outputs/apk/debug/app-debug.apk' }}
+          name: Salary-Pro-Android-${{ github.event_name == 'workflow_dispatch' && inputs.build_type == 'demo' && 'Demo' || env.SALARY_PRO_RELEASE_BUILD == 'true' && 'Release' || 'Debug' }}-V3.6.0
+          path: |
+            ${{ env.SALARY_PRO_RELEASE_BUILD == 'true' && 'android/app/build/outputs/apk/release/app-release.apk' || 'android/app/build/outputs/apk/debug/app-debug.apk' }}
+            release-build-info.txt
+          if-no-files-found: error
+          retention-days: 30
