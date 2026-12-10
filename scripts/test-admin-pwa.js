@@ -105,6 +105,7 @@ assert.ok(moduleSource.includes('const ADMIN_PIN_KEY="salaryProAdminPinV1"'));
 assert.ok(moduleSource.includes('function isAdminLockEnabled()'));
 assert.ok(moduleSource.includes('function scheduleAdminAutoLock()'));
 assert.ok(moduleSource.includes('getAdminAutoLockMinutes()===0'), 'Immediately must lock when the PWA is backgrounded.');
+assert.ok(moduleSource.includes('if(![0,0.25,0.5,1,2,5,10,15,30,60].includes(n))return;'), 'Immediately must be accepted and saved by the Auto Lock selector.');
 assert.ok(html.includes('<option value="0" data-en="Immediately (when app is backgrounded)"'), 'Auto Lock must offer an Immediately option.');
 
 assert.ok(moduleSource.includes('async function saveAdminPin(e)'));
