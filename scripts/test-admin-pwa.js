@@ -62,6 +62,11 @@ assert.ok(moduleSource.includes('function openAdminSettingsPage(key)'));
 assert.ok(moduleSource.includes('function closeAdminSettingsPage()'));
 assert.ok(moduleSource.includes('function applyAdminTheme(theme)'));
 assert.ok(moduleSource.includes('function applyAdminLanguage(language)'));
+const bilingualElements = [...html.matchAll(/data-en="[^"]+" data-si="[^"]+"/g)].length;
+assert.ok(bilingualElements >= 80, 'Admin PWA static navigation, dashboard, filters, release and settings labels must be bilingual.');
+assert.ok(html.includes('data-placeholder-en="Name / Email / UID / Employee ID"'));
+assert.ok(html.includes('data-placeholder-si="නම / ඊමේල් / UID / සේවක අංකය"'));
+assert.ok(moduleSource.includes('data-placeholder-en][data-placeholder-si]'), 'Admin PWA language switch must also translate search placeholders.');
 
 // Profile photo data must render as a validated image preview, not as a giant base64 text value.
 assert.ok(moduleSource.includes('function safeImageSource(value)'));
