@@ -12,7 +12,7 @@ const sw = fs.readFileSync(path.join(root, 'admin', 'sw.js'), 'utf8');
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'admin', 'manifest.webmanifest'), 'utf8'));
 
 const version = html.match(/<meta name="application-version" content="([^"]+)"/)?.[1];
-assert.equal(version, '3.6.0-admin.6', 'Admin PWA must identify the V3.6.0-aligned UI build.');
+assert.equal(version, '3.6.0-admin.7', 'Admin PWA must identify the V3.6.0-aligned UI build.');
 assert.match(html, /<meta name="theme-color" content="#071321">/);
 assert.equal(manifest.display, 'standalone', 'Admin must remain installable as a PWA.');
 assert.equal(manifest.theme_color, '#071321', 'Manifest theme must match the new glass UI.');
@@ -129,6 +129,21 @@ assert.ok(html.includes('id="retryUserBackupBtn"'));
 assert.ok(moduleSource.includes('async function retrySelectedUserData()'));
 assert.ok(moduleSource.includes('Recent Attendance / OT Records'));
 
+
+// Admin backend returns a bounded, metadata-only user list and keeps both callable names live.
+const functionsSource = fs.readFileSync(path.join(root, 'functions', 'index.js'), 'utf8');
+assert.ok(functionsSource.includes("exports.adminListConsentUsers = onCall(listConsentedUsersHandler)"));
+assert.ok(functionsSource.includes("exports.adminListConsentedUsers = onCall(listConsentedUsersHandler)"));
+assert.ok(functionsSource.includes(".where('privacyConsent.accepted', '==', true)"));
+assert.ok(functionsSource.includes(".limit(pageSize)"));
+assert.ok(functionsSource.includes("return { users, nextCursor, count: users.length }"));
+assert.ok(functionsSource.includes("Admin user list failed at "));
+assert.ok(functionsSource.includes("Metadata-only projection. Do not include record.state or record.encryptedBackup."));
+assert.ok(!functionsSource.includes(".map((doc) => ({ ...doc.data(), __uid: doc.id }))"), 'User listing must not return complete Firestore records.');
+const adminFunctionsWorkflow = fs.readFileSync(path.join(root, '.github', 'workflows', 'deploy-admin-functions.yml'), 'utf8');
+assert.ok(adminFunctionsWorkflow.includes('functions:adminListConsentUsers,functions:adminListConsentedUsers'));
+assert.ok(adminFunctionsWorkflow.includes('FIREBASE_SERVICE_ACCOUNT'));
+
 // Authentication and consent-gated read-only data access are preserved.
 assert.ok(moduleSource.includes('const ADMIN_UID='));
 assert.ok(moduleSource.includes('if(user.uid!==ADMIN_UID)'));
@@ -150,13 +165,13 @@ for (const writeMethod of ['setDoc(', 'updateDoc(', 'addDoc(', 'deleteDoc(']) {
 }
 
 // The shell cache is versioned and the Service Worker does not cache cross-origin Firebase requests.
-assert.ok(sw.includes("const CACHE_NAME = 'salary-pro-admin-shell-v7'"));
+assert.ok(sw.includes("const CACHE_NAME = 'salary-pro-admin-shell-v8'"));
 assert.ok(sw.includes("url.origin !== self.location.origin"));
 assert.ok(sw.includes("url.pathname.startsWith('/__/auth/')"), 'Firebase OAuth callback requests must bypass the shell cache.');
 assert.ok(sw.includes("url.pathname.startsWith('/__/firebase/')"), 'Firebase helper requests must bypass the shell cache.');
 assert.ok(sw.includes("request.mode === 'navigate'"));
 assert.ok(sw.includes("key.startsWith('salary-pro-admin-shell-')"));
-assert.ok(html.includes('salary-pro-admin-shell-v7'));
+assert.ok(html.includes('salary-pro-admin-shell-v8'));
 assert.ok(html.includes('alt="S14 train"'));
 assert.ok((html.match(/alt="S14 train"/g)||[]).length===2, 'S14 train photo must replace both SP badges.');
 assert.ok(!html.includes('v3.5.1'), 'Old release-process version text must be removed.');
