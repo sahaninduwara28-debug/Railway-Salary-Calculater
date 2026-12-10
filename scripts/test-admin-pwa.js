@@ -93,6 +93,8 @@ for (const writeMethod of ['setDoc(', 'updateDoc(', 'addDoc(', 'deleteDoc(']) {
 // The shell cache is versioned and the Service Worker does not cache cross-origin Firebase requests.
 assert.ok(sw.includes("const CACHE_NAME = 'salary-pro-admin-shell-v3'"));
 assert.ok(sw.includes("url.origin !== self.location.origin"));
+assert.ok(sw.includes("url.pathname.startsWith('/__/auth/')"), 'Firebase OAuth callback requests must bypass the shell cache.');
+assert.ok(sw.includes("url.pathname.startsWith('/__/firebase/')"), 'Firebase helper requests must bypass the shell cache.');
 assert.ok(sw.includes("request.mode === 'navigate'"));
 assert.ok(sw.includes("key.startsWith('salary-pro-admin-shell-')"));
 assert.ok(html.includes('salary-pro-admin-shell-v3'));
