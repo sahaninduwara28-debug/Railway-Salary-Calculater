@@ -60,7 +60,7 @@ input,select{width:100%;min-height:46px;background:var(--surface3);border:1px so
 <header class="topbar">
  <div class="brand">
   <div class="logo">SP</div>
-  <div><h1>Salary Pro Admin</h1><p>පරිපාලක පාලක පුවරුව</p></div>
+  <div><h1>Salary Pro Admin</h1><p data-en="Administrator dashboard" data-si="පරිපාලක පාලක පුවරුව">Administrator dashboard</p></div>
  </div>
  <div id="topActions" class="topright hidden">
   <span class="badge" id="adminEmail"></span><button id="themeQuickBtn" type="button" aria-label="Toggle theme">◐</button>
@@ -71,8 +71,8 @@ input,select{width:100%;min-height:46px;background:var(--surface3);border:1px so
 <section id="loginPanel" class="panel login">
  <div class="login-brand"><div class="logo">SP</div><span class="badge">PRIVATE ADMIN</span></div><span class="eyebrow">SALARY PRO · SECURE CONSOLE</span>
  <h2 data-en="Administrator Sign In" data-si="පරිපාලක පිවිසුම">Administrator Sign In</h2><p class="muted small" data-en="Sign in with your authorised administrator account." data-si="අවසර ලත් Admin ගිණුමෙන් පමණක් පිවිසෙන්න.">Sign in with your authorised administrator account.</p>
- <form id="loginForm"><label for="email">Email ලිපිනය</label><input id="email" type="email" autocomplete="username" required>
- <label for="password">මුරපදය</label><input id="password" type="password" autocomplete="current-password" required>
+ <form id="loginForm"><label for="email" data-en="Email address" data-si="ඊමේල් ලිපිනය">Email address</label><input id="email" type="email" autocomplete="username" required>
+ <label for="password" data-en="Password" data-si="මුරපදය">Password</label><input id="password" type="password" autocomplete="current-password" required>
  <button class="primary w-full" id="emailLogin" type="submit" data-en="Sign in with Email" data-si="Email මගින් පිවිසෙන්න">Sign in with Email</button></form>
  <button id="googleLogin" class="w-full" type="button" data-en="Continue with Google" data-si="Google මගින් පිවිසෙන්න">Continue with Google</button>
  <div id="loginStatus" class="status" role="status" aria-live="polite"></div>
@@ -82,71 +82,71 @@ input,select{width:100%;min-height:46px;background:var(--surface3);border:1px so
 <main id="appPanel" class="hidden">
 <section id="adminHomeView" class="admin-view">
  <div class="page-heading">
-  <div><span class="eyebrow">SALARY PRO · ADMIN</span><h2>Admin Overview</h2><p class="muted small">සේවක දත්ත, sync තත්ත්වය සහ පද්ධති සාරාංශය</p></div>
-  <button id="homeRefreshBtn" class="primary" type="button">↻ Refresh Data</button>
+  <div><span class="eyebrow">SALARY PRO · ADMIN</span><h2 data-en="Admin Overview" data-si="පරිපාලක සාරාංශය">Admin Overview</h2><p class="muted small" data-en="Employee data, sync status and system summary" data-si="සේවක දත්ත, සමමුහුර්ත තත්ත්වය සහ පද්ධති සාරාංශය">Employee data, sync status and system summary</p></div>
+  <button id="homeRefreshBtn" class="primary" type="button" data-en="↻ Refresh Data" data-si="↻ දත්ත යාවත්කාලීන කරන්න">↻ Refresh Data</button>
  </div>
  <section class="stats">
-  <div class="panel stat"><small>Cloud Users</small><strong id="userCount">0</strong><div class="sub">Cloud ගිණුම්</div></div>
-  <div class="panel stat"><small>Attendance Records</small><strong id="entryCount">0</strong><div class="sub">පැමිණීමේ වාර්තා</div></div>
-  <div class="panel stat"><small>OT Hours</small><strong id="otHours">0</strong><div class="sub">මුළු OT පැය</div></div>
-  <div class="panel stat"><small>Payslips</small><strong id="slipCount">0</strong><div class="sub">වැටුප් පත්‍රිකා</div></div>
+  <div class="panel stat"><small data-en="Cloud Users" data-si="Cloud ගිණුම්">Cloud Users</small><strong id="userCount">0</strong><div class="sub">Cloud ගිණුම්</div></div>
+  <div class="panel stat"><small data-en="Attendance Records" data-si="පැමිණීමේ වාර්තා">Attendance Records</small><strong id="entryCount">0</strong><div class="sub">පැමිණීමේ වාර්තා</div></div>
+  <div class="panel stat"><small data-en="OT Hours" data-si="අතිකාල පැය">OT Hours</small><strong id="otHours">0</strong><div class="sub">මුළු OT පැය</div></div>
+  <div class="panel stat"><small data-en="Payslips" data-si="වැටුප් පත්‍රිකා">Payslips</small><strong id="slipCount">0</strong><div class="sub">වැටුප් පත්‍රිකා</div></div>
  </section>
  <section class="stats">
-  <div class="panel stat"><small>Latest Sync</small><strong id="latestSync" style="font-size:16px">—</strong><div class="sub">අවසන් Cloud Sync</div></div>
-  <div class="panel stat"><small>Consent Accepted</small><strong id="consentCount">0</strong><div class="sub">අවසර තහවුරු කළ ගිණුම්</div></div>
-  <div class="panel stat"><small>Salary History</small><strong id="historyCount">0</strong><div class="sub">වැටුප් ඉතිහාස වාර්තා</div></div>
-  <div class="panel stat"><small>Last Refreshed</small><strong id="refreshTime" style="font-size:16px">—</strong><div class="sub">Dashboard යාවත්කාලීන කිරීම</div></div>
+  <div class="panel stat"><small data-en="Latest Sync" data-si="අවසන් සමමුහුර්තය">Latest Sync</small><strong id="latestSync" style="font-size:16px">—</strong><div class="sub" data-en="Last cloud sync" data-si="අවසන් Cloud සමමුහුර්තය">Last cloud sync</div></div>
+  <div class="panel stat"><small data-en="Consent Accepted" data-si="එකඟතාව ලබාදුන් ගිණුම්">Consent Accepted</small><strong id="consentCount">0</strong><div class="sub" data-en="Accounts with verified consent" data-si="එකඟතාව තහවුරු කළ ගිණුම්">Accounts with verified consent</div></div>
+  <div class="panel stat"><small data-en="Salary History" data-si="වැටුප් ඉතිහාසය">Salary History</small><strong id="historyCount">0</strong><div class="sub" data-en="Salary history records" data-si="වැටුප් ඉතිහාස වාර්තා">Salary history records</div></div>
+  <div class="panel stat"><small data-en="Last Refreshed" data-si="අවසන් යාවත්කාලීන වේලාව">Last Refreshed</small><strong id="refreshTime" style="font-size:16px">—</strong><div class="sub" data-en="Dashboard refresh time" data-si="පාලක පුවරුව යාවත්කාලීන කළ වේලාව">Dashboard refresh time</div></div>
  </section>
  <section class="panel section-gap">
-  <div class="headrow"><div><h2 class="section-title">Cloud Activity</h2><p class="muted small">පසුගිය දින 7 තුළ sync වූ ගිණුම්</p></div><span class="badge">READ ONLY</span></div>
+  <div class="headrow"><div><h2 class="section-title" data-en="Cloud Activity" data-si="Cloud ක්‍රියාකාරකම්">Cloud Activity</h2><p class="muted small" data-en="Accounts synced in the last 7 days" data-si="පසුගිය දින 7 තුළ සමමුහුර්ත වූ ගිණුම්">Accounts synced in the last 7 days</p></div><span class="badge" data-en="READ ONLY" data-si="කියවීම පමණි">READ ONLY</span></div>
   <div id="syncChart" class="barlist"></div>
  </section>
  <div class="notice"><strong>Privacy-first admin view.</strong> Dashboard එකේ පෙන්වන්නේ අවසරය ලබාදුන් ගිණුම්වල දත්ත පමණයි. මෙම console එක read-only වේ.</div>
 </section>
 <section id="adminUsersView" class="admin-view hidden">
  <div class="page-heading">
-  <div><span class="eyebrow">ACCOUNTS & RECORDS</span><h2>Users</h2><p class="muted small">අවසරය තහවුරු කළ ගිණුම් සොයන්න සහ විස්තර පරීක්ෂා කරන්න.</p></div>
-  <button id="usersRefreshBtn" type="button">↻ Refresh</button>
+  <div><span class="eyebrow">ACCOUNTS & RECORDS</span><h2 data-en="Users" data-si="පරිශීලකයන්">Users</h2><p class="muted small" data-en="Search consent-verified accounts and review their details." data-si="එකඟතාව තහවුරු කළ ගිණුම් සොයා විස්තර පරීක්ෂා කරන්න.">Search consent-verified accounts and review their details.</p></div>
+  <button id="usersRefreshBtn" type="button" data-en="↻ Refresh" data-si="↻ යාවත්කාලීන කරන්න">↻ Refresh</button>
  </div>
  <div class="layout section-gap" id="usersLayout">
   <aside class="panel" id="userListPanel">
-   <div class="headrow"><h2 class="section-title">පරිශීලකයන්</h2><button id="refreshBtn">↻ Refresh</button></div>
+   <div class="headrow"><h2 class="section-title" data-en="Users" data-si="පරිශීලකයන්">Users</h2><button id="refreshBtn" data-en="↻ Refresh" data-si="↻ යාවත්කාලීන කරන්න">↻ Refresh</button></div>
    <div class="filters">
     <input id="searchInput" placeholder="Name / Email / UID / Employee ID" data-placeholder-en="Name / Email / UID / Employee ID" data-placeholder-si="නම / ඊමේල් / UID / සේවක අංකය">
     <select id="dateFilter">
-     <option value="all">සියලු දිනයන්</option>
-     <option value="today">අද Sync කළ අය</option>
-     <option value="7">දින 7 තුළ</option>
-     <option value="30">දින 30 තුළ</option>
-     <option value="never">Sync දිනය නොමැති අය</option>
+     <option value="all" data-en="All dates" data-si="සියලු දිනයන්">All dates</option>
+     <option value="today" data-en="Synced today" data-si="අද සමමුහුර්ත කළ අය">Synced today</option>
+     <option value="7" data-en="Last 7 days" data-si="දින 7 තුළ">Last 7 days</option>
+     <option value="30" data-en="Last 30 days" data-si="දින 30 තුළ">Last 30 days</option>
+     <option value="never" data-en="Never synced" data-si="සමමුහුර්ත දිනයක් නැති අය">Never synced</option>
     </select>
     <select id="consentFilter">
-     <option value="all">සියලු Consent පරිශීලකයන්</option>
-     <option value="yes">Consent Accepted</option>
-     <option value="no">Consent Unverified</option>
+     <option value="all" data-en="All consent statuses" data-si="සියලු එකඟතා තත්ත්ව">All consent statuses</option>
+     <option value="yes" data-en="Consent Accepted" data-si="එකඟතාව ලබාදුන් ගිණුම්">Consent Accepted</option>
+     <option value="no" data-en="Consent Unverified" data-si="එකඟතාව තහවුරු කර නැත">Consent Unverified</option>
     </select>
    </div>
-   <div id="userList" class="userlist"><div class="empty">දත්ත ලබාගනිමින්…</div></div>
+   <div id="userList" class="userlist"><div class="empty" data-en="Loading data…" data-si="දත්ත ලබාගනිමින්…">Loading data…</div></div>
    <div id="loadStatus" class="status"></div>
-   <div class="actions"><button id="exportUsers">Users CSV ↓</button></div>
+   <div class="actions"><button id="exportUsers" data-en="Export Users CSV ↓" data-si="පරිශීලක CSV ↓">Export Users CSV ↓</button></div>
   </aside>
 
   <section class="panel" id="userDetailPanel">
-   <div id="detailEmpty" class="empty">විස්තර බැලීමට පරිශීලකයෙකු තෝරන්න.</div>
+   <div id="detailEmpty" class="empty" data-en="Select a user to view details." data-si="විස්තර බැලීමට පරිශීලකයෙකු තෝරන්න.">Select a user to view details.</div>
    <div id="detail" class="hidden">
     <div class="headrow detail-heading">
      <div><h2 class="section-title" id="detailName"></h2><p class="muted small" id="detailMeta"></p></div>
-     <div class="detail-actions"><button id="backToUsersBtn" type="button" class="mobile-only">‹ Users</button><button id="downloadUser" type="button">JSON ↓</button></div>
+     <div class="detail-actions"><button id="backToUsersBtn" type="button" class="mobile-only" data-en="‹ Users" data-si="‹ පරිශීලකයන්">‹ Users</button><button id="downloadUser" type="button" data-en="Download JSON ↓" data-si="JSON බාගන්න ↓">Download JSON ↓</button></div>
     </div>
     <div class="tabs">
-     <button data-user-tab="overview" class="active">සාරාංශය</button>
-     <button data-user-tab="profile">Profile</button>
-     <button data-user-tab="records">Attendance / OT</button>
-     <button data-user-tab="history">Salary History</button>
-     <button data-user-tab="payslips">Payslips</button>
-     <button data-user-tab="salary">Salary Settings</button>
-     <button data-user-tab="consent">Consent</button>
-     <button data-user-tab="raw">Raw Data</button>
+     <button data-user-tab="overview" class="active" data-en="Overview" data-si="සාරාංශය">Overview</button>
+     <button data-user-tab="profile" data-en="Profile" data-si="පැතිකඩ">Profile</button>
+     <button data-user-tab="records" data-en="Attendance / OT" data-si="පැමිණීම / අතිකාල">Attendance / OT</button>
+     <button data-user-tab="history" data-en="Salary History" data-si="වැටුප් ඉතිහාසය">Salary History</button>
+     <button data-user-tab="payslips" data-en="Payslips" data-si="වැටුප් පත්‍රිකා">Payslips</button>
+     <button data-user-tab="salary" data-en="Salary Settings" data-si="වැටුප් සැකසුම්">Salary Settings</button>
+     <button data-user-tab="consent" data-en="Consent" data-si="එකඟතාව">Consent</button>
+     <button data-user-tab="raw" data-en="Raw Data" data-si="අමු දත්ත">Raw Data</button>
     </div>
     <div id="tabContent"></div>
    </div>
@@ -155,40 +155,40 @@ input,select{width:100%;min-height:46px;background:var(--surface3);border:1px so
 </section>
 <section id="adminAnalyticsView" class="admin-view hidden">
  <div class="page-heading">
-  <div><span class="eyebrow">USAGE INSIGHTS</span><h2>Analytics</h2><p class="muted small">Cloud sync සහ Sally AI භාවිතයේ සාරාංශය.</p></div>
+  <div><span class="eyebrow">USAGE INSIGHTS</span><h2 data-en="Analytics" data-si="විශ්ලේෂණ">Analytics</h2><p class="muted small" data-en="Cloud sync and Sally AI usage overview." data-si="Cloud sync සහ Sally AI භාවිත සාරාංශය.">Cloud sync and Sally AI usage overview.</p></div>
   
  </div>
  <section class="panel section-gap">
-  <div class="headrow"><h2 class="section-title">Sally AI Analytics · සැලි AI සංඛ්‍යාලේඛන</h2><span class="badge">METADATA ONLY · NO PROMPTS</span></div>
+  <div class="headrow"><h2 class="section-title" data-en="Sally AI Analytics" data-si="Sally AI සංඛ්‍යාලේඛන">Sally AI Analytics</h2><span class="badge" data-en="METADATA ONLY · NO PROMPTS" data-si="පාරදත්ත පමණි · පණිවිඩ නැත">METADATA ONLY · NO PROMPTS</span></div>
   <p class="muted small">Gemini භාවිත සංඛ්‍යාලේඛන පමණි. ප්‍රශ්න, පිළිතුරු, වැටුප්, OT හෝ පැමිණීමේ දත්ත මෙහි ගබඩා නොවේ. Metrics are client-reported and are not billing records.</p>
   <div class="stats section-gap">
-   <div class="panel stat"><small>Total Gemini Requests</small><strong id="sallyAiTotal">0</strong><div class="sub">මුළු ඉල්ලීම්</div></div>
-   <div class="panel stat"><small>Active AI Users · 30d</small><strong id="sallyAiUsers">0</strong><div class="sub">දින 30 තුළ භාවිතා කළ අය</div></div>
-   <div class="panel stat"><small>Average Response</small><strong id="sallyAiLatency">—</strong><div class="sub">සාමාන්‍ය ප්‍රතිචාර කාලය</div></div>
-   <div class="panel stat"><small>Failed Requests</small><strong id="sallyAiErrors">0</strong><div class="sub">අසාර්ථක ඉල්ලීම්</div></div>
+   <div class="panel stat"><small data-en="Total Gemini Requests" data-si="Gemini ඉල්ලීම් ගණන">Total Gemini Requests</small><strong id="sallyAiTotal">0</strong><div class="sub">මුළු ඉල්ලීම්</div></div>
+   <div class="panel stat"><small data-en="Active AI Users · 30d" data-si="දින 30ක සක්‍රීය AI පරිශීලකයන්">Active AI Users · 30d</small><strong id="sallyAiUsers">0</strong><div class="sub">දින 30 තුළ භාවිතා කළ අය</div></div>
+   <div class="panel stat"><small data-en="Average Response" data-si="සාමාන්‍ය ප්‍රතිචාර කාලය">Average Response</small><strong id="sallyAiLatency">—</strong><div class="sub">සාමාන්‍ය ප්‍රතිචාර කාලය</div></div>
+   <div class="panel stat"><small data-en="Failed Requests" data-si="අසාර්ථක ඉල්ලීම්">Failed Requests</small><strong id="sallyAiErrors">0</strong><div class="sub">අසාර්ථක ඉල්ලීම්</div></div>
   </div>
-  <div class="headrow"><h3 class="section-title">Daily requests · පසුගිය දින 14</h3><button id="refreshSallyAi">↻ Refresh AI</button></div>
+  <div class="headrow"><h3 class="section-title" data-en="Daily requests · last 14 days" data-si="දෛනික ඉල්ලීම් · පසුගිය දින 14">Daily requests · last 14 days</h3><button id="refreshSallyAi" data-en="↻ Refresh AI" data-si="↻ AI යාවත්කාලීන කරන්න">↻ Refresh AI</button></div>
   <div id="sallyAiChart" class="barlist"><div class="empty">AI සංඛ්‍යාලේඛන ලබාගනිමින්…</div></div>
   <div id="sallyAiStatus" class="status"></div>
  </section>
 </section>
 <section id="adminReleasesView" class="admin-view hidden">
  <div class="page-heading">
-  <div><span class="eyebrow">DISTRIBUTION</span><h2>App Releases</h2><p class="muted small">Salary Pro APK versions සහ public release status.</p></div>
+  <div><span class="eyebrow">DISTRIBUTION</span><h2 data-en="App Releases" data-si="යෙදුම් නිකුතු">App Releases</h2><p class="muted small" data-en="Salary Pro APK versions and public release status." data-si="Salary Pro APK අනුවාද සහ ප්‍රසිද්ධ නිකුතු තත්ත්වය.">Salary Pro APK versions and public release status.</p></div>
  </div>
  <section class="panel section-gap">
-  <div class="headrow"><h2 class="section-title">App Updates · Release Manager</h2><span class="badge" id="releaseBadge">CHECKING</span></div>
+  <div class="headrow"><h2 class="section-title" data-en="App Updates · Release Manager" data-si="යෙදුම් යාවත්කාලීන · නිකුතු කළමනාකරණය">App Updates · Release Manager</h2><span class="badge" id="releaseBadge">CHECKING</span></div>
   <p class="muted small">Public release status for Salary Pro Ultimate. Users see published APK releases in Settings → App Updates.</p>
   <div class="grid section-gap">
-   <div class="kv"><small>Latest published version</small><b id="releaseVersion">Checking…</b></div>
-   <div class="kv"><small>Release date</small><b id="releaseDate">—</b></div>
-   <div class="kv"><small>APK attachment</small><b id="releaseApkStatus">—</b></div>
-   <div class="kv"><small>Release channel</small><b>GitHub Releases · Public</b></div>
+   <div class="kv"><small data-en="Latest published version" data-si="අවසන් ප්‍රසිද්ධ අනුවාදය">Latest published version</small><b id="releaseVersion">Checking…</b></div>
+   <div class="kv"><small data-en="Release date" data-si="නිකුත් කළ දිනය">Release date</small><b id="releaseDate">—</b></div>
+   <div class="kv"><small data-en="APK attachment" data-si="APK ගොනුව">APK attachment</small><b id="releaseApkStatus">—</b></div>
+   <div class="kv"><small data-en="Release channel" data-si="නිකුතු නාලිකාව">Release channel</small><b>GitHub Releases · Public</b></div>
   </div>
   <div class="actions release-links">
-   <a class="primary" href="https://github.com/sahaninduwara28-debug/Railway-Salary-Calculater/releases/new" target="_blank" rel="noopener noreferrer">＋ Create New Release</a>
-   <a href="https://github.com/sahaninduwara28-debug/Railway-Salary-Calculater/actions/workflows/android-apk.yml" target="_blank" rel="noopener noreferrer">Build Android APK</a>
-   <button id="refreshReleaseBtn" type="button">↻ Check Release</button>
+   <a class="primary" href="https://github.com/sahaninduwara28-debug/Railway-Salary-Calculater/releases/new" target="_blank" rel="noopener noreferrer" data-en="＋ Create New Release" data-si="＋ නව නිකුතුවක් සාදන්න">＋ Create New Release</a>
+   <a href="https://github.com/sahaninduwara28-debug/Railway-Salary-Calculater/actions/workflows/android-apk.yml" target="_blank" rel="noopener noreferrer" data-en="Build Android APK" data-si="Android APK සාදන්න">Build Android APK</a>
+   <button id="refreshReleaseBtn" type="button" data-en="↻ Check Release" data-si="↻ නිකුතුව පරීක්ෂා කරන්න">↻ Check Release</button>
   </div>
   <div class="notice">
    <strong>Release process:</strong> Run the Android APK workflow on the audit/release branch. Download the Actions artifact ZIP and extract the APK file. Create a GitHub Release with a tag such as <code>v3.6.0</code>, choose the matching source branch, attach the raw <code>.apk</code> file (not the ZIP), add release notes and publish it. The app checks the latest public release automatically from this page. Keep the existing APK signing key unchanged so Android can install updates over the current app.
@@ -199,40 +199,40 @@ input,select{width:100%;min-height:46px;background:var(--surface3);border:1px so
 </section>
 <section id="adminSettingsView" class="admin-view hidden">
  <div class="page-heading">
-  <div><span class="eyebrow">PREFERENCES & ADMIN TOOLS</span><h2>Settings</h2><p class="muted small">Admin Console පෙනුම, පෞද්ගලිකත්වය සහ පද්ධති තොරතුරු.</p></div>
+  <div><span class="eyebrow">PREFERENCES & ADMIN TOOLS</span><h2 data-en="Settings" data-si="සැකසුම්">Settings</h2><p class="muted small">Admin Console පෙනුම, පෞද්ගලිකත්වය සහ පද්ධති තොරතුරු.</p></div>
  </div>
  <div id="adminSettingsHome" class="settings-home">
-  <div class="settings-home-group"><div class="settings-group-title">Personalisation</div>
-   <button type="button" class="settings-card" data-settings-tab="appearance"><span class="settings-icon appearance">◐</span><span><b>Appearance & Language</b><small>Light/dark theme සහ සිංහල/English</small></span><span class="chevron">›</span></button>
+  <div class="settings-home-group"><div class="settings-group-title" data-en="Personalisation" data-si="පෞද්ගලීකරණය">Personalisation</div>
+   <button type="button" class="settings-card" data-settings-tab="appearance"><span class="settings-icon appearance">◐</span><span><b data-en="Appearance &amp; Language" data-si="පෙනුම සහ භාෂාව">Appearance & Language</b><small data-en="Light/dark theme and Sinhala/English" data-si="අඳුරු/ආලෝක තේමාව සහ සිංහල/English">Light/dark theme and Sinhala/English</small></span><span class="chevron">›</span></button>
   </div>
-  <div class="settings-home-group"><div class="settings-group-title">Administrator</div>
-   <button type="button" class="settings-card" data-settings-tab="access"><span class="settings-icon access">♙</span><span><b>Admin Access & Session</b><small>Signed-in account සහ authorized access</small></span><span class="chevron">›</span></button>
-   <button type="button" class="settings-card" data-settings-tab="privacy"><span class="settings-icon privacy">🛡</span><span><b>Data & Privacy</b><small>Consent, read-only access සහ export controls</small></span><span class="chevron">›</span></button>
+  <div class="settings-home-group"><div class="settings-group-title" data-en="Administrator" data-si="පරිපාලක">Administrator</div>
+   <button type="button" class="settings-card" data-settings-tab="access"><span class="settings-icon access">♙</span><span><b data-en="Admin Access &amp; Session" data-si="පරිපාලක ප්‍රවේශය සහ සැසිය">Admin Access & Session</b><small data-en="Signed-in account and authorised access" data-si="පිවිසි ගිණුම සහ අවසර ලත් ප්‍රවේශය">Signed-in account and authorised access</small></span><span class="chevron">›</span></button>
+   <button type="button" class="settings-card" data-settings-tab="privacy"><span class="settings-icon privacy">🛡</span><span><b data-en="Data &amp; Privacy" data-si="දත්ත සහ පෞද්ගලිකත්වය">Data & Privacy</b><small data-en="Consent, read-only access and export controls" data-si="එකඟතාව, කියවීමේ අවසර සහ export පාලන">Consent, read-only access and export controls</small></span><span class="chevron">›</span></button>
   </div>
-  <div class="settings-home-group"><div class="settings-group-title">System</div>
-   <button type="button" class="settings-card" data-settings-tab="diagnostics"><span class="settings-icon diagnostics">⚙</span><span><b>PWA & Diagnostics</b><small>Network, service worker සහ app refresh</small></span><span class="chevron">›</span></button>
-   <button type="button" class="settings-card" data-settings-tab="about"><span class="settings-icon about">ⓘ</span><span><b>About & Legal</b><small>Version, support සහ project information</small></span><span class="chevron">›</span></button>
+  <div class="settings-home-group"><div class="settings-group-title" data-en="System" data-si="පද්ධතිය">System</div>
+   <button type="button" class="settings-card" data-settings-tab="diagnostics"><span class="settings-icon diagnostics">⚙</span><span><b data-en="PWA &amp; Diagnostics" data-si="PWA සහ දෝෂ පරීක්ෂාව">PWA & Diagnostics</b><small data-en="Network, service worker and app refresh" data-si="ජාලය, service worker සහ app යාවත්කාලීන කිරීම">Network, service worker and app refresh</small></span><span class="chevron">›</span></button>
+   <button type="button" class="settings-card" data-settings-tab="about"><span class="settings-icon about">ⓘ</span><span><b data-en="About &amp; Legal" data-si="තොරතුරු සහ නීතිමය ලේඛන">About & Legal</b><small data-en="Version, support and project information" data-si="අනුවාදය, සහාය සහ ව්‍යාපෘති තොරතුරු">Version, support and project information</small></span><span class="chevron">›</span></button>
   </div>
  </div>
  <section id="adminSettingsPage-appearance" class="settings-subpage hidden">
-  <div class="settings-subpage-header"><button type="button" class="back-settings" data-settings-back>‹ <span>Settings</span></button><div><h3>Appearance & Language</h3><p class="muted small">Admin Console එකේ display preferences තෝරන්න.</p></div></div>
+  <div class="settings-subpage-header"><button type="button" class="back-settings" data-settings-back>‹ <span data-en="Settings" data-si="සැකසුම්">Settings</span></button><div><h3 data-en="Appearance &amp; Language" data-si="පෙනුම සහ භාෂාව">Appearance & Language</h3><p class="muted small" data-en="Choose Admin Console display preferences." data-si="Admin Console පෙනුම සඳහා අභිරුචි තෝරන්න.">Choose Admin Console display preferences.</p></div></div>
   <div class="panel setting-panel">
-   <div class="setting-row"><div><b>Appearance</b><p class="muted small">Dark glass හෝ light appearance.</p></div><button id="themeSettingsBtn" type="button">◐ Change Theme</button></div>
-   <div class="setting-row"><div><b>Language</b><p class="muted small">ප්‍රධාන navigation සහ settings labels සඳහා භාෂාව තෝරන්න.</p></div><button id="languageSettingsBtn" type="button">සිංහල / English</button></div>
+   <div class="setting-row"><div><b data-en="Appearance" data-si="පෙනුම">Appearance</b><p class="muted small" data-en="Dark glass or light appearance." data-si="අඳුරු glass හෝ ආලෝක පෙනුම.">Dark glass or light appearance.</p></div><button id="themeSettingsBtn" type="button" data-en="◐ Change Theme" data-si="◐ තේමාව වෙනස් කරන්න">◐ Change Theme</button></div>
+   <div class="setting-row"><div><b data-en="Language" data-si="භාෂාව">Language</b><p class="muted small" data-en="Choose a language for navigation and settings." data-si="ප්‍රධාන navigation සහ settings සඳහා භාෂාව තෝරන්න.">Choose a language for navigation and settings.</p></div><button id="languageSettingsBtn" type="button">සිංහල / English</button></div>
    <p class="notice">මෙම වෙනස්කම් Admin PWA එකේ පෙනුමට පමණයි. සේවකයන්ගේ Salary Pro app preferences වෙනස් කරන්නේ නැහැ.</p>
   </div>
  </section>
  <section id="adminSettingsPage-access" class="settings-subpage hidden">
-  <div class="settings-subpage-header"><button type="button" class="back-settings" data-settings-back>‹ <span>Settings</span></button><div><h3>Admin Access & Session</h3><p class="muted small">පරිපාලක ගිණුමේ පිවිසුම් තත්ත්වය.</p></div></div>
+  <div class="settings-subpage-header"><button type="button" class="back-settings" data-settings-back>‹ <span data-en="Settings" data-si="සැකසුම්">Settings</span></button><div><h3 data-en="Admin Access &amp; Session" data-si="පරිපාලක ප්‍රවේශය සහ සැසිය">Admin Access & Session</h3><p class="muted small">පරිපාලක ගිණුමේ පිවිසුම් තත්ත්වය.</p></div></div>
   <div class="panel setting-panel">
    <div class="setting-row"><div><b>Signed-in account</b><p class="muted small">Firebase Authentication</p></div><strong id="settingsAdminEmail">—</strong></div>
    <div class="setting-row"><div><b>Access level</b><p class="muted small">Approved administrator UID only</p></div><span class="badge">ADMIN</span></div>
    <div class="notice">මෙම PWA එක Admin UID පරීක්ෂාව සහ callable Firebase Functions අවසරය භාවිත කරයි. වෙනත් ගිණුමකින් login වුවහොත් access ඉවත් කරනු ලබයි.</div>
-   <button id="settingsLogoutBtn" class="danger-button" type="button">Sign Out</button>
+   <button id="settingsLogoutBtn" class="danger-button" type="button" data-en="Sign Out" data-si="පිටවන්න">Sign Out</button>
   </div>
  </section>
  <section id="adminSettingsPage-privacy" class="settings-subpage hidden">
-  <div class="settings-subpage-header"><button type="button" class="back-settings" data-settings-back>‹ <span>Settings</span></button><div><h3>Data & Privacy</h3><p class="muted small">Cloud user data පිළිබඳ පාලන සහ සීමාවන්.</p></div></div>
+  <div class="settings-subpage-header"><button type="button" class="back-settings" data-settings-back>‹ <span data-en="Settings" data-si="සැකසුම්">Settings</span></button><div><h3 data-en="Data &amp; Privacy" data-si="දත්ත සහ පෞද්ගලිකත්වය">Data & Privacy</h3><p class="muted small">Cloud user data පිළිබඳ පාලන සහ සීමාවන්.</p></div></div>
   <div class="panel setting-panel">
    <div class="privacy-point"><b>Consent-gated records</b><p class="muted small">Admin data list එක ලබාගන්නේ Cloud Consent තහවුරු කළ account records පමණයි.</p></div>
    <div class="privacy-point"><b>Read-only console</b><p class="muted small">මෙම UI එකෙන් salary, attendance, OT හෝ profile records වෙනස් කිරීමක් සිදු නොවේ.</p></div>
@@ -242,26 +242,26 @@ input,select{width:100%;min-height:46px;background:var(--surface3);border:1px so
   </div>
  </section>
  <section id="adminSettingsPage-diagnostics" class="settings-subpage hidden">
-  <div class="settings-subpage-header"><button type="button" class="back-settings" data-settings-back>‹ <span>Settings</span></button><div><h3>PWA & Diagnostics</h3><p class="muted small">Admin PWA environment status සහ cache refresh.</p></div></div>
+  <div class="settings-subpage-header"><button type="button" class="back-settings" data-settings-back>‹ <span data-en="Settings" data-si="සැකසුම්">Settings</span></button><div><h3 data-en="PWA &amp; Diagnostics" data-si="PWA සහ දෝෂ පරීක්ෂාව">PWA & Diagnostics</h3><p class="muted small">Admin PWA environment status සහ cache refresh.</p></div></div>
   <div class="panel setting-panel">
    <div class="grid">
-    <div class="kv"><small>Admin PWA build</small><b id="pwaVersion">3.6.0-admin.1</b></div>
-    <div class="kv"><small>Network</small><b id="pwaNetwork">Checking…</b></div>
-    <div class="kv"><small>Service Worker</small><b id="pwaWorkerStatus">Checking…</b></div>
-    <div class="kv"><small>Cache name</small><b id="pwaCacheName">salary-pro-admin-shell-v2</b></div>
+    <div class="kv"><small data-en="Admin PWA build" data-si="Admin PWA අනුවාදය">Admin PWA build</small><b id="pwaVersion">3.6.0-admin.1</b></div>
+    <div class="kv"><small data-en="Network" data-si="ජාලය">Network</small><b id="pwaNetwork">Checking…</b></div>
+    <div class="kv"><small data-en="Service Worker" data-si="Service Worker">Service Worker</small><b id="pwaWorkerStatus">Checking…</b></div>
+    <div class="kv"><small data-en="Cache name" data-si="Cache නම">Cache name</small><b id="pwaCacheName">salary-pro-admin-shell-v2</b></div>
    </div>
-   <p id="pwaDiagnosticsStatus" class="status" role="status" aria-live="polite">PWA status ලබාගනිමින්…</p>
-   <div class="actions"><button id="refreshPwaStatusBtn" type="button">↻ Refresh Status</button><button class="primary" id="updateAdminPwaBtn" type="button">Check for PWA Update</button></div>
+   <p id="pwaDiagnosticsStatus" class="status" role="status" aria-live="polite" data-en="Loading PWA status…" data-si="PWA තත්ත්වය ලබාගනිමින්…">Loading PWA status…</p>
+   <div class="actions"><button id="refreshPwaStatusBtn" type="button" data-en="↻ Refresh Status" data-si="↻ තත්ත්වය යාවත්කාලීන කරන්න">↻ Refresh Status</button><button class="primary" id="updateAdminPwaBtn" type="button" data-en="Check for PWA Update" data-si="PWA යාවත්කාලීන පරීක්ෂා කරන්න">Check for PWA Update</button></div>
    <p class="notice">Admin PWA shell එක cache කළ හැකි වුවත් Firebase login, cloud user data, Analytics සහ Release check සඳහා internet connection අවශ්‍යයි. Offline mode එකෙන් පුද්ගලික cloud records ලබාගත නොහැක.</p>
   </div>
  </section>
  <section id="adminSettingsPage-about" class="settings-subpage hidden">
-  <div class="settings-subpage-header"><button type="button" class="back-settings" data-settings-back>‹ <span>Settings</span></button><div><h3>About & Legal</h3><p class="muted small">Salary Pro Admin Console පිළිබඳ තොරතුරු.</p></div></div>
+  <div class="settings-subpage-header"><button type="button" class="back-settings" data-settings-back>‹ <span data-en="Settings" data-si="සැකසුම්">Settings</span></button><div><h3 data-en="About &amp; Legal" data-si="තොරතුරු සහ නීතිමය ලේඛන">About & Legal</h3><p class="muted small">Salary Pro Admin Console පිළිබඳ තොරතුරු.</p></div></div>
   <div class="panel setting-panel">
    <div class="about-mark">SP</div><h3>Salary Pro Ultimate · Admin Console</h3><p class="muted small">V3.6.0 Hybrid UI aligned administrator PWA.</p>
-   <div class="setting-row"><span>Application</span><b>Salary Pro Ultimate</b></div>
-   <div class="setting-row"><span>Admin PWA build</span><b>3.6.0-admin.1</b></div>
-   <div class="setting-row"><span>Repository</span><a href="https://github.com/sahaninduwara28-debug/Railway-Salary-Calculater" target="_blank" rel="noopener noreferrer">GitHub project</a></div>
+   <div class="setting-row"><span data-en="Application" data-si="යෙදුම">Application</span><b>Salary Pro Ultimate</b></div>
+   <div class="setting-row"><span data-en="Admin PWA build" data-si="Admin PWA අනුවාදය">Admin PWA build</span><b>3.6.0-admin.1</b></div>
+   <div class="setting-row"><span data-en="Repository" data-si="Repository">Repository</span><a href="https://github.com/sahaninduwara28-debug/Railway-Salary-Calculater" target="_blank" rel="noopener noreferrer" data-en="GitHub project" data-si="GitHub ව්‍යාපෘතිය">GitHub project</a></div>
    <p class="notice">Admin Console එක සේවකයන්ගේ app එක වෙනුවට භාවිතා කරන එකක් නොවේ. මෙය අවසරය තහවුරු කළ cloud account records සඳහා සීමා කළ පරිපාලන interface එකකි.</p>
   </div>
  </section>
