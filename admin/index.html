@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#071321">
-<meta name="application-version" content="3.6.0-admin.2">
+<meta name="application-version" content="3.6.0-admin.3">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -83,7 +83,9 @@ input,select{width:100%;min-height:46px;background:var(--surface3);border:1px so
 <section id="adminHomeView" class="admin-view">
  <div class="page-heading">
   <div><span class="eyebrow">SALARY PRO · ADMIN</span><h2 data-en="Admin Overview" data-si="පරිපාලක සාරාංශය">Admin Overview</h2><p class="muted small" data-en="Employee data, sync status and system summary" data-si="සේවක දත්ත, සමමුහුර්ත තත්ත්වය සහ පද්ධති සාරාංශය">Employee data, sync status and system summary</p></div>
-  <button id="homeRefreshBtn" class="primary" type="button" data-en="↻ Refresh Data" data-si="↻ දත්ත යාවත්කාලීන කරන්න">↻ Refresh Data</button>
+  <button id="homeRefreshBtn" class="primary" type="button" data-en="↻ Refresh Data" data-si="↻ දත්ත යාවත්කාලීන කරන්න">↻ Refresh Data</button></div>
+ <p id="adminDataStatus" class="status" role="status" aria-live="polite" data-en="Connecting to cloud data…" data-si="Cloud දත්ත සමඟ සම්බන්ධ වෙමින්…">Connecting to cloud data…</p>
+ <div class="page-heading">
  </div>
  <section class="stats">
   <div class="panel stat"><small data-en="Cloud Users" data-si="Cloud ගිණුම්">Cloud Users</small><strong id="userCount">0</strong><div class="sub">Cloud ගිණුම්</div></div>
@@ -245,10 +247,10 @@ input,select{width:100%;min-height:46px;background:var(--surface3);border:1px so
   <div class="settings-subpage-header"><button type="button" class="back-settings" data-settings-back>‹ <span data-en="Settings" data-si="සැකසුම්">Settings</span></button><div><h3 data-en="PWA &amp; Diagnostics" data-si="PWA සහ දෝෂ පරීක්ෂාව">PWA & Diagnostics</h3><p class="muted small">Admin PWA environment status සහ cache refresh.</p></div></div>
   <div class="panel setting-panel">
    <div class="grid">
-    <div class="kv"><small data-en="Admin PWA build" data-si="Admin PWA අනුවාදය">Admin PWA build</small><b id="pwaVersion">3.6.0-admin.1</b></div>
+    <div class="kv"><small data-en="Admin PWA build" data-si="Admin PWA අනුවාදය">Admin PWA build</small><b id="pwaVersion">3.6.0-admin.3</b></div>
     <div class="kv"><small data-en="Network" data-si="ජාලය">Network</small><b id="pwaNetwork">Checking…</b></div>
     <div class="kv"><small data-en="Service Worker" data-si="Service Worker">Service Worker</small><b id="pwaWorkerStatus">Checking…</b></div>
-    <div class="kv"><small data-en="Cache name" data-si="Cache නම">Cache name</small><b id="pwaCacheName">salary-pro-admin-shell-v2</b></div>
+    <div class="kv"><small data-en="Cache name" data-si="Cache නම">Cache name</small><b id="pwaCacheName">salary-pro-admin-shell-v4</b></div>
    </div>
    <p id="pwaDiagnosticsStatus" class="status" role="status" aria-live="polite" data-en="Loading PWA status…" data-si="PWA තත්ත්වය ලබාගනිමින්…">Loading PWA status…</p>
    <div class="actions"><button id="refreshPwaStatusBtn" type="button" data-en="↻ Refresh Status" data-si="↻ තත්ත්වය යාවත්කාලීන කරන්න">↻ Refresh Status</button><button class="primary" id="updateAdminPwaBtn" type="button" data-en="Check for PWA Update" data-si="PWA යාවත්කාලීන පරීක්ෂා කරන්න">Check for PWA Update</button></div>
@@ -260,7 +262,7 @@ input,select{width:100%;min-height:46px;background:var(--surface3);border:1px so
   <div class="panel setting-panel">
    <div class="about-mark">SP</div><h3>Salary Pro Ultimate · Admin Console</h3><p class="muted small">V3.6.0 Hybrid UI aligned administrator PWA.</p>
    <div class="setting-row"><span data-en="Application" data-si="යෙදුම">Application</span><b>Salary Pro Ultimate</b></div>
-   <div class="setting-row"><span data-en="Admin PWA build" data-si="Admin PWA අනුවාදය">Admin PWA build</span><b>3.6.0-admin.1</b></div>
+   <div class="setting-row"><span data-en="Admin PWA build" data-si="Admin PWA අනුවාදය">Admin PWA build</span><b>3.6.0-admin.3</b></div>
    <div class="setting-row"><span data-en="Repository" data-si="Repository">Repository</span><a href="https://github.com/sahaninduwara28-debug/Railway-Salary-Calculater" target="_blank" rel="noopener noreferrer" data-en="GitHub project" data-si="GitHub ව්‍යාපෘතිය">GitHub project</a></div>
    <p class="notice">Admin Console එක සේවකයන්ගේ app එක වෙනුවට භාවිතා කරන එකක් නොවේ. මෙය අවසරය තහවුරු කළ cloud account records සඳහා සීමා කළ පරිපාලන interface එකකි.</p>
   </div>
@@ -293,8 +295,8 @@ const firebaseConfig={
 const ADMIN_UID="1X8eXTwV5Aa1JX8EzgOYdbF7Gpr2";
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),functions=getFunctions(app);
 const $=id=>document.getElementById(id);
-const ADMIN_PWA_VERSION="3.6.0-admin.2";
-const ADMIN_CACHE_NAME="salary-pro-admin-shell-v3";
+const ADMIN_PWA_VERSION="3.6.0-admin.3";
+const ADMIN_CACHE_NAME="salary-pro-admin-shell-v4";
 let users=[],selectedUser=null,activeTab="overview",activeAdminView="home",currentAdmin=null;
 let adminTheme=localStorage.getItem("salaryProAdminTheme")==="light"?"light":"dark";
 let adminLanguage=localStorage.getItem("salaryProAdminLanguage")==="si"?"si":"en";
@@ -472,7 +474,10 @@ $("downloadUser").addEventListener("click",()=>{
 function csvCell(v){return'"'+String(v??"").replace(/"/g,'""')+'"'}
 $("exportUsers").addEventListener("click",exportUsersCsv);
 async function loadUsers(){
- $("refreshBtn").disabled=true;status("loadStatus","Cloud දත්ත ලබාගනිමින්…");
+ const refreshButtons=["homeRefreshBtn","usersRefreshBtn","refreshBtn"].map(id=>$(id)).filter(Boolean);
+ refreshButtons.forEach(button=>button.disabled=true);
+ status("adminDataStatus","Cloud දත්ත ලබාගනිමින්…");
+ status("loadStatus","Cloud දත්ත ලබාගනිමින්…");
  try{
   const listConsentedUsers=httpsCallable(functions,"adminListConsentedUsers");
   const result=await listConsentedUsers({});
@@ -480,9 +485,18 @@ async function loadUsers(){
   if(selectedUser)selectedUser=users.find(u=>u.__uid===selectedUser.__uid)||null;
   renderStats();renderList();renderDetails();
   await loadSallyAiAnalytics();
-  status("loadStatus",users.length+" දෙනෙකුගේ වලංගු Cloud Consent සහිත දත්ත පමණක් ලබාගත්තා.","success");
- }catch(e){console.error(e);status("loadStatus","දත්ත ලබාගැනීමට නොහැකි වුණා: "+e.message,"error")}
- finally{$("refreshBtn").disabled=false}
+  const message=users.length
+   ?users.length+" දෙනෙකුගේ වලංගු Cloud Consent සහිත දත්ත ලබාගත්තා."
+   :"තවම Consent තහවුරු කළ Cloud ගිණුම් හමු නොවීය. සේවකයන්ගේ app එකේ Cloud Sync/Consent සක්‍රීයද පරීක්ෂා කරන්න.";
+  status("loadStatus",message,users.length?"success":"");
+  status("adminDataStatus",message,users.length?"success":"");
+ }catch(e){
+  console.error("Admin cloud data load failed:",e);
+  const message="Cloud දත්ත ලබාගැනීමට නොහැකි වුණා: "+(e?.message||String(e));
+  status("loadStatus",message,"error");
+  status("adminDataStatus",message,"error");
+ }
+ finally{refreshButtons.forEach(button=>button.disabled=false)}
 }
 const RELEASES_LATEST_API="https://api.github.com/repos/sahaninduwara28-debug/Railway-Salary-Calculater/releases/latest";
 async function loadAppRelease(){
@@ -533,7 +547,11 @@ function showAdminView(view){
  const allowed=["home","users","analytics","releases","settings"];if(!allowed.includes(view))return;activeAdminView=view;
  allowed.forEach(key=>$("admin"+key.charAt(0).toUpperCase()+key.slice(1)+"View")?.classList.toggle("hidden",key!==view));
  document.querySelectorAll("[data-admin-view]").forEach(el=>{const active=el.dataset.adminView===view;el.classList.toggle("active",active);if(active)el.setAttribute("aria-current","page");else el.removeAttribute("aria-current");});
- if(view==="analytics")loadSallyAiAnalytics();if(view==="releases")loadAppRelease();if(view==="settings")refreshPwaDiagnostics();
+ if(view==="home"){renderStats();}
+ if(view==="users"){renderList();renderDetails();if(!users.length)loadUsers();}
+ if(view==="analytics")loadSallyAiAnalytics();
+ if(view==="releases")loadAppRelease();
+ if(view==="settings")refreshPwaDiagnostics();
  window.scrollTo({top:0,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
 }
 function openAdminSettingsPage(key){
@@ -596,9 +614,35 @@ $("googleLogin").addEventListener("click",async()=>{
   button.disabled=false;
  }
 });
+// Admin navigation: connect every dock item to its matching view.
+document.querySelectorAll("[data-admin-view]").forEach(button=>{
+ button.addEventListener("click",()=>showAdminView(button.dataset.adminView));
+});
+// Settings tiles and their Back buttons.
+document.querySelectorAll("[data-settings-tab]").forEach(button=>{
+ button.addEventListener("click",()=>openAdminSettingsPage(button.dataset.settingsTab));
+});
+document.querySelectorAll("[data-settings-back]").forEach(button=>{
+ button.addEventListener("click",closeAdminSettingsPage);
+});
+// Appearance and language controls.
+$("themeQuickBtn").addEventListener("click",toggleAdminTheme);
+$("themeSettingsBtn").addEventListener("click",toggleAdminTheme);
+$("languageQuickBtn").addEventListener("click",toggleAdminLanguage);
+$("languageSettingsBtn").addEventListener("click",toggleAdminLanguage);
+// All sign-out and refresh/export controls.
 $("logoutBtn").addEventListener("click",()=>signOut(auth));
+$("settingsLogoutBtn").addEventListener("click",()=>signOut(auth));
+$("homeRefreshBtn").addEventListener("click",loadUsers);
+$("usersRefreshBtn").addEventListener("click",loadUsers);
 $("refreshBtn").addEventListener("click",loadUsers);
 $("refreshReleaseBtn").addEventListener("click",loadAppRelease);
+$("refreshPwaStatusBtn").addEventListener("click",refreshPwaDiagnostics);
+$("updateAdminPwaBtn").addEventListener("click",updateAdminPwa);
+$("privacyExportBtn").addEventListener("click",exportUsersCsv);
+$("backToUsersBtn").addEventListener("click",()=>{
+ $("adminUsersView")?.classList.remove("has-selected-user");
+});
 $("searchInput").addEventListener("input",renderList);
 $("dateFilter").addEventListener("change",renderList);
 $("consentFilter").addEventListener("change",renderList);
