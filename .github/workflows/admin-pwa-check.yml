@@ -9,6 +9,7 @@ on:
       - fix/admin-pwa-security-center
       - fix/admin-records-immediate-lock
       - fix/admin-callable-list-compatibility
+      - fix/admin-functions-metadata-pagination
   pull_request:
     branches:
       - rebuild/salary-pro-build-197
