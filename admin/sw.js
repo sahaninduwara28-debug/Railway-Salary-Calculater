@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'salary-pro-admin-shell-v7';
+const CACHE_NAME = 'salary-pro-admin-shell-v8';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', event => {
