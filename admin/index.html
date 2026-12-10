@@ -71,7 +71,7 @@ input,select{width:100%;min-height:46px;background:var(--surface3);border:1px so
 <section id="loginPanel" class="panel login">
  <div class="login-brand"><div class="logo">SP</div><span class="badge">PRIVATE ADMIN</span></div><span class="eyebrow">SALARY PRO · SECURE CONSOLE</span>
  <h2 data-en="Administrator Sign In" data-si="පරිපාලක පිවිසුම">Administrator Sign In</h2><p class="muted small" data-en="Sign in with your authorised administrator account." data-si="අවසර ලත් Admin ගිණුමෙන් පමණක් පිවිසෙන්න.">Sign in with your authorised administrator account.</p>
- <form id="loginForm" novalidate><label for="email">Email ලිපිනය</label><input id="email" type="email" autocomplete="username" required>
+ <form id="loginForm"><label for="email">Email ලිපිනය</label><input id="email" type="email" autocomplete="username" required>
  <label for="password">මුරපදය</label><input id="password" type="password" autocomplete="current-password" required>
  <button class="primary w-full" id="emailLogin" type="submit" data-en="Sign in with Email" data-si="Email මගින් පිවිසෙන්න">Sign in with Email</button></form>
  <button id="googleLogin" class="w-full" type="button" data-en="Continue with Google" data-si="Google මගින් පිවිසෙන්න">Continue with Google</button>
@@ -156,7 +156,7 @@ input,select{width:100%;min-height:46px;background:var(--surface3);border:1px so
 <section id="adminAnalyticsView" class="admin-view hidden">
  <div class="page-heading">
   <div><span class="eyebrow">USAGE INSIGHTS</span><h2>Analytics</h2><p class="muted small">Cloud sync සහ Sally AI භාවිතයේ සාරාංශය.</p></div>
-  <button id="refreshSallyAi" type="button">↻ Refresh Analytics</button>
+  
  </div>
  <section class="panel section-gap">
   <div class="headrow"><h2 class="section-title">Sally AI Analytics · සැලි AI සංඛ්‍යාලේඛන</h2><span class="badge">METADATA ONLY · NO PROMPTS</span></div>
@@ -571,7 +571,7 @@ $("refreshReleaseBtn").addEventListener("click",loadAppRelease);
 $("searchInput").addEventListener("input",renderList);
 $("dateFilter").addEventListener("change",renderList);
 $("consentFilter").addEventListener("change",renderList);
-document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{activeTab=b.dataset.tab;renderDetails()}));
+document.querySelectorAll("[data-user-tab]").forEach(b=>b.addEventListener("click",()=>{activeTab=b.dataset.userTab;renderDetails()}));
 
 applyAdminTheme(adminTheme);applyAdminLanguage(adminLanguage);
 onAuthStateChanged(auth,async user=>{
