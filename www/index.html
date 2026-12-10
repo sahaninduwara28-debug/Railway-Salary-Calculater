@@ -3503,6 +3503,7 @@ function onboardingShowStep(step){
 function startPremiumOnboarding(){
  if(profileComplete()||localStorage.getItem('salaryProOnboardingFlowV2')==='1')return;
  premiumOnboardingActive=true;
+ const accepted=getAccountLegalConsent();if(accepted&&accepted.version===SALARY_PRO_LEGAL_VERSION){const p=document.getElementById('onboardingPrivacyCheck'),t=document.getElementById('onboardingTermsCheck');if(p)p.checked=true;if(t)t.checked=true;}
  let saved=Number(localStorage.getItem('salaryProOnboardingStepV2')||0);
  if(user&&saved===3)saved=4;
  onboardingShowStep(saved);
