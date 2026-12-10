@@ -12,7 +12,7 @@ const sw = fs.readFileSync(path.join(root, 'admin', 'sw.js'), 'utf8');
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'admin', 'manifest.webmanifest'), 'utf8'));
 
 const version = html.match(/<meta name="application-version" content="([^"]+)"/)?.[1];
-assert.equal(version, '3.6.0-admin.3', 'Admin PWA must identify the V3.6.0-aligned UI build.');
+assert.equal(version, '3.6.0-admin.4', 'Admin PWA must identify the V3.6.0-aligned UI build.');
 assert.match(html, /<meta name="theme-color" content="#071321">/);
 assert.equal(manifest.display, 'standalone', 'Admin must remain installable as a PWA.');
 assert.equal(manifest.theme_color, '#071321', 'Manifest theme must match the new glass UI.');
@@ -54,7 +54,7 @@ assert.ok(html.includes('id="usersRefreshBtn"') && html.includes('id="backToUser
 
 // Each Settings tile must lead to an implemented settings page.
 const settingsTabs = [...html.matchAll(/data-settings-tab="([^"]+)"/g)].map(match => match[1]);
-assert.deepEqual(settingsTabs, ['appearance', 'access', 'privacy', 'diagnostics', 'about']);
+assert.deepEqual(settingsTabs, ['appearance', 'access', 'privacy', 'security', 'diagnostics', 'about']);
 for (const key of settingsTabs) {
   assert.ok(ids.includes('adminSettingsPage-' + key), 'Settings page is missing: ' + key);
 }
@@ -97,6 +97,22 @@ assert.ok(html.includes('id="adminDataStatus"'), 'Home dashboard must display cl
 assert.ok(moduleSource.includes('status("adminDataStatus",message,"error")'), 'Cloud data errors must be visible on Home.');
 assert.ok(moduleSource.includes('Consent තහවුරු කළ Cloud ගිණුම්'), 'Zero-user state must explain consent-gated visibility.');
 
+
+// Admin PWA device-local PIN lock and inactivity lock.
+assert.ok(html.includes('id="adminSettingsPage-security"'));
+assert.ok(html.includes('id="adminLockScreen"'));
+assert.ok(moduleSource.includes('const ADMIN_PIN_KEY="salaryProAdminPinV1"'));
+assert.ok(moduleSource.includes('function isAdminLockEnabled()'));
+assert.ok(moduleSource.includes('function scheduleAdminAutoLock()'));
+assert.ok(moduleSource.includes('async function saveAdminPin(e)'));
+assert.ok(moduleSource.includes('async function unlockAdminScreen(e)'));
+assert.ok(moduleSource.includes('PBKDF2-SHA-256'));
+assert.ok(moduleSource.includes('iterations=210000'));
+assert.ok(moduleSource.includes('document.addEventListener("visibilitychange"'));
+assert.ok(moduleSource.includes('if(isAdminLockEnabled()){showAdminLockScreen();return}'));
+assert.ok(moduleSource.includes('ADMIN_PIN_KEY,ADMIN_LOCK_KEY,ADMIN_AUTO_LOCK_KEY'));
+assert.ok(html.includes('Biometrics and screenshot blocking are not exposed by a normal browser PWA'));
+
 // Authentication and consent-gated read-only data access are preserved.
 assert.ok(moduleSource.includes('const ADMIN_UID='));
 assert.ok(moduleSource.includes('if(user.uid!==ADMIN_UID)'));
@@ -113,13 +129,13 @@ for (const writeMethod of ['setDoc(', 'updateDoc(', 'addDoc(', 'deleteDoc(']) {
 }
 
 // The shell cache is versioned and the Service Worker does not cache cross-origin Firebase requests.
-assert.ok(sw.includes("const CACHE_NAME = 'salary-pro-admin-shell-v4'"));
+assert.ok(sw.includes("const CACHE_NAME = 'salary-pro-admin-shell-v5'"));
 assert.ok(sw.includes("url.origin !== self.location.origin"));
 assert.ok(sw.includes("url.pathname.startsWith('/__/auth/')"), 'Firebase OAuth callback requests must bypass the shell cache.');
 assert.ok(sw.includes("url.pathname.startsWith('/__/firebase/')"), 'Firebase helper requests must bypass the shell cache.');
 assert.ok(sw.includes("request.mode === 'navigate'"));
 assert.ok(sw.includes("key.startsWith('salary-pro-admin-shell-')"));
-assert.ok(html.includes('salary-pro-admin-shell-v4'));
+assert.ok(html.includes('salary-pro-admin-shell-v5'));
 assert.ok(html.includes('alt="S14 train"'));
 assert.ok((html.match(/alt="S14 train"/g)||[]).length===2, 'S14 train photo must replace both SP badges.');
 assert.ok(!html.includes('v3.5.1'), 'Old release-process version text must be removed.');
