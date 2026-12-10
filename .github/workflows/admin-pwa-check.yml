@@ -8,6 +8,7 @@ on:
       - fix/admin-dashboard-interactions
       - fix/admin-pwa-security-center
       - fix/admin-records-immediate-lock
+      - fix/admin-callable-list-compatibility
   pull_request:
     branches:
       - rebuild/salary-pro-build-197
