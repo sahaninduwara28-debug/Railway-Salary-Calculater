@@ -3489,6 +3489,7 @@ function renderAccountLegalConsent(){
  }
 }
 renderAccountLegalConsent();
+function showOnboardingPermissions(){onboardingShowStep(1)}
 let premiumOnboardingActive=false,premiumOnboardingStep=0;
 function onboardingShowStep(step){
  premiumOnboardingStep=Math.max(0,Math.min(6,Number(step)||0));
