@@ -1,8 +1,13 @@
 name: Deploy Admin PWA
 
 on:
-  # Production Hosting deployment is manual. Firestore Rules and Functions
-  # are deliberately excluded so an Admin UI publish cannot change security policy.
+  # Publish only the Admin Hosting target after approved Admin file changes
+  # reach the production rebuild branch. Firestore Rules and Functions are excluded.
+  push:
+    branches:
+      - rebuild/salary-pro-build-197
+    paths:
+      - "admin/**"
   workflow_dispatch:
 
 permissions:

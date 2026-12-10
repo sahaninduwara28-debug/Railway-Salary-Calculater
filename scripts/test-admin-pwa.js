@@ -1,0 +1,103 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+
+const root = path.join(__dirname, '..');
+const html = fs.readFileSync(path.join(root, 'admin', 'index.html'), 'utf8');
+const sw = fs.readFileSync(path.join(root, 'admin', 'sw.js'), 'utf8');
+const manifest = JSON.parse(fs.readFileSync(path.join(root, 'admin', 'manifest.webmanifest'), 'utf8'));
+
+const version = html.match(/<meta name="application-version" content="([^"]+)"/)?.[1];
+assert.equal(version, '3.6.0-admin.1', 'Admin PWA must identify the V3.6.0-aligned UI build.');
+assert.match(html, /<meta name="theme-color" content="#071321">/);
+assert.equal(manifest.display, 'standalone', 'Admin must remain installable as a PWA.');
+assert.equal(manifest.theme_color, '#071321', 'Manifest theme must match the new glass UI.');
+assert.equal(manifest.background_color, '#071321');
+
+const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
+const duplicateIds = [...new Set(ids.filter((id, index) => ids.indexOf(id) !== index))];
+assert.deepEqual(duplicateIds, [], 'Admin PWA must not contain duplicate HTML IDs.');
+
+const moduleSource = html.match(/<script type="module">([\s\S]*?)<\/script>/)?.[1];
+assert.ok(moduleSource, 'Firebase module script must remain present.');
+const syntaxDir = fs.mkdtempSync(path.join(os.tmpdir(), 'salary-pro-admin-check-'));
+const syntaxFile = path.join(syntaxDir, 'admin-module.mjs');
+try {
+  fs.writeFileSync(syntaxFile, moduleSource, 'utf8');
+  const syntax = spawnSync(process.execPath, ['--check', syntaxFile], { encoding: 'utf8' });
+  assert.equal(syntax.status, 0, 'Admin module JavaScript syntax check failed: ' + (syntax.stderr || syntax.stdout));
+} finally {
+  fs.rmSync(syntaxDir, { recursive: true, force: true });
+}
+
+// The five persistent dock destinations must map to one existing view each.
+const nav = [...html.matchAll(/data-admin-view="([^"]+)"/g)].map(match => match[1]);
+assert.deepEqual(nav, ['home', 'users', 'analytics', 'releases', 'settings']);
+for (const view of nav) {
+  const id = 'admin' + view.charAt(0).toUpperCase() + view.slice(1) + 'View';
+  assert.ok(ids.includes(id), 'Bottom navigation target is missing: ' + id);
+}
+assert.ok(html.includes('id="adminBottomNav"'));
+assert.ok(html.includes('env(safe-area-inset-bottom)'));
+assert.ok(html.includes('backdrop-filter:blur(26px)'));
+
+// User detail tabs use a separate namespace from the Admin bottom navigation.
+const userTabs = [...html.matchAll(/data-user-tab="([^"]+)"/g)].map(match => match[1]);
+assert.deepEqual(userTabs, ['overview', 'profile', 'records', 'history', 'payslips', 'salary', 'consent', 'raw']);
+assert.ok(moduleSource.includes('querySelectorAll("[data-user-tab]")'));
+assert.ok(!moduleSource.includes('querySelectorAll("[data-tab]")'), 'Legacy generic tab selector must not collide with Admin navigation.');
+assert.ok(html.includes('id="usersRefreshBtn"') && html.includes('id="backToUsersBtn"'));
+
+// Each Settings tile must lead to an implemented settings page.
+const settingsTabs = [...html.matchAll(/data-settings-tab="([^"]+)"/g)].map(match => match[1]);
+assert.deepEqual(settingsTabs, ['appearance', 'access', 'privacy', 'diagnostics', 'about']);
+for (const key of settingsTabs) {
+  assert.ok(ids.includes('adminSettingsPage-' + key), 'Settings page is missing: ' + key);
+}
+assert.ok(moduleSource.includes('function openAdminSettingsPage(key)'));
+assert.ok(moduleSource.includes('function closeAdminSettingsPage()'));
+assert.ok(moduleSource.includes('function applyAdminTheme(theme)'));
+assert.ok(moduleSource.includes('function applyAdminLanguage(language)'));
+const bilingualElements = [...html.matchAll(/data-en="[^"]+" data-si="[^"]+"/g)].length;
+assert.ok(bilingualElements >= 80, 'Admin PWA static navigation, dashboard, filters, release and settings labels must be bilingual.');
+assert.ok(html.includes('data-placeholder-en="Name / Email / UID / Employee ID"'));
+assert.ok(html.includes('data-placeholder-si="නම / ඊමේල් / UID / සේවක අංකය"'));
+assert.ok(moduleSource.includes('data-placeholder-en][data-placeholder-si]'), 'Admin PWA language switch must also translate search placeholders.');
+
+// Profile photo data must render as a validated image preview, not as a giant base64 text value.
+assert.ok(moduleSource.includes('function safeImageSource(value)'));
+assert.ok(moduleSource.includes('function profileImageHTML(profile)'));
+assert.ok(moduleSource.includes('objectHTML(p,true)'));
+assert.ok(moduleSource.includes('data:image\\/'));
+assert.ok(moduleSource.includes('referrerPolicy') || moduleSource.includes('referrerpolicy'));
+
+// Authentication and consent-gated read-only data access are preserved.
+assert.ok(moduleSource.includes('const ADMIN_UID='));
+assert.ok(moduleSource.includes('if(user.uid!==ADMIN_UID)'));
+assert.ok(moduleSource.includes('adminListConsentedUsers'));
+assert.ok(moduleSource.includes('adminReadUserData'));
+assert.ok(moduleSource.includes('signInWithEmailAndPassword'));
+assert.ok(moduleSource.includes('signInWithPopup'));
+for (const writeMethod of ['setDoc(', 'updateDoc(', 'addDoc(', 'deleteDoc(']) {
+  assert.ok(!moduleSource.includes(writeMethod), 'Admin PWA must remain read-only; found ' + writeMethod);
+}
+
+// The shell cache is versioned and the Service Worker does not cache cross-origin Firebase requests.
+assert.ok(sw.includes("const CACHE_NAME = 'salary-pro-admin-shell-v2'"));
+assert.ok(sw.includes("url.origin !== self.location.origin"));
+assert.ok(sw.includes("request.mode === 'navigate'"));
+assert.ok(sw.includes("key.startsWith('salary-pro-admin-shell-')"));
+assert.ok(html.includes('salary-pro-admin-shell-v2'));
+assert.ok(!html.includes('v3.5.1'), 'Old release-process version text must be removed.');
+
+console.log('PASS Admin PWA V3.6.0 UI metadata and installable manifest');
+console.log('PASS unique IDs and valid module JavaScript');
+console.log('PASS five-tab navigation, user detail tabs and safe-area layout');
+console.log('PASS Admin Settings categories and functional theme/language controls');
+console.log('PASS profile photo preview instead of raw Base64 text');
+console.log('PASS admin-only authentication, consent-gated read-only access');
+console.log('PASS versioned PWA cache and no cross-origin Firebase caching');
