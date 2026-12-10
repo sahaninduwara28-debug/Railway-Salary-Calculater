@@ -12,7 +12,7 @@ const sw = fs.readFileSync(path.join(root, 'admin', 'sw.js'), 'utf8');
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'admin', 'manifest.webmanifest'), 'utf8'));
 
 const version = html.match(/<meta name="application-version" content="([^"]+)"/)?.[1];
-assert.equal(version, '3.6.0-admin.5', 'Admin PWA must identify the V3.6.0-aligned UI build.');
+assert.equal(version, '3.6.0-admin.6', 'Admin PWA must identify the V3.6.0-aligned UI build.');
 assert.match(html, /<meta name="theme-color" content="#071321">/);
 assert.equal(manifest.display, 'standalone', 'Admin must remain installable as a PWA.');
 assert.equal(manifest.theme_color, '#071321', 'Manifest theme must match the new glass UI.');
@@ -132,7 +132,12 @@ assert.ok(moduleSource.includes('Recent Attendance / OT Records'));
 // Authentication and consent-gated read-only data access are preserved.
 assert.ok(moduleSource.includes('const ADMIN_UID='));
 assert.ok(moduleSource.includes('if(user.uid!==ADMIN_UID)'));
-assert.ok(moduleSource.includes('adminListConsentedUsers'));
+assert.ok(moduleSource.includes('adminListConsentUsers'), 'Admin must call the previously used callable name.');
+assert.ok(!moduleSource.includes('adminListConsentedUsers'), 'Do not call the renamed callable that may not be deployed.');
+assert.ok(moduleSource.includes('listUsers({cursor:isReset?null:nextCursor})'), 'The existing callable cursor contract must be used.');
+assert.ok(moduleSource.includes('result.data?.nextCursor'));
+assert.ok(html.includes('id="loadMoreUsers"'));
+assert.ok(moduleSource.includes('$("loadMoreUsers").addEventListener("click",()=>loadUsers(false))'));
 assert.ok(moduleSource.includes('adminReadUserData'));
 assert.ok(moduleSource.includes('signInWithEmailAndPassword'));
 assert.ok(moduleSource.includes('signInWithPopup'));
@@ -145,13 +150,13 @@ for (const writeMethod of ['setDoc(', 'updateDoc(', 'addDoc(', 'deleteDoc(']) {
 }
 
 // The shell cache is versioned and the Service Worker does not cache cross-origin Firebase requests.
-assert.ok(sw.includes("const CACHE_NAME = 'salary-pro-admin-shell-v6'"));
+assert.ok(sw.includes("const CACHE_NAME = 'salary-pro-admin-shell-v7'"));
 assert.ok(sw.includes("url.origin !== self.location.origin"));
 assert.ok(sw.includes("url.pathname.startsWith('/__/auth/')"), 'Firebase OAuth callback requests must bypass the shell cache.');
 assert.ok(sw.includes("url.pathname.startsWith('/__/firebase/')"), 'Firebase helper requests must bypass the shell cache.');
 assert.ok(sw.includes("request.mode === 'navigate'"));
 assert.ok(sw.includes("key.startsWith('salary-pro-admin-shell-')"));
-assert.ok(html.includes('salary-pro-admin-shell-v6'));
+assert.ok(html.includes('salary-pro-admin-shell-v7'));
 assert.ok(html.includes('alt="S14 train"'));
 assert.ok((html.match(/alt="S14 train"/g)||[]).length===2, 'S14 train photo must replace both SP badges.');
 assert.ok(!html.includes('v3.5.1'), 'Old release-process version text must be removed.');
