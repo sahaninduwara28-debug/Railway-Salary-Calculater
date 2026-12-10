@@ -153,25 +153,96 @@ function hasValidCloudConsent(record, uid) {
 // Admin may discover only users with a valid, matching cloud-consent record.
 // This is intentionally server-mediated: Firestore client rules do not grant
 // the Admin account blanket read access to /users.
-exports.adminListConsentedUsers = onCall(async (request) => {
-  const adminUid = requireAuth(request);
-  if (adminUid !== ADMIN_UID) throw new HttpsError('permission-denied', 'Admin access is not permitted.');
+// Keep the two callable names as aliases while Admin PWA versions are upgraded.
+// The list response is deliberately metadata-only: never send state/encryptedBackup
+// blobs for every user. Full backups are read separately by adminReadUserData.
+async function listConsentedUsersHandler(request) {
+  let stage = "authentication";
+  try {
+    const adminUid = requireAuth(request);
+    if (adminUid !== ADMIN_UID) {
+      throw new HttpsError('permission-denied', 'Admin access is not permitted.');
+    }
 
-  const snapshot = await db.collection('users').get();
-  const users = snapshot.docs
-    .filter((doc) => hasValidCloudConsent(doc.data(), doc.id))
-    .map((doc) => ({ ...doc.data(), __uid: doc.id }));
+    const pageSize = 50;
+    const cursor = String(request.data?.cursor || '');
+    if (cursor.length > 128) {
+      throw new HttpsError('invalid-argument', 'Invalid user-list cursor.');
+    }
 
-  await db.collection('adminVaultAudit').add({
-    adminUid,
-    action: 'list_consented_users',
-    resultCount: users.length,
-    scannedCount: snapshot.size,
-    createdAt: admin.firestore.FieldValue.serverTimestamp()
-  });
+    stage = "Firestore user query";
+    let query = db.collection('users')
+      .where('privacyConsent.accepted', '==', true)
+      .orderBy(admin.firestore.FieldPath.documentId())
+      .limit(pageSize);
 
-  return { users, count: users.length };
-});
+    if (cursor) {
+      const cursorDoc = await db.collection('users').doc(cursor).get();
+      if (!cursorDoc.exists) {
+        throw new HttpsError('invalid-argument', 'User-list cursor is no longer available. Refresh the list.');
+      }
+      query = query.startAfter(cursorDoc);
+    }
+
+    const snapshot = await query.get();
+    const users = [];
+    for (const doc of snapshot.docs) {
+      const record = doc.data();
+      if (!hasValidCloudConsent(record, doc.id)) continue;
+
+      // Metadata-only projection. Do not include record.state or record.encryptedBackup.
+      const state = record.state && typeof record.state === 'object' ? record.state : {};
+      const profile = state.profile && typeof state.profile === 'object' ? state.profile : {};
+      const updated = record.updatedAt || record.lastUpdated || record.lastSync || record.syncedAt || null;
+      const updatedAt = updated && typeof updated.toDate === 'function'
+        ? updated.toDate().toISOString()
+        : (updated instanceof Date ? updated.toISOString() : updated);
+
+      users.push({
+        __uid: doc.id,
+        email: profile.email || record.email || null,
+        displayName: record.displayName || profile.name || profile.fullName || profile.displayName || null,
+        employeeId: record.employeeId || profile.employeeId || null,
+        updatedAt: typeof updatedAt === 'string' || typeof updatedAt === 'number' ? updatedAt : null,
+        privacyConsent: {
+          accepted: true,
+          version: record.privacyConsent.version,
+          userUid: record.privacyConsent.userUid,
+          acceptedAt: record.privacyConsent.acceptedAt
+        },
+        encryptedBackup: !!record.encryptedBackup,
+        backupAvailable: !!record.encryptedBackup || !!record.state
+      });
+    }
+
+    const lastDoc = snapshot.docs[snapshot.docs.length - 1];
+    const nextCursor = snapshot.size === pageSize && lastDoc ? lastDoc.id : null;
+
+    stage = "admin audit log";
+    await db.collection('adminVaultAudit').add({
+      adminUid,
+      action: 'list_consent_verified_users',
+      resultCount: users.length,
+      pageSize,
+      hasNextPage: !!nextCursor,
+      createdAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    return { users, nextCursor, count: users.length };
+  } catch (error) {
+    console.error('[Admin user list] failed at ' + stage, {
+      code: error?.code || 'unknown',
+      message: error?.message || String(error),
+      stack: error?.stack || null
+    });
+    if (error instanceof HttpsError) throw error;
+    throw new HttpsError('internal', 'Admin user list failed at ' + stage + '. Check Cloud Function logs for the underlying Firebase error.');
+  }
+}
+
+exports.adminListConsentedUsers = onCall(listConsentedUsersHandler);
+// Compatibility alias for the Admin PWA callable name used by earlier releases.
+exports.adminListConsentUsers = onCall(listConsentedUsersHandler);
 
 exports.startVaultTotpEnrollment = onCall({ secrets: [OTP_PEPPER] }, async (request) => {
   const uid = requireAuth(request);
