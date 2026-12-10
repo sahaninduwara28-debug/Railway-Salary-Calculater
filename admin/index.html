@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#071321">
-<meta name="application-version" content="3.6.0-admin.4">
+<meta name="application-version" content="3.6.0-admin.5">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -139,6 +139,7 @@ input,select{width:100%;min-height:46px;background:var(--surface3);border:1px so
      <div><h2 class="section-title" id="detailName"></h2><p class="muted small" id="detailMeta"></p></div>
      <div class="detail-actions"><button id="backToUsersBtn" type="button" class="mobile-only" data-en="‹ Users" data-si="‹ පරිශීලකයන්">‹ Users</button><button id="downloadUser" type="button" data-en="Download JSON ↓" data-si="JSON බාගන්න ↓">Download JSON ↓</button></div>
     </div>
+    <p id="detailDataStatus" class="status" role="status" aria-live="polite"></p><button id="retryUserBackupBtn" type="button" class="hidden" data-en="↻ Retry cloud records" data-si="↻ Cloud Records නැවත ලබාගන්න">↻ Retry cloud records</button>
     <div class="tabs">
      <button data-user-tab="overview" class="active" data-en="Overview" data-si="සාරාංශය">Overview</button>
      <button data-user-tab="profile" data-en="Profile" data-si="පැතිකඩ">Profile</button>
@@ -252,7 +253,7 @@ input,select{width:100%;min-height:46px;background:var(--surface3);border:1px so
     <label class="admin-security-toggle"><span><b data-en="Auto Lock" data-si="Auto Lock">Auto Lock</b><small data-en="Lock after the selected period without activity." data-si="තෝරාගත් කාලයක් භාවිත නොකළ විට ස්වයංක්‍රීයව Lock කරන්න.">Lock after the selected period without activity.</small></span><input id="adminAutoLockToggle" type="checkbox" aria-label="Enable automatic Admin PWA lock"></label>
    </div>
    <label for="adminAutoLockMinutes" data-en="Lock after" data-si="Lock කරන කාලය">Lock after</label>
-   <select id="adminAutoLockMinutes"><option value="0.25">15 seconds</option><option value="0.5">30 seconds</option><option value="1">1 minute</option><option value="2">2 minutes</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">60 minutes</option></select>
+   <select id="adminAutoLockMinutes"><option value="0" data-en="Immediately (when app is backgrounded)" data-si="වහාම (App එක background කළ විට)">Immediately (when app is backgrounded)</option><option value="0.25">15 seconds</option><option value="0.5">30 seconds</option><option value="1">1 minute</option><option value="2">2 minutes</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">60 minutes</option></select>
    <div class="setting-row"><div><b data-en="Lock immediately" data-si="දැන්ම Lock කරන්න">Lock immediately</b><p class="muted small" data-en="Hide the dashboard until the PIN is entered." data-si="PIN එක ඇතුළත් කරන තෙක් Dashboard එක වසන්න.">Hide the dashboard until the PIN is entered.</p></div><button id="adminSecurityLockNow" type="button" data-en="🔒 Lock Now" data-si="🔒 දැන් Lock කරන්න">🔒 Lock Now</button></div>
   </div>
   <div class="panel setting-panel">
@@ -272,10 +273,10 @@ input,select{width:100%;min-height:46px;background:var(--surface3);border:1px so
   <div class="settings-subpage-header"><button type="button" class="back-settings" data-settings-back>‹ <span data-en="Settings" data-si="සැකසුම්">Settings</span></button><div><h3 data-en="PWA &amp; Diagnostics" data-si="PWA සහ දෝෂ පරීක්ෂාව">PWA & Diagnostics</h3><p class="muted small">Admin PWA environment status සහ cache refresh.</p></div></div>
   <div class="panel setting-panel">
    <div class="grid">
-    <div class="kv"><small data-en="Admin PWA build" data-si="Admin PWA අනුවාදය">Admin PWA build</small><b id="pwaVersion">3.6.0-admin.4</b></div>
+    <div class="kv"><small data-en="Admin PWA build" data-si="Admin PWA අනුවාදය">Admin PWA build</small><b id="pwaVersion">3.6.0-admin.5</b></div>
     <div class="kv"><small data-en="Network" data-si="ජාලය">Network</small><b id="pwaNetwork">Checking…</b></div>
     <div class="kv"><small data-en="Service Worker" data-si="Service Worker">Service Worker</small><b id="pwaWorkerStatus">Checking…</b></div>
-    <div class="kv"><small data-en="Cache name" data-si="Cache නම">Cache name</small><b id="pwaCacheName">salary-pro-admin-shell-v5</b></div>
+    <div class="kv"><small data-en="Cache name" data-si="Cache නම">Cache name</small><b id="pwaCacheName">salary-pro-admin-shell-v6</b></div>
    </div>
    <p id="pwaDiagnosticsStatus" class="status" role="status" aria-live="polite" data-en="Loading PWA status…" data-si="PWA තත්ත්වය ලබාගනිමින්…">Loading PWA status…</p>
    <div class="actions"><button id="refreshPwaStatusBtn" type="button" data-en="↻ Refresh Status" data-si="↻ තත්ත්වය යාවත්කාලීන කරන්න">↻ Refresh Status</button><button class="primary" id="updateAdminPwaBtn" type="button" data-en="Check for PWA Update" data-si="PWA යාවත්කාලීන පරීක්ෂා කරන්න">Check for PWA Update</button></div>
@@ -287,7 +288,7 @@ input,select{width:100%;min-height:46px;background:var(--surface3);border:1px so
   <div class="panel setting-panel">
    <div class="about-mark">SP</div><h3>Salary Pro Ultimate · Admin Console</h3><p class="muted small">V3.6.0 Hybrid UI aligned administrator PWA.</p>
    <div class="setting-row"><span data-en="Application" data-si="යෙදුම">Application</span><b>Salary Pro Ultimate</b></div>
-   <div class="setting-row"><span data-en="Admin PWA build" data-si="Admin PWA අනුවාදය">Admin PWA build</span><b>3.6.0-admin.4</b></div>
+   <div class="setting-row"><span data-en="Admin PWA build" data-si="Admin PWA අනුවාදය">Admin PWA build</span><b>3.6.0-admin.5</b></div>
    <div class="setting-row"><span data-en="Repository" data-si="Repository">Repository</span><a href="https://github.com/sahaninduwara28-debug/Railway-Salary-Calculater" target="_blank" rel="noopener noreferrer" data-en="GitHub project" data-si="GitHub ව්‍යාපෘතිය">GitHub project</a></div>
    <p class="notice">Admin Console එක සේවකයන්ගේ app එක වෙනුවට භාවිතා කරන එකක් නොවේ. මෙය අවසරය තහවුරු කළ cloud account records සඳහා සීමා කළ පරිපාලන interface එකකි.</p>
   </div>
@@ -320,8 +321,8 @@ const firebaseConfig={
 const ADMIN_UID="1X8eXTwV5Aa1JX8EzgOYdbF7Gpr2";
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),functions=getFunctions(app);
 const $=id=>document.getElementById(id);
-const ADMIN_PWA_VERSION="3.6.0-admin.4";
-const ADMIN_CACHE_NAME="salary-pro-admin-shell-v5";
+const ADMIN_PWA_VERSION="3.6.0-admin.5";
+const ADMIN_CACHE_NAME="salary-pro-admin-shell-v6";
 const ADMIN_PIN_KEY="salaryProAdminPinV1",ADMIN_LOCK_KEY="salaryProAdminLockEnabled",ADMIN_AUTO_LOCK_KEY="salaryProAdminAutoLockEnabled",ADMIN_LOCK_MINUTES_KEY="salaryProAdminAutoLockMinutes",ADMIN_LAST_ACTIVITY_KEY="salaryProAdminLastActivity",ADMIN_LOCK_FAILS_KEY="salaryProAdminLockFails",ADMIN_LOCK_UNTIL_KEY="salaryProAdminLockUntil"; let adminLockTimer=null,adminIsLocked=false,adminWorkspaceLoadedUid="";
 let users=[],selectedUser=null,activeTab="overview",activeAdminView="home",currentAdmin=null;
 let adminTheme=localStorage.getItem("salaryProAdminTheme")==="light"?"light":"dark";
@@ -331,12 +332,16 @@ function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&l
 function arr(v){return Array.isArray(v)?v:(v&&typeof v==="object"?Object.values(v):[])}
 function obj(v){return v&&typeof v==="object"&&!Array.isArray(v)?v:{}}
 function val(o,keys){for(const k of keys)if(o&&o[k]!==undefined&&o[k]!==null&&o[k]!=="")return o[k];return null}
-function stateOf(u){return obj(u._decryptedState||u.state)}
-function profileOf(u){return obj(stateOf(u).profile)}
-function settingsOf(u){return obj(stateOf(u).settings)}
-function entriesOf(u){return arr(stateOf(u).entries)}
-function historyOf(u){return arr(stateOf(u).history)}
-function slipsOf(u){return arr(stateOf(u).paysheets)}
+function stateOf(u){
+ const root=obj(u?._decryptedState??u?.state??u?.appState??u?.data?.state??u?.backupState);
+ const candidates=[root,obj(root.state),obj(root.appState),obj(root.payload),obj(root.data?.state)];
+ return candidates.find(s=>["entries","records","attendanceRecords","history","salaryHistory","paysheets","payslips","profile","settings"].some(k=>s[k]!==undefined))||root;
+}
+function profileOf(u){return obj(stateOf(u).profile||u?.profile)}
+function settingsOf(u){return obj(stateOf(u).settings||u?.settings)}
+function entriesOf(u){const s=stateOf(u),direct=s.entries??s.records??s.attendanceEntries??s.attendanceRecords??s.calendarEntries;if(direct!==undefined)return arr(direct);const attendance=s.attendance??s.calendar;return arr(attendance?.entries??attendance?.records??attendance)}
+function historyOf(u){const s=stateOf(u);return arr(s.history??s.salaryHistory??s.salarySnapshots)}
+function slipsOf(u){const s=stateOf(u);return arr(s.paysheets??s.payslips??s.salarySlips)}
 function nameOf(u){return val(profileOf(u),["name","fullName","displayName"])||"නම සඳහන් නැත"}
 function emailOf(u){return val(profileOf(u),["email"])||u.email||"—"}
 function employeeOf(u){return val(profileOf(u),["employeeId"])||"—"}
@@ -448,26 +453,52 @@ async function loadSallyAiAnalytics(){
 }
 $("refreshSallyAi")?.addEventListener("click",loadSallyAiAnalytics);
 
+async function loadSelectedUserData(uid){
+ const target=selectedUser;if(!target||target.__uid!==uid)return;
+ if(target._decryptedState||target.state){
+  target._detailLoadStatus=entriesOf(target).length?entriesOf(target).length+" cloud records loaded.":"Cloud backup loaded. No attendance / OT records were found in this synced copy.";
+  target._detailLoadError="";renderDetails();return;
+ }
+ if(!target.encryptedBackup){
+  target._detailLoadStatus="මෙම ගිණුමෙන් කියවිය හැකි Cloud backup එකක් ලැබී නැහැ. සේවකයාගේ දුරකථනයෙන් Cloud Sync/Consent ලබාදී backup upload කළ යුතුයි.";
+  target._detailLoadError="";renderDetails();return;
+ }
+ target._detailLoadStatus="Encrypted Cloud backup එක විවෘත කරමින්…";target._detailLoadError="";renderDetails();
+ status("loadStatus","Encrypted backup එක ආරක්ෂිත callable function එකෙන් විවෘත කරමින්…");
+ try{
+  const readUser=httpsCallable(functions,"adminReadUserData"),result=await readUser({uid});
+  if(!selectedUser||selectedUser.__uid!==uid)return;
+  selectedUser._decryptedState=result.data?.state||{};
+  selectedUser._detailLoadStatus=entriesOf(selectedUser).length?entriesOf(selectedUser).length+" cloud records loaded.":"Encrypted backup opened. This backup currently contains no attendance / OT records.";
+  selectedUser._detailLoadError="";
+  const cacheIndex=users.findIndex(u=>u.__uid===uid);if(cacheIndex>=0)users[cacheIndex]._decryptedState=selectedUser._decryptedState;
+  renderStats();renderList();renderDetails();
+  status("loadStatus","Encrypted backup එක audit log සමඟ සාර්ථකව විවෘත කළා.","success");
+ }catch(e){
+  console.error("Admin user backup read failed:",e);
+  if(selectedUser&&selectedUser.__uid===uid){selectedUser._detailLoadError=e?.message||String(e);selectedUser._detailLoadStatus="Cloud backup විවෘත කළ නොහැක: "+selectedUser._detailLoadError;renderDetails();}
+  status("loadStatus","Encrypted backup විවෘත කළ නොහැක: "+(e?.message||String(e)),"error");
+ }
+}
 async function selectUser(uid){
  selectedUser=users.find(u=>u.__uid===uid)||null;activeTab="overview";$("adminUsersView")?.classList.add("has-selected-user");
- renderList();renderDetails();if(!selectedUser?.encryptedBackup)return;
- status("loadStatus","Encrypted backup එක ආරක්ෂිත callable function එකෙන් විවෘත කරමින්…");
- try{const readUser=httpsCallable(functions,"adminReadUserData"),result=await readUser({uid:selectedUser.__uid});
-  if(selectedUser&&selectedUser.__uid===uid){selectedUser._decryptedState=result.data.state;renderDetails();}
-  status("loadStatus","Encrypted backup එක audit log සමඟ සාර්ථකව විවෘත කළා.","success");
- }catch(e){console.error(e);status("loadStatus","Encrypted backup විවෘත කළ නොහැක: "+e.message,"error");}
+ if(selectedUser){selectedUser._detailLoadStatus="User details ලබාගනිමින්…";selectedUser._detailLoadError="";}
+ renderList();renderDetails();if(selectedUser)await loadSelectedUserData(uid);
 }
+async function retrySelectedUserData(){if(selectedUser)await loadSelectedUserData(selectedUser.__uid);}
 function renderDetails(){
  if(!selectedUser){$("detail").classList.add("hidden");$("detailEmpty").classList.remove("hidden");return}
  $("detailEmpty").classList.add("hidden");$("detail").classList.remove("hidden");
  $("detailName").textContent=nameOf(selectedUser);$("detailMeta").textContent="UID: "+selectedUser.__uid+" · "+emailOf(selectedUser)+" · Sync: "+dateText(syncOf(selectedUser));
  $("tabContent").innerHTML=tabHTML();
+ const detailStatus=$("detailDataStatus");if(detailStatus){detailStatus.textContent=selectedUser._detailLoadStatus||"";detailStatus.className="status "+(selectedUser._detailLoadError?"error":"");}
+ const retry=$("retryUserBackupBtn");if(retry)retry.classList.toggle("hidden",!selectedUser._detailLoadError);
  document.querySelectorAll("[data-user-tab]").forEach(b=>b.classList.toggle("active",b.dataset.userTab===activeTab));
 }
 function tabHTML(){
  const u=selectedUser,s=stateOf(u),p=profileOf(u),entries=entriesOf(u),hist=historyOf(u),slips=slipsOf(u),settings=settingsOf(u);
  if(activeTab==="profile")return`<h3>Profile Data</h3>${objectHTML(p,true)}`;
- if(activeTab==="records")return`<h3>Attendance / OT (${entries.length})</h3><div class="grid">${kv("මුළු OT පැය",totalOT(u))}${kv("මුළු Records",entries.length)}</div>${tableHTML(entries)}`;
+ if(activeTab==="records")return`<h3>Attendance / OT (${entries.length})</h3><div class="grid">${kv("මුළු OT පැය",totalOT(u))}${kv("මුළු Records",entries.length)}</div>${entries.length?tableHTML([...entries].sort((a,b)=>(dateOf(b.date||b.createdAt)?.getTime()||0)-(dateOf(a.date||a.createdAt)?.getTime()||0))):'<div class="empty">Attendance / OT records මෙම synced Cloud backup එකේ හමු වුණේ නැහැ.</div>'}`;
  if(activeTab==="history")return`<h3>Salary History (${hist.length})</h3>${tableHTML(hist)}`;
  if(activeTab==="payslips")return`<h3>Payslips (${slips.length})</h3>${tableHTML(slips)}`;
  if(activeTab==="salary")return`<h3>Salary Settings</h3><div class="grid">${kv("Basic Salary",settings.basic)}${kv("COLA",settings.cola)}${kv("Incentive",settings.inc)}${kv("OT Rate",settings.otRate)}${kv("Bata Rate",settings.bataRate)}${kv("Employee EPF %",settings.epfPct)}${kv("Employer EPF %",settings.employerEpfPct)}${kv("ETF %",settings.etfPct)}${kv("Advance",settings.advance)}${kv("OT Delay",settings.otDelay)}</div><h3>සියලු Settings</h3>${objectHTML(settings)}`;
@@ -482,7 +513,7 @@ function tabHTML(){
  ${kv("Attendance Records",entries.length)}${kv("OT Hours",totalOT(u))}
  ${kv("Payslips",slips.length)}${kv("Salary History",hist.length)}
  ${kv("Last Sync",dateText(syncOf(u)))}${kv("Cloud Consent",consentYes(u)?"Accepted":"Not verified")}
- </div><h3 class="section-gap">Profile Preview</h3>${objectHTML(p,true)}`;
+ </div><h3 class="section-gap">Recent Attendance / OT Records (${entries.length})</h3>${entries.length?tableHTML([...entries].sort((a,b)=>(dateOf(b.date||b.createdAt)?.getTime()||0)-(dateOf(a.date||a.createdAt)?.getTime()||0)).slice(0,8)):'<div class="empty">මෙම Cloud backup එකේ Attendance / OT Records නැහැ. පහත Attendance / OT tab එකෙන් සම්පූර්ණ ලැයිස්තුව පරීක්ෂා කරන්න.</div>'}<h3 class="section-gap">Profile Preview</h3>${objectHTML(p,true)}`;
 }
 function exportUsersCsv(){
  const rows=[["UID","Name","Email","Employee ID","Phone","Attendance","OT Hours","Payslips","History","Last Sync","Consent"]];
@@ -508,7 +539,7 @@ async function loadUsers(){
   const listConsentedUsers=httpsCallable(functions,"adminListConsentedUsers");
   const result=await listConsentedUsers({});
   users=Array.isArray(result.data?.users)?result.data.users:[];
-  if(selectedUser)selectedUser=users.find(u=>u.__uid===selectedUser.__uid)||null;
+  if(selectedUser){const previous=selectedUser,refreshed=users.find(u=>u.__uid===previous.__uid)||null;if(refreshed){if(previous._decryptedState)refreshed._decryptedState=previous._decryptedState;refreshed._detailLoadStatus=previous._detailLoadStatus||"";refreshed._detailLoadError=previous._detailLoadError||"";}selectedUser=refreshed;}
   renderStats();renderList();renderDetails();
   await loadSallyAiAnalytics();
   const message=users.length
@@ -604,7 +635,7 @@ function readAdminPinRecord(){try{const r=JSON.parse(localStorage.getItem(ADMIN_
 function hasAdminPin(){return !!readAdminPinRecord()}
 function isAdminLockEnabled(){return localStorage.getItem(ADMIN_LOCK_KEY)==="1"&&hasAdminPin()}
 function isAdminAutoLockEnabled(){return localStorage.getItem(ADMIN_AUTO_LOCK_KEY)==="1"&&isAdminLockEnabled()}
-function getAdminAutoLockMinutes(){const n=Number(localStorage.getItem(ADMIN_LOCK_MINUTES_KEY)||5);return [0.25,0.5,1,2,5,10,15,30,60].includes(n)?n:5}
+function getAdminAutoLockMinutes(){const stored=localStorage.getItem(ADMIN_LOCK_MINUTES_KEY),n=stored===null?5:Number(stored);return [0,0.25,0.5,1,2,5,10,15,30,60].includes(n)?n:5}
 function bytesToHex(a){return Array.from(a).map(v=>v.toString(16).padStart(2,"0")).join("")}
 function hexToBytes(s){return Uint8Array.from(s.match(/.{2}/g)||[],v=>parseInt(v,16))}
 async function deriveAdminPinHash(pin,salt,iterations=210000){if(!globalThis.crypto?.subtle)throw new Error("Secure browser cryptography unavailable. Open this PWA over HTTPS.");const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(pin),"PBKDF2",false,["deriveBits"]);const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt:hexToBytes(salt),iterations,hash:"SHA-256"},key,256);return bytesToHex(new Uint8Array(bits))}
@@ -613,7 +644,7 @@ function updateAdminSecurityUI(){const r=readAdminPinRecord(),statusEl=$("adminP
 function showAdminLockScreen(){if(!currentAdmin||!isAdminLockEnabled())return;clearTimeout(adminLockTimer);adminIsLocked=true;$("adminLockAccount").textContent=currentAdmin.email||"Authorized administrator";$("adminLockScreen").classList.remove("hidden");$("adminUnlockPin").value="";$("adminUnlockStatus").textContent="";document.body.classList.add("admin-locked");setTimeout(()=>$("adminUnlockPin")?.focus(),40)}
 async function enterAdminWorkspace(){if(!currentAdmin)return;adminIsLocked=false;$("adminLockScreen").classList.add("hidden");document.body.classList.remove("admin-locked");localStorage.setItem(ADMIN_LAST_ACTIVITY_KEY,String(Date.now()));if(adminWorkspaceLoadedUid===currentAdmin.uid){scheduleAdminAutoLock();updateAdminSecurityUI();return}adminWorkspaceLoadedUid=currentAdmin.uid;showAdminView("home");await loadUsers();loadAppRelease();refreshPwaDiagnostics();updateAdminSecurityUI();scheduleAdminAutoLock()}
 function lockAdminNow(){if(!currentAdmin)return;if(!isAdminLockEnabled()){showAdminView("settings");openAdminSettingsPage("security");status("adminSecurityStatus","පළමුව PIN එකක් සකස් කර App Lock සක්‍රීය කරන්න.","error");return}showAdminLockScreen()}
-function scheduleAdminAutoLock(){clearTimeout(adminLockTimer);if(adminIsLocked||!currentAdmin||!isAdminAutoLockEnabled())return;const last=Number(localStorage.getItem(ADMIN_LAST_ACTIVITY_KEY)||Date.now()),wait=getAdminAutoLockMinutes()*60000-(Date.now()-last);if(wait<=0){lockAdminNow();return}adminLockTimer=setTimeout(scheduleAdminAutoLock,wait)}
+function scheduleAdminAutoLock(){clearTimeout(adminLockTimer);if(adminIsLocked||!currentAdmin||!isAdminAutoLockEnabled()||getAdminAutoLockMinutes()===0)return;const last=Number(localStorage.getItem(ADMIN_LAST_ACTIVITY_KEY)||Date.now()),wait=getAdminAutoLockMinutes()*60000-(Date.now()-last);if(wait<=0){lockAdminNow();return}adminLockTimer=setTimeout(scheduleAdminAutoLock,wait)}
 function recordAdminLockActivity(){if(document.hidden||adminIsLocked||!currentAdmin||!isAdminAutoLockEnabled())return;localStorage.setItem(ADMIN_LAST_ACTIVITY_KEY,String(Date.now()));scheduleAdminAutoLock()}
 async function saveAdminPin(e){e.preventDefault();const current=$("adminCurrentPin").value,pin=$("adminNewPin").value,confirmPin=$("adminConfirmPin").value,r=readAdminPinRecord();if(!/^\d{6,12}$/.test(pin)){status("adminSecurityStatus","PIN එක ඉලක්කම් 6–12 අතර විය යුතුයි.","error");return}if(pin!==confirmPin){status("adminSecurityStatus","PIN දෙක ගැළපෙන්නේ නැහැ.","error");return}try{if(r&&!await verifyAdminPin(current)){status("adminSecurityStatus","දැනට ඇති PIN එක වැරදියි.","error");return}const salt=bytesToHex(crypto.getRandomValues(new Uint8Array(16))),iterations=210000,hash=await deriveAdminPinHash(pin,salt,iterations);localStorage.setItem(ADMIN_PIN_KEY,JSON.stringify({version:1,algorithm:"PBKDF2-SHA-256",iterations,salt,hash,updatedAt:new Date().toISOString()}));localStorage.setItem(ADMIN_LOCK_KEY,"1");localStorage.setItem(ADMIN_AUTO_LOCK_KEY,"0");localStorage.setItem(ADMIN_LAST_ACTIVITY_KEY,String(Date.now()));$("adminPinForm").reset();updateAdminSecurityUI();status("adminSecurityStatus","PIN එක salted PBKDF2 hash එකක් ලෙස සුරක්ෂිත කළා. App Lock සක්‍රීයයි.","success");scheduleAdminAutoLock()}catch(err){status("adminSecurityStatus","PIN සුරැකීමට නොහැකි වුණා: "+err.message,"error")}}
 function toggleAdminAppLock(on){if(on&&!hasAdminPin()){status("adminSecurityStatus","පළමුව PIN එකක් සකස් කරන්න.","error");updateAdminSecurityUI();return}localStorage.setItem(ADMIN_LOCK_KEY,on?"1":"0");if(!on){localStorage.setItem(ADMIN_AUTO_LOCK_KEY,"0");clearTimeout(adminLockTimer)}else localStorage.setItem(ADMIN_LAST_ACTIVITY_KEY,String(Date.now()));updateAdminSecurityUI();if(on)scheduleAdminAutoLock()}
@@ -675,7 +706,7 @@ document.querySelectorAll("[data-settings-back]").forEach(button=>{
 });
 // Appearance and language controls.
 $("themeQuickBtn").addEventListener("click",toggleAdminTheme);
-$("lockNowQuickBtn").addEventListener("click",lockAdminNow);$("adminSecurityLockNow").addEventListener("click",lockAdminNow);$("adminPinForm").addEventListener("submit",saveAdminPin);$("adminAppLockToggle").addEventListener("change",e=>toggleAdminAppLock(e.target.checked));$("adminAutoLockToggle").addEventListener("change",e=>toggleAdminAutoLock(e.target.checked));$("adminAutoLockMinutes").addEventListener("change",e=>saveAdminAutoLockMinutes(e.target.value));$("adminRemovePinBtn").addEventListener("click",removeAdminPin);$("adminUnlockForm").addEventListener("submit",unlockAdminScreen);$("adminResetLockBtn").addEventListener("click",resetAdminDeviceLock);document.addEventListener("pointerdown",recordAdminLockActivity,{passive:true});document.addEventListener("keydown",recordAdminLockActivity,{passive:true});document.addEventListener("touchstart",recordAdminLockActivity,{passive:true});document.addEventListener("click",recordAdminLockActivity,{passive:true});document.addEventListener("visibilitychange",()=>{if(document.hidden||adminIsLocked||!currentAdmin||!isAdminAutoLockEnabled())return;const last=Number(localStorage.getItem(ADMIN_LAST_ACTIVITY_KEY)||Date.now());if(Date.now()-last>=getAdminAutoLockMinutes()*60000)lockAdminNow();else scheduleAdminAutoLock()});
+$("lockNowQuickBtn").addEventListener("click",lockAdminNow);$("adminSecurityLockNow").addEventListener("click",lockAdminNow);$("adminPinForm").addEventListener("submit",saveAdminPin);$("adminAppLockToggle").addEventListener("change",e=>toggleAdminAppLock(e.target.checked));$("adminAutoLockToggle").addEventListener("change",e=>toggleAdminAutoLock(e.target.checked));$("adminAutoLockMinutes").addEventListener("change",e=>saveAdminAutoLockMinutes(e.target.value));$("adminRemovePinBtn").addEventListener("click",removeAdminPin);$("adminUnlockForm").addEventListener("submit",unlockAdminScreen);$("adminResetLockBtn").addEventListener("click",resetAdminDeviceLock);document.addEventListener("pointerdown",recordAdminLockActivity,{passive:true});document.addEventListener("keydown",recordAdminLockActivity,{passive:true});document.addEventListener("touchstart",recordAdminLockActivity,{passive:true});document.addEventListener("click",recordAdminLockActivity,{passive:true});document.addEventListener("visibilitychange",()=>{if(adminIsLocked||!currentAdmin||!isAdminAutoLockEnabled())return;if(document.hidden){if(getAdminAutoLockMinutes()===0)lockAdminNow();return;}const last=Number(localStorage.getItem(ADMIN_LAST_ACTIVITY_KEY)||Date.now());if(getAdminAutoLockMinutes()>0&&Date.now()-last>=getAdminAutoLockMinutes()*60000)lockAdminNow();else scheduleAdminAutoLock()});
 $("themeSettingsBtn").addEventListener("click",toggleAdminTheme);
 $("languageQuickBtn").addEventListener("click",toggleAdminLanguage);
 $("languageSettingsBtn").addEventListener("click",toggleAdminLanguage);
@@ -689,9 +720,8 @@ $("refreshReleaseBtn").addEventListener("click",loadAppRelease);
 $("refreshPwaStatusBtn").addEventListener("click",refreshPwaDiagnostics);
 $("updateAdminPwaBtn").addEventListener("click",updateAdminPwa);
 $("privacyExportBtn").addEventListener("click",exportUsersCsv);
-$("backToUsersBtn").addEventListener("click",()=>{
- $("adminUsersView")?.classList.remove("has-selected-user");
-});
+$("backToUsersBtn").addEventListener("click",()=>{$("adminUsersView")?.classList.remove("has-selected-user");});
+$("retryUserBackupBtn").addEventListener("click",retrySelectedUserData);
 $("searchInput").addEventListener("input",renderList);
 $("dateFilter").addEventListener("change",renderList);
 $("consentFilter").addEventListener("change",renderList);
