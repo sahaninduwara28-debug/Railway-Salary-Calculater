@@ -26,6 +26,7 @@ on:
       - rebuild/salary-pro-build-197
       - feature/payroll-calculation-settings-build-283
       - feature/v3.6.0-hybrid-ui
+      - feature/v3.6.0-onboarding-flow
       - release/public-beta-signing-setup
 
 jobs:
