@@ -12,7 +12,7 @@ const sw = fs.readFileSync(path.join(root, 'admin', 'sw.js'), 'utf8');
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'admin', 'manifest.webmanifest'), 'utf8'));
 
 const version = html.match(/<meta name="application-version" content="([^"]+)"/)?.[1];
-assert.equal(version, '3.6.0-admin.2', 'Admin PWA must identify the V3.6.0-aligned UI build.');
+assert.equal(version, '3.6.0-admin.3', 'Admin PWA must identify the V3.6.0-aligned UI build.');
 assert.match(html, /<meta name="theme-color" content="#071321">/);
 assert.equal(manifest.display, 'standalone', 'Admin must remain installable as a PWA.');
 assert.equal(manifest.theme_color, '#071321', 'Manifest theme must match the new glass UI.');
@@ -75,6 +75,28 @@ assert.ok(moduleSource.includes('objectHTML(p,true)'));
 assert.ok(moduleSource.includes('data:image\\/'));
 assert.ok(moduleSource.includes('referrerPolicy') || moduleSource.includes('referrerpolicy'));
 
+
+// All redesigned Admin PWA controls must be wired to working handlers.
+for (const selector of ['[data-admin-view]', '[data-settings-tab]', '[data-settings-back]', '[data-user-tab]']) {
+  assert.ok(moduleSource.includes('querySelectorAll("' + selector + '")'), 'Missing delegated control binding: ' + selector);
+}
+for (const handler of [
+  'showAdminView(button.dataset.adminView)',
+  'openAdminSettingsPage(button.dataset.settingsTab)',
+  'closeAdminSettingsPage',
+  'addEventListener("click",toggleAdminTheme)',
+  'addEventListener("click",toggleAdminLanguage)',
+  'addEventListener("click",loadUsers)',
+  'addEventListener("click",refreshPwaDiagnostics)',
+  'addEventListener("click",updateAdminPwa)',
+  'addEventListener("click",exportUsersCsv)'
+]) {
+  assert.ok(moduleSource.includes(handler), 'Missing Admin dashboard interaction: ' + handler);
+}
+assert.ok(html.includes('id="adminDataStatus"'), 'Home dashboard must display cloud loading/errors.');
+assert.ok(moduleSource.includes('status("adminDataStatus",message,"error")'), 'Cloud data errors must be visible on Home.');
+assert.ok(moduleSource.includes('Consent තහවුරු කළ Cloud ගිණුම්'), 'Zero-user state must explain consent-gated visibility.');
+
 // Authentication and consent-gated read-only data access are preserved.
 assert.ok(moduleSource.includes('const ADMIN_UID='));
 assert.ok(moduleSource.includes('if(user.uid!==ADMIN_UID)'));
@@ -91,7 +113,7 @@ for (const writeMethod of ['setDoc(', 'updateDoc(', 'addDoc(', 'deleteDoc(']) {
 }
 
 // The shell cache is versioned and the Service Worker does not cache cross-origin Firebase requests.
-assert.ok(sw.includes("const CACHE_NAME = 'salary-pro-admin-shell-v3'"));
+assert.ok(sw.includes("const CACHE_NAME = 'salary-pro-admin-shell-v4'"));
 assert.ok(sw.includes("url.origin !== self.location.origin"));
 assert.ok(sw.includes("url.pathname.startsWith('/__/auth/')"), 'Firebase OAuth callback requests must bypass the shell cache.');
 assert.ok(sw.includes("url.pathname.startsWith('/__/firebase/')"), 'Firebase helper requests must bypass the shell cache.');
