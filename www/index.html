@@ -2097,13 +2097,26 @@ body.light .onboarding-shell{background:radial-gradient(ellipse at 10% 0%,rgba(6
    <button class="onboarding-text-button" onclick="onboardingShowStep(5)">Skip for now</button>
    <div class="onboarding-actions"><button class="onboarding-back" onclick="onboardingShowStep(3)">Back</button><span class="onboarding-mini-note">Optional · can be enabled later</span></div>
   </div>
-  <div class="onboarding-step hidden" id="onboardingStep-6">
+  <div class="onboarding-step hidden" id="onboardingStep-5">
+   <span class="onboarding-eyebrow">OPTIONAL · DEVICE PERMISSIONS</span><h1>A few helpful<br><em>permissions.</em></h1><p class="onboarding-copy">Camera access helps with profile photos and paysheet capture. Notifications can remind you about attendance and salary dates. Both are optional, and you can change them later in Settings.</p>
+   <div class="onboarding-showcase">
+    <div class="onboarding-showcase-card"><span class="showcase-icon blue">📷</span><div><b>Camera access</b><small>For profile photos and paysheet capture when you choose to use them.</small></div></div>
+    <div class="onboarding-actions"><button class="onboarding-primary" type="button" onclick="requestSalaryProCameraPermission()">Allow Camera</button></div>
+    <p id="cameraPermissionStatus" class="onboarding-status" aria-live="polite">Not requested</p>
+    <div class="onboarding-showcase-card"><span class="showcase-icon mint">🔔</span><div><b>Notifications</b><small>For attendance, payday and overtime reminders you schedule.</small></div></div>
+    <div class="onboarding-actions"><button class="onboarding-primary" type="button" onclick="requestSalaryProNotificationPermission()">Allow Notifications</button></div>
+    <p id="notificationPermissionStatus" class="onboarding-status" aria-live="polite">Not requested</p>
+   </div>
+   <div class="onboarding-actions"><button class="onboarding-back" type="button" onclick="onboardingShowStep(4)">Back</button><button class="onboarding-primary" type="button" onclick="onboardingSkipPermissions()">Continue to profile <span>→</span></button></div>
+   <p class="onboarding-mini-note">Optional · You can allow these later in Settings.</p>
+  </div>
+  <div class="onboarding-step hidden" id="onboardingStep-7">
    <span class="onboarding-eyebrow">YOU'RE ALMOST READY</span><h1>Meet your<br><em>Salary Pro guide.</em></h1><p class="onboarding-copy">A quick tour so you know where everything lives.</p>
    <div class="onboarding-guide-grid"><div><span>🏠</span><b>Home</b><small>Your monthly salary snapshot and key updates.</small></div><div><span>📅</span><b>Calendar</b><small>Duty, attendance, leave and OT entries.</small></div><div><span>💳</span><b>Salary</b><small>Breakdowns, payments and monthly history.</small></div><div><span>✨</span><b>Sally</b><small>Your in-app assistant for salary questions.</small></div></div>
    <div class="onboarding-tip"><b>💡 Pro tip</b><span>Start by checking your payroll settings and monthly attendance. Your calculations depend on the details you enter.</span></div>
    <button class="onboarding-primary" onclick="finishPremiumOnboarding()">Go to my dashboard <span>→</span></button>
   </div>
-  <div class="onboarding-bottom"><span>Salary Pro Ultimate · V3.6.0</span><span id="onboardingStepLabel">Step 1 of 7</span></div>
+  <div class="onboarding-bottom"><span>Salary Pro Ultimate · V3.6.0</span><span id="onboardingStepLabel">Step 1 of 8</span></div>
  </div>
 </div>
 <div id="profileGate" class="hidden fixed inset-0 z-40 overflow-y-auto bg-[#07101d]" style="z-index:40"><div class="max-w-lg mx-auto p-5"><div class="card p-5"><h2 class="font-extrabold text-xl mb-1">Complete your profile</h2><p class="subtle text-sm mb-4">ඉදිරියට යාමට * ලකුණු කළ තොරතුරු අනිවාර්යයි. Complete these details to use the app.</p>
@@ -2572,7 +2585,7 @@ const profileComplete=()=>!profileError(state.profile||{});
 let pendingPhoto=null,profileSaveBusy=false;
 function avatarInto(el,p){if(!el)return;const src=(p&&p.photo)||(user&&user.photoURL)||'';if(src){const im=document.createElement('img');im.alt='';im.className='w-full h-full object-cover';im.referrerPolicy='no-referrer';im.src=src;el.replaceChildren(im)}else el.textContent=(p&&p.name&&p.name.trim())?p.name.trim().charAt(0).toUpperCase():'👤'}
 function renderHomeChip(){const b=document.getElementById('homeProfile');if(!b)return;const p=state.profile||{};b.style.display=profileComplete()?'inline-flex':'none';avatarInto(document.getElementById('hpAv'),p);document.getElementById('hpName').textContent=(p.name||'').trim().split(/\s+/)[0]||'';document.getElementById('hpId').textContent=p.employeeId?'ID '+p.employeeId:''}
-function enforceProfile(){const g=document.getElementById('profileGate');if(!g)return;if(profileComplete()){g.classList.add('hidden');return}if(premiumOnboardingActive&&premiumOnboardingStep!==5){g.classList.add('hidden');return}if(g.classList.contains('hidden'))fillGate();g.classList.remove('hidden')}
+function enforceProfile(){const g=document.getElementById('profileGate');if(!g)return;if(profileComplete()){g.classList.add('hidden');return}if(premiumOnboardingActive&&premiumOnboardingStep!==6){g.classList.add('hidden');return}if(g.classList.contains('hidden'))fillGate();g.classList.remove('hidden')}
 function fillGate(){const p=state.profile||{},v=(id,x)=>document.getElementById(id).value=x;v('g_name',p.name||(user&&user.displayName)||'');v('g_nic',p.nic||'');v('g_phone',p.phone||'');v('g_emp',p.employeeId||'');v('g_email',(user&&user.email)||p.email||'');document.getElementById('gErr').textContent='';pendingPhoto=null;avatarInto(document.getElementById('gAvatar'),p)}
 async function saveGate(){
  if(profileSaveBusy)return;
@@ -2601,7 +2614,7 @@ async function saveGate(){
  pendingPhoto=null;
  try{
   loadProfile();render();
-  if(premiumOnboardingActive){document.getElementById('profileGate')?.classList.add('hidden');onboardingShowStep(6)}
+  if(premiumOnboardingActive){document.getElementById('profileGate')?.classList.add('hidden');onboardingShowStep(7)}
   else tab('dashboard',document.querySelector('[data-tab=dashboard]'));
  }
  catch(e){console.error('Profile was saved, but the screen could not refresh:',e);}
@@ -2754,6 +2767,91 @@ Object.assign(SI_TEXT,{
  'District Loan Installment':'දිස්ත්‍රික් ණය වාරිකය',
  'District Loan Interest':'දිස්ත්‍රික් ණය පොලිය'
 });
+
+Object.assign(SI_TEXT,{
+ 'YOUR RAILWAY WORK, SIMPLIFIED':'ඔබගේ දුම්රිය සේවා ජීවිතය සරලව',
+ 'Use offline':'අන්තර්ජාලය නොමැතිව භාවිත කරන්න',
+ 'WELCOME ABOARD':'සාදරයෙන් පිළිගනිමු',
+ 'Welcome to':'සාදරයෙන් පිළිගනිමු',
+ 'Your railway work life, organised in one beautiful place.':'ඔබගේ දුම්රිය සේවා ජීවිතයේ තොරතුරු එකම ස්ථානයක පිළිවෙළට තබාගන්න.',
+ '💼 Salary':'💼 වැටුප','📅 Attendance':'📅 පැමිණීම','⏱ Overtime':'⏱ අතිකාල',
+ "Let's get started":'අපි පටන් ගනිමු',
+ 'Built for simpler, smarter railway life.':'දුම්රිය සේවා ජීවිතය වඩාත් පහසු සහ කාර්යක්ෂම කිරීමට.',
+ 'ONE APP · EVERYTHING IN SYNC':'එකම යෙදුම · සියල්ල එකට',
+ 'Your workday.':'ඔබගේ වැඩ දිනය',
+ 'Under control.':'ඔබගේ පාලනය යටතේ.',
+ 'Keep your essential railway work details together, with tools designed to save time and reduce manual work.':'කාලය ඉතිරි කර අතින් කරන වැඩ අඩු කිරීමට සැලසුම් කළ මෙවලම් සමඟ ඔබගේ දුම්රිය සේවා තොරතුරු එකට තබාගන්න.',
+ 'Salary overview':'වැටුප් සාරාංශය','See earnings, deductions and take-home pay.':'ආදායම්, අඩු කිරීම් සහ අතට ලැබෙන වැටුප බලන්න.',
+ 'Attendance calendar':'පැමිණීමේ දින දර්ශනය','Track duty, leave and monthly attendance.':'රාජකාරි, නිවාඩු සහ මාසික පැමිණීම සටහන් කරන්න.',
+ 'Overtime records':'අතිකාල සටහන්','Keep OT hours and payment history organised.':'OT පැය සහ ගෙවීම් ඉතිහාසය පිළිවෙළට තබාගන්න.',
+ 'Private by design':'පෞද්ගලිකත්වයට මුල් තැන','Offline-first tools and device security options.':'අන්තර්ජාලය නොමැතිව භාවිත කළ හැකි මෙවලම් සහ උපාංග ආරක්ෂණ විකල්ප.',
+ 'Back':'ආපසු','Next':'ඊළඟ',
+ 'YOUR DATA · YOUR CHOICE':'ඔබගේ දත්ත · ඔබගේ තේරීම',
+ 'Privacy comes':'පෞද්ගලිකත්වය',
+ 'first.':'ප්‍රමුඛයි.',
+ 'Please review and accept both documents before creating or connecting your account.':'ගිණුමක් සෑදීමට හෝ සම්බන්ධ කිරීමට පෙර මෙම ලේඛන දෙක කියවා එකඟ වන්න.',
+ 'Privacy Policy':'පෞද්ගලිකත්ව ප්‍රතිපත්තිය',
+ 'How account and app information is handled.':'ගිණුමේ සහ යෙදුමේ තොරතුරු භාවිත කරන ආකාරය.',
+ 'Read ↗':'කියවන්න ↗',
+ 'I have read and agree to the':'මම කියවා එකඟ වෙමි:',
+ 'Terms & Conditions':'නියම සහ කොන්දේසි',
+ 'Rules for using Salary Pro Ultimate.':'Salary Pro Ultimate භාවිත කිරීමේ නියමයන්.',
+ 'Accept & continue':'එකඟ වී ඉදිරියට යන්න',
+ 'Please accept both the Privacy Policy and Terms & Conditions to continue.':'ඉදිරියට යාමට පෞද්ගලිකත්ව ප්‍රතිපත්තිය සහ නියම සහ කොන්දේසි දෙකටම එකඟ වන්න.',
+ 'CONNECT YOUR ACCOUNT':'ඔබගේ ගිණුම සම්බන්ධ කරන්න',
+ 'One tap to':'එක් ස්පර්ශයකින්',
+ 'sign in.':'පිවිසෙන්න.',
+ 'Use your Google account to enable account-based features and keep your sign-in identity connected.':'ගිණුමට අදාළ විශේෂාංග භාවිත කිරීමට සහ පිවිසුම් අනන්‍යතාව සම්බන්ධ කර තබාගැනීමට Google ගිණුම භාවිත කරන්න.',
+ 'Google sign-in is used for identity. Calendar access is requested separately in the next step.':'Google පිවිසුම අනන්‍යතාව තහවුරු කිරීමට පමණි. Calendar අවසරය ඊළඟ පියවරේදී වෙනම ඉල්ලනු ලැබේ.',
+ 'Continue with Google':'Google සමඟ ඉදිරියට යන්න',
+ 'Continue offline instead':'අන්තර්ජාලය නොමැතිව ඉදිරියට යන්න',
+ 'You can connect later in Settings.':'පසුව Settings වෙතින් සම්බන්ධ කළ හැක.',
+ 'Signed in as':'පිවිස ඇති ගිණුම:',
+ 'Opening secure Google sign-in…':'ආරක්ෂිත Google පිවිසුම විවෘත වෙමින්…',
+ 'Connected:':'සම්බන්ධයි:',
+ 'Sign-in was not completed. Try again or continue offline.':'පිවිසුම සම්පූර්ණ වූයේ නැත. නැවත උත්සාහ කරන්න හෝ අන්තර්ජාලය නොමැතිව ඉදිරියට යන්න.',
+ 'Offline mode selected. You can connect Google later in Settings.':'අන්තර්ජාලය නොමැති ක්‍රමය තෝරා ඇත. පසුව Settings වෙතින් Google සම්බන්ධ කළ හැක.',
+ 'OPTIONAL · GOOGLE CALENDAR':'විකල්ප · GOOGLE CALENDAR',
+ 'Bring your':'ඔබගේ',
+ 'calendar along.':'දින දර්ශනයත් එක්කරගන්න.',
+ 'Connect your Google Calendar to import supported duty, leave and overtime events. Read-only access is requested only when you tap Connect.':'රාජකාරි, නිවාඩු සහ අතිකාල සිදුවීම් ආයාත කිරීමට Google Calendar සම්බන්ධ කරන්න. Connect තෝරාගත් විට පමණක් කියවීමේ අවසරය ඉල්ලනු ලැබේ.',
+ 'Choose the same Google account used for Salary Pro sign-in. You can disconnect at any time.':'Salary Pro සඳහා භාවිත කළ Google ගිණුමම තෝරන්න. ඕනෑම වේලාවක සම්බන්ධතාව ඉවත් කළ හැක.',
+ 'Connect Google Calendar':'Google Calendar සම්බන්ධ කරන්න',
+ 'Skip for now':'දැනට මඟහරින්න',
+ 'Optional · can be enabled later':'විකල්පයි · පසුව සක්‍රිය කළ හැක',
+ 'Google Calendar connected successfully.':'Google Calendar සාර්ථකව සම්බන්ධ විය.',
+ 'Requesting read-only Calendar access…':'Calendar කියවීමේ අවසරය ඉල්ලමින්…',
+ 'Sign in with Google first, or skip Calendar and continue offline.':'පළමුව Google සමඟ පිවිසෙන්න, නැතහොත් Calendar මඟහැර ඉදිරියට යන්න.',
+ 'Calendar connection was not completed. Try again or skip for now.':'Calendar සම්බන්ධ කිරීම සම්පූර්ණ වූයේ නැත. නැවත උත්සාහ කරන්න හෝ මඟහරින්න.',
+ 'OPTIONAL · DEVICE PERMISSIONS':'විකල්ප · උපාංග අවසර',
+ 'A few helpful':'ප්‍රයෝජනවත් අවසර කිහිපයක්',
+ 'permissions.':'ලබා දෙන්න.',
+ 'Camera access helps with profile photos and paysheet capture. Notifications can remind you about attendance and salary dates. Both are optional, and you can change them later in Settings.':'පැතිකඩ ඡායාරූප සහ වැටුප් පත්‍රිකා ඡායාරූප ගැනීමට කැමරා අවසරය උපකාරී වේ. පැමිණීම සහ වැටුප් දිනය මතක් කිරීමට දැනුම්දීම් උපකාරී වේ. මේ දෙකම විකල්ප වන අතර පසුව Settings වෙතින් වෙනස් කළ හැක.',
+ 'Camera access':'කැමරා අවසරය',
+ 'For profile photos and paysheet capture when you choose to use them.':'ඔබ තෝරාගත් විට පැතිකඩ ඡායාරූප සහ වැටුප් පත්‍රිකා ඡායාරූප ගැනීමට.',
+ 'Allow Camera':'කැමරාවට අවසර දෙන්න',
+ 'Notifications':'දැනුම්දීම්',
+ 'For attendance, payday and overtime reminders you schedule.':'ඔබ සකසන පැමිණීම, වැටුප් දිනය සහ අතිකාල මතක් කිරීම් සඳහා.',
+ 'Allow Notifications':'දැනුම්දීම් සඳහා අවසර දෙන්න',
+ 'Not requested':'තවම ඉල්ලා නැත',
+ 'Continue to profile':'පැතිකඩ සම්පූර්ණ කිරීමට යන්න',
+ 'Optional · You can allow these later in Settings.':'විකල්පයි · පසුව Settings වෙතින් අවසර ලබා දිය හැක.',
+ 'YOU\'RE ALMOST READY':'ඔබ දැන් සූදානම්',
+ 'Meet your':'හඳුනාගන්න',
+ 'Salary Pro guide.':'Salary Pro මඟපෙන්වීම.',
+ 'A quick tour so you know where everything lives.':'සියලු විශේෂාංග තිබෙන ස්ථාන හඳුනාගැනීමට කෙටි මඟපෙන්වීමක්.',
+ 'Home':'මුල් පිටුව',
+ 'Your monthly salary snapshot and key updates.':'ඔබගේ මාසික වැටුප් සාරාංශය සහ වැදගත් යාවත්කාලීන.',
+ 'Calendar':'දින දර්ශනය',
+ 'Duty, attendance, leave and OT entries.':'රාජකාරි, පැමිණීම, නිවාඩු සහ OT සටහන්.',
+ 'Salary':'වැටුප',
+ 'Breakdowns, payments and monthly history.':'වැටුප් විස්තර, ගෙවීම් සහ මාසික ඉතිහාසය.',
+ 'Sally':'Sally',
+ 'Your in-app assistant for salary questions.':'වැටුප් පිළිබඳ ප්‍රශ්න සඳහා යෙදුමේ සහායකයා.',
+ '💡 Pro tip':'💡 වැදගත් උපදෙස',
+ 'Start by checking your payroll settings and monthly attendance. Your calculations depend on the details you enter.':'මුලින්ම වැටුප් සැකසුම් සහ මාසික පැමිණීම පරීක්ෂා කරන්න. ගණනය කිරීම් ඔබ ඇතුළත් කරන තොරතුරු මත රඳා පවතී.',
+ 'Go to my dashboard':'මගේ පාලක පුවරුවට යන්න'
+});
 const LANG_NODE_ORIGINAL=new WeakMap();
 const LANG_ATTR_ORIGINAL=new WeakMap();
 let applyingLanguage=false;
@@ -2819,6 +2917,7 @@ function toggleLang(){
  lang=lang==='en'?'si':'en';
  try{localStorage.setItem('salaryProLanguage',lang)}catch(e){}
  applyLanguage();
+ if(typeof updateOnboardingProgressLabel==='function')updateOnboardingProgressLabel();
  renderAppPreferences();
  renderAttendanceCalendar(month());
 }
@@ -3491,29 +3590,34 @@ function renderAccountLegalConsent(){
 renderAccountLegalConsent();
 function showOnboardingPermissions(){onboardingShowStep(1)}
 let premiumOnboardingActive=false,premiumOnboardingStep=0;
+function updateOnboardingProgressLabel(){
+ const label=document.getElementById('onboardingStepLabel');
+ if(label)label.textContent=lang==='si'?'පියවර '+(premiumOnboardingStep+1)+' / 8':'Step '+(premiumOnboardingStep+1)+' of 8';
+}
 function onboardingShowStep(step){
- premiumOnboardingStep=Math.max(0,Math.min(6,Number(step)||0));
+ premiumOnboardingStep=Math.max(0,Math.min(7,Number(step)||0));
  try{localStorage.setItem('salaryProOnboardingStepV2',String(premiumOnboardingStep))}catch(_){}
  document.querySelectorAll('#firstRunOnboarding .onboarding-step').forEach(el=>el.classList.add('hidden'));
  document.getElementById('onboardingStep-'+premiumOnboardingStep)?.classList.remove('hidden');
- const progress=document.getElementById('onboardingProgressFill');if(progress)progress.style.width=((premiumOnboardingStep+1)/7*100)+'%';
- const label=document.getElementById('onboardingStepLabel');if(label)label.textContent='Step '+(premiumOnboardingStep+1)+' of 7';
- if(premiumOnboardingStep===5){document.getElementById('firstRunOnboarding')?.classList.add('hidden');const gate=document.getElementById('profileGate');if(gate){gate.style.zIndex='70';if(gate.classList.contains('hidden'))fillGate();gate.classList.remove('hidden')}}
+ const progress=document.getElementById('onboardingProgressFill');if(progress)progress.style.width=((premiumOnboardingStep+1)/8*100)+'%';
+ updateOnboardingProgressLabel();
+ if(premiumOnboardingStep===6){document.getElementById('firstRunOnboarding')?.classList.add('hidden');const gate=document.getElementById('profileGate');if(gate){gate.style.zIndex='70';if(gate.classList.contains('hidden'))fillGate();gate.classList.remove('hidden')}}
  else{document.getElementById('profileGate')?.classList.add('hidden');document.getElementById('firstRunOnboarding')?.classList.remove('hidden')}
 }
+function onboardingSkipPermissions(){onboardingShowStep(6)}
 function startPremiumOnboarding(){
  if(localStorage.getItem('salaryProOnboardingFlowV2')==='1')return;
  let saved=Number(localStorage.getItem('salaryProOnboardingStepV2')||0);
- if(profileComplete()&&saved<5)return;
+ if(profileComplete()&&saved<6)return;
  premiumOnboardingActive=true;
  const accepted=getAccountLegalConsent();if(accepted&&accepted.version===SALARY_PRO_LEGAL_VERSION){const p=document.getElementById('onboardingPrivacyCheck'),t=document.getElementById('onboardingTermsCheck');if(p)p.checked=true;if(t)t.checked=true;}
- if(profileComplete()&&saved>=5)saved=6;
+ if(profileComplete()&&saved>=6)saved=7;
  if(user&&saved===3)saved=4;
  onboardingShowStep(saved);
 }
 function onboardingAcceptLegal(){
  const p=document.getElementById('onboardingPrivacyCheck'),t=document.getElementById('onboardingTermsCheck'),err=document.getElementById('onboardingLegalError');
- if(!p?.checked||!t?.checked){if(err)err.textContent='Please accept both the Privacy Policy and Terms & Conditions to continue.';return}
+ if(!p?.checked||!t?.checked){if(err)err.textContent=lang==='si'?'ඉදිරියට යාමට පෞද්ගලිකත්ව ප්‍රතිපත්තිය සහ නියම සහ කොන්දේසි දෙකටම එකඟ වන්න.':'Please accept both the Privacy Policy and Terms & Conditions to continue.';return}
  const previous=JSON.parse(localStorage.getItem('salaryProLegalConsentV1')||'{}');
  localStorage.setItem('salaryProLegalConsentV1',JSON.stringify({accepted:true,version:SALARY_PRO_LEGAL_VERSION,acceptedAt:previous.version===SALARY_PRO_LEGAL_VERSION&&previous.acceptedAt?previous.acceptedAt:new Date().toISOString(),privacy:true,terms:true}));
  renderAccountLegalConsent();onboardingShowStep(3);
@@ -3535,7 +3639,7 @@ async function onboardingConnectCalendar(){
  else if(status)status.textContent=document.getElementById('calendarConnectionStatus')?.textContent||'Calendar connection was not completed. Try again or skip for now.';
 }
 function finishPremiumOnboarding(){
- if(!profileComplete()){onboardingShowStep(5);return}
+ if(!profileComplete()){onboardingShowStep(6);return}
  localStorage.setItem('salaryProOnboardingFlowV2','1');localStorage.setItem('salaryProOnboardingV1','1');localStorage.removeItem('salaryProOnboardingStepV2');
  premiumOnboardingActive=false;document.getElementById('firstRunOnboarding')?.classList.add('hidden');document.getElementById('profileGate')?.classList.add('hidden');
  render();tab('dashboard',document.querySelector('[data-tab=dashboard]'));
@@ -3543,12 +3647,23 @@ function finishPremiumOnboarding(){
 function finishFirstRunOnboarding(){finishPremiumOnboarding()}
 async function requestSalaryProCameraPermission(){
  const status=document.getElementById('cameraPermissionStatus');
+ const say=(en,si)=>{if(status)status.textContent=lang==='si'?si:en};
  try{
   const plugin=window.SalaryProCamera||window.Capacitor?.Plugins?.Camera;
-  if(plugin?.requestPermissions){const r=await plugin.requestPermissions({permissions:['camera']});if(status)status.textContent='Camera permission: '+(r.camera||'requested');return}
-  if(navigator.mediaDevices?.getUserMedia){const stream=await navigator.mediaDevices.getUserMedia({video:true});stream.getTracks().forEach(t=>t.stop());if(status)status.textContent='Camera permission granted';return}
-  if(status)status.textContent='Camera permission is unavailable on this platform. You can continue.';
- }catch(e){if(status)status.textContent='Permission not granted. You can continue.'}
+  if(plugin?.requestPermissions){
+   const r=await plugin.requestPermissions({permissions:['camera']});
+   const value=r.camera||'requested';
+   say('Camera permission: '+value,'කැමරා අවසරය: '+(value==='granted'?'ලබා දී ඇත':value==='denied'?'ප්‍රතික්ෂේප කර ඇත':'ඉල්ලීම යොමු කළා'));
+   return;
+  }
+  if(navigator.mediaDevices?.getUserMedia){
+   const stream=await navigator.mediaDevices.getUserMedia({video:true});
+   stream.getTracks().forEach(t=>t.stop());
+   say('Camera permission granted','කැමරා අවසරය ලබා දී ඇත');
+   return;
+  }
+  say('Camera permission is unavailable on this platform. You can continue.','මෙම වේදිකාවේ කැමරා අවසරය ලබාගත නොහැක. ඔබට ඉදිරියට යා හැක.');
+ }catch(e){say('Permission not granted. You can continue.','අවසර ලබා දී නැත. ඔබට ඉදිරියට යා හැක.')}
 }
 async function emailSignIn(){
  if(!auth&&!await loadFirebase())return;
@@ -4317,10 +4432,22 @@ function loadNotificationSettings(){
 function readNotificationSettings(){return {attendance:document.getElementById('notifyAttendanceEnabled')?.checked??false,attendanceTime:document.getElementById('notifyAttendanceTime')?.value||'07:30',salary:document.getElementById('notifySalaryEnabled')?.checked??false,salaryDay:Math.max(1,Math.min(28,Number(document.getElementById('notifySalaryDay')?.value)||25)),ot:document.getElementById('notifyOtEnabled')?.checked??false,otTime:document.getElementById('notifyOtTime')?.value||'18:00',weekly:document.getElementById('notifyWeeklyEnabled')?.checked??false};}
 async function requestSalaryProNotificationPermission(){
  const status=document.getElementById('notificationPermissionStatus')||document.getElementById('notificationScheduleStatus');
- try{const plugin=window.SalaryProLocalNotifications||window.Capacitor?.Plugins?.LocalNotifications;if(plugin?.checkPermissions){let p=await plugin.checkPermissions();if(p.display!=='granted')p=await plugin.requestPermissions();if(status)status.textContent='Notifications: '+p.display;return p.display==='granted';}
-  if('Notification'in window){const p=await Notification.requestPermission();if(status)status.textContent='Notifications: '+p+' (web only; scheduled delivery requires the Android/iOS app)';return p==='granted';}
-  if(status)status.textContent='Native notifications are unavailable in this environment.';return false;
- }catch(e){if(status)status.textContent='Permission request failed: '+e.message;return false;}
+ const label=value=>lang==='si'?(value==='granted'?'ලබා දී ඇත':value==='denied'?'ප්‍රතික්ෂේප කර ඇත':'තීරණය කර නැත'):value;
+ try{
+  const plugin=window.SalaryProLocalNotifications||window.Capacitor?.Plugins?.LocalNotifications;
+  if(plugin?.checkPermissions){
+   let p=await plugin.checkPermissions();if(p.display!=='granted')p=await plugin.requestPermissions();
+   if(status)status.textContent=(lang==='si'?'දැනුම්දීම් අවසරය: ':'Notifications: ')+label(p.display);
+   return p.display==='granted';
+  }
+  if('Notification'in window){
+   const p=await Notification.requestPermission();
+   if(status)status.textContent=(lang==='si'?'දැනුම්දීම් අවසරය: ':'Notifications: ')+label(p)+(lang==='si'?' (වෙබ් අනුවාදය)':' (web only; scheduled delivery requires the Android/iOS app)');
+   return p==='granted';
+  }
+  if(status)status.textContent=lang==='si'?'මෙම පරිසරයේ ස්වදේශීය දැනුම්දීම් ලබාගත නොහැක.':'Native notifications are unavailable in this environment.';
+  return false;
+ }catch(e){if(status)status.textContent=lang==='si'?'අවසර ඉල්ලීම අසාර්ථක විය. ඔබට පසුව Settings වෙතින් නැවත උත්සාහ කළ හැක.':'Permission request failed. You can try again later in Settings.';return false;}
 }
 function nextLocalDate(day,hour,minute,monthOffset=0){const now=new Date();return new Date(now.getFullYear(),now.getMonth()+monthOffset,day,hour,minute,0,0);}
 function nextClockTime(clock,offset=0){const [h,m]=String(clock||'07:30').split(':').map(Number),d=new Date();d.setDate(d.getDate()+offset);d.setHours(h||0,m||0,0,0);return d;}
