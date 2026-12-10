@@ -323,7 +323,6 @@ const $=id=>document.getElementById(id);
 const ADMIN_PWA_VERSION="3.6.0-admin.4";
 const ADMIN_CACHE_NAME="salary-pro-admin-shell-v5";
 const ADMIN_PIN_KEY="salaryProAdminPinV1",ADMIN_LOCK_KEY="salaryProAdminLockEnabled",ADMIN_AUTO_LOCK_KEY="salaryProAdminAutoLockEnabled",ADMIN_LOCK_MINUTES_KEY="salaryProAdminAutoLockMinutes",ADMIN_LAST_ACTIVITY_KEY="salaryProAdminLastActivity",ADMIN_LOCK_FAILS_KEY="salaryProAdminLockFails",ADMIN_LOCK_UNTIL_KEY="salaryProAdminLockUntil"; let adminLockTimer=null,adminIsLocked=false,adminWorkspaceLoadedUid="";
-const ADMIN_PIN_KEY="salaryProAdminPinV1",ADMIN_LOCK_KEY="salaryProAdminLockEnabled",ADMIN_AUTO_LOCK_KEY="salaryProAdminAutoLockEnabled",ADMIN_LOCK_MINUTES_KEY="salaryProAdminAutoLockMinutes",ADMIN_LAST_ACTIVITY_KEY="salaryProAdminLastActivity",ADMIN_LOCK_FAILS_KEY="salaryProAdminLockFails",ADMIN_LOCK_UNTIL_KEY="salaryProAdminLockUntil"; let adminLockTimer=null,adminIsLocked=false,adminWorkspaceLoadedUid="";
 let users=[],selectedUser=null,activeTab="overview",activeAdminView="home",currentAdmin=null;
 let adminTheme=localStorage.getItem("salaryProAdminTheme")==="light"?"light":"dark";
 let adminLanguage=localStorage.getItem("salaryProAdminLanguage")==="si"?"si":"en";
