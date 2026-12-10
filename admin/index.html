@@ -4,96 +4,54 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#081321">
+<meta name="theme-color" content="#071321">
+<meta name="application-version" content="3.6.0-admin.1">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SP Admin">
 <title>Salary Pro · Admin</title>
 <style>
-:root{
- --bg:#081321;--surface:#101f32;--surface2:#152941;--surface3:#0b192a;
- --line:#263c56;--text:#edf5ff;--muted:#91a6c1;
- --blue:#4b91ff;--cyan:#42c9df;--green:#35d6a0;
- --red:#ff7785;--amber:#f5bd62;--radius:20px;
-}
-*{box-sizing:border-box}
-body{
- margin:0;background:radial-gradient(ellipse at 15% 0%,#183657 0,transparent 40%),var(--bg);
- color:var(--text);font-family:system-ui,"Noto Sans Sinhala",sans-serif;min-height:100vh
-}
-button,input,select{font:inherit}
-button{cursor:pointer;color:var(--text);border:1px solid var(--line);background:var(--surface2);border-radius:13px;padding:11px 15px;min-height:44px}
-button:hover{border-color:var(--blue)}
-button:disabled{opacity:.5;cursor:not-allowed}
-.primary{background:linear-gradient(120deg,#3478ed,#35b9d4);border:0;font-weight:700}
-.danger{color:var(--red)}
-input,select{
- width:100%;min-height:46px;background:var(--surface3);border:1px solid var(--line);
- border-radius:13px;color:var(--text);padding:12px;outline:none
-}
-input:focus,select:focus{border-color:var(--blue)}
-label{display:block;color:var(--muted);font-size:12px;margin:13px 0 6px}
-.hidden{display:none!important}
-.muted{color:var(--muted)}
-.small{font-size:12px}
-.wrap{max-width:1450px;margin:auto;padding:22px}
-.topbar{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:22px}
-.brand{display:flex;align-items:center;gap:12px}
-.logo{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(135deg,#3985ff,#43d0dc);color:#061426;font-weight:950;font-size:19px;box-shadow:0 8px 25px #2679ed44}
-.brand h1{font-size:20px;margin:0}.brand p{font-size:12px;color:var(--muted);margin:3px 0}
-.topright{display:flex;align-items:center;gap:9px;flex-wrap:wrap;justify-content:flex-end}
-.panel{background:linear-gradient(145deg,#14263b,#101e30);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:0 12px 32px #0002}
-.login{max-width:440px;margin:9vh auto}
-.login h2{margin-top:0}.login button{width:100%;margin-top:12px}
-.status{font-size:13px;margin-top:12px;overflow-wrap:anywhere}
-.error{color:var(--red)}.success{color:var(--green)}
-.badge{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:30px;padding:7px 11px;color:var(--cyan);font-size:11px;overflow-wrap:anywhere}
-.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-bottom:16px}
-.stat{position:relative;overflow:hidden;min-height:116px}
-.stat:after{content:"";position:absolute;width:95px;height:95px;border-radius:50%;right:-25px;bottom:-45px;background:#428bff14}
-.stat small{color:var(--muted)}.stat strong{display:block;font-size:29px;margin-top:9px;letter-spacing:-1px}
-.stat .sub{font-size:11px;color:var(--muted);margin-top:5px}
-.section-title{font-size:17px;margin:0}
-.layout{display:grid;grid-template-columns:330px minmax(0,1fr);gap:16px;align-items:start}
-.headrow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.filters{display:grid;gap:9px;margin:15px 0}
-.userlist{max-height:70vh;overflow:auto}
-.user{padding:13px;border:1px solid transparent;background:var(--surface3);border-radius:14px;margin:8px 0;cursor:pointer;overflow-wrap:anywhere}
-.user:hover,.user.active{border-color:var(--blue);background:#173453}
-.user strong{display:block;font-size:14px}.user small{font-size:11px;color:var(--muted)}
-.tabs{display:flex;gap:7px;flex-wrap:wrap;margin:17px 0}
-.tabs button{font-size:12px;padding:10px 13px}
-.tabs button.active{background:#2464b7;border-color:var(--blue)}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.kv{background:var(--surface3);border:1px solid var(--line);border-radius:14px;padding:13px;min-width:0;overflow-wrap:anywhere}
-.kv small{display:block;color:var(--muted);margin-bottom:7px;font-size:12px}
-.kv b{font-size:13px;word-break:break-word}
-.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:14px;margin-top:12px}
-table{width:100%;border-collapse:collapse;min-width:570px}
-th,td{padding:12px;border-bottom:1px solid var(--line);text-align:left;font-size:12px;vertical-align:top;overflow-wrap:anywhere}
-th{background:var(--surface3);color:#b9cbe3;position:sticky;top:0}
-tr:last-child td{border-bottom:0}
-.empty{padding:32px;text-align:center;color:var(--muted)}
-pre{background:#071321;border:1px solid var(--line);border-radius:14px;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;max-height:65vh;font-size:11px}
-.barlist{display:grid;gap:12px;margin-top:15px}
-.barrow{display:grid;grid-template-columns:100px 1fr 45px;gap:10px;align-items:center;font-size:12px}
-.track{height:9px;background:#263b52;border-radius:20px;overflow:hidden}
-.fill{height:100%;border-radius:20px;background:linear-gradient(90deg,#397cf3,#43cce0)}
-.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-.release-links a{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:var(--text);border:1px solid var(--line);background:var(--surface2);border-radius:13px;padding:11px 15px;min-height:44px;font-size:13px}.release-links a.primary{background:linear-gradient(120deg,#3478ed,#35b9d4);border:0;font-weight:700;color:white}
-.footer{text-align:center;color:var(--muted);font-size:11px;padding:24px}
-.notice{padding:13px;border:1px solid #42648c;background:#142b45;border-radius:14px;color:#c7dcf6;font-size:12px;line-height:1.6;margin-top:14px}
-.section-gap{margin-top:22px}
+:root{color-scheme:dark;--bg:#071321;--surface:rgba(16,31,50,.82);--surface-solid:#101f32;--surface2:#152941;--surface3:#0b192a;--line:rgba(155,190,232,.18);--text:#edf5ff;--muted:#91a6c1;--blue:#4b91ff;--cyan:#42c9df;--green:#35d6a0;--red:#ff7785;--amber:#f5bd62;--glass:rgba(255,255,255,.065);--dock:rgba(7,19,33,.84);--shadow:0 15px 42px rgba(0,0,0,.22);--radius:22px}
+*{box-sizing:border-box}html{min-height:100%;scroll-behavior:smooth}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 6% 0%,rgba(57,134,255,.18),transparent 38%),radial-gradient(ellipse at 95% 12%,rgba(47,199,149,.12),transparent 32%),linear-gradient(145deg,#071321,#0a1b2e 55%,#081726);color:var(--text);font-family:Inter,system-ui,"Noto Sans Sinhala",sans-serif;padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+body.light{color-scheme:light;--surface:rgba(255,255,255,.86);--surface-solid:#fff;--surface2:#edf3fb;--surface3:#f6f9fd;--line:rgba(75,110,158,.17);--text:#172438;--muted:#63768f;--glass:rgba(255,255,255,.76);--dock:rgba(247,250,255,.88);--shadow:0 15px 38px rgba(42,65,106,.10);background:radial-gradient(ellipse at 6% 0%,rgba(105,151,255,.17),transparent 38%),radial-gradient(ellipse at 95% 12%,rgba(70,210,185,.12),transparent 32%),linear-gradient(145deg,#eaf1fb,#f8fbff 60%,#e8f3f7)}
+button,input,select{font:inherit}button{cursor:pointer;color:var(--text);border:1px solid var(--line);background:var(--surface2);border-radius:15px;padding:11px 15px;min-height:44px;transition:transform .16s ease,border-color .16s ease,background .16s ease}button:hover{border-color:var(--blue)}button:active{transform:scale(.98)}button:disabled{opacity:.55;cursor:not-allowed;transform:none}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}a{color:var(--cyan);text-underline-offset:3px}
+input,select{width:100%;min-height:46px;background:var(--surface3);border:1px solid var(--line);border-radius:14px;color:var(--text);padding:12px;outline:none}input:focus,select:focus{border-color:var(--blue)}label{display:block;color:var(--muted);font-size:12px;margin:13px 0 6px}
+.hidden{display:none!important}.muted{color:var(--muted)}.small{font-size:12px}.wrap{max-width:1280px;margin:auto;padding:16px 18px 24px}
+.topbar{position:sticky;top:8px;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:20px;padding:10px 14px;border:1px solid var(--line);border-radius:22px;background:var(--surface);box-shadow:var(--shadow);backdrop-filter:blur(22px) saturate(155%);-webkit-backdrop-filter:blur(22px) saturate(155%)}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}.logo{width:44px;height:44px;display:grid;place-items:center;flex:none;border-radius:15px;background:linear-gradient(145deg,#3986ff,#35c4ac);color:#fff;font-weight:950;font-size:18px;box-shadow:0 8px 25px #397eea55}.brand h1{font-size:18px;margin:0;letter-spacing:-.035em}.brand p{font-size:11px;color:var(--muted);margin:3px 0 0}
+.topright{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap}.topright button{min-height:38px;padding:7px 10px;font-size:11px}.panel{min-width:0;background:linear-gradient(145deg,var(--surface),rgba(12,27,45,.72));border:1px solid var(--line);border-radius:var(--radius);padding:17px;box-shadow:var(--shadow);backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px)}body.light .panel{background:linear-gradient(145deg,rgba(255,255,255,.94),rgba(242,247,255,.86))}
+.login{max-width:440px;margin:8vh auto 0;padding:25px}.login h2{font-size:25px;letter-spacing:-.04em;margin:18px 0 6px}.login button{margin-top:12px}.login-brand{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.status{font-size:12px;line-height:1.55;margin-top:12px;overflow-wrap:anywhere}.error{color:var(--red)}.success{color:var(--green)}.badge{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:99px;padding:7px 11px;color:var(--cyan);font-size:10px;font-weight:750;letter-spacing:.04em;overflow-wrap:anywhere;background:var(--glass)}
+.eyebrow{display:block;font-size:9px;font-weight:850;letter-spacing:.16em;color:var(--blue);margin-bottom:5px}.page-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:15px;flex-wrap:wrap;margin:8px 2px 18px}.page-heading h2{font-size:clamp(25px,4vw,34px);line-height:1.08;letter-spacing:-.05em;margin:0;font-weight:850}.page-heading p{margin:7px 0 0}
+.primary{color:#fff!important;background:linear-gradient(110deg,#3478ed,#586ee8 60%,#31bda9)!important;border:0!important;font-weight:800;box-shadow:0 9px 24px rgba(57,126,234,.24)}.danger-button{display:block;width:100%;margin-top:16px;border-color:rgba(255,119,133,.45);color:var(--red);background:rgba(255,80,100,.08)}.w-full{width:100%}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 13px}.stat{position:relative;overflow:hidden;min-height:112px;padding:16px}.stat:after{content:"";position:absolute;width:100px;height:100px;border-radius:50%;right:-32px;bottom:-50px;background:rgba(66,145,255,.10);pointer-events:none}.stat small{position:relative;color:var(--muted);font-size:11px;font-weight:650}.stat strong{position:relative;display:block;font-size:27px;margin-top:10px;letter-spacing:-.045em}.stat .sub{position:relative;font-size:10px;color:var(--muted);margin-top:5px}
+.section-title{font-size:17px;letter-spacing:-.025em;margin:0}.section-gap{margin-top:16px}.headrow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.layout{display:grid;grid-template-columns:minmax(270px,.78fr) minmax(0,1.5fr);gap:14px;align-items:start}
+.filters{display:grid;gap:9px;margin:14px 0}.userlist{max-height:65vh;overflow:auto;overscroll-behavior:contain}.user{display:block;width:100%;min-height:0;text-align:left;padding:13px;border:1px solid transparent;background:var(--surface3);border-radius:16px;margin:8px 0;cursor:pointer;overflow-wrap:anywhere}.user:hover,.user.active{border-color:var(--blue);background:rgba(57,134,255,.12)}.user strong{display:block;font-size:13px}.user small{font-size:10px;color:var(--muted);line-height:1.6}
+.tabs{display:flex;gap:7px;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;margin:15px 0;padding:2px 1px 8px;scrollbar-width:thin}.tabs button{flex:none;font-size:11px;padding:9px 12px;min-height:40px}.tabs button.active{background:linear-gradient(135deg,#2464b7,#476de0);border-color:var(--blue);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.kv{background:var(--surface3);border:1px solid var(--line);border-radius:15px;padding:13px;min-width:0;overflow-wrap:anywhere}.kv small{display:block;color:var(--muted);margin-bottom:7px;font-size:10px;letter-spacing:.015em}.kv b{font-size:12px;word-break:break-word}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:15px;margin-top:12px;max-width:100%}table{width:100%;border-collapse:collapse;min-width:540px}th,td{padding:11px;border-bottom:1px solid var(--line);text-align:left;font-size:11px;vertical-align:top;overflow-wrap:anywhere;max-width:260px}th{background:var(--surface3);color:var(--muted);position:sticky;top:0}tr:last-child td{border-bottom:0}
+.empty{padding:28px;text-align:center;color:var(--muted);font-size:12px}pre{background:var(--surface3);border:1px solid var(--line);border-radius:15px;padding:13px;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;max-height:60vh;font-size:10px;line-height:1.5;color:var(--text)}
+.barlist{display:grid;gap:12px;margin-top:14px}.barrow{display:grid;grid-template-columns:85px minmax(0,1fr) 36px;gap:10px;align-items:center;font-size:11px}.track{height:9px;background:var(--surface2);border-radius:99px;overflow:hidden}.fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#397cf3,#43cce0)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.release-links a{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:var(--text);border:1px solid var(--line);background:var(--surface2);border-radius:14px;padding:11px 14px;min-height:44px;font-size:12px}.release-links a.primary{color:#fff}
+.notice{padding:13px;border:1px solid rgba(86,151,219,.27);background:rgba(37,102,168,.11);border-radius:15px;color:var(--text);font-size:11px;line-height:1.65;margin-top:14px}
+.profile-preview-layout{display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap;margin:14px 0}.profile-photo-preview{width:118px;flex:none;margin:0;padding:7px;border:1px solid var(--line);border-radius:19px;background:var(--surface3)}.profile-photo-preview img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:13px}.profile-photo-preview figcaption{font-size:9px;color:var(--muted);text-align:center;padding:6px 0 1px}.profile-fields{flex:1;min-width:min(100%,280px)}
+.mobile-only{display:none}.detail-actions{display:flex;align-items:center;gap:7px}
+.settings-home{display:grid;gap:13px}.settings-home-group{padding:15px;border:1px solid var(--line);border-radius:20px;background:var(--glass);box-shadow:0 8px 22px rgba(0,0,0,.05)}.settings-group-title{font-size:10px;font-weight:850;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:2px 3px 9px}
+.settings-card{display:flex;align-items:center;gap:12px;width:100%;min-height:70px;margin-top:6px;padding:11px 10px;border:1px solid transparent;background:transparent;text-align:left;border-radius:16px}.settings-card:hover{background:var(--glass);border-color:var(--line)}.settings-card>span:nth-child(2){display:flex;flex:1;flex-direction:column;gap:4px;min-width:0}.settings-card b{font-size:12px}.settings-card small{font-size:10px;color:var(--muted);line-height:1.45}
+.settings-icon{width:42px;height:42px;display:grid;place-items:center;flex:none;border-radius:14px;background:rgba(57,134,255,.15);color:var(--blue);font-size:20px}.settings-icon.access{background:rgba(47,199,149,.15);color:var(--green)}.settings-icon.privacy{background:rgba(139,121,246,.16);color:#aa98ff}.settings-icon.diagnostics{background:rgba(245,189,98,.15);color:var(--amber)}.settings-icon.about{background:rgba(66,201,223,.15);color:var(--cyan)}.chevron{font-size:23px;color:var(--muted);margin-left:auto}
+.settings-subpage{min-width:0;animation:settingsIn .18s ease-out}@keyframes settingsIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}.settings-subpage-header{display:flex;align-items:center;gap:13px;margin:4px 0 15px}.settings-subpage-header>div{min-width:0}.settings-subpage-header h3{font-size:22px;letter-spacing:-.04em;margin:0}.settings-subpage-header p{margin:5px 0 0}
+.back-settings{flex:none;min-height:39px;padding:8px 11px}.setting-panel{display:grid;gap:12px}.setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.setting-row:last-of-type{border-bottom:0}.setting-row>div{min-width:0}.setting-row p{margin:4px 0 0}.setting-row strong{font-size:11px;overflow-wrap:anywhere;text-align:right}
+.privacy-point{padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface3)}.privacy-point b{font-size:12px}.privacy-point p{margin:5px 0 0;line-height:1.55}.about-mark{width:60px;height:60px;display:grid;place-items:center;border-radius:20px;background:linear-gradient(145deg,#3986ff,#35c4ac);font-size:25px;font-weight:950;color:white;box-shadow:0 10px 25px #3986ff30}
+.footer{text-align:center;color:var(--muted);font-size:10px;padding:12px 0 6px}
+#adminBottomNav.main-bottom-nav{position:fixed;z-index:45;left:50%;bottom:calc(7px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(690px,calc(100vw - 22px));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;padding:7px 8px;border:1px solid var(--line);border-radius:24px;background:var(--dock);box-shadow:0 14px 42px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.12);backdrop-filter:blur(26px) saturate(160%);-webkit-backdrop-filter:blur(26px) saturate(160%)}
+#adminBottomNav .bottom-nav-item{min-width:0;min-height:58px;padding:6px 3px;border:1px solid transparent;border-radius:17px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--muted);background:transparent;font-size:10px;font-weight:700;line-height:1.15}
+#adminBottomNav .bottom-nav-item svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}#adminBottomNav .bottom-nav-item.active{color:#fff;background:linear-gradient(145deg,#3986ff,#586fe8);border-color:rgba(255,255,255,.2);box-shadow:0 7px 18px rgba(57,126,234,.3),inset 0 1px rgba(255,255,255,.25)}
 @media(max-width:900px){.layout{grid-template-columns:1fr}.userlist{max-height:320px}}
-@media(max-width:650px){
- .wrap{padding:12px}.topbar{align-items:flex-start}.brand h1{font-size:17px}
- .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
- .stat{padding:13px;min-height:102px}.stat strong{font-size:24px}
- .grid{grid-template-columns:1fr}.panel{padding:14px}
- .topright{max-width:52%}.topright .badge{max-width:100%;font-size:10px}
- .barrow{grid-template-columns:78px 1fr 35px}
-}
+@media(max-width:650px){body{padding-bottom:calc(105px + env(safe-area-inset-bottom))}.wrap{padding:8px 10px 18px}.topbar{top:5px;margin-bottom:15px;padding:9px 10px;border-radius:19px}.brand{gap:8px}.brand .logo{width:38px;height:38px;border-radius:13px}.brand h1{font-size:15px}.brand p{font-size:9px}.topright{gap:4px;max-width:58%}.topright .badge{max-width:100%;font-size:8px;padding:6px 7px}.topright button{min-height:35px;padding:6px 7px;font-size:9px}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stat{min-height:100px;padding:12px;border-radius:18px}.stat strong{font-size:23px}.panel{padding:13px;border-radius:19px}.grid{grid-template-columns:1fr}.page-heading{align-items:stretch;margin:7px 2px 14px}.page-heading h2{font-size:26px}.page-heading>button{align-self:flex-end}.layout{gap:11px}.userlist{max-height:45vh}.barrow{grid-template-columns:70px minmax(0,1fr) 30px;gap:7px}.detail-heading{align-items:flex-start}.detail-actions{flex-wrap:wrap}.mobile-only{display:inline-flex}#adminUsersView.has-selected-user #userListPanel{display:none}#adminUsersView:not(.has-selected-user) #userDetailPanel{display:none}.tabs{margin:12px 0;gap:6px}.tabs button{font-size:10px;padding:8px 10px}.profile-photo-preview{width:100px}.settings-subpage-header{align-items:flex-start}.settings-subpage-header h3{font-size:20px}.setting-row{align-items:flex-start;flex-direction:column}.setting-row strong{text-align:left}#adminBottomNav.main-bottom-nav{width:calc(100vw - 14px);padding:5px;gap:3px;border-radius:20px}#adminBottomNav .bottom-nav-item{min-height:54px;font-size:9px}#adminBottomNav .bottom-nav-item svg{width:19px;height:19px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -105,39 +63,119 @@ pre{background:#071321;border:1px solid var(--line);border-radius:14px;padding:1
   <div><h1>Salary Pro Admin</h1><p>පරිපාලක පාලක පුවරුව</p></div>
  </div>
  <div id="topActions" class="topright hidden">
-  <span class="badge" id="adminEmail"></span>
-  <button id="logoutBtn">Logout</button>
+  <span class="badge" id="adminEmail"></span><button id="themeQuickBtn" type="button" aria-label="Toggle theme">◐</button>
+  <button id="languageQuickBtn" type="button" aria-label="Switch language">සිංහල</button><button id="logoutBtn" type="button">Logout</button>
  </div>
 </header>
 
 <section id="loginPanel" class="panel login">
- <h2>පරිපාලක පිවිසුම</h2>
- <p class="muted small">අවසර ලත් Admin ගිණුමෙන් පමණක් පිවිසෙන්න.</p>
- <label for="email">Email ලිපිනය</label>
- <input id="email" type="email" autocomplete="username">
- <label for="password">මුරපදය</label>
- <input id="password" type="password" autocomplete="current-password">
- <button class="primary" id="emailLogin">Email මගින් පිවිසෙන්න</button>
- <button id="googleLogin">Google මගින් පිවිසෙන්න</button>
- <div id="loginStatus" class="status"></div>
+ <div class="login-brand"><div class="logo">SP</div><span class="badge">PRIVATE ADMIN</span></div><span class="eyebrow">SALARY PRO · SECURE CONSOLE</span>
+ <h2 data-en="Administrator Sign In" data-si="පරිපාලක පිවිසුම">Administrator Sign In</h2><p class="muted small" data-en="Sign in with your authorised administrator account." data-si="අවසර ලත් Admin ගිණුමෙන් පමණක් පිවිසෙන්න.">Sign in with your authorised administrator account.</p>
+ <form id="loginForm" novalidate><label for="email">Email ලිපිනය</label><input id="email" type="email" autocomplete="username" required>
+ <label for="password">මුරපදය</label><input id="password" type="password" autocomplete="current-password" required>
+ <button class="primary w-full" id="emailLogin" type="submit" data-en="Sign in with Email" data-si="Email මගින් පිවිසෙන්න">Sign in with Email</button></form>
+ <button id="googleLogin" class="w-full" type="button" data-en="Continue with Google" data-si="Google මගින් පිවිසෙන්න">Continue with Google</button>
+ <div id="loginStatus" class="status" role="status" aria-live="polite"></div>
  <div class="notice">මෙම Dashboard එක Read-only වේ. පරිශීලක දත්ත බැලීම සඳහා ඔවුන්ගේ දැනුවත් කිරීම සහ අවසරය තිබිය යුතුය.</div>
 </section>
 
 <main id="appPanel" class="hidden">
+<section id="adminHomeView" class="admin-view">
+ <div class="page-heading">
+  <div><span class="eyebrow">SALARY PRO · ADMIN</span><h2>Admin Overview</h2><p class="muted small">සේවක දත්ත, sync තත්ත්වය සහ පද්ධති සාරාංශය</p></div>
+  <button id="homeRefreshBtn" class="primary" type="button">↻ Refresh Data</button>
+ </div>
  <section class="stats">
   <div class="panel stat"><small>Cloud Users</small><strong id="userCount">0</strong><div class="sub">Cloud ගිණුම්</div></div>
   <div class="panel stat"><small>Attendance Records</small><strong id="entryCount">0</strong><div class="sub">පැමිණීමේ වාර්තා</div></div>
   <div class="panel stat"><small>OT Hours</small><strong id="otHours">0</strong><div class="sub">මුළු OT පැය</div></div>
   <div class="panel stat"><small>Payslips</small><strong id="slipCount">0</strong><div class="sub">වැටුප් පත්‍රිකා</div></div>
  </section>
-
  <section class="stats">
   <div class="panel stat"><small>Latest Sync</small><strong id="latestSync" style="font-size:16px">—</strong><div class="sub">අවසන් Cloud Sync</div></div>
   <div class="panel stat"><small>Consent Accepted</small><strong id="consentCount">0</strong><div class="sub">අවසර තහවුරු කළ ගිණුම්</div></div>
   <div class="panel stat"><small>Salary History</small><strong id="historyCount">0</strong><div class="sub">වැටුප් ඉතිහාස වාර්තා</div></div>
   <div class="panel stat"><small>Last Refreshed</small><strong id="refreshTime" style="font-size:16px">—</strong><div class="sub">Dashboard යාවත්කාලීන කිරීම</div></div>
  </section>
+ <section class="panel section-gap">
+  <div class="headrow"><div><h2 class="section-title">Cloud Activity</h2><p class="muted small">පසුගිය දින 7 තුළ sync වූ ගිණුම්</p></div><span class="badge">READ ONLY</span></div>
+  <div id="syncChart" class="barlist"></div>
+ </section>
+ <div class="notice"><strong>Privacy-first admin view.</strong> Dashboard එකේ පෙන්වන්නේ අවසරය ලබාදුන් ගිණුම්වල දත්ත පමණයි. මෙම console එක read-only වේ.</div>
+</section>
+<section id="adminUsersView" class="admin-view hidden">
+ <div class="page-heading">
+  <div><span class="eyebrow">ACCOUNTS & RECORDS</span><h2>Users</h2><p class="muted small">අවසරය තහවුරු කළ ගිණුම් සොයන්න සහ විස්තර පරීක්ෂා කරන්න.</p></div>
+  <button id="usersRefreshBtn" type="button">↻ Refresh</button>
+ </div>
+ <div class="layout section-gap" id="usersLayout">
+  <aside class="panel" id="userListPanel">
+   <div class="headrow"><h2 class="section-title">පරිශීලකයන්</h2><button id="refreshBtn">↻ Refresh</button></div>
+   <div class="filters">
+    <input id="searchInput" placeholder="නම / Email / UID / Employee ID">
+    <select id="dateFilter">
+     <option value="all">සියලු දිනයන්</option>
+     <option value="today">අද Sync කළ අය</option>
+     <option value="7">දින 7 තුළ</option>
+     <option value="30">දින 30 තුළ</option>
+     <option value="never">Sync දිනය නොමැති අය</option>
+    </select>
+    <select id="consentFilter">
+     <option value="all">සියලු Consent පරිශීලකයන්</option>
+     <option value="yes">Consent Accepted</option>
+     <option value="no">Consent Unverified</option>
+    </select>
+   </div>
+   <div id="userList" class="userlist"><div class="empty">දත්ත ලබාගනිමින්…</div></div>
+   <div id="loadStatus" class="status"></div>
+   <div class="actions"><button id="exportUsers">Users CSV ↓</button></div>
+  </aside>
 
+  <section class="panel" id="userDetailPanel">
+   <div id="detailEmpty" class="empty">විස්තර බැලීමට පරිශීලකයෙකු තෝරන්න.</div>
+   <div id="detail" class="hidden">
+    <div class="headrow detail-heading">
+     <div><h2 class="section-title" id="detailName"></h2><p class="muted small" id="detailMeta"></p></div>
+     <div class="detail-actions"><button id="backToUsersBtn" type="button" class="mobile-only">‹ Users</button><button id="downloadUser" type="button">JSON ↓</button></div>
+    </div>
+    <div class="tabs">
+     <button data-user-tab="overview" class="active">සාරාංශය</button>
+     <button data-user-tab="profile">Profile</button>
+     <button data-user-tab="records">Attendance / OT</button>
+     <button data-user-tab="history">Salary History</button>
+     <button data-user-tab="payslips">Payslips</button>
+     <button data-user-tab="salary">Salary Settings</button>
+     <button data-user-tab="consent">Consent</button>
+     <button data-user-tab="raw">Raw Data</button>
+    </div>
+    <div id="tabContent"></div>
+   </div>
+  </section>
+ </div>
+</section>
+<section id="adminAnalyticsView" class="admin-view hidden">
+ <div class="page-heading">
+  <div><span class="eyebrow">USAGE INSIGHTS</span><h2>Analytics</h2><p class="muted small">Cloud sync සහ Sally AI භාවිතයේ සාරාංශය.</p></div>
+  <button id="refreshSallyAi" type="button">↻ Refresh Analytics</button>
+ </div>
+ <section class="panel section-gap">
+  <div class="headrow"><h2 class="section-title">Sally AI Analytics · සැලි AI සංඛ්‍යාලේඛන</h2><span class="badge">METADATA ONLY · NO PROMPTS</span></div>
+  <p class="muted small">Gemini භාවිත සංඛ්‍යාලේඛන පමණි. ප්‍රශ්න, පිළිතුරු, වැටුප්, OT හෝ පැමිණීමේ දත්ත මෙහි ගබඩා නොවේ. Metrics are client-reported and are not billing records.</p>
+  <div class="stats section-gap">
+   <div class="panel stat"><small>Total Gemini Requests</small><strong id="sallyAiTotal">0</strong><div class="sub">මුළු ඉල්ලීම්</div></div>
+   <div class="panel stat"><small>Active AI Users · 30d</small><strong id="sallyAiUsers">0</strong><div class="sub">දින 30 තුළ භාවිතා කළ අය</div></div>
+   <div class="panel stat"><small>Average Response</small><strong id="sallyAiLatency">—</strong><div class="sub">සාමාන්‍ය ප්‍රතිචාර කාලය</div></div>
+   <div class="panel stat"><small>Failed Requests</small><strong id="sallyAiErrors">0</strong><div class="sub">අසාර්ථක ඉල්ලීම්</div></div>
+  </div>
+  <div class="headrow"><h3 class="section-title">Daily requests · පසුගිය දින 14</h3><button id="refreshSallyAi">↻ Refresh AI</button></div>
+  <div id="sallyAiChart" class="barlist"><div class="empty">AI සංඛ්‍යාලේඛන ලබාගනිමින්…</div></div>
+  <div id="sallyAiStatus" class="status"></div>
+ </section>
+</section>
+<section id="adminReleasesView" class="admin-view hidden">
+ <div class="page-heading">
+  <div><span class="eyebrow">DISTRIBUTION</span><h2>App Releases</h2><p class="muted small">Salary Pro APK versions සහ public release status.</p></div>
+ </div>
  <section class="panel section-gap">
   <div class="headrow"><h2 class="section-title">App Updates · Release Manager</h2><span class="badge" id="releaseBadge">CHECKING</span></div>
   <p class="muted small">Public release status for Salary Pro Ultimate. Users see published APK releases in Settings → App Updates.</p>
@@ -153,76 +191,89 @@ pre{background:#071321;border:1px solid var(--line);border-radius:14px;padding:1
    <button id="refreshReleaseBtn" type="button">↻ Check Release</button>
   </div>
   <div class="notice">
-   <strong>Release process:</strong> Run the Android APK workflow on the audit/release branch. Download the Actions artifact ZIP and extract the APK file. Create a GitHub Release with a tag such as <code>v3.5.1</code>, choose the matching source branch, attach the raw <code>.apk</code> file (not the ZIP), add release notes and publish it. The app checks the latest public release automatically from this page. Keep the existing APK signing key unchanged so Android can install updates over the current app.
+   <strong>Release process:</strong> Run the Android APK workflow on the audit/release branch. Download the Actions artifact ZIP and extract the APK file. Create a GitHub Release with a tag such as <code>v3.6.0</code>, choose the matching source branch, attach the raw <code>.apk</code> file (not the ZIP), add release notes and publish it. The app checks the latest public release automatically from this page. Keep the existing APK signing key unchanged so Android can install updates over the current app.
   </div>
   <p id="releaseStatus" class="status" aria-live="polite">Loading latest public release…</p>
   <div class="small muted" id="releaseNotesPreview"></div>
  </section>
-
- <section class="panel section-gap">
-  <div class="headrow"><h2 class="section-title">Cloud Analytics</h2><span class="badge">LIVE DATA · READ ONLY</span></div> <section class="panel section-gap">
-  <div class="headrow"><h2 class="section-title">Cloud Analytics</h2><span class="badge">LIVE DATA · READ ONLY</span></div>
-  <div id="syncChart" class="barlist"></div>
- </section>
-
- <section class="panel section-gap">
-  <div class="headrow"><h2 class="section-title">Sally AI Analytics · සැලි AI සංඛ්‍යාලේඛන</h2><span class="badge">METADATA ONLY · NO PROMPTS</span></div>
-  <p class="muted small">Gemini භාවිත සංඛ්‍යාලේඛන පමණි. ප්‍රශ්න, පිළිතුරු, වැටුප්, OT හෝ පැමිණීමේ දත්ත මෙහි ගබඩා නොවේ. Metrics are client-reported and are not billing records.</p>
-  <div class="stats section-gap">
-   <div class="panel stat"><small>Total Gemini Requests</small><strong id="sallyAiTotal">0</strong><div class="sub">මුළු ඉල්ලීම්</div></div>
-   <div class="panel stat"><small>Active AI Users · 30d</small><strong id="sallyAiUsers">0</strong><div class="sub">දින 30 තුළ භාවිතා කළ අය</div></div>
-   <div class="panel stat"><small>Average Response</small><strong id="sallyAiLatency">—</strong><div class="sub">සාමාන්‍ය ප්‍රතිචාර කාලය</div></div>
-   <div class="panel stat"><small>Failed Requests</small><strong id="sallyAiErrors">0</strong><div class="sub">අසාර්ථක ඉල්ලීම්</div></div>
-  </div>
-  <div class="headrow"><h3 class="section-title">Daily requests · පසුගිය දින 14</h3><button id="refreshSallyAi">↻ Refresh AI</button></div>
-  <div id="sallyAiChart" class="barlist"><div class="empty">AI සංඛ්‍යාලේඛන ලබාගනිමින්…</div></div>
-  <div id="sallyAiStatus" class="status"></div>
- </section>
- <div class="layout section-gap">
-  <aside class="panel">
-   <div class="headrow"><h2 class="section-title">පරිශීලකයන්</h2><button id="refreshBtn">↻ Refresh</button></div>
-   <div class="filters">
-    <input id="searchInput" placeholder="නම / Email / UID / Employee ID">
-    <select id="dateFilter">
-     <option value="all">සියලු දිනයන්</option>
-     <option value="today">අද Sync කළ අය</option>
-     <option value="7">දින 7 තුළ</option>
-     <option value="30">දින 30 තුළ</option>
-     <option value="never">Sync දිනය නොමැති අය</option>
-    </select>
-    <select id="consentFilter">
-     <option value="all">සියලු Consent සහිත පරිශීලකයන්</option>
-     <option value="yes">Consent Accepted</option>
-    </select>
-   </div>
-   <div id="userList" class="userlist"><div class="empty">දත්ත ලබාගනිමින්…</div></div>
-   <div id="loadStatus" class="status"></div>
-   <div class="actions"><button id="exportUsers">Users CSV ↓</button></div>
-  </aside>
-
-  <section class="panel">
-   <div id="detailEmpty" class="empty">විස්තර බැලීමට පරිශීලකයෙකු තෝරන්න.</div>
-   <div id="detail" class="hidden">
-    <div class="headrow">
-     <div><h2 class="section-title" id="detailName"></h2><p class="muted small" id="detailMeta"></p></div>
-     <button id="downloadUser">JSON ↓</button>
-    </div>
-    <div class="tabs">
-     <button data-tab="overview" class="active">සාරාංශය</button>
-     <button data-tab="profile">Profile</button>
-     <button data-tab="records">Attendance / OT</button>
-     <button data-tab="history">Salary History</button>
-     <button data-tab="payslips">Payslips</button>
-     <button data-tab="salary">Salary Settings</button>
-     <button data-tab="consent">Consent</button>
-     <button data-tab="raw">Raw Data</button>
-    </div>
-    <div id="tabContent"></div>
-   </div>
-  </section>
+</section>
+<section id="adminSettingsView" class="admin-view hidden">
+ <div class="page-heading">
+  <div><span class="eyebrow">PREFERENCES & ADMIN TOOLS</span><h2>Settings</h2><p class="muted small">Admin Console පෙනුම, පෞද්ගලිකත්වය සහ පද්ධති තොරතුරු.</p></div>
  </div>
- <div class="footer">Salary Pro Ultimate · Admin Dashboard · Read-only · Private Admin Access</div>
-</main>
+ <div id="adminSettingsHome" class="settings-home">
+  <div class="settings-home-group"><div class="settings-group-title">Personalisation</div>
+   <button type="button" class="settings-card" data-settings-tab="appearance"><span class="settings-icon appearance">◐</span><span><b>Appearance & Language</b><small>Light/dark theme සහ සිංහල/English</small></span><span class="chevron">›</span></button>
+  </div>
+  <div class="settings-home-group"><div class="settings-group-title">Administrator</div>
+   <button type="button" class="settings-card" data-settings-tab="access"><span class="settings-icon access">♙</span><span><b>Admin Access & Session</b><small>Signed-in account සහ authorized access</small></span><span class="chevron">›</span></button>
+   <button type="button" class="settings-card" data-settings-tab="privacy"><span class="settings-icon privacy">🛡</span><span><b>Data & Privacy</b><small>Consent, read-only access සහ export controls</small></span><span class="chevron">›</span></button>
+  </div>
+  <div class="settings-home-group"><div class="settings-group-title">System</div>
+   <button type="button" class="settings-card" data-settings-tab="diagnostics"><span class="settings-icon diagnostics">⚙</span><span><b>PWA & Diagnostics</b><small>Network, service worker සහ app refresh</small></span><span class="chevron">›</span></button>
+   <button type="button" class="settings-card" data-settings-tab="about"><span class="settings-icon about">ⓘ</span><span><b>About & Legal</b><small>Version, support සහ project information</small></span><span class="chevron">›</span></button>
+  </div>
+ </div>
+ <section id="adminSettingsPage-appearance" class="settings-subpage hidden">
+  <div class="settings-subpage-header"><button type="button" class="back-settings" data-settings-back>‹ <span>Settings</span></button><div><h3>Appearance & Language</h3><p class="muted small">Admin Console එකේ display preferences තෝරන්න.</p></div></div>
+  <div class="panel setting-panel">
+   <div class="setting-row"><div><b>Appearance</b><p class="muted small">Dark glass හෝ light appearance.</p></div><button id="themeSettingsBtn" type="button">◐ Change Theme</button></div>
+   <div class="setting-row"><div><b>Language</b><p class="muted small">ප්‍රධාන navigation සහ settings labels සඳහා භාෂාව තෝරන්න.</p></div><button id="languageSettingsBtn" type="button">සිංහල / English</button></div>
+   <p class="notice">මෙම වෙනස්කම් Admin PWA එකේ පෙනුමට පමණයි. සේවකයන්ගේ Salary Pro app preferences වෙනස් කරන්නේ නැහැ.</p>
+  </div>
+ </section>
+ <section id="adminSettingsPage-access" class="settings-subpage hidden">
+  <div class="settings-subpage-header"><button type="button" class="back-settings" data-settings-back>‹ <span>Settings</span></button><div><h3>Admin Access & Session</h3><p class="muted small">පරිපාලක ගිණුමේ පිවිසුම් තත්ත්වය.</p></div></div>
+  <div class="panel setting-panel">
+   <div class="setting-row"><div><b>Signed-in account</b><p class="muted small">Firebase Authentication</p></div><strong id="settingsAdminEmail">—</strong></div>
+   <div class="setting-row"><div><b>Access level</b><p class="muted small">Approved administrator UID only</p></div><span class="badge">ADMIN</span></div>
+   <div class="notice">මෙම PWA එක Admin UID පරීක්ෂාව සහ callable Firebase Functions අවසරය භාවිත කරයි. වෙනත් ගිණුමකින් login වුවහොත් access ඉවත් කරනු ලබයි.</div>
+   <button id="settingsLogoutBtn" class="danger-button" type="button">Sign Out</button>
+  </div>
+ </section>
+ <section id="adminSettingsPage-privacy" class="settings-subpage hidden">
+  <div class="settings-subpage-header"><button type="button" class="back-settings" data-settings-back>‹ <span>Settings</span></button><div><h3>Data & Privacy</h3><p class="muted small">Cloud user data පිළිබඳ පාලන සහ සීමාවන්.</p></div></div>
+  <div class="panel setting-panel">
+   <div class="privacy-point"><b>Consent-gated records</b><p class="muted small">Admin data list එක ලබාගන්නේ Cloud Consent තහවුරු කළ account records පමණයි.</p></div>
+   <div class="privacy-point"><b>Read-only console</b><p class="muted small">මෙම UI එකෙන් salary, attendance, OT හෝ profile records වෙනස් කිරීමක් සිදු නොවේ.</p></div>
+   <div class="privacy-point"><b>Sensitive information</b><p class="muted small">NIC, දුරකථන, වැටුප් සහ employee records රහස්‍ය ලෙස සලකන්න. Public links, screenshots හෝ අනවසර පුද්ගලයන් සමඟ share නොකරන්න.</p></div>
+   <div class="privacy-point"><b>Export</b><p class="muted small">CSV/JSON download ක්‍රියාත්මක වන්නේ administrator විසින් පැහැදිලිව ඉල්ලූ විට පමණි.</p></div>
+   <button id="privacyExportBtn" type="button">↓ Export Users CSV</button>
+  </div>
+ </section>
+ <section id="adminSettingsPage-diagnostics" class="settings-subpage hidden">
+  <div class="settings-subpage-header"><button type="button" class="back-settings" data-settings-back>‹ <span>Settings</span></button><div><h3>PWA & Diagnostics</h3><p class="muted small">Admin PWA environment status සහ cache refresh.</p></div></div>
+  <div class="panel setting-panel">
+   <div class="grid">
+    <div class="kv"><small>Admin PWA build</small><b id="pwaVersion">3.6.0-admin.1</b></div>
+    <div class="kv"><small>Network</small><b id="pwaNetwork">Checking…</b></div>
+    <div class="kv"><small>Service Worker</small><b id="pwaWorkerStatus">Checking…</b></div>
+    <div class="kv"><small>Cache name</small><b id="pwaCacheName">salary-pro-admin-shell-v2</b></div>
+   </div>
+   <p id="pwaDiagnosticsStatus" class="status" role="status" aria-live="polite">PWA status ලබාගනිමින්…</p>
+   <div class="actions"><button id="refreshPwaStatusBtn" type="button">↻ Refresh Status</button><button class="primary" id="updateAdminPwaBtn" type="button">Check for PWA Update</button></div>
+   <p class="notice">Admin PWA shell එක cache කළ හැකි වුවත් Firebase login, cloud user data, Analytics සහ Release check සඳහා internet connection අවශ්‍යයි. Offline mode එකෙන් පුද්ගලික cloud records ලබාගත නොහැක.</p>
+  </div>
+ </section>
+ <section id="adminSettingsPage-about" class="settings-subpage hidden">
+  <div class="settings-subpage-header"><button type="button" class="back-settings" data-settings-back>‹ <span>Settings</span></button><div><h3>About & Legal</h3><p class="muted small">Salary Pro Admin Console පිළිබඳ තොරතුරු.</p></div></div>
+  <div class="panel setting-panel">
+   <div class="about-mark">SP</div><h3>Salary Pro Ultimate · Admin Console</h3><p class="muted small">V3.6.0 Hybrid UI aligned administrator PWA.</p>
+   <div class="setting-row"><span>Application</span><b>Salary Pro Ultimate</b></div>
+   <div class="setting-row"><span>Admin PWA build</span><b>3.6.0-admin.1</b></div>
+   <div class="setting-row"><span>Repository</span><a href="https://github.com/sahaninduwara28-debug/Railway-Salary-Calculater" target="_blank" rel="noopener noreferrer">GitHub project</a></div>
+   <p class="notice">Admin Console එක සේවකයන්ගේ app එක වෙනුවට භාවිතා කරන එකක් නොවේ. මෙය අවසරය තහවුරු කළ cloud account records සඳහා සීමා කළ පරිපාලන interface එකකි.</p>
+  </div>
+ </section>
+</section>
+<nav id="adminBottomNav" class="main-bottom-nav" aria-label="Admin navigation">
+ <button type="button" class="bottom-nav-item active" data-admin-view="home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span data-en="Home" data-si="මුල් පිටුව">Home</span></button>
+ <button type="button" class="bottom-nav-item" data-admin-view="users"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M17 5.5a3 3 0 0 1 0 5.8M18 14a4 4 0 0 1 3 4v2"/></svg><span data-en="Users" data-si="සේවකයන්">Users</span></button>
+ <button type="button" class="bottom-nav-item" data-admin-view="analytics"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h17M8 16V9m5 7V5m5 11v-4"/></svg><span data-en="Analytics" data-si="විශ්ලේෂණ">Analytics</span></button>
+ <button type="button" class="bottom-nav-item" data-admin-view="releases"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 18v3h16v-3"/></svg><span data-en="Releases" data-si="යාවත්කාලීන">Releases</span></button>
+ <button type="button" class="bottom-nav-item" data-admin-view="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.7 2.9-.2-.1a1.7 1.7 0 0 0-1.8.1l-.2.1h-3.4l-.1-.2a1.7 1.7 0 0 0-1.6-.9l-.2.1-2.9-1.7.1-.2a1.7 1.7 0 0 0-.1-1.8l-.1-.2v-3.4l.2-.1a1.7 1.7 0 0 0 .9-1.6l-.1-.2 1.7-2.9.2.1a1.7 1.7 0 0 0 1.8-.1l.2-.1h3.4l.1.2a1.7 1.7 0 0 0 1.6.9l.2-.1 2.9 1.7-.1.2a1.7 1.7 0 0 0 .1 1.8l.1.2v3.4z"/></svg><span data-en="Settings" data-si="සැකසුම්">Settings</span></button>
+</nav>
+<div class="footer">Salary Pro Ultimate · Admin Console · Read-only · Private Admin Access</div></main>
 </div>
 
 <script type="module">
@@ -242,7 +293,11 @@ const firebaseConfig={
 const ADMIN_UID="1X8eXTwV5Aa1JX8EzgOYdbF7Gpr2";
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),functions=getFunctions(app);
 const $=id=>document.getElementById(id);
-let users=[],selectedUser=null,activeTab="overview";
+const ADMIN_PWA_VERSION="3.6.0-admin.1";
+const ADMIN_CACHE_NAME="salary-pro-admin-shell-v2";
+let users=[],selectedUser=null,activeTab="overview",activeAdminView="home",currentAdmin=null;
+let adminTheme=localStorage.getItem("salaryProAdminTheme")==="light"?"light":"dark";
+let adminLanguage=localStorage.getItem("salaryProAdminLanguage")==="si"?"si":"en";
 
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function arr(v){return Array.isArray(v)?v:(v&&typeof v==="object"?Object.values(v):[])}
@@ -270,16 +325,33 @@ function number(v){const n=Number(v);return Number.isFinite(n)?n:0}
 function totalOT(u){return entriesOf(u).filter(e=>e.type==="ot").reduce((n,e)=>n+number(e.hours),0)}
 function status(id,msg,type=""){const el=$(id);el.textContent=msg;el.className="status "+type}
 function kv(label,value){return `<div class="kv"><small>${esc(label)}</small><b>${esc(value??"—")}</b></div>`}
-function objectHTML(o){
- const entries=Object.entries(obj(o));
- if(!entries.length)return'<div class="empty">දත්ත නොමැත</div>';
- return `<div class="grid">${entries.map(([k,v])=>kv(k,typeof v==="object"?JSON.stringify(v):v)).join("")}</div>`;
+function displayValue(value){
+ if(typeof value==="string"&&/^data:image\//i.test(value))return"Image attachment · preview shown above";
+ if(value&&typeof value==="object"){const text=JSON.stringify(value);return text.length>320?text.slice(0,317)+"…":text;}
+ const text=String(value??"—");return text.length>320?text.slice(0,317)+"…":text;
+}
+function safeImageSource(value){
+ const candidate=typeof value==="string"?value:(value&&typeof value==="object"?(value.dataUrl||value.url||value.src||""):"");
+ const source=String(candidate).trim();if(!source||source.length>5_500_000)return"";
+ if(/^data:image\/(?:png|jpe?g|webp|gif);base64,[a-z0-9+/=\r\n]+$/i.test(source))return source;
+ try{const url=new URL(source);if(url.protocol==="https:"&&!url.username&&!url.password)return url.href}catch(_){}
+ return"";
+}
+function profileImageHTML(profile){
+ const value=val(profile,["photo","photoURL","photoUrl","profilePhoto","avatar","image","picture"]),src=safeImageSource(value);
+ if(!src)return'<div class="profile-photo-preview profile-photo-empty"><div>👤</div><figcaption>Profile photo not available</figcaption></div>';
+ return `<figure class="profile-photo-preview"><img src="${esc(src)}" alt="Employee profile photo" loading="lazy" referrerpolicy="no-referrer"><figcaption>Profile photo preview</figcaption></figure>`;
+}
+function objectHTML(o,includePhoto=false){
+ const data=obj(o),entries=Object.entries(data).filter(([key,value])=>!(/photo|avatar|image|picture/i.test(key)||(typeof value==="string"&&/^data:image\//i.test(value))));
+ if(!entries.length&&!includePhoto)return'<div class="empty">දත්ත නොමැත</div>';
+ return `${includePhoto?'<div class="profile-preview-layout">'+profileImageHTML(data):''}${entries.length?'<div class="grid profile-fields">'+entries.map(([k,v])=>kv(k,displayValue(v))).join("")+'</div>':'<div class="empty">Profile fields not available.</div>'}${includePhoto?'</div>':''}`;
 }
 function tableHTML(items){
  if(!items.length)return'<div class="empty">මෙම කොටසේ දත්ත හමු නොවීය.</div>';
  const keys=[...new Set(items.flatMap(x=>Object.keys(obj(x))))].filter(k=>!k.startsWith("__")).slice(0,18);
  if(!keys.length)return'<div class="empty">පෙන්විය හැකි දත්ත නොමැත.</div>';
- return `<div class="tablewrap"><table><thead><tr>${keys.map(k=>`<th>${esc(k)}</th>`).join("")}</tr></thead><tbody>${items.map(item=>`<tr>${keys.map(k=>`<td>${esc(typeof item[k]==="object"?JSON.stringify(item[k]):item[k])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+ return `<div class="tablewrap"><table><thead><tr>${keys.map(k=>`<th>${esc(k)}</th>`).join("")}</tr></thead><tbody>${items.map(item=>`<tr>${keys.map(k=>`<td>${esc(displayValue(item[k]))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 }
 function filtered(){
  const q=$("searchInput").value.toLowerCase().trim(),f=$("dateFilter").value,c=$("consentFilter").value,now=new Date();
@@ -298,11 +370,11 @@ function filtered(){
 function renderList(){
  const list=filtered();
  $("userList").innerHTML=list.length?list.map(u=>`
- <div class="user ${selectedUser?.__uid===u.__uid?"active":""}" data-uid="${esc(u.__uid)}">
+ <button type="button" class="user ${selectedUser?.__uid===u.__uid?"active":""}" data-uid="${esc(u.__uid)}">
  <strong>${esc(nameOf(u))}</strong><small>${esc(emailOf(u))}</small><br>
  <small>ID: ${esc(employeeOf(u))} · Sync: ${esc(dateText(syncOf(u)))}</small><br>
- <small>${consentYes(u)?"● Consent Accepted":"● Consent unverified"}</small></div>`).join(""):'<div class="empty">පරිශීලකයන් හමු නොවීය.</div>';
- document.querySelectorAll(".user").forEach(el=>el.addEventListener("click",()=>selectUser(el.dataset.uid)));
+ <small>${consentYes(u)?"● Consent Accepted":"● Consent unverified"}</small></button>`).join(""):'<div class="empty">පරිශීලකයන් හමු නොවීය.</div>';
+ document.querySelectorAll(".user[data-uid]").forEach(el=>el.addEventListener("click",()=>selectUser(el.dataset.uid)));
 }
 function renderStats(){
  $("userCount").textContent=users.length;
@@ -349,12 +421,10 @@ async function loadSallyAiAnalytics(){
 $("refreshSallyAi")?.addEventListener("click",loadSallyAiAnalytics);
 
 async function selectUser(uid){
- selectedUser=users.find(u=>u.__uid===uid)||null;activeTab="overview";renderList();renderDetails();
- if(!selectedUser?.encryptedBackup)return;
+ selectedUser=users.find(u=>u.__uid===uid)||null;activeTab="overview";$("adminUsersView")?.classList.add("has-selected-user");
+ renderList();renderDetails();if(!selectedUser?.encryptedBackup)return;
  status("loadStatus","Encrypted backup එක ආරක්ෂිත callable function එකෙන් විවෘත කරමින්…");
- try{
-  const readUser=httpsCallable(functions,"adminReadUserData");
-  const result=await readUser({uid:selectedUser.__uid});
+ try{const readUser=httpsCallable(functions,"adminReadUserData"),result=await readUser({uid:selectedUser.__uid});
   if(selectedUser&&selectedUser.__uid===uid){selectedUser._decryptedState=result.data.state;renderDetails();}
   status("loadStatus","Encrypted backup එක audit log සමඟ සාර්ථකව විවෘත කළා.","success");
  }catch(e){console.error(e);status("loadStatus","Encrypted backup විවෘත කළ නොහැක: "+e.message,"error");}
@@ -362,14 +432,13 @@ async function selectUser(uid){
 function renderDetails(){
  if(!selectedUser){$("detail").classList.add("hidden");$("detailEmpty").classList.remove("hidden");return}
  $("detailEmpty").classList.add("hidden");$("detail").classList.remove("hidden");
- $("detailName").textContent=nameOf(selectedUser);
- $("detailMeta").textContent="UID: "+selectedUser.__uid+" · "+emailOf(selectedUser)+" · Sync: "+dateText(syncOf(selectedUser));
+ $("detailName").textContent=nameOf(selectedUser);$("detailMeta").textContent="UID: "+selectedUser.__uid+" · "+emailOf(selectedUser)+" · Sync: "+dateText(syncOf(selectedUser));
  $("tabContent").innerHTML=tabHTML();
- document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===activeTab));
+ document.querySelectorAll("[data-user-tab]").forEach(b=>b.classList.toggle("active",b.dataset.userTab===activeTab));
 }
 function tabHTML(){
  const u=selectedUser,s=stateOf(u),p=profileOf(u),entries=entriesOf(u),hist=historyOf(u),slips=slipsOf(u),settings=settingsOf(u);
- if(activeTab==="profile")return`<h3>Profile Data</h3>${objectHTML(p)}`;
+ if(activeTab==="profile")return`<h3>Profile Data</h3>${objectHTML(p,true)}`;
  if(activeTab==="records")return`<h3>Attendance / OT (${entries.length})</h3><div class="grid">${kv("මුළු OT පැය",totalOT(u))}${kv("මුළු Records",entries.length)}</div>${tableHTML(entries)}`;
  if(activeTab==="history")return`<h3>Salary History (${hist.length})</h3>${tableHTML(hist)}`;
  if(activeTab==="payslips")return`<h3>Payslips (${slips.length})</h3>${tableHTML(slips)}`;
@@ -385,7 +454,12 @@ function tabHTML(){
  ${kv("Attendance Records",entries.length)}${kv("OT Hours",totalOT(u))}
  ${kv("Payslips",slips.length)}${kv("Salary History",hist.length)}
  ${kv("Last Sync",dateText(syncOf(u)))}${kv("Cloud Consent",consentYes(u)?"Accepted":"Not verified")}
- </div><h3 class="section-gap">Profile Preview</h3>${objectHTML(p)}`;
+ </div><h3 class="section-gap">Profile Preview</h3>${objectHTML(p,true)}`;
+}
+function exportUsersCsv(){
+ const rows=[["UID","Name","Email","Employee ID","Phone","Attendance","OT Hours","Payslips","History","Last Sync","Consent"]];
+ users.forEach(u=>rows.push([u.__uid,nameOf(u),emailOf(u),employeeOf(u),profileOf(u).phone||"",entriesOf(u).length,totalOT(u),slipsOf(u).length,historyOf(u).length,dateText(syncOf(u)),consentYes(u)?"Accepted":"Not verified"]));
+ download("salary-pro-users.csv","\\uFEFF"+rows.map(r=>r.map(csvCell).join(",")).join("\\r\\n"),"text/csv;charset=utf-8");
 }
 function download(name,content,type){
  const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement("a");
@@ -396,11 +470,7 @@ $("downloadUser").addEventListener("click",()=>{
  download("salary-pro-user-"+selectedUser.__uid+".json",JSON.stringify(selectedUser,null,2),"application/json");
 });
 function csvCell(v){return'"'+String(v??"").replace(/"/g,'""')+'"'}
-$("exportUsers").addEventListener("click",()=>{
- const rows=[["UID","Name","Email","Employee ID","Phone","Attendance","OT Hours","Payslips","History","Last Sync","Consent"]];
- users.forEach(u=>rows.push([u.__uid,nameOf(u),emailOf(u),employeeOf(u),profileOf(u).phone||"",entriesOf(u).length,totalOT(u),slipsOf(u).length,historyOf(u).length,dateText(syncOf(u)),consentYes(u)?"Accepted":"Not verified"]));
- download("salary-pro-users.csv","\uFEFF"+rows.map(r=>r.map(csvCell).join(",")).join("\r\n"),"text/csv;charset=utf-8");
-});
+$("exportUsers").addEventListener("click",exportUsersCsv);
 async function loadUsers(){
  $("refreshBtn").disabled=true;status("loadStatus","Cloud දත්ත ලබාගනිමින්…");
  try{
@@ -445,10 +515,50 @@ async function loadAppRelease(){
  }finally{if(button)button.disabled=false;}
 }
 
-$("emailLogin").addEventListener("click",async()=>{
- status("loginStatus","පිවිසෙමින්…");
+function applyAdminTheme(theme){
+ adminTheme=theme==="light"?"light":"dark";document.body.classList.toggle("light",adminTheme==="light");localStorage.setItem("salaryProAdminTheme",adminTheme);
+ $("themeQuickBtn").textContent=adminTheme==="light"?"☾":"◐";$("themeQuickBtn").title=adminTheme==="light"?"Switch to Dark":"Switch to Light";
+ $("themeSettingsBtn").textContent=adminTheme==="light"?"Switch to Dark":"Switch to Light";
+ const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=adminTheme==="light"?"#f3f6fb":"#071321";
+}
+function toggleAdminTheme(){applyAdminTheme(adminTheme==="dark"?"light":"dark")}
+function applyAdminLanguage(language){
+ adminLanguage=language==="si"?"si":"en";document.documentElement.lang=adminLanguage;localStorage.setItem("salaryProAdminLanguage",adminLanguage);
+ document.querySelectorAll("[data-en][data-si]").forEach(el=>{el.textContent=adminLanguage==="si"?el.dataset.si:el.dataset.en;});
+ $("languageQuickBtn").textContent=adminLanguage==="si"?"English":"සිංහල";$("languageSettingsBtn").textContent=adminLanguage==="si"?"Switch to English":"සිංහල / English";
+}
+function toggleAdminLanguage(){applyAdminLanguage(adminLanguage==="si"?"en":"si")}
+function showAdminView(view){
+ const allowed=["home","users","analytics","releases","settings"];if(!allowed.includes(view))return;activeAdminView=view;
+ allowed.forEach(key=>$("admin"+key.charAt(0).toUpperCase()+key.slice(1)+"View")?.classList.toggle("hidden",key!==view));
+ document.querySelectorAll("[data-admin-view]").forEach(el=>{const active=el.dataset.adminView===view;el.classList.toggle("active",active);if(active)el.setAttribute("aria-current","page");else el.removeAttribute("aria-current");});
+ if(view==="analytics")loadSallyAiAnalytics();if(view==="releases")loadAppRelease();if(view==="settings")refreshPwaDiagnostics();
+ window.scrollTo({top:0,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+}
+function openAdminSettingsPage(key){
+ const page=$("adminSettingsPage-"+key);if(!page)return;$("adminSettingsHome").classList.add("hidden");
+ document.querySelectorAll("#adminSettingsView .settings-subpage").forEach(el=>el.classList.add("hidden"));page.classList.remove("hidden");
+ if(key==="diagnostics")refreshPwaDiagnostics();window.scrollTo({top:0,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+}
+function closeAdminSettingsPage(){document.querySelectorAll("#adminSettingsView .settings-subpage").forEach(el=>el.classList.add("hidden"));$("adminSettingsHome").classList.remove("hidden");window.scrollTo({top:0,behavior:"auto"});}
+async function refreshPwaDiagnostics(){
+ $("pwaVersion").textContent=ADMIN_PWA_VERSION;$("pwaNetwork").textContent=navigator.onLine?"Online":"Offline";$("pwaCacheName").textContent=ADMIN_CACHE_NAME;
+ try{if(!("serviceWorker" in navigator)){$("pwaWorkerStatus").textContent="Not supported";status("pwaDiagnosticsStatus","මෙම browser එක Service Worker සඳහා සහාය නොදක්වයි.","error");return;}
+  const registration=await navigator.serviceWorker.getRegistration("./");$("pwaWorkerStatus").textContent=registration?"Registered":"Not registered";
+  status("pwaDiagnosticsStatus",registration?"Admin PWA shell is registered. Live Firebase data still requires internet.":"Service Worker registration is not available yet.");
+ }catch(error){$("pwaWorkerStatus").textContent="Unavailable";status("pwaDiagnosticsStatus",error.message,"error");}
+}
+async function updateAdminPwa(){
+ const button=$("updateAdminPwaBtn");button.disabled=true;status("pwaDiagnosticsStatus","PWA update එක පරීක්ෂා කරමින්…");
+ try{if(!("serviceWorker" in navigator))throw new Error("Service Worker is not supported in this browser.");
+  const registration=await navigator.serviceWorker.getRegistration("./");if(!registration)throw new Error("PWA Service Worker is not registered. Reload this page while online first.");
+  await registration.update();status("pwaDiagnosticsStatus","Update check completed. අලුත් shell එක install වී ඇත්නම් page එක refresh කරන්න.");
+ }catch(error){status("pwaDiagnosticsStatus",error.message,"error");}finally{button.disabled=false;await refreshPwaDiagnostics();}
+}
+$("loginForm").addEventListener("submit",async event=>{
+ event.preventDefault();const button=$("emailLogin");button.disabled=true;status("loginStatus","පිවිසෙමින්…");
  try{await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value)}
- catch(e){status("loginStatus",e.message,"error")}
+ catch(e){status("loginStatus",e.message,"error")}finally{button.disabled=false;}
 });
 $("googleLogin").addEventListener("click",async()=>{
  status("loginStatus","Google පිවිසුම විවෘත කරමින්…");
@@ -463,21 +573,13 @@ $("dateFilter").addEventListener("change",renderList);
 $("consentFilter").addEventListener("change",renderList);
 document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{activeTab=b.dataset.tab;renderDetails()}));
 
+applyAdminTheme(adminTheme);applyAdminLanguage(adminLanguage);
 onAuthStateChanged(auth,async user=>{
- if(!user){
-  users=[];selectedUser=null;
-  $("loginPanel").classList.remove("hidden");$("appPanel").classList.add("hidden");$("topActions").classList.add("hidden");
-  return;
- }
- if(user.uid!==ADMIN_UID){
-  await signOut(auth);
-  status("loginStatus","මෙම ගිණුමට Admin අවසර නැහැ.","error");
-  return;
- }
- $("loginPanel").classList.add("hidden");$("appPanel").classList.remove("hidden");$("topActions").classList.remove("hidden");
- $("adminEmail").textContent=user.email||"Admin";
- await loadUsers();
- loadAppRelease();
+ if(!user){users=[];selectedUser=null;currentAdmin=null;$("loginPanel").classList.remove("hidden");$("appPanel").classList.add("hidden");$("topActions").classList.add("hidden");$("adminUsersView")?.classList.remove("has-selected-user");return;}
+ if(user.uid!==ADMIN_UID){await signOut(auth);status("loginStatus","මෙම ගිණුමට Admin අවසර නැහැ.","error");return;}
+ currentAdmin=user;$("loginPanel").classList.add("hidden");$("appPanel").classList.remove("hidden");$("topActions").classList.remove("hidden");
+ $("adminEmail").textContent=user.email||"Admin";$("settingsAdminEmail").textContent=user.email||"Admin";
+ showAdminView("home");await loadUsers();loadAppRelease();refreshPwaDiagnostics();
 });
 </script>
 <script>
