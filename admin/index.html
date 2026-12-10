@@ -112,7 +112,7 @@ input,select{width:100%;min-height:46px;background:var(--surface3);border:1px so
   <aside class="panel" id="userListPanel">
    <div class="headrow"><h2 class="section-title">පරිශීලකයන්</h2><button id="refreshBtn">↻ Refresh</button></div>
    <div class="filters">
-    <input id="searchInput" placeholder="නම / Email / UID / Employee ID">
+    <input id="searchInput" placeholder="Name / Email / UID / Employee ID" data-placeholder-en="Name / Email / UID / Employee ID" data-placeholder-si="නම / ඊමේල් / UID / සේවක අංකය">
     <select id="dateFilter">
      <option value="all">සියලු දිනයන්</option>
      <option value="today">අද Sync කළ අය</option>
@@ -525,6 +525,7 @@ function toggleAdminTheme(){applyAdminTheme(adminTheme==="dark"?"light":"dark")}
 function applyAdminLanguage(language){
  adminLanguage=language==="si"?"si":"en";document.documentElement.lang=adminLanguage;localStorage.setItem("salaryProAdminLanguage",adminLanguage);
  document.querySelectorAll("[data-en][data-si]").forEach(el=>{el.textContent=adminLanguage==="si"?el.dataset.si:el.dataset.en;});
+ document.querySelectorAll("[data-placeholder-en][data-placeholder-si]").forEach(el=>{el.placeholder=adminLanguage==="si"?el.dataset.placeholderSi:el.dataset.placeholderEn;});
  $("languageQuickBtn").textContent=adminLanguage==="si"?"English":"සිංහල";$("languageSettingsBtn").textContent=adminLanguage==="si"?"Switch to English":"සිංහල / English";
 }
 function toggleAdminLanguage(){applyAdminLanguage(adminLanguage==="si"?"en":"si")}
