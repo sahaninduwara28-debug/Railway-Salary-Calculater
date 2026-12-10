@@ -459,7 +459,7 @@ function tabHTML(){
 function exportUsersCsv(){
  const rows=[["UID","Name","Email","Employee ID","Phone","Attendance","OT Hours","Payslips","History","Last Sync","Consent"]];
  users.forEach(u=>rows.push([u.__uid,nameOf(u),emailOf(u),employeeOf(u),profileOf(u).phone||"",entriesOf(u).length,totalOT(u),slipsOf(u).length,historyOf(u).length,dateText(syncOf(u)),consentYes(u)?"Accepted":"Not verified"]));
- download("salary-pro-users.csv","\\uFEFF"+rows.map(r=>r.map(csvCell).join(",")).join("\\r\\n"),"text/csv;charset=utf-8");
+ download("salary-pro-users.csv","\uFEFF"+rows.map(r=>r.map(csvCell).join(",")).join("\r\n"),"text/csv;charset=utf-8");
 }
 function download(name,content,type){
  const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement("a");
