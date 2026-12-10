@@ -5,6 +5,7 @@ on:
     branches:
       - feature/admin-pwa-v3.6.0-redesign
       - release/admin-pwa-v3.6.0
+      - fix/admin-dashboard-interactions
   pull_request:
     branches:
       - rebuild/salary-pro-build-197
