@@ -149,7 +149,7 @@ jobs:
           key: salary-pro-debug-keystore-v3
 
       - name: Ensure stable debug signing key
-        if: github.event_name != 'workflow_dispatch' || (inputs.build_type != 'release' && inputs.build_type != 'demo')
+        if: ${{ env.SALARY_PRO_RELEASE_BUILD != 'true' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -182,7 +182,7 @@ jobs:
           echo "SALARY_PRO_DEBUG_SHA256=$KEY_SHA256" >> "$GITHUB_ENV"
 
       - name: Save stable debug signing key
-        if: github.event_name != 'workflow_dispatch' || (inputs.build_type != 'release' && inputs.build_type != 'demo')
+        if: ${{ env.SALARY_PRO_RELEASE_BUILD != 'true' }}
         uses: actions/cache/save@v6
         with:
           path: ~/.android/debug.keystore
@@ -306,7 +306,7 @@ jobs:
           VERSION_CODE="$(python3 - <<'PY'
           import json, re
           v=json.load(open("package.json", encoding="utf-8"))["version"]
-          m=re.fullmatch(r"(\\d+)\\.(\\d+)\\.(\\d+)", str(v))
+          m=re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", str(v))
           if not m: raise SystemExit("Invalid package version")
           a,b,c=map(int,m.groups())
           print(a*1000000+b*1000+c)
