@@ -477,7 +477,7 @@ async function loadSelectedUserData(uid){
   target._detailLoadStatus=entriesOf(target).length?entriesOf(target).length+" cloud records loaded.":"Cloud backup loaded. No attendance / OT records were found in this synced copy.";
   target._detailLoadError="";renderDetails();return;
  }
- if(!target.encryptedBackup){
+ if(!target.encryptedBackup&&!target.backupAvailable){
   target._detailLoadStatus="මෙම ගිණුමෙන් කියවිය හැකි Cloud backup එකක් ලැබී නැහැ. සේවකයාගේ දුරකථනයෙන් Cloud Sync/Consent ලබාදී backup upload කළ යුතුයි.";
   target._detailLoadError="";renderDetails();return;
  }
