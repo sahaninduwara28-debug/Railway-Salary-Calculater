@@ -64,7 +64,7 @@ async function makeIdToken(sub, options = {}) {
   return signingInput + "." + Buffer.from(signature).toString("base64url");
 }
 
-function mockGoogleAndFirestore() {
+function mockGoogleAndFirestore(queryRows = []) {
   globalThis.fetch = async (input, init = {}) => {
     const url = String(input);
     if (url === "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com") {
@@ -79,7 +79,7 @@ function mockGoogleAndFirestore() {
       });
     }
     if (url.includes(":runQuery")) {
-      return new Response("[]", { status: 200, headers: { "content-type": "application/json" } });
+      return new Response(JSON.stringify(queryRows), { status: 200, headers: { "content-type": "application/json" } });
     }
     if (url.includes("/adminVaultAudit")) {
       return new Response(JSON.stringify({ name: "test-audit-record" }), {
@@ -135,4 +135,36 @@ test("accepts a valid Admin Firebase ID token and reaches the Firestore API", as
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("access-control-allow-origin"), origin);
   assert.deepEqual(await response.json(), { users: [], nextCursor: null });
+});
+
+
+test("marks legacy plaintext cloud state as an available backup", async () => {
+  const uid = "consented-user-legacy";
+  const rows = [{
+    document: {
+      name: `projects/${projectId}/databases/(default)/documents/users/${uid}`,
+      fields: {
+        privacyConsent: { mapValue: { fields: {
+          accepted: { booleanValue: true },
+          version: { stringValue: "salarypro-cloud-consent-v1" },
+          userUid: { stringValue: uid },
+          acceptedAt: { stringValue: "2026-12-11T00:00:00.000Z" }
+        } } },
+        state: { mapValue: { fields: {
+          profile: { mapValue: { fields: { name: { stringValue: "Legacy Cloud User" } } } },
+          entries: { arrayValue: { values: [] } }
+        } } }
+      }
+    }
+  }];
+  mockGoogleAndFirestore(rows);
+  const token = await makeIdToken(adminUid);
+  const response = await worker.fetch(makeRequest(token), env);
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(payload.users.length, 1);
+  assert.equal(payload.users[0].__uid, uid);
+  assert.equal(payload.users[0].encryptedBackup, false);
+  assert.equal(payload.users[0].backupAvailable, true);
+  assert.equal(payload.users[0].displayName, "Legacy Cloud User");
 });
