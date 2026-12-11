@@ -22,7 +22,7 @@ with tempfile.TemporaryDirectory(prefix="salary-pro-updater-test-") as temp:
     java = root / "android/app/src/main/java/lk/salarypro/ultimate/MainActivity.java"
     manifest = root / "android/app/src/main/AndroidManifest.xml"
     java.parent.mkdir(parents=True)
-    manifest.parent.mkdir(parents=True)
+    manifest.parent.mkdir(parents=True, exist_ok=True)
     java.write_text(
         "package lk.salarypro.ultimate;\n\n"
         "import com.getcapacitor.BridgeActivity;\n\n"
