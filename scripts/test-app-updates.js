@@ -24,7 +24,7 @@ assert.ok(prepare.includes('version_code = major * 1000000 + minor * 1000 + patc
 assert.ok(html.includes('id="appUpdateInstallButton"'),'Native in-app update action must be available.');
 assert.ok(html.includes('id="appUpdatePermissionButton"'),'In-app updater must explain Android install permission.');
 assert.ok(html.includes('id="appUpdateContinueInstallButton"'),'Updater must expose a retry action for the system installer.');
-assert.ok(html.includes('window.SalaryProUpdater?.downloadAndInstall'),'App must use the native APK download/install bridge when supported.');
+assert.ok(html.includes('plugin?.downloadAndInstall') && html.includes("window.SalaryProUpdater = registerPlugin('SalaryProUpdater')"),'App must use the native APK download/install bridge when supported.');
 assert.ok(html.includes("String(apk?.digest||'')") && html.includes('assetDigest'),'Native in-app updates must require the release asset SHA-256 digest.');
 assert.ok(html.includes('salary_pro_reminders_sound_v2'),'Notifications must use a new audible channel to bypass old silent-channel settings.');
 assert.ok(html.includes('sound:SALARY_PRO_NOTIFICATION_SOUND'),'Native reminders must specify the original notification tone.');
