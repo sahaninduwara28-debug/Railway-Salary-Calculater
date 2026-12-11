@@ -75,6 +75,7 @@ public class SalaryProUpdaterPlugin extends Plugin {
         String url = call.getString("url");
         String sha256 = call.getString("sha256");
         String fileName = call.getString("filename", "salary-pro-update.apk");
+        String version = call.getString("version");
 
         if (url == null || !isTrustedReleaseUrl(url)) {
             call.reject("The update URL is not a trusted HTTPS GitHub release URL.");
@@ -86,6 +87,10 @@ public class SalaryProUpdaterPlugin extends Plugin {
         }
         if (fileName == null || !fileName.matches("(?i)^[a-z0-9._-]{1,100}\\.apk$")) {
             call.reject("The APK filename is invalid.");
+            return;
+        }
+        if (version == null || !version.matches("^[0-9]+\\.[0-9]+\\.[0-9]+(?:-[0-9A-Za-z.-]+)?$")) {
+            call.reject("The update version is invalid.");
             return;
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
@@ -105,6 +110,33 @@ public class SalaryProUpdaterPlugin extends Plugin {
             }
             expectedSha256 = sha256.toLowerCase(Locale.ROOT);
             verifiedApkUri = null;
+
+            android.content.SharedPreferences preferences = getContext().getSharedPreferences("SalaryProUpdater", Context.MODE_PRIVATE);
+            long cachedDownloadId = preferences.getLong("verifiedDownloadId", -1L);
+            String cachedSha256 = preferences.getString("verifiedSha256", "");
+            String cachedVersion = preferences.getString("verifiedVersion", "");
+            if (cachedDownloadId > 0L && expectedSha256.equalsIgnoreCase(cachedSha256) && version.equals(cachedVersion)) {
+                Uri cachedUri = downloadManager.getUriForDownloadedFile(cachedDownloadId);
+                if (cachedUri != null) {
+                    verifiedApkUri = cachedUri;
+                    JSObject ready = new JSObject();
+                    ready.put("downloadId", cachedDownloadId);
+                    ready.put("verified", true);
+                    ready.put("sha256", cachedSha256);
+                    notifyListeners("updateDownloadVerified", ready);
+                    call.resolve(ready);
+                    try {
+                        launchPackageInstaller(cachedUri);
+                    } catch (Exception launchError) {
+                        JSObject launchFailure = new JSObject();
+                        launchFailure.put("message", safeMessage(launchError));
+                        notifyListeners("updateInstallerLaunchFailed", launchFailure);
+                    }
+                    return;
+                }
+            }
+            preferences.edit().remove("verifiedDownloadId").remove("verifiedSha256").remove("verifiedVersion")
+                .putString("requestedVersion", version).apply();
 
             DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
             request.setTitle("Salary Pro Update");
@@ -134,6 +166,14 @@ public class SalaryProUpdaterPlugin extends Plugin {
 
     @PluginMethod
     public void installDownloadedUpdate(PluginCall call) {
+        if (verifiedApkUri == null && downloadManager != null) {
+            android.content.SharedPreferences preferences = getContext().getSharedPreferences("SalaryProUpdater", Context.MODE_PRIVATE);
+            long savedId = preferences.getLong("verifiedDownloadId", -1L);
+            String savedSha = preferences.getString("verifiedSha256", "");
+            if (savedId > 0L && savedSha.matches("(?i)^[a-f0-9]{64}$")) {
+                verifiedApkUri = downloadManager.getUriForDownloadedFile(savedId);
+            }
+        }
         if (verifiedApkUri == null) {
             call.reject("There is no verified Salary Pro APK ready to install.");
             return;
@@ -221,6 +261,12 @@ public class SalaryProUpdaterPlugin extends Plugin {
             }
 
             verifiedApkUri = apkUri;
+            android.content.SharedPreferences preferences = getContext().getSharedPreferences("SalaryProUpdater", Context.MODE_PRIVATE);
+            preferences.edit()
+                .putLong("verifiedDownloadId", downloadId)
+                .putString("verifiedSha256", actualSha256)
+                .putString("verifiedVersion", preferences.getString("requestedVersion", ""))
+                .apply();
             JSObject result = new JSObject();
             result.put("downloadId", downloadId);
             result.put("verified", true);
@@ -264,6 +310,8 @@ public class SalaryProUpdaterPlugin extends Plugin {
     }
 
     private void notifyDownloadError(String message) {
+        getContext().getSharedPreferences("SalaryProUpdater", Context.MODE_PRIVATE).edit()
+            .remove("verifiedDownloadId").remove("verifiedSha256").remove("verifiedVersion").apply();
         JSObject result = new JSObject();
         result.put("message", message);
         notifyListeners("updateDownloadFailed", result);
