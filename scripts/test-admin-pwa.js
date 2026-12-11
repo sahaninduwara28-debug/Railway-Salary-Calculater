@@ -12,7 +12,7 @@ const sw = fs.readFileSync(path.join(root, 'admin', 'sw.js'), 'utf8');
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'admin', 'manifest.webmanifest'), 'utf8'));
 
 const version = html.match(/<meta name="application-version" content="([^"]+)"/)?.[1];
-assert.equal(version, '3.6.0-admin.8', 'Admin PWA must identify the V3.6.0-aligned UI build.');
+assert.equal(version, '3.6.0-admin.9', 'Admin PWA must identify the V3.6.0-aligned UI build.');
 assert.match(html, /<meta name="theme-color" content="#071321">/);
 assert.equal(manifest.display, 'standalone', 'Admin must remain installable as a PWA.');
 assert.equal(manifest.theme_color, '#071321', 'Manifest theme must match the new glass UI.');
@@ -138,6 +138,10 @@ assert.ok(moduleSource.includes('workerRequest("/admin/users"+query)'));
 assert.ok(moduleSource.includes('Array.isArray(result.users)'));
 assert.ok(moduleSource.includes('nextCursor=result.nextCursor||null'));
 assert.ok(moduleSource.includes('workerRequest("/admin/user"'));
+assert.ok(moduleSource.includes('workerRequest("/admin/user-summary"'));
+assert.ok(moduleSource.includes("async function hydrateMissingUserNames(items)"));
+assert.ok(moduleSource.includes('val(u,["displayName"])'));
+assert.ok(moduleSource.includes('val(u,["employeeId"])'));
 assert.ok(moduleSource.includes('selectedUser._decryptedState=result.state||{}'));
 assert.ok(moduleSource.includes('if(target.backupAvailable===false&&!target.encryptedBackup)'));
 assert.ok(!moduleSource.includes('httpsCallable'), 'Admin user records must not depend on Cloud Functions deployment.');
@@ -159,13 +163,17 @@ for (const writeMethod of ['setDoc(', 'updateDoc(', 'addDoc(', 'deleteDoc(']) {
 }
 
 // The shell cache is versioned and the Service Worker does not cache cross-origin Firebase requests.
-assert.ok(sw.includes("const CACHE_NAME = 'salary-pro-admin-shell-v9'"));
+assert.ok(sw.includes("const CACHE_NAME = 'salary-pro-admin-shell-v10'"));
 assert.ok(sw.includes("url.origin !== self.location.origin"));
 assert.ok(sw.includes("url.pathname.startsWith('/__/auth/')"), 'Firebase OAuth callback requests must bypass the shell cache.');
 assert.ok(sw.includes("url.pathname.startsWith('/__/firebase/')"), 'Firebase helper requests must bypass the shell cache.');
 assert.ok(sw.includes("request.mode === 'navigate'"));
 assert.ok(sw.includes("key.startsWith('salary-pro-admin-shell-')"));
-assert.ok(html.includes('salary-pro-admin-shell-v9'));
+assert.ok(html.includes('salary-pro-admin-shell-v10'));
+assert.ok(manifest.icons.some(icon => icon.src === './icon-192.png' && icon.sizes === '192x192' && icon.type === 'image/png'));
+assert.ok(html.includes('<link rel="apple-touch-icon" href="./icon-192.png">'));
+assert.ok(html.includes('src="./icon-192.png"'));
+assert.ok(sw.includes("'./icon-192.png'"));
 assert.ok(html.includes('alt="S14 train"'));
 assert.ok((html.match(/alt="S14 train"/g)||[]).length===2, 'S14 train photo must replace both SP badges.');
 assert.ok(!html.includes('v3.5.1'), 'Old release-process version text must be removed.');
