@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#071321">
-<meta name="application-version" content="3.6.0-admin.7">
+<meta name="application-version" content="3.6.0-admin.8">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -274,10 +274,10 @@ input,select{width:100%;min-height:46px;background:var(--surface3);border:1px so
   <div class="settings-subpage-header"><button type="button" class="back-settings" data-settings-back>‹ <span data-en="Settings" data-si="සැකසුම්">Settings</span></button><div><h3 data-en="PWA &amp; Diagnostics" data-si="PWA සහ දෝෂ පරීක්ෂාව">PWA & Diagnostics</h3><p class="muted small">Admin PWA environment status සහ cache refresh.</p></div></div>
   <div class="panel setting-panel">
    <div class="grid">
-    <div class="kv"><small data-en="Admin PWA build" data-si="Admin PWA අනුවාදය">Admin PWA build</small><b id="pwaVersion">3.6.0-admin.7</b></div>
+    <div class="kv"><small data-en="Admin PWA build" data-si="Admin PWA අනුවාදය">Admin PWA build</small><b id="pwaVersion">3.6.0-admin.8</b></div>
     <div class="kv"><small data-en="Network" data-si="ජාලය">Network</small><b id="pwaNetwork">Checking…</b></div>
     <div class="kv"><small data-en="Service Worker" data-si="Service Worker">Service Worker</small><b id="pwaWorkerStatus">Checking…</b></div>
-    <div class="kv"><small data-en="Cache name" data-si="Cache නම">Cache name</small><b id="pwaCacheName">salary-pro-admin-shell-v8</b></div>
+    <div class="kv"><small data-en="Cache name" data-si="Cache නම">Cache name</small><b id="pwaCacheName">salary-pro-admin-shell-v9</b></div>
    </div>
    <p id="pwaDiagnosticsStatus" class="status" role="status" aria-live="polite" data-en="Loading PWA status…" data-si="PWA තත්ත්වය ලබාගනිමින්…">Loading PWA status…</p>
    <div class="actions"><button id="refreshPwaStatusBtn" type="button" data-en="↻ Refresh Status" data-si="↻ තත්ත්වය යාවත්කාලීන කරන්න">↻ Refresh Status</button><button class="primary" id="updateAdminPwaBtn" type="button" data-en="Check for PWA Update" data-si="PWA යාවත්කාලීන පරීක්ෂා කරන්න">Check for PWA Update</button></div>
@@ -309,7 +309,6 @@ input,select{width:100%;min-height:46px;background:var(--surface3);border:1px so
 import{initializeApp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,signOut}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import{getFirestore,collection,getDocs,collectionGroup,query,where,Timestamp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
-import{getFunctions,httpsCallable}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-functions.js";
 
 const firebaseConfig={
  apiKey:"AIzaSyBSH3lIizj6C-nvhabq_vnZ_ZvcunOvhbc",
@@ -320,10 +319,28 @@ const firebaseConfig={
  appId:"1:991198165482:web:60a20d85414c8702679a93"
 };
 const ADMIN_UID="1X8eXTwV5Aa1JX8EzgOYdbF7Gpr2";
-const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),functions=getFunctions(app);
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 const $=id=>document.getElementById(id);
-const ADMIN_PWA_VERSION="3.6.0-admin.7";
-const ADMIN_CACHE_NAME="salary-pro-admin-shell-v8";
+const ADMIN_PWA_VERSION="3.6.0-admin.8";
+const ADMIN_CACHE_NAME="salary-pro-admin-shell-v9";
+const WORKER_API_BASE="https://salarypro-admin-api.sahaninduwara28.workers.dev";
+async function workerRequest(path,options={}){
+ const user=auth.currentUser;
+ if(!user)throw new Error("කරුණාකර නැවත Login වන්න.");
+ const token=await user.getIdToken();
+ const response=await fetch(WORKER_API_BASE+path,{
+  ...options,
+  headers:{...(options.headers||{}),Authorization:"Bearer "+token,"Content-Type":"application/json"},
+  cache:"no-store"
+ });
+ let data={};try{data=await response.json()}catch(_){}
+ if(!response.ok){
+  const error=new Error(data.error||("HTTP "+response.status));
+  error.code=data.error||"worker_api_error";
+  throw error;
+ }
+ return data;
+}
 const ADMIN_PIN_KEY="salaryProAdminPinV1",ADMIN_LOCK_KEY="salaryProAdminLockEnabled",ADMIN_AUTO_LOCK_KEY="salaryProAdminAutoLockEnabled",ADMIN_LOCK_MINUTES_KEY="salaryProAdminAutoLockMinutes",ADMIN_LAST_ACTIVITY_KEY="salaryProAdminLastActivity",ADMIN_LOCK_FAILS_KEY="salaryProAdminLockFails",ADMIN_LOCK_UNTIL_KEY="salaryProAdminLockUntil"; let adminLockTimer=null,adminIsLocked=false,adminWorkspaceLoadedUid="";
 let users=[],selectedUser=null,nextCursor=null,activeTab="overview",activeAdminView="home",currentAdmin=null;
 let adminTheme=localStorage.getItem("salaryProAdminTheme")==="light"?"light":"dark";
@@ -460,16 +477,16 @@ async function loadSelectedUserData(uid){
   target._detailLoadStatus=entriesOf(target).length?entriesOf(target).length+" cloud records loaded.":"Cloud backup loaded. No attendance / OT records were found in this synced copy.";
   target._detailLoadError="";renderDetails();return;
  }
- if(!target.encryptedBackup){
+ if(target.backupAvailable===false&&!target.encryptedBackup){
   target._detailLoadStatus="මෙම ගිණුමෙන් කියවිය හැකි Cloud backup එකක් ලැබී නැහැ. සේවකයාගේ දුරකථනයෙන් Cloud Sync/Consent ලබාදී backup upload කළ යුතුයි.";
   target._detailLoadError="";renderDetails();return;
  }
  target._detailLoadStatus="Encrypted Cloud backup එක විවෘත කරමින්…";target._detailLoadError="";renderDetails();
- status("loadStatus","Encrypted backup එක ආරක්ෂිත callable function එකෙන් විවෘත කරමින්…");
+ status("loadStatus","Encrypted backup එක ආරක්ෂිත Cloudflare Worker එකෙන් විවෘත කරමින්…");
  try{
-  const readUser=httpsCallable(functions,"adminReadUserData"),result=await readUser({uid});
+  const result=await workerRequest("/admin/user",{method:"POST",body:JSON.stringify({uid})});
   if(!selectedUser||selectedUser.__uid!==uid)return;
-  selectedUser._decryptedState=result.data?.state||{};
+  selectedUser._decryptedState=result.state||{};
   selectedUser._detailLoadStatus=entriesOf(selectedUser).length?entriesOf(selectedUser).length+" cloud records loaded.":"Encrypted backup opened. This backup currently contains no attendance / OT records.";
   selectedUser._detailLoadError="";
   const cacheIndex=users.findIndex(u=>u.__uid===uid);if(cacheIndex>=0)users[cacheIndex]._decryptedState=selectedUser._decryptedState;
@@ -540,15 +557,15 @@ async function loadUsers(reset=true){
  status("loadStatus",isReset?"Consent තහවුරු කළ ගිණුම් ලබාගනිමින්…":"තවත් Cloud ගිණුම් ලබාගනිමින්…");
  try{
   // Match the callable name and cursor contract from the previously used Admin PWA.
-  const listUsers=httpsCallable(functions,"adminListConsentUsers");
-  const result=await listUsers({cursor:isReset?null:nextCursor});
-  const incoming=Array.isArray(result.data?.users)?result.data.users:[];
+  const query=isReset||!nextCursor?"":"?cursor="+encodeURIComponent(nextCursor);
+  const result=await workerRequest("/admin/users"+query);
+  const incoming=Array.isArray(result.users)?result.users:[];
   if(isReset)users=incoming;
   else{
    const seen=new Set(users.map(user=>user.__uid));
    users.push(...incoming.filter(user=>!seen.has(user.__uid)));
   }
-  nextCursor=result.data?.nextCursor||null;
+  nextCursor=result.nextCursor||null;
   $("loadMoreUsers").classList.toggle("hidden",!nextCursor);
   if(selectedUser){
    const previous=selectedUser,refreshed=users.find(user=>user.__uid===previous.__uid)||null;
@@ -568,7 +585,7 @@ async function loadUsers(reset=true){
   status("adminDataStatus",message,users.length?"success":"");
  }catch(e){
   console.error("Admin cloud user-list request failed:",e);
-  const code=e?.code||"unknown";
+  const code=e?.code||"worker_api";
   const message="Cloud user list ලබාගැනීම අසාර්ථකයි ("+code+"): "+(e?.message||String(e));
   status("loadStatus",message,"error");
   status("adminDataStatus",message,"error");
