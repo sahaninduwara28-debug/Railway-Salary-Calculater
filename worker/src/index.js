@@ -126,23 +126,43 @@ async function authenticateAdmin(request, env) {
   return uid;
 }
 async function serviceAccessToken(env) {
-  const sa = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);
-  if (sa.project_id !== env.FIREBASE_PROJECT_ID || !sa.client_email || !sa.private_key) throw new Error("server_configuration");
+  let sa;
+  try {
+    sa = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON || "");
+  } catch {
+    throw new Error("service_account_json_invalid");
+  }
+  if (!sa || sa.project_id !== env.FIREBASE_PROJECT_ID || !sa.client_email || !sa.private_key) {
+    throw new Error("service_account_config_invalid");
+  }
   const now = Math.floor(Date.now() / 1000);
   const unsigned = `${b64url(JSON.stringify({ alg: "RS256", typ: "JWT" }))}.${b64url(JSON.stringify({
     iss: sa.client_email, sub: sa.client_email, aud: "https://oauth2.googleapis.com/token",
     iat: now, exp: now + 3600, scope: FIRESTORE_SCOPE
   }))}`;
-  const key = await crypto.subtle.importKey("pkcs8", pemBytes(sa.private_key),
-    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
+  let key;
+  try {
+    key = await crypto.subtle.importKey("pkcs8", pemBytes(sa.private_key),
+      { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
+  } catch {
+    throw new Error("service_account_private_key_invalid");
+  }
   const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(unsigned));
   const assertion = `${unsigned}.${b64url(signature)}`;
-  const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion })
-  });
-  const tokenData = await tokenResponse.json();
-  if (!tokenResponse.ok || !tokenData.access_token) throw new Error("server_auth_failed");
+  let tokenResponse;
+  try {
+    tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion })
+    });
+  } catch {
+    throw new Error("service_account_oauth_unavailable");
+  }
+  let tokenData = {};
+  try { tokenData = await tokenResponse.json(); } catch {}
+  if (!tokenResponse.ok || !tokenData.access_token) {
+    throw new Error(`service_account_oauth_http_${tokenResponse.status}`);
+  }
   return tokenData.access_token;
 }
 function decodeValue(v) {
@@ -205,9 +225,15 @@ async function listConsentUsers(env, token, cursor) {
     limit: 100
   };
   if (cursor) structuredQuery.startAt = { values: [{ referenceValue: `${firestoreRoot(env)}/users/${cursor}` }], before: false };
-  const rows = await firestoreRequest(`${firestoreRoot(env)}:runQuery`, token, {
-    method: "POST", body: JSON.stringify({ structuredQuery })
-  });
+  let rows;
+  try {
+    rows = await firestoreRequest(`${firestoreRoot(env)}:runQuery`, token, {
+      method: "POST", body: JSON.stringify({ structuredQuery })
+    });
+  } catch (error) {
+    const match = /^firestore_(\d{3}):/.exec(String(error?.message || ""));
+    throw new Error(`users_query_failed_${match?.[1] || "unknown"}`);
+  }
   const docs = rows.map(row => row.document).filter(Boolean);
   const users = [];
   for (const doc of docs) {
@@ -227,8 +253,13 @@ async function listConsentUsers(env, token, cursor) {
     });
   }
   const nextCursor = docs.length === 100 ? docs[docs.length - 1].name.split("/").pop() : null;
-  await writeAudit(env, token, { adminUid: ADMIN_UID, action: "list_consent_verified_users",
-    resultCount: users.length, pageSize: 100, hasNextPage: !!nextCursor });
+  try {
+    await writeAudit(env, token, { adminUid: ADMIN_UID, action: "list_consent_verified_users",
+      resultCount: users.length, pageSize: 100, hasNextPage: !!nextCursor });
+  } catch (error) {
+    const match = /^firestore_(\d{3}):/.exec(String(error?.message || ""));
+    throw new Error(`audit_write_failed_${match?.[1] || "unknown"}`);
+  }
   return { users, nextCursor };
 }
 async function decryptBackup(envelope, env) {
@@ -273,12 +304,30 @@ export default {
       }
       return json({ error: "not_found" }, 404, cors);
     } catch (error) {
-      const message = error.message || "internal_error";
+      const message = String(error?.message || "internal_error");
       const status = message === "unauthenticated" ? 401 :
         (message === "auth_verification_unavailable" ? 503 :
         (message === "forbidden" || message === "consent_not_verified" ? 403 :
         (message === "invalid_uid" || message === "invalid_encrypted_backup" ? 400 : 500)));
-      return json({ error: status === 500 ? "internal_error" : message }, status, cors);
+      const safeDiagnosticCodes = [
+        "service_account_json_invalid", "service_account_config_invalid",
+        "service_account_private_key_invalid", "service_account_oauth_unavailable",
+        /^service_account_oauth_http_\d{3}$/,
+        /^users_query_failed_(?:\d{3}|unknown)$/,
+        /^audit_write_failed_(?:\d{3}|unknown)$/
+      ];
+      const diagnosticCode = safeDiagnosticCodes.some(code =>
+        code instanceof RegExp ? code.test(message) : code === message
+      ) ? message : (status === 500 ? "worker_runtime_error" : message);
+      if (status >= 500) {
+        // Never log tokens, service-account contents, private keys, Firestore bodies or user data.
+        console.error("[salarypro-admin-worker] request_failed", {
+          route: url.pathname,
+          method: request.method,
+          diagnosticCode
+        });
+      }
+      return json({ error: status === 500 ? diagnosticCode : message }, status, cors);
     }
   }
 };

@@ -64,7 +64,7 @@ async function makeIdToken(sub, options = {}) {
   return signingInput + "." + Buffer.from(signature).toString("base64url");
 }
 
-function mockGoogleAndFirestore(queryRows = []) {
+function mockGoogleAndFirestore(queryRows = [], options = {}) {
   globalThis.fetch = async (input, init = {}) => {
     const url = String(input);
     if (url === "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com") {
@@ -79,11 +79,14 @@ function mockGoogleAndFirestore(queryRows = []) {
       });
     }
     if (url.includes(":runQuery")) {
-      return new Response(JSON.stringify(queryRows), { status: 200, headers: { "content-type": "application/json" } });
+      return new Response(JSON.stringify(queryRows), {
+        status: options.queryStatus || 200,
+        headers: { "content-type": "application/json" }
+      });
     }
     if (url.includes("/adminVaultAudit")) {
       return new Response(JSON.stringify({ name: "test-audit-record" }), {
-        status: 200, headers: { "content-type": "application/json" }
+        status: options.auditStatus || 200, headers: { "content-type": "application/json" }
       });
     }
     throw new Error("Unexpected test fetch URL: " + url);
@@ -167,4 +170,45 @@ test("marks legacy plaintext cloud state as an available backup", async () => {
   assert.equal(payload.users[0].encryptedBackup, false);
   assert.equal(payload.users[0].backupAvailable, true);
   assert.equal(payload.users[0].displayName, "Legacy Cloud User");
+});
+
+test("reports invalid Worker service-account JSON without exposing secret contents", async () => {
+  mockGoogleAndFirestore();
+  const token = await makeIdToken(adminUid);
+  const response = await worker.fetch(makeRequest(token), {
+    ...env, FIREBASE_SERVICE_ACCOUNT_JSON: "{not-json-secret}"
+  });
+  assert.equal(response.status, 500);
+  assert.deepEqual(await response.json(), { error: "service_account_json_invalid" });
+});
+
+test("reports an invalid Worker service-account private key", async () => {
+  mockGoogleAndFirestore();
+  const token = await makeIdToken(adminUid);
+  const response = await worker.fetch(makeRequest(token), {
+    ...env,
+    FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({
+      project_id: projectId,
+      client_email: "salarypro-worker-test@example.iam.gserviceaccount.com",
+      private_key: "not-a-pkcs8-private-key"
+    })
+  });
+  assert.equal(response.status, 500);
+  assert.deepEqual(await response.json(), { error: "service_account_private_key_invalid" });
+});
+
+test("identifies Firestore permission errors while listing users", async () => {
+  mockGoogleAndFirestore([], { queryStatus: 403 });
+  const token = await makeIdToken(adminUid);
+  const response = await worker.fetch(makeRequest(token), env);
+  assert.equal(response.status, 500);
+  assert.deepEqual(await response.json(), { error: "users_query_failed_403" });
+});
+
+test("identifies Firestore audit-log write permission errors", async () => {
+  mockGoogleAndFirestore([], { auditStatus: 403 });
+  const token = await makeIdToken(adminUid);
+  const response = await worker.fetch(makeRequest(token), env);
+  assert.equal(response.status, 500);
+  assert.deepEqual(await response.json(), { error: "audit_write_failed_403" });
 });
