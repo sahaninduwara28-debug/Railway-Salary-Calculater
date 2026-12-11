@@ -1,0 +1,162 @@
+name: Prepare Salary Pro V3.6.1 GitHub Draft Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: "Successful Release APK workflow run from release/v3.6.1"
+        required: true
+        type: string
+        default: "48822182635"
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: salary-pro-v3-6-1-draft-release
+  cancel-in-progress: false
+
+jobs:
+  prepare-draft:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify source Release build
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_RUN_ID: ${{ inputs.build_run_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! [[ "$BUILD_RUN_ID" =~ ^[0-9]+$ ]]; then
+            echo "Build run ID must contain digits only."
+            exit 1
+          fi
+          RUN_JSON="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN_ID")"
+          RUN_NAME="$(jq -r '.name // ""' <<<"$RUN_JSON")"
+          RUN_BRANCH="$(jq -r '.head_branch // ""' <<<"$RUN_JSON")"
+          RUN_CONCLUSION="$(jq -r '.conclusion // ""' <<<"$RUN_JSON")"
+          SOURCE_SHA="$(jq -r '.head_sha // ""' <<<"$RUN_JSON")"
+          if [ "$RUN_NAME" != "Build Android APK" ]; then
+            echo "Selected run is not the Android APK workflow."
+            exit 1
+          fi
+          if [ "$RUN_BRANCH" != "release/v3.6.1" ] || [ "$RUN_CONCLUSION" != "success" ] || [ -z "$SOURCE_SHA" ]; then
+            echo "Selected run must be a successful build from release/v3.6.1."
+            exit 1
+          fi
+          echo "source_sha=$SOURCE_SHA" >> "$GITHUB_OUTPUT"
+          echo "Verified source build: $BUILD_RUN_ID ($SOURCE_SHA)"
+
+      - name: Download verified Release APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: Salary-Pro-Android-Release-V3.6.1
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.build_run_id }}
+          github-token: ${{ github.token }}
+          path: release-artifact
+
+      - name: Validate APK metadata, signature identity and source commit
+        id: validate
+        env:
+          SOURCE_SHA: ${{ steps.source.outputs.source_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="release-artifact/android/app/build/outputs/apk/release/app-release.apk"
+          INFO="release-artifact/release-build-info.txt"
+          test -s "$APK"
+          test -s "$INFO"
+          grep -Fx "App: Salary Pro Ultimate" "$INFO"
+          grep -Fx "Package: lk.salarypro.ultimate" "$INFO"
+          grep -Fx "Version: 3.6.1" "$INFO"
+          grep -Fx "Android versionCode: 3006001" "$INFO"
+          grep -Fx "Build type: Release" "$INFO"
+          grep -Fx "Signing SHA-1: 4e080933bb5d8dfce7525e395ebba6d5250f3097" "$INFO"
+          grep -Fx "Signing SHA-256: 3b493e136caaa162b43930169cabe625d8eed1cea30039c9f68bc8becf6c7c1b" "$INFO"
+          ACTUAL_SOURCE_SHA="$(sed -n 's/^Source commit: //p' "$INFO")"
+          if [ "$ACTUAL_SOURCE_SHA" != "$SOURCE_SHA" ]; then
+            echo "Artifact source commit does not match the selected successful workflow run."
+            exit 1
+          fi
+          mkdir -p release-assets
+          cp "$APK" release-assets/salary-pro-ultimate-v3.6.1.apk
+          cp "$INFO" release-assets/release-build-info.txt
+          APK_SHA256="$(sha256sum release-assets/salary-pro-ultimate-v3.6.1.apk | awk '{print $1}')"
+          echo "apk_sha256=$APK_SHA256" >> "$GITHUB_OUTPUT"
+          echo "source_sha=$ACTUAL_SOURCE_SHA" >> "$GITHUB_OUTPUT"
+          echo "APK SHA-256: $APK_SHA256"
+          echo "All release metadata and pinned signing-certificate checks passed."
+
+      - name: Ensure tag and release do not already exist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view v3.6.1 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "A GitHub Release for v3.6.1 already exists. Refusing to overwrite it."
+            exit 1
+          fi
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v3.6.1" >/dev/null 2>&1; then
+            echo "Git tag v3.6.1 already exists. Refusing to overwrite it."
+            exit 1
+          fi
+
+      - name: Prepare release notes
+        shell: bash
+        run: |
+          cat > release-assets/RELEASE-NOTES.md <<'EOF'
+          # Salary Pro Ultimate V3.6.1
+
+          Salary Pro Ultimate is an independent, offline-first personal record-keeping app for salary settings, attendance, overtime, leave and paysheet records.
+
+          ## Release highlights
+          - Monthly salary and allowance calculations.
+          - Attendance, leave and overtime records.
+          - Paysheet and salary-history tools.
+          - Optional Google Calendar integration.
+          - Optional Firebase Cloud Sync, enabled only after in-app Cloud Data Privacy & Consent.
+          - Sinhala and English interface.
+          - New guided first-run onboarding and refreshed sign-in/account connection flow.
+          - Updated hybrid app interface and navigation while preserving salary, attendance, OT, backup and security features.
+
+          ## Privacy and support
+          - Privacy Policy: https://railwaysalarypro.dpdns.org/privacy.html
+          - Terms & Conditions: https://railwaysalarypro.dpdns.org/terms.html
+          - Account and Data Deletion: https://railwaysalarypro.dpdns.org/delete-account.html
+          - Support: sahaninduwara28@gmail.com
+
+          ## Important installation and update notice
+          This V3.6.1 release supersedes the earlier V3.6.0 APK, which did not include the latest onboarding/login and updated app interface. It is signed with the established Salary Pro release certificate. CI Debug APKs use a different signing certificate and cannot be updated in place by this release. If you currently use a Debug-signed test APK, export a backup and verify that it can be restored before uninstalling the test build. Do not uninstall an existing installation until you have a verified backup. A previous Release-signed installation using the established release certificate can be updated normally.
+
+          Salary Pro Ultimate is independently developed and is not an official Sri Lanka Railways or Sri Lanka Railways Department payroll application. It does not replace official payroll records.
+          EOF
+
+      - name: Create GitHub Draft Release
+        id: release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v3.6.1
+          name: Salary Pro Ultimate V3.6.1
+          target_commitish: ${{ steps.validate.outputs.source_sha }}
+          draft: true
+          prerelease: false
+          make_latest: false
+          fail_on_unmatched_files: true
+          body_path: release-assets/RELEASE-NOTES.md
+          files: |
+            release-assets/salary-pro-ultimate-v3.6.1.apk
+            release-assets/release-build-info.txt
+          generate_release_notes: false
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Publish draft summary
+        run: |
+          echo "Draft release prepared: ${{ steps.release.outputs.url }}"
+          echo "APK SHA-256: ${{ steps.validate.outputs.apk_sha256 }}"
+          echo "Source commit: ${{ steps.validate.outputs.source_sha }}"
