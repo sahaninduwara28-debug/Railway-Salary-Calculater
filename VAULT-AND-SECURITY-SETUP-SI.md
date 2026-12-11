@@ -1,4 +1,9 @@
-# Salary Pro Ultimate — Security & Native Service Setup (සිංහල)
+# Salary Pro Ultimate V3.6.0 — Security & Native Service Setup (සිංහල)
+
+> **Free-first වැදගත් සටහන:** Offline salary/leave calculator, Firebase Google sign-in සහ V3.6.0 Android on-device Google Calendar connection සඳහා Firebase Cloud Functions deploy කිරීම අවශ්‍ය නැහැ. පහත Functions secrets optional server-side features සඳහා පමණයි. Paid/Blaze service එකක් සක්‍රිය කිරීමට පෙර වියදම් සහ අවශ්‍යතාව තහවුරු කරන්න.
+
+> **Secret දෙක පටලවාගන්න එපා:** `GOOGLE_SERVICES_JSON` යනු GitHub → Settings → Secrets and variables → Actions තුළ තබන Android build secret එකයි. එය Secret Manager හි Functions secret එකක් නොවේ. V3.6.0 Android native Calendar route එකට `GOOGLE_OAUTH_CLIENT_SECRET` අවශ්‍ය නැහැ.
+
 
 ## 1. Master Password / AES-256-GCM
 
@@ -9,44 +14,43 @@
 - Password එක අමතක වුණොත් OTP recovery backend එක සැකසී තිබිය යුතුය. Recovery key escrow එක නිසා developer/admin ට Cloud backup එක decrypt කළ හැකි බව දැනගන්න. මෙය end-to-end encryption නොවේ.
 - සුරක්ෂිත backup එකක් download කළ හැක්කේ Settings → Data Management හරහාය. Vault ක්‍රියාත්මක වූ විට backup එක encrypted envelope එකකි.
 
-## 2. OTP recovery backend (Authenticator / Email / SMS)
+## 2. Optional OTP / Cloud Vault recovery backend
 
-මෙම functions සඳහා Firebase Functions deploy කිරීම අවශ්‍යයි. Email සඳහා SMTP service එකක් (උදා: SendGrid SMTP) සහ SMS සඳහා Twilio account එකක් අවශ්‍යය. Authenticator Vault recovery සඳහා TOTP enrollment Functions ද ඇතුළත්ය. ඔබගේ credentials ZIP එකට හෝ GitHub code එකට දමන්න එපා.
+මෙම කොටස අදාළ වන්නේ Master Password අමතක වූ විට server-side Cloud backup recovery, Authenticator TOTP, Email OTP හෝ SMS OTP අවශ්‍ය කරන අයට පමණි. **Offline Vault එක, සාමාන්‍ය Google login එක සහ Android V3.6.0 on-device Calendar import එක සඳහා මෙය අවශ්‍ය නැහැ.**
 
-### RSA recovery-key pair එක සාදන්න
+Cloud Functions deploy කිරීම සඳහා මෙම project setup එකේ Firebase Blaze plan අවශ්‍ය වේ. Email OTP සඳහා SMTP provider එකක්ද, SMS OTP සඳහා Twilio account එකක්ද අවශ්‍ය විය හැකි බැවින් මෙය සම්පූර්ණයෙන්ම free-first මාර්ගයක් නොවේ. එම වියදම් පිළිගන්නේ නැත්නම් මෙම කොටස සක්‍රිය නොකරන්න.
 
-Project root එකේ terminal එකක:
+### Private recovery key — පැරණි matching key එක ආරක්ෂා කරන්න
+
+- `www/vault-public-key.pem` යනු app එකට ඇතුළත් public key එකයි.
+- `VAULT_RECOVERY_PRIVATE_KEY` secret එකේ private PEM එක එම public key එකටම ගැළපිය යුතුය.
+- කලින් සකස් කළ key pair එකක් තිබේ නම් අලුත් pair එකක් generate නොකරන්න. Secret එකේ පැරණි version එකක් තිබේ නම් matching version එකම තෝරන්න.
+- Key pair එක අලුතින් සකස් කිරීමෙන් පැරණි encrypted cloud backups නැවත ලබාගත නොහැකි වීමේ අවදානමක් ඇත. Private PEM එක GitHub repository එකට, ZIP එකට හෝ chat එකට upload/paste නොකරන්න.
+
+අලුත් deployment එකක් ආරම්භ කරන්නේ නම් පමණක් project root එකේ:
 
 ```bash
 node scripts/generate-vault-recovery-keys.js
 ```
 
-**මෙම project ZIP එකේ public key එක දැනටමත් ඇතුළත් කර ඇත.** Private key එක වෙනම ආරක්ෂිත ගොනුවක් ලෙස ලබාදේ; එය GitHub වෙත upload නොකරන්න. Private key එක පමණක් Firebase Secret ලෙස set කරන්න. Key pair එක නැවත generate කළොත් public key සහ private key දෙකම එකවර update කර Functions secret නැවත set/deploy කළ යුතුය.
+මෙය public සහ private keys දෙකම නිර්මාණය කරයි. Private PEM එක Git-tracked project folder එකෙන් පිටත ආරක්ෂිතව තබන්න; public key එක පමණක් app source එකට ඇතුළත් කරන්න.
 
-`www/vault-public-key.pem` GitHub වෙත upload කළ හැක. Private key එක වෙනම ලැබෙන `salarypro-vault-recovery-private.pem` ගොනුවෙන් ලබාගෙන Firebase Secret prompt එකට paste කරන්න. එය project folder එකට හෝ GitHub වෙත දමන්න එපා.
+### Optional Firebase Functions secrets
 
-### Firebase Functions secrets සකසන්න
+පහත secret names අදාළ feature එක භාවිතා කරන විට පමණක් සකසන්න:
 
-Firebase CLI install/login කරලා පහත secrets සකසන්න. Cloud Functions deploy කිරීම සඳහා Firebase project එක Blaze billing plan එකට යා යුතුය; භාවිතයට අනුව වියදම් ඇති විය හැකි නිසා budget alerts සකසන්න. Secret prompts එකකට එකක් ලෙස paste කරන්න:
+| Secret name | භාවිතය |
+|---|---|
+| `VAULT_RECOVERY_PRIVATE_KEY` | Cloud Vault recovery / admin decrypt |
+| `OTP_PEPPER` | Server-side Vault TOTP සහ Email/SMS OTP protection |
+| `EMAIL_SMTP_HOST`, `EMAIL_SMTP_PORT`, `EMAIL_SMTP_USER`, `EMAIL_SMTP_PASSWORD`, `EMAIL_FROM` | Email OTP delivery |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` | SMS OTP delivery |
+| `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` | Functions තුළ server-side Google OAuth code/token exchange සඳහා පමණි; Android V3.6.0 on-device Calendar route එකට අවශ්‍ය නැහැ |
+| `OPENAI_API_KEY` | Optional Sally cloud AI function |
 
-```bash
-firebase functions:secrets:set VAULT_RECOVERY_PRIVATE_KEY
-firebase functions:secrets:set OTP_PEPPER
-firebase functions:secrets:set EMAIL_SMTP_HOST
-firebase functions:secrets:set EMAIL_SMTP_PORT
-firebase functions:secrets:set EMAIL_SMTP_USER
-firebase functions:secrets:set EMAIL_SMTP_PASSWORD
-firebase functions:secrets:set EMAIL_FROM
-firebase functions:secrets:set TWILIO_ACCOUNT_SID
-firebase functions:secrets:set TWILIO_AUTH_TOKEN
-firebase functions:secrets:set TWILIO_FROM
-firebase functions:secrets:set GOOGLE_OAUTH_CLIENT_ID
-firebase functions:secrets:set GOOGLE_OAUTH_CLIENT_SECRET
-```
+`OTP_PEPPER` සඳහා අවම වශයෙන් random 32-byte secret එකක් භාවිතා කරන්න. පැරණි TOTP recovery seed තිබේ නම් මෙම අගය වෙනස් නොකරන්න; වෙනස් කළහොත් නැවත enroll කිරීමට සිදු විය හැක.
 
-`VAULT_RECOVERY_PRIVATE_KEY` සඳහා වෙනම ලබාදුන් `salarypro-vault-recovery-private.pem` ගොනුවේ සම්පූර්ණ PEM අන්තර්ගතය paste කරන්න. දේශීයව key file එක තබාගත යුතු නම් Git-tracked project folder එකෙන් පිටත තබන්න. `OTP_PEPPER` සඳහා අවම වශයෙන් random 32-byte secret එකක් භාවිතා කරන්න. උදාහරණයක් ලෙස terminal එකේ `openssl rand -hex 32` ධාවනය කර ලැබෙන අගය secret prompt එකට paste කරන්න. OTP එකක් එකවර භාවිතා කළ පසුත් 60-second resend cooldown එක පවතී.
-
-ඉන්පසු:
+Optional server feature එකක් සක්‍රිය කිරීමට තීරණය කළ පසු පමණක් අදාළ secret prompts පුරවා:
 
 ```bash
 cd functions
@@ -55,20 +59,22 @@ cd ..
 firebase deploy --only functions
 ```
 
-Functions runtime එක Node.js 22 ලෙස සකසා ඇත. Node.js 20 runtime එක 2026-10-30 දින decommission වූ බැවින් එය නැවත සකසන්න එපා. `OTP_PEPPER` එක Email/SMS OTP HMAC සඳහාත් Authenticator recovery seed encryption සඳහාත් භාවිතා වේ; එය වෙනස් කළහොත් දැනට enroll කළ Vault Authenticator recovery seeds නැවත enroll කළ යුතුය.
+Functions runtime එක Node.js 22 ලෙස සකසා ඇත. Email/SMS OTP සඳහා 6-digit code, 5-minute expiry, 60-second resend delay සහ 5 attempts limit ඇත. Authenticator TOTP code එක 30-second window එකක් භාවිතා කරන අතර replay prevention ඇතුළත්ය. Email/phone recovery සඳහා Firebase Authentication user ගේ verified email/phone අවශ්‍ය වේ. Recovery සඳහා පළමුව එම user ගේ encrypted Cloud backup එක upload කර තිබිය යුතුය.
 
-Email/SMS OTP එකට 6-digit code, 5-minute expiry, 60-second resend delay සහ 5 attempts limit ඇත. Authenticator OTP එක 30-second TOTP counter එකක් භාවිතා කරන අතර code එක නැවත භාවිතා කළ නොහැක. Email/phone recovery සඳහා Firebase Authentication user ගේ verified email/phone අනිවාර්ය වේ. Security Center හි “Allow OTP vault recovery” switch එක Cloud Functions මඟින් server-side සුරැකේ. OFF කළ විට Authenticator, Email සහ SMS මාර්ග තුනම backend එකෙන් අවහිර වේ; ON කළ විට නැවත enable වේ. Firebase sign-in MFA enrollment එක වෙනම පවතී; Vault recovery switch එක එය අක්‍රිය නොකරයි. Recovery callable එක OTP එක ලබාගත් signed-in UID එකේ Cloud backup envelope එකම පමණක් decrypt කරයි; වෙනත් user කෙනෙකුගේ backup envelope එකක් යොදාගත නොහැක. OTP recovery සඳහා පළමුව තමන්ගේ encrypted backup එක Cloud Sync මඟින් upload කර තිබිය යුතුය.
+## 3. Google Calendar — Android V3.6.0 free on-device method
 
-## 3. Google Calendar native authorization
+V3.6.0 Android app එකේ Google Calendar connection එක server auth-code exchange එකක් නොව, Android phone එක තුළම සිදුවන Google Play Services `AuthorizationClient` flow එකකි.
 
-Native sign-in සඳහා Google web OAuth Client ID එක සහ Calendar API scope එක අවශ්‍යයි. Cloud Function එකට authorization code exchange කරන්න OAuth client secret එක ද අවශ්‍ය වේ. Android build එකේ Web OAuth client ID එක `google-services.json` හි type 3 client එකට ගැළපිය යුතුය:
+- WebView bridge: `src/native-auth.js` හි `SalaryProCalendarAuthorization`.
+- Native Android bridge: `scripts/patch-android-calendar.py` මඟින් Capacitor sync එකෙන් පසු ජනනය වේ.
+- Permission scope: `https://www.googleapis.com/auth/calendar.events.owned.readonly` (පරිශීලකයාගේම calendar events කියවීම පමණි).
+- Google Play Services මඟින් short-lived access token එකක් ලැබේ; app එක Google Calendar API වෙත සෘජුව request යවයි.
+- Token එක server-side refresh token එකක් ලෙස Firestore තුළ තබන්නේ නැත.
+- **මෙම Android route එකට Firebase Functions, `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` හෝ server authorization code අවශ්‍ය නැහැ.**
 
-```bash
-firebase functions:secrets:set GOOGLE_OAUTH_CLIENT_ID
-firebase functions:secrets:set GOOGLE_OAUTH_CLIENT_SECRET
-```
+Settings → Google Calendar තුළ Connect Calendar තෝරා Salary Pro sign-in එකට සමාන Google account එක තෝරන්න. ඊට පසු වත්මන් මාසය හෝ historical months import කරන්න. Web/PWA fallback එක browser popup/session token භාවිතා කරයි; browser එක නැවත විවෘත කළ විට reconnect කිරීමට සිදු විය හැක.
 
-Google Cloud Console එකේ Google Calendar API enable කරන්න. `https://www.googleapis.com/auth/calendar.readonly` sensitive scope එකක් නිසා public release එකට Google OAuth verification අවශ්‍ය විය හැක. Functions deploy කරන්න.
+Google sign-in සඳහා Android Firebase app configuration එක වෙනමය: GitHub Actions secret `GOOGLE_SERVICES_JSON`, package `lk.salarypro.ultimate` සහ build signing SHA-1 එක නිවැරදිව ගැළපිය යුතුය. Google Calendar API එක project එකේ enable කර තිබිය යුතු අතර import කිරීමේදී internet අවශ්‍ය වේ.
 
 ## 4. Authenticator App Vault Recovery (TOTP)
 
@@ -93,28 +99,27 @@ Cloud backup එක AES-GCM ciphertext ලෙස තබාගනී. සාම�
 
 ## 9. Android notification permissions සහ Google Calendar plugin
 
-- Android 13+ notification permission පළමු reminder schedule කරන විට ඉල්ලයි.
+- Android 13+ හි Notification permission පළමු reminder schedule කරන විට ඉල්ලයි.
 - Android 12+ exact alarm permission අවශ්‍ය විය හැක. Android Settings → Apps → Salary Pro → Alarms & reminders තුළ අවසරය enable කරන්න. මෙය off නම් Android reminder වේලාව ප්‍රමාද කළ හැක.
-- Native Calendar authorization සඳහා Android හි `@shardev/capacitor-google-auth` plugin එක භාවිතා කර server authorization code එක Firebase Function වෙත යවයි. iOS native server-code exchange එක තවම සකසා නැත; iOS හි දැනට web version භාවිතා කරන්න. Refresh token එක පමණක් server-side `calendarTokens` collection එකේ තබයි; app localStorage තුළ refresh token නොතබයි.
-- Google Cloud Console එකේ Calendar API enable කර Web OAuth client secret එක Firebase Functions secrets තුළ පමණක් තබන්න. Client secret එක APK හෝ GitHub source එකට දමන්න එපා.
-- Google Calendar connection එක disconnect කළ විට server refresh token revoke කර delete කරයි.
+- V3.6.0 Android Calendar bridge එක `SalaryProCalendarAuthorization` ලෙස register වේ. Build workflow එක `npx cap sync android` පසු `scripts/patch-android-calendar.py` ධාවනය කර native plugin එක එකතු කරයි.
+- Native Calendar connection/import එක Google Play Services AuthorizationClient සහ short-lived on-device token භාවිතා කරයි. එය Firebase Functions වෙත Calendar authorization code එකක් යවන්නේ නැත.
+- `GOOGLE_OAUTH_CLIENT_ID` සහ `GOOGLE_OAUTH_CLIENT_SECRET` යනු Functions තුළ වෙනම server-side/legacy token broker feature එකකට පමණි; සාමාන්‍ය V3.6.0 Android Calendar import එකට ඒවා සකසන්න අවශ්‍ය නැහැ.
 
 ## 10. Deploy and verify
 
-```bash
-firebase deploy --only firestore:rules,functions
-```
+සාමාන්‍ය offline app, Firebase Google sign-in සහ Android V3.6.0 native Calendar connection සඳහා Cloud Functions deploy කිරීම අවශ්‍ය නැහැ.
 
-පළමුව Firebase secrets සියල්ල සකසා Functions deploy කරන්න. ඉන්පසු GitHub Actions → Build Android APK → Run workflow. APK install කර test account එකකින් Master Password setup, app restart/unlock, Authenticator enrollment, Email/SMS recovery, notification test සහ Google Calendar connection වෙන වෙනම පරීක්ෂා කරන්න. Production payroll data භාවිතයට පෙර encrypted JSON backup එකක් ලබාගෙන restore test කරන්න.
+Optional remote Vault recovery / Email-SMS OTP / server-side token broker features සක්‍රිය කිරීමට පමණක් අදාළ secrets සකසා Functions deploy කරන්න. Firestore Cloud Sync භාවිතා කරන විට consent, Firestore rules සහ backup/restore verification වෙනම සකසන්න. Paid plan එකකට යාමට පෙර billing සහ usage limits පරීක්ෂා කරන්න.
 
+Android APK install කර test account එකකින් Google sign-in, Calendar connect/import, Master Password unlock, biometric lock, local notifications, screen-capture toggle, offline calculations සහ JSON/encrypted backup restore වෙන වෙනම පරීක්ෂා කරන්න. Production payroll data භාවිතයට පෙර වෙනම test backup එකක restore එක සාර්ථක බව තහවුරු කරන්න.
 
-## 10. Android vs iOS support notes
+## 11. Android vs iOS support notes
 
-- මෙම ZIP එකේ GitHub Actions workflow එක Android APK build එක සඳහාය. Native Google Calendar server-authorization-code flow එක Android plugin capability එක මත පදනම් වේ. iOS සඳහා වෙනම iOS OAuth Client ID, reversed client URL scheme, iOS Capacitor project සහ Xcode build/test අවශ්‍යය.
+- මෙම ZIP එකේ GitHub Actions workflow එක Android APK build එක සඳහාය. Native Google Calendar on-device AuthorizationClient flow එක Android plugin capability එක මත පදනම් වේ. iOS සඳහා වෙනම iOS OAuth Client ID, reversed client URL scheme, iOS Capacitor project සහ Xcode build/test අවශ්‍යය.
 - UI එක iPhone-inspired style එකට සකස් කර ඇතත්, Android APK එකක් තුළ iOS system APIs හෝ iOS native app එකක් බවට පත් නොවේ.
 
 
-## 11. V3.5 UI සහ Smart Insights
+## 12. V3.6 UI සහ Smart Insights
 
 - App එකට compact Liquid Glass / iOS-inspired surface, card hierarchy, navigation, settings cards සහ 44px touch targets එකතු කර ඇත.
 - Dashboard හි Smart Insights panel එක අද දින සටහන්, OT පැය/ඇස්තමේන්තුගත OT ගෙවීම, ඉතිරි Casual/Medical leave, ඇස්තමේන්තුගත net salary සහ යෝජිත ඊළඟ ක්‍රියාව පෙන්වයි. මෙය දැනට සුරැකි local records මත ගණනය වන අතර නිල paysheet එකක් නොවේ.
