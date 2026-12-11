@@ -1972,6 +1972,9 @@ body.light .onboarding-shell{background:radial-gradient(ellipse at 10% 0%,rgba(6
       </div>
       <p id="appUpdateStatus" class="subtle text-sm" role="status" aria-live="polite">Tap Check for Updates to check the official release channel.</p>
       <button id="appUpdateCheckButton" class="btn primary w-full" type="button" onclick="checkForAppUpdates(true)">Check for Updates</button>
+      <button id="appUpdateInstallButton" class="btn primary w-full hidden" type="button" onclick="startInAppSalaryProUpdate()">Download &amp; Install Update</button>
+      <button id="appUpdatePermissionButton" class="btn w-full hidden" type="button" onclick="openSalaryProInstallPermissionSettings()">Allow Install Permission</button>
+      <button id="appUpdateContinueInstallButton" class="btn primary w-full hidden" type="button" onclick="continueSalaryProUpdateInstall()">Continue Installation</button>
       <a id="appUpdateDownloadLink" class="btn primary w-full hidden text-center" href="#" target="_blank" rel="noopener noreferrer">Download APK Update</a>
       <a id="appUpdateReleaseLink" class="btn w-full hidden text-center" href="#" target="_blank" rel="noopener noreferrer">View Release Details</a>
     </div>
@@ -2499,6 +2502,10 @@ function setAppPreference(name,enabled){const keys={reducedMotion:'salaryProRedu
 function saveCalendarWeekStart(value){if(value!=='0'&&value!=='1')return false;localStorage.setItem('salaryProWeekStart',value);renderAttendanceCalendar(month());window.SalaryProDiagnostics?.record('info','settings.calendar.week_start_updated',{weekStartsMonday:value==='1'});return true}
 const SALARY_PRO_RELEASE_API='https://api.github.com/repos/sahaninduwara28-debug/Railway-Salary-Calculater/releases/latest';
 let appUpdateCheckBusy=false;
+let latestSalaryProUpdate=null;
+const SALARY_PRO_NOTIFICATION_CHANNEL_ID='salary_pro_reminders_sound_v2';
+const SALARY_PRO_NOTIFICATION_SOUND='salarypro_notification_chime';
+function isNativeSalaryProAndroid(){return window.Capacitor?.getPlatform?.()==='android'}
 function parseAppVersion(value){
  const match=String(value||'').trim().replace(/^v/i,'').match(/^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/);
  return match?{major:Number(match[1]),minor:Number(match[2]),patch:Number(match[3]),pre:match[4]||''}:null;
@@ -2517,10 +2524,57 @@ function trustedReleaseUrl(value){
 }
 function updateUiText(id,value){const el=document.getElementById(id);if(el)el.textContent=value}
 function currentSalaryProVersion(){return document.querySelector('meta[name="application-version"]')?.content||'unknown'}
+function setAppUpdateActionVisibility(id,visible){document.getElementById(id)?.classList.toggle('hidden',!visible)}
+async function startInAppSalaryProUpdate(){
+ const plugin=window.SalaryProUpdater,button=document.getElementById('appUpdateInstallButton');
+ const isSi=lang==='si';
+ if(!latestSalaryProUpdate||!plugin?.downloadAndInstall){updateUiText('appUpdateStatus',isSi?'Native update පහසුකම මෙම APK එකේ නැහැ. Download link එක භාවිත කරන්න.':'The native updater is unavailable in this APK. Use the APK download link instead.');return}
+ try{
+  const permission=await plugin.canInstallPackages();
+  if(!permission?.allowed){setAppUpdateActionVisibility('appUpdatePermissionButton',true);updateUiText('appUpdateStatus',isSi?'මුලින් Salary Pro සඳහා Android තුළින් app install අවසරය ලබා දෙන්න. ඉන්පසු නැවත Install ඔබන්න.':'First allow Salary Pro to install app updates in Android Settings, then tap Download & Install again.');return}
+  setAppUpdateActionVisibility('appUpdatePermissionButton',false);
+  setAppUpdateActionVisibility('appUpdateContinueInstallButton',false);
+  if(button)button.disabled=true;
+  updateUiText('appUpdateStatus',isSi?'නිල APK එක බාගත කර SHA-256 පරීක්ෂා කරමින්…':'Downloading the official APK and verifying its SHA-256 checksum…');
+  const result=await plugin.downloadAndInstall({url:latestSalaryProUpdate.url,sha256:latestSalaryProUpdate.sha256,filename:latestSalaryProUpdate.filename});
+  window.SalaryProDiagnostics?.record('info','app.update.download.started',{version:latestSalaryProUpdate.version,downloadId:result?.downloadId});
+ }catch(error){
+  updateUiText('appUpdateStatus',(isSi?'Update download ආරම්භ කළ නොහැක: ':'Could not start the update download: ')+(error?.message||'Unknown error'));
+  window.SalaryProDiagnostics?.recordError('app.update.download.failed',error,{operation:'download'});
+ }finally{if(button)button.disabled=false}
+}
+async function openSalaryProInstallPermissionSettings(){
+ try{await window.SalaryProUpdater?.openInstallPermissionSettings();updateUiText('appUpdateStatus',lang==='si'?'Android Settings තුළ “Allow from this source” සක්‍රිය කර නැවත App එකට එන්න.':'Enable “Allow from this source” for Salary Pro, return to the app, and tap Download & Install again.')}
+ catch(error){updateUiText('appUpdateStatus','Could not open install permission settings: '+(error?.message||'Unknown error'))}
+}
+async function continueSalaryProUpdateInstall(){
+ try{await window.SalaryProUpdater?.installDownloadedUpdate();updateUiText('appUpdateStatus',lang==='si'?'Android installer එක විවෘත කළා. Update එක තහවුරු කරන්න.':'Android installer opened. Review and confirm the update.')}
+ catch(error){updateUiText('appUpdateStatus','Could not continue installation: '+(error?.message||'Unknown error'))}
+}
+function bindSalaryProUpdaterEvents(){
+ const plugin=window.SalaryProUpdater;if(!plugin?.addListener||window.__salaryProUpdaterEventsBound)return;
+ window.__salaryProUpdaterEventsBound=true;
+ plugin.addListener('updateDownloadStarted',()=>updateUiText('appUpdateStatus',lang==='si'?'APK බාගත වෙමින් පවතී…':'APK download is in progress…'));
+ plugin.addListener('updateDownloadVerified',event=>{
+  setAppUpdateActionVisibility('appUpdateContinueInstallButton',true);
+  updateUiText('appUpdateStatus',lang==='si'?'APK එක SHA-256 මගින් තහවුරු කළා. Android installer එකෙන් ඉදිරියට යන්න.':'APK checksum verified. Android package installer is opening.');
+  window.SalaryProDiagnostics?.record('info','app.update.download.verified',{sha256:event?.sha256});
+ });
+ plugin.addListener('installPermissionRequired',()=>{
+  setAppUpdateActionVisibility('appUpdatePermissionButton',true);
+  updateUiText('appUpdateStatus',lang==='si'?'APK එක බාගත කළා. Install අවසරය ලබා දී Continue Installation ඔබන්න.':'APK downloaded. Allow install permission, then tap Continue Installation.');
+ });
+ plugin.addListener('updateDownloadFailed',event=>{
+  updateUiText('appUpdateStatus',(lang==='si'?'Update අසාර්ථකයි: ':'Update failed: ')+(event?.message||'Unknown error'));
+  window.SalaryProDiagnostics?.recordError('app.update.download.failed',new Error(event?.message||'Native update failed'),{operation:'download'});
+ });
+}
 async function checkForAppUpdates(manual=true){
  const badge=document.getElementById('appUpdateBadge'),button=document.getElementById('appUpdateCheckButton'),download=document.getElementById('appUpdateDownloadLink'),releaseLink=document.getElementById('appUpdateReleaseLink');
  const current=currentSalaryProVersion(),isSi=lang==='si';
  updateUiText('appUpdateCurrentVersion',current);
+ latestSalaryProUpdate=null;
+ for(const id of ['appUpdateInstallButton','appUpdatePermissionButton','appUpdateContinueInstallButton'])setAppUpdateActionVisibility(id,false);
  if(download){download.classList.add('hidden');download.removeAttribute('href')}
  if(releaseLink){releaseLink.classList.add('hidden');releaseLink.removeAttribute('href')}
  if(appUpdateCheckBusy)return;
@@ -2546,6 +2600,9 @@ async function checkForAppUpdates(manual=true){
   const cmp=compareAppVersions(tag,current);
   const pageUrl=trustedReleaseUrl(release.html_url);
   const apk=(Array.isArray(release.assets)?release.assets:[]).find(asset=>/\.apk$/i.test(String(asset.name||''))&&trustedReleaseUrl(asset.browser_download_url));
+  const assetDigest=String(apk?.digest||'').replace(/^sha256:/i,'').trim().toLowerCase();
+  const nativeUpdateReady=!!(apk&&cmp>0&&isNativeSalaryProAndroid()&&window.SalaryProUpdater?.downloadAndInstall&&/^[a-f0-9]{64}$/.test(assetDigest));
+  if(nativeUpdateReady)latestSalaryProUpdate={url:trustedReleaseUrl(apk.browser_download_url),sha256:assetDigest,filename:String(apk.name||'salary-pro-update.apk'),version:tag};
   updateUiText('appUpdateLatestVersion',tag.replace(/^v/i,''));
   const published=release.published_at?new Date(release.published_at):null;
   updateUiText('appUpdatePublishedAt',published&&!Number.isNaN(published.getTime())?'Published: '+published.toLocaleString():'Release publication date unavailable');
@@ -2553,8 +2610,9 @@ async function checkForAppUpdates(manual=true){
   if(pageUrl&&releaseLink){releaseLink.href=pageUrl;releaseLink.classList.remove('hidden')}
   if(cmp>0){
    if(badge)badge.textContent=apk?'UPDATE AVAILABLE':'APK MISSING';
-   updateUiText('appUpdateStatus',apk?(isSi?'අලුත් version එකක් තිබෙනවා. Backup එකක් ගෙන APK එක බාගන්න.':'A newer version is available. Back up your data before downloading the APK.'):(isSi?'අලුත් version එකක් නිකුත් කරලා, නමුත් APK එක attach කරලා නැහැ.':'A newer version is published, but the APK file is not attached yet.'));
-   if(apk&&download){download.href=trustedReleaseUrl(apk.browser_download_url);download.classList.remove('hidden')}
+   updateUiText('appUpdateStatus',apk?(nativeUpdateReady?(isSi?'තහවුරු කළ update එකක් තිබෙනවා. Backup එකක් ගෙන Download & Install ඔබන්න.':'A verified update is available. Back up your data, then tap Download & Install.'):(isSi?'අලුත් version එකක් තිබෙනවා. Backup එකක් ගෙන APK එක බාගන්න.':'A newer version is available. Back up your data before downloading the APK.')):(isSi?'අලුත් version එකක් නිකුත් කරලා, නමුත් APK එක attach කරලා නැහැ.':'A newer version is published, but the APK file is not attached yet.'));
+   if(nativeUpdateReady)setAppUpdateActionVisibility('appUpdateInstallButton',true);
+   else if(apk&&download){download.href=trustedReleaseUrl(apk.browser_download_url);download.classList.remove('hidden')}
   }else if(cmp===0){
    if(badge)badge.textContent='UP TO DATE';
    updateUiText('appUpdateStatus',isSi?'ඔබ භාවිතා කරන්නේ නවතම version එකයි.':'You are using the latest published version.');
@@ -4430,6 +4488,12 @@ function loadNotificationSettings(){
  set('notifyAttendanceEnabled',saved.attendance!==false);set('notifyAttendanceTime',saved.attendanceTime||'07:30');set('notifySalaryEnabled',saved.salary!==false);set('notifySalaryDay',saved.salaryDay||25);set('notifyOtEnabled',saved.ot===true);set('notifyOtTime',saved.otTime||'18:00');set('notifyWeeklyEnabled',saved.weekly===true);
 }
 function readNotificationSettings(){return {attendance:document.getElementById('notifyAttendanceEnabled')?.checked??false,attendanceTime:document.getElementById('notifyAttendanceTime')?.value||'07:30',salary:document.getElementById('notifySalaryEnabled')?.checked??false,salaryDay:Math.max(1,Math.min(28,Number(document.getElementById('notifySalaryDay')?.value)||25)),ot:document.getElementById('notifyOtEnabled')?.checked??false,otTime:document.getElementById('notifyOtTime')?.value||'18:00',weekly:document.getElementById('notifyWeeklyEnabled')?.checked??false};}
+function salaryProNotificationSoundOptions(){return isNativeSalaryProAndroid()?{channelId:SALARY_PRO_NOTIFICATION_CHANNEL_ID,sound:SALARY_PRO_NOTIFICATION_SOUND}:{sound:SALARY_PRO_NOTIFICATION_SOUND+'.wav'};}
+async function ensureSalaryProNotificationChannel(plugin){
+ if(!isNativeSalaryProAndroid())return;
+ if(!plugin?.createChannel)throw new Error('This APK cannot create the new audible notification channel. Install the updated Salary Pro APK.');
+ await plugin.createChannel({id:SALARY_PRO_NOTIFICATION_CHANNEL_ID,name:'Salary Pro Reminders',description:'Audible attendance, payday, overtime and weekly reminders.',importance:4,vibration:true,visibility:1,sound:SALARY_PRO_NOTIFICATION_SOUND});
+}
 async function requestSalaryProNotificationPermission(){
  const status=document.getElementById('notificationPermissionStatus')||document.getElementById('notificationScheduleStatus');
  const label=value=>lang==='si'?(value==='granted'?'ලබා දී ඇත':value==='denied'?'ප්‍රතික්ෂේප කර ඇත':'තීරණය කර නැත'):value;
@@ -4468,7 +4532,9 @@ async function saveNotificationSchedule(silent=false){
   const allowed=await requestSalaryProNotificationPermission();if(!allowed)throw new Error('Notification permission was not granted.');
   await cancelNotificationSchedule(true,true);
   const notifications=[];
-  const add=(id,title,body,date)=>{if(date instanceof Date&&date>new Date())notifications.push({id,title,body,schedule:{at:date,allowWhileIdle:false},sound:null});};
+  await ensureSalaryProNotificationChannel(plugin);
+  const soundOptions=salaryProNotificationSoundOptions();
+  const add=(id,title,body,date)=>{if(date instanceof Date&&date>new Date())notifications.push({id,title,body,schedule:{at:date,allowWhileIdle:false},...soundOptions});};
   if(settings.attendance)for(let i=0;i<30;i++)add(5200+i,'Attendance reminder','Remember to record today’s duty, leave and overtime.',nextClockTime(settings.attendanceTime,i));
   if(settings.salary){const first=nextLocalDate(settings.salaryDay,9,0,0)<=new Date()?1:0;for(let i=0;i<12;i++)add(5240+i,'Salary reminder','Review your salary details and paysheet for this month.',nextLocalDate(settings.salaryDay,9,0,first+i));}
   if(settings.ot){const [oh,om]=settings.otTime.split(':').map(Number);const first=nextLocalDate(5,oh,om,0)<=new Date()?1:0;for(let i=0;i<12;i++)add(5260+i,'OT payout check','Review your overtime payout ledger and mark payments received.',nextLocalDate(5,oh,om,first+i));}
@@ -4484,7 +4550,7 @@ async function saveNotificationSchedule(silent=false){
 }
 async function sendTestNotification(){
  const plugin=window.SalaryProLocalNotifications||window.Capacitor?.Plugins?.LocalNotifications;
- try{if(plugin?.schedule){const granted=await requestSalaryProNotificationPermission();if(!granted)throw new Error('Notification permission is not granted.');await plugin.schedule({notifications:[{id:5399,title:'Salary Pro test notification',body:'Your local notifications are working.',schedule:{at:new Date(Date.now()+5000)}}]});document.getElementById('notificationScheduleStatus').textContent='Test reminder scheduled for about 5 seconds from now.';}
+ try{if(plugin?.schedule){const granted=await requestSalaryProNotificationPermission();if(!granted)throw new Error('Notification permission is not granted.');await ensureSalaryProNotificationChannel(plugin);await plugin.schedule({notifications:[{id:5399,title:'Salary Pro test notification',body:'Your local notifications are working.',schedule:{at:new Date(Date.now()+5000)},...salaryProNotificationSoundOptions()}]});document.getElementById('notificationScheduleStatus').textContent='Test reminder scheduled for about 5 seconds from now.';}
  else if('Notification'in window&&Notification.permission==='granted'){new Notification('Salary Pro test notification',{body:'Your browser notification permission is working.'});}else throw new Error('Install the native app to test scheduled notifications.');}
  catch(e){alert('Test notification failed: '+e.message);}
 }
@@ -4613,7 +4679,7 @@ function clearSensitiveDialogFields(){
  const mfaBody=document.getElementById('mfaSetupBody');if(mfaBody)mfaBody.textContent='';
 }
 ['masterPasswordDialog','vaultTotpSetupDialog','recoveryOtpDialog','mfaSetupDialog'].forEach(id=>document.getElementById(id)?.addEventListener('close',clearSensitiveDialogFields));
-updateLiveClock();setInterval(updateLiveClock,1000);setInterval(()=>autoCalendarSync(false),60*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoCalendarSync(false)});
+bindSalaryProUpdaterEvents();updateLiveClock();setInterval(updateLiveClock,1000);setInterval(()=>autoCalendarSync(false),60*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoCalendarSync(false)});
 if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')){
  window.addEventListener('load',async()=>{
   if(isNativeCapacitor()){
@@ -4870,7 +4936,8 @@ async function sallyConfirmAction(){
    const plugin=window.SalaryProLocalNotifications||window.Capacitor?.Plugins?.LocalNotifications;if(!plugin?.schedule)throw new Error('Native scheduled notifications are unavailable in this build.');
    const allowed=await requestSalaryProNotificationPermission();if(!allowed)throw new Error('Notification permission was not granted.');
    let seq=Number(localStorage.getItem('salaryProSallyReminderSeq')||0),id=5400+(seq%500);
-   await plugin.schedule({notifications:[{id,title:'Sally reminder',body:'Sally reminder: '+action.title,schedule:{at:action.date,allowWhileIdle:true},sound:null}]});
+   await ensureSalaryProNotificationChannel(plugin);
+   await plugin.schedule({notifications:[{id,title:'Sally reminder',body:'Sally reminder: '+action.title,schedule:{at:action.date,allowWhileIdle:true},...salaryProNotificationSoundOptions()}]});
    localStorage.setItem('salaryProSallyReminderSeq',String(seq+1));
    let list=[];try{list=JSON.parse(localStorage.getItem('salaryProSallyReminders')||'[]')}catch{}
    list.push({id,title:action.title,at:action.date.toISOString()});localStorage.setItem('salaryProSallyReminders',JSON.stringify(list.slice(-50)));
