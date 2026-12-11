@@ -278,12 +278,28 @@ async function decryptBackup(envelope, env) {
 }
 async function readUser(env, token, uid) {
   if (!/^[A-Za-z0-9_-]{1,128}$/.test(uid)) throw new Error("invalid_uid");
-  const doc = await firestoreRequest(`${firestoreRoot(env)}/users/${encodeURIComponent(uid)}`, token);
+  const doc = await firestoreRequest(firestoreRoot(env) + "/users/" + encodeURIComponent(uid), token);
   const record = decodeFields(doc.fields);
   if (!hasVerifiedCloudConsent(record, uid)) throw new Error("consent_not_verified");
   const state = record.encryptedBackup ? await decryptBackup(record.encryptedBackup, env) : (record.state || null);
   await writeAudit(env, token, { adminUid: ADMIN_UID, targetUid: uid, action: "read_user_backup" });
   return { uid, email: record.email || null, state, encrypted: !!record.encryptedBackup, updatedAt: record.updatedAt || null };
+}
+async function readUserSummary(env, token, uid) {
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(uid)) throw new Error("invalid_uid");
+  const doc = await firestoreRequest(firestoreRoot(env) + "/users/" + encodeURIComponent(uid), token);
+  const record = decodeFields(doc.fields);
+  if (!hasVerifiedCloudConsent(record, uid)) throw new Error("consent_not_verified");
+
+  // Decrypt one consented user only to extract the profile label.
+  // Salary, attendance, OT and paysheet records are never returned by this endpoint.
+  const state = record.encryptedBackup ? await decryptBackup(record.encryptedBackup, env) : (record.state || {});
+  const root = state && typeof state === "object" ? state : {};
+  const profile = root.profile || root.state?.profile || root.appState?.profile || root.payload?.profile || {};
+  const displayName = profile.name || profile.fullName || profile.displayName || null;
+  const employeeId = profile.employeeId || null;
+  await writeAudit(env, token, { adminUid: ADMIN_UID, targetUid: uid, action: "read_user_profile_summary" });
+  return { uid, displayName, employeeId };
 }
 export default {
   async fetch(request, env) {
@@ -302,6 +318,10 @@ export default {
       if (url.pathname === "/admin/user" && request.method === "POST") {
         const body = await request.json();
         return json(await readUser(env, token, String(body.uid || "")), 200, cors);
+      }
+      if (url.pathname === "/admin/user-summary" && request.method === "POST") {
+        const body = await request.json();
+        return json(await readUserSummary(env, token, String(body.uid || "")), 200, cors);
       }
       return json({ error: "not_found" }, 404, cors);
     } catch (error) {

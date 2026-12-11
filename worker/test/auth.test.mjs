@@ -39,6 +39,48 @@ const env = {
     private_key: servicePrivatePem
   })
 };
+const recoveryPair = await crypto.subtle.generateKey(
+  { name: "RSA-OAEP", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" },
+  true,
+  ["encrypt", "decrypt"]
+);
+const recoveryPrivateDer = new Uint8Array(await crypto.subtle.exportKey("pkcs8", recoveryPair.privateKey));
+let recoveryBinary = "";
+for (const byte of recoveryPrivateDer) recoveryBinary += String.fromCharCode(byte);
+const recoveryPrivatePem = "-----" + "BEGIN PRIVATE KEY" + "-----\n" +
+  btoa(recoveryBinary).match(/.{1,64}/g).join("\n") +
+  "\n-----" + "END PRIVATE KEY" + "-----";
+env.VAULT_RECOVERY_PRIVATE_KEY = recoveryPrivatePem;
+
+function firestoreValue(value) {
+  if (value === null || value === undefined) return { nullValue: "NULL_VALUE" };
+  if (typeof value === "boolean") return { booleanValue: value };
+  if (typeof value === "number") return Number.isInteger(value) ? { integerValue: String(value) } : { doubleValue: value };
+  if (typeof value === "string") return { stringValue: value };
+  if (Array.isArray(value)) return { arrayValue: { values: value.map(firestoreValue) } };
+  return { mapValue: { fields: Object.fromEntries(Object.entries(value).map(([key, child]) => [key, firestoreValue(child)])) } };
+}
+function firestoreFields(value) {
+  return Object.fromEntries(Object.entries(value).map(([key, child]) => [key, firestoreValue(child)]));
+}
+async function makeEncryptedBackup(state) {
+  const dataKey = crypto.getRandomValues(new Uint8Array(32));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const aesKey = await crypto.subtle.importKey("raw", dataKey, "AES-GCM", false, ["encrypt"]);
+  const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv, tagLength: 128 }, aesKey, new TextEncoder().encode(JSON.stringify(state)));
+  const wrappedKey = await crypto.subtle.encrypt({ name: "RSA-OAEP" }, recoveryPair.publicKey, dataKey);
+  const b64 = value => Buffer.from(value).toString("base64");
+  return { format: "salarypro-vault-v1", algorithm: "AES-256-GCM", recovery: { wrappedKey: b64(wrappedKey) }, dataIv: b64(iv), ciphertext: b64(ciphertext) };
+}
+function makeUserDocument(uid, fields) {
+  return {
+    name: "projects/" + projectId + "/databases/(default)/documents/users/" + uid,
+    fields: firestoreFields({
+      privacyConsent: { accepted: true, version: "salarypro-cloud-consent-v1", userUid: uid, acceptedAt: "2026-12-11T00:00:00.000Z" },
+      ...fields
+    })
+  };
+}
 
 function base64url(value) {
   return Buffer.from(value).toString("base64url");
@@ -84,6 +126,13 @@ function mockGoogleAndFirestore(queryRows = [], options = {}) {
         headers: { "content-type": "application/json" }
       });
     }
+    if (url.includes("/documents/users/")) {
+      if (!options.userDocument) throw new Error("Missing mocked Firestore user document.");
+      return new Response(JSON.stringify(options.userDocument), {
+        status: options.userStatus || 200,
+        headers: { "content-type": "application/json" }
+      });
+    }
     if (url.includes("/adminVaultAudit")) {
       return new Response(JSON.stringify({ name: "test-audit-record" }), {
         status: options.auditStatus || 200, headers: { "content-type": "application/json" }
@@ -100,6 +149,17 @@ function makeRequest(token) {
       ...(token ? { Authorization: "Bearer " + token } : {}),
       Origin: origin
     }
+  });
+}
+function makePostRequest(token, path, body) {
+  return new Request("https://salarypro-admin-api.test" + path, {
+    method: "POST",
+    headers: {
+      ...(token ? { Authorization: "Bearer " + token } : {}),
+      Origin: origin,
+      "content-type": "application/json"
+    },
+    body: JSON.stringify(body)
   });
 }
 
@@ -211,4 +271,49 @@ test("identifies Firestore audit-log write permission errors", async () => {
   const response = await worker.fetch(makeRequest(token), env);
   assert.equal(response.status, 500);
   assert.deepEqual(await response.json(), { error: "audit_write_failed_403" });
+});
+
+test("returns only a consented encrypted user profile summary", async () => {
+  const uid = "consented-user-encrypted";
+  const envelope = await makeEncryptedBackup({
+    profile: { name: "Encrypted Example User", employeeId: "E-204" },
+    entries: [{ date: "2026-12-01", hours: 5 }],
+    history: [{ month: "2026-11", netPay: 123456 }],
+    paysheets: [{ id: "private-slip" }]
+  });
+  const userDocument = makeUserDocument(uid, { encryptedBackup: envelope, dataEncrypted: true });
+  mockGoogleAndFirestore([], { userDocument });
+  const token = await makeIdToken(adminUid);
+  const response = await worker.fetch(makePostRequest(token, "/admin/user-summary", { uid }), env);
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.deepEqual(payload, { uid, displayName: "Encrypted Example User", employeeId: "E-204" });
+  assert.equal(JSON.stringify(payload).includes("123456"), false);
+  assert.equal(JSON.stringify(payload).includes("private-slip"), false);
+  assert.equal(JSON.stringify(payload).includes("entries"), false);
+});
+
+test("returns a legacy plaintext user profile summary without exposing state", async () => {
+  const uid = "consented-user-legacy-summary";
+  const userDocument = makeUserDocument(uid, {
+    state: { profile: { fullName: "Legacy Summary User", employeeId: "E-305" }, entries: [{ hours: 8 }] }
+  });
+  mockGoogleAndFirestore([], { userDocument });
+  const token = await makeIdToken(adminUid);
+  const response = await worker.fetch(makePostRequest(token, "/admin/user-summary", { uid }), env);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { uid, displayName: "Legacy Summary User", employeeId: "E-305" });
+});
+
+test("does not return a profile summary without verified cloud consent", async () => {
+  const uid = "unconsented-user";
+  const userDocument = makeUserDocument(uid, {
+    state: { profile: { name: "Must Not Be Returned" } },
+    privacyConsent: { accepted: false, version: "salarypro-cloud-consent-v1", userUid: uid, acceptedAt: "2026-12-11T00:00:00.000Z" }
+  });
+  mockGoogleAndFirestore([], { userDocument });
+  const token = await makeIdToken(adminUid);
+  const response = await worker.fetch(makePostRequest(token, "/admin/user-summary", { uid }), env);
+  assert.equal(response.status, 403);
+  assert.deepEqual(await response.json(), { error: "consent_not_verified" });
 });
