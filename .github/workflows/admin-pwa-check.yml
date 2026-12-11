@@ -10,6 +10,7 @@ on:
       - fix/admin-records-immediate-lock
       - fix/admin-callable-list-compatibility
       - fix/admin-functions-metadata-pagination
+      - fix/admin-pwa-worker-user-records-v1
   pull_request:
     branches:
       - rebuild/salary-pro-build-197
