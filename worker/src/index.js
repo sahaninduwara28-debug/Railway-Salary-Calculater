@@ -222,7 +222,8 @@ async function listConsentUsers(env, token, cursor) {
       employeeId: profile.employeeId || null,
       updatedAt: record.updatedAt || record.lastUpdated || record.lastSync || record.syncedAt || null,
       privacyConsent: record.privacyConsent,
-      encryptedBackup: !!record.encryptedBackup
+      encryptedBackup: !!record.encryptedBackup,
+      backupAvailable: !!record.encryptedBackup || !!record.state
     });
   }
   const nextCursor = docs.length === 100 ? docs[docs.length - 1].name.split("/").pop() : null;
