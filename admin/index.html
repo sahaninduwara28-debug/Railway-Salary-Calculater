@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#071321">
-<meta name="application-version" content="3.6.0-admin.9">
+<meta name="application-version" content="3.6.0-admin.10">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="./icon-192.png">
@@ -275,10 +275,10 @@ input,select{width:100%;min-height:46px;background:var(--surface3);border:1px so
   <div class="settings-subpage-header"><button type="button" class="back-settings" data-settings-back>‹ <span data-en="Settings" data-si="සැකසුම්">Settings</span></button><div><h3 data-en="PWA &amp; Diagnostics" data-si="PWA සහ දෝෂ පරීක්ෂාව">PWA & Diagnostics</h3><p class="muted small">Admin PWA environment status සහ cache refresh.</p></div></div>
   <div class="panel setting-panel">
    <div class="grid">
-    <div class="kv"><small data-en="Admin PWA build" data-si="Admin PWA අනුවාදය">Admin PWA build</small><b id="pwaVersion">3.6.0-admin.8</b></div>
+    <div class="kv"><small data-en="Admin PWA build" data-si="Admin PWA අනුවාදය">Admin PWA build</small><b id="pwaVersion">3.6.0-admin.10</b></div>
     <div class="kv"><small data-en="Network" data-si="ජාලය">Network</small><b id="pwaNetwork">Checking…</b></div>
     <div class="kv"><small data-en="Service Worker" data-si="Service Worker">Service Worker</small><b id="pwaWorkerStatus">Checking…</b></div>
-    <div class="kv"><small data-en="Cache name" data-si="Cache නම">Cache name</small><b id="pwaCacheName">salary-pro-admin-shell-v9</b></div>
+    <div class="kv"><small data-en="Cache name" data-si="Cache නම">Cache name</small><b id="pwaCacheName">salary-pro-admin-shell-v11</b></div>
    </div>
    <p id="pwaDiagnosticsStatus" class="status" role="status" aria-live="polite" data-en="Loading PWA status…" data-si="PWA තත්ත්වය ලබාගනිමින්…">Loading PWA status…</p>
    <div class="actions"><button id="refreshPwaStatusBtn" type="button" data-en="↻ Refresh Status" data-si="↻ තත්ත්වය යාවත්කාලීන කරන්න">↻ Refresh Status</button><button class="primary" id="updateAdminPwaBtn" type="button" data-en="Check for PWA Update" data-si="PWA යාවත්කාලීන පරීක්ෂා කරන්න">Check for PWA Update</button></div>
@@ -322,8 +322,8 @@ const firebaseConfig={
 const ADMIN_UID="1X8eXTwV5Aa1JX8EzgOYdbF7Gpr2";
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 const $=id=>document.getElementById(id);
-const ADMIN_PWA_VERSION="3.6.0-admin.9";
-const ADMIN_CACHE_NAME="salary-pro-admin-shell-v10";
+const ADMIN_PWA_VERSION="3.6.0-admin.10";
+const ADMIN_CACHE_NAME="salary-pro-admin-shell-v11";
 const WORKER_API_BASE="https://salarypro-admin-api.sahaninduwara28.workers.dev";
 async function workerRequest(path,options={}){
  const user=auth.currentUser;
@@ -428,12 +428,22 @@ function renderList(){
  <small>${consentYes(u)?"● Consent Accepted":"● Consent unverified"}</small></button>`).join(""):'<div class="empty">පරිශීලකයන් හමු නොවීය.</div>';
  document.querySelectorAll(".user[data-uid]").forEach(el=>el.addEventListener("click",()=>selectUser(el.dataset.uid)));
 }
+function localSummaryStats(u){
+ return {attendanceCount:entriesOf(u).length,otHours:totalOT(u),salaryHistoryCount:historyOf(u).length,payslipCount:slipsOf(u).length};
+}
+function summaryStatsOf(u){
+ if(u?._summaryStats)return u._summaryStats;
+ if(u?._decryptedState||u?.state)return localSummaryStats(u);
+ if(u?.backupAvailable===false)return {attendanceCount:0,otHours:0,salaryHistoryCount:0,payslipCount:0};
+ return null;
+}
 function renderStats(){
  $("userCount").textContent=users.length;
- $("entryCount").textContent=users.reduce((n,u)=>n+entriesOf(u).length,0);
- $("otHours").textContent=users.reduce((n,u)=>n+totalOT(u),0).toFixed(1);
- $("slipCount").textContent=users.reduce((n,u)=>n+slipsOf(u).length,0);
- $("historyCount").textContent=users.reduce((n,u)=>n+historyOf(u).length,0);
+ const summaries=users.map(summaryStatsOf),complete=summaries.every(Boolean);
+ $("entryCount").textContent=complete?summaries.reduce((n,s)=>n+number(s.attendanceCount),0):"—";
+ $("otHours").textContent=complete?summaries.reduce((n,s)=>n+number(s.otHours),0).toFixed(1):"—";
+ $("slipCount").textContent=complete?summaries.reduce((n,s)=>n+number(s.payslipCount),0):"—";
+ $("historyCount").textContent=complete?summaries.reduce((n,s)=>n+number(s.salaryHistoryCount),0):"—";
  $("consentCount").textContent=users.filter(consentYes).length;
  const ds=users.map(u=>dateOf(syncOf(u))).filter(Boolean).sort((a,b)=>b-a);
  $("latestSync").textContent=ds[0]?ds[0].toLocaleDateString():"—";
@@ -488,9 +498,10 @@ async function loadSelectedUserData(uid){
   const result=await workerRequest("/admin/user",{method:"POST",body:JSON.stringify({uid})});
   if(!selectedUser||selectedUser.__uid!==uid)return;
   selectedUser._decryptedState=result.state||{};
+  selectedUser._summaryStats=localSummaryStats(selectedUser);
   selectedUser._detailLoadStatus=entriesOf(selectedUser).length?entriesOf(selectedUser).length+" cloud records loaded.":"Encrypted backup opened. This backup currently contains no attendance / OT records.";
   selectedUser._detailLoadError="";
-  const cacheIndex=users.findIndex(u=>u.__uid===uid);if(cacheIndex>=0)users[cacheIndex]._decryptedState=selectedUser._decryptedState;
+  const cacheIndex=users.findIndex(u=>u.__uid===uid);if(cacheIndex>=0){users[cacheIndex]._decryptedState=selectedUser._decryptedState;users[cacheIndex]._summaryStats=selectedUser._summaryStats;}
   renderStats();renderList();renderDetails();
   status("loadStatus","Encrypted backup එක audit log සමඟ සාර්ථකව විවෘත කළා.","success");
  }catch(e){
@@ -552,27 +563,35 @@ $("exportUsers").addEventListener("click",exportUsersCsv);
 function hasDisplayName(user){
  return !!(val(profileOf(user),["name","fullName","displayName"])||val(user,["displayName"]));
 }
-async function hydrateMissingUserNames(items){
- const pending=items.filter(item=>item?.encryptedBackup&&!hasDisplayName(item)&&item.__uid);
- if(!pending.length)return;
- let cursor=0;
+async function hydrateUserSummaries(items){
+ const pending=items.filter(item=>item?.backupAvailable&&item.__uid&&!item._summaryStats);
+ if(!pending.length)return {completed:0,failed:0};
+ let cursor=0,completed=0,failed=0;
  const fetchNext=async()=>{
   while(cursor<pending.length){
    const target=pending[cursor++];
    try{
     const result=await workerRequest("/admin/user-summary",{method:"POST",body:JSON.stringify({uid:target.__uid})});
-    if(result.uid===target.__uid){
-     if(typeof result.displayName==="string"&&result.displayName.trim())target.displayName=result.displayName.trim();
-     if(result.employeeId&&!target.employeeId)target.employeeId=result.employeeId;
-    }
+    if(result.uid!==target.__uid)throw new Error("Summary UID mismatch.");
+    if(typeof result.displayName==="string"&&result.displayName.trim())target.displayName=result.displayName.trim();
+    if(result.employeeId&&!target.employeeId)target.employeeId=result.employeeId;
+    const values=["attendanceCount","otHours","salaryHistoryCount","payslipCount"];
+    if(!values.every(key=>Number.isFinite(Number(result[key]))))throw new Error("Incomplete dashboard summary.");
+    target._summaryStats={
+     attendanceCount:Math.max(0,Number(result.attendanceCount)),
+     otHours:Math.max(0,Number(result.otHours)),
+     salaryHistoryCount:Math.max(0,Number(result.salaryHistoryCount)),
+     payslipCount:Math.max(0,Number(result.payslipCount))
+    };
+    target._summaryLoadError="";completed++;
    }catch(error){
-    target._summaryLoadError=error?.code||"summary_unavailable";
+    target._summaryLoadError=error?.code||error?.message||"summary_unavailable";failed++;
    }
   }
  };
- // A small concurrency limit avoids bursts while each summary decrypts one record.
+ // Keep at most two per-user decrypt-and-count requests in flight.
  await Promise.all(Array.from({length:Math.min(2,pending.length)},()=>fetchNext()));
- renderList();
+ return {completed,failed};
 }
 async function loadUsers(reset=true){
  const isReset=reset!==false;
@@ -597,19 +616,23 @@ async function loadUsers(reset=true){
    const previous=selectedUser,refreshed=users.find(user=>user.__uid===previous.__uid)||null;
    if(refreshed){
     if(previous._decryptedState)refreshed._decryptedState=previous._decryptedState;
+    if(previous._summaryStats)refreshed._summaryStats=previous._summaryStats;
     refreshed._detailLoadStatus=previous._detailLoadStatus||"";
     refreshed._detailLoadError=previous._detailLoadError||"";
    }
    selectedUser=refreshed;
   }
+  renderList();renderDetails();
+  const summaryResult=await hydrateUserSummaries(incoming);
   renderStats();renderList();renderDetails();
-  await hydrateMissingUserNames(incoming);
   if(isReset)await loadSallyAiAnalytics();
   const message=users.length
    ?users.length+" දෙනෙකුගේ වලංගු Cloud Consent සහිත දත්ත ලබාගත්තා."+(nextCursor?" තවත් ගිණුම් තිබේ.":"")
    :"තවම Consent තහවුරු කළ Cloud ගිණුම් හමු නොවීය. සේවකයාගේ app එකේ Cloud Sync/Consent සක්‍රීයද පරීක්ෂා කරන්න.";
   status("loadStatus",message,users.length?"success":"");
-  status("adminDataStatus",message,users.length?"success":"");
+  status("adminDataStatus",summaryResult.failed
+   ?message+" Dashboard totals are incomplete: "+summaryResult.failed+" user summary request(s) failed."
+   :message,summaryResult.failed?"error":(users.length?"success":""));
  }catch(e){
   console.error("Admin cloud user-list request failed:",e);
   const code=e?.code||"worker_api";
