@@ -30,3 +30,6 @@ window.SalaryProTextToSpeech = TextToSpeech;
 // Android Calendar permission is handled on-device by Google Play services AuthorizationClient.
 import { registerPlugin } from '@capacitor/core';
 window.SalaryProCalendarAuthorization = registerPlugin('SalaryProCalendarAuthorization');
+
+// Native, checksum-verified Android APK updater (system installer confirmation remains required).
+window.SalaryProUpdater = registerPlugin('SalaryProUpdater');
