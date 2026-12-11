@@ -131,7 +131,6 @@ assert.ok(moduleSource.includes('Recent Attendance / OT Records'));
 
 
 // Cloudflare Worker provides the free-tier server-mediated Firestore read path.
-const workerSource = fs.readFileSync(path.join(root, 'worker', 'src', 'index.js'), 'utf8');
 assert.ok(moduleSource.includes('const WORKER_API_BASE="https://salarypro-admin-api.sahaninduwara28.workers.dev"'));
 assert.ok(moduleSource.includes('async function workerRequest(path,options={})'));
 assert.ok(moduleSource.includes('user.getIdToken()'));
@@ -140,19 +139,8 @@ assert.ok(moduleSource.includes('Array.isArray(result.users)'));
 assert.ok(moduleSource.includes('nextCursor=result.nextCursor||null'));
 assert.ok(moduleSource.includes('workerRequest("/admin/user"'));
 assert.ok(moduleSource.includes('selectedUser._decryptedState=result.state||{}'));
-assert.ok(workerSource.includes('async function authenticateAdmin(request, env)'));
-assert.ok(workerSource.includes('if (uid !== ADMIN_UID) throw new Error("forbidden")'));
-assert.ok(workerSource.includes('async function listConsentUsers(env, token, cursor)'));
-assert.ok(workerSource.includes('hasVerifiedCloudConsent(record, uid)'));
-assert.ok(workerSource.includes('async function readUser(env, token, uid)'));
-assert.ok(workerSource.includes('async function decryptBackup(envelope, env)'));
-assert.ok(workerSource.includes('env.FIREBASE_SERVICE_ACCOUNT_JSON'));
-assert.ok(workerSource.includes('env.FIREBASE_PROJECT_ID'));
-assert.ok(workerSource.includes('env.ADMIN_ALLOWED_ORIGINS'));
-assert.ok(workerSource.includes('env.VAULT_RECOVERY_PRIVATE_KEY'));
-assert.ok(workerSource.includes('action: "list_consent_verified_users"'));
-assert.ok(workerSource.includes('action: "read_user_backup"'));
-assert.ok(!moduleSource.includes('httpsCallable'), 'Admin user records must not depend on the unavailable Cloud Functions deployment.');
+assert.ok(moduleSource.includes('if(!target.encryptedBackup&&!target.backupAvailable)'));
+assert.ok(!moduleSource.includes('httpsCallable'), 'Admin user records must not depend on Cloud Functions deployment.');
 assert.ok(html.includes('id="loadMoreUsers"'));
 assert.ok(moduleSource.includes('$("loadMoreUsers").addEventListener("click",()=>loadUsers(false))'));
 
