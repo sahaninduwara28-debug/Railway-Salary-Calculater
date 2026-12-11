@@ -17,7 +17,7 @@ Firebase Admin ID tokens are now verified locally with RS256 using Google's rota
 
 ## Worker variables
 - `FIREBASE_PROJECT_ID` = `railway-salary-calculato-1fd86`
-- `ADMIN_ALLOWED_ORIGINS` = exact comma-separated trusted origins, e.g. `https://sahaninduwara28-debug.github.io,https://salarypro-admin-<your-host>.web.app`
+- `ADMIN_ALLOWED_ORIGINS` = exact comma-separated trusted origins, e.g. `https://sahaninduwara28-debug.github.io,https://salarypro-admin-1fd86.web.app`
 
 ## Important safety notes
 - Do not deploy until the service account has only the Firestore permissions needed and the RSA private key is verified to match the app's configured public key.
