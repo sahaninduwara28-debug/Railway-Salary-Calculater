@@ -277,7 +277,10 @@ test("returns only a consented encrypted user profile summary", async () => {
   const uid = "consented-user-encrypted";
   const envelope = await makeEncryptedBackup({
     profile: { name: "Encrypted Example User", employeeId: "E-204" },
-    entries: [{ date: "2026-12-01", hours: 5 }],
+    entries: [
+      { type: "attendance", date: "2026-12-01" },
+      { type: "ot", date: "2026-12-02", hours: 18 }
+    ],
     history: [{ month: "2026-11", netPay: 123456 }],
     paysheets: [{ id: "private-slip" }]
   });
@@ -287,7 +290,7 @@ test("returns only a consented encrypted user profile summary", async () => {
   const response = await worker.fetch(makePostRequest(token, "/admin/user-summary", { uid }), env);
   assert.equal(response.status, 200);
   const payload = await response.json();
-  assert.deepEqual(payload, { uid, displayName: "Encrypted Example User", employeeId: "E-204" });
+  assert.deepEqual(payload, { uid, displayName: "Encrypted Example User", employeeId: "E-204", attendanceCount: 2, otHours: 18, salaryHistoryCount: 1, payslipCount: 1 });
   assert.equal(JSON.stringify(payload).includes("123456"), false);
   assert.equal(JSON.stringify(payload).includes("private-slip"), false);
   assert.equal(JSON.stringify(payload).includes("entries"), false);
@@ -296,13 +299,18 @@ test("returns only a consented encrypted user profile summary", async () => {
 test("returns a legacy plaintext user profile summary without exposing state", async () => {
   const uid = "consented-user-legacy-summary";
   const userDocument = makeUserDocument(uid, {
-    state: { profile: { fullName: "Legacy Summary User", employeeId: "E-305" }, entries: [{ hours: 8 }] }
+    state: {
+      profile: { fullName: "Legacy Summary User", employeeId: "E-305" },
+      attendanceRecords: { day1: { type: "attendance" }, day2: { type: "ot", hours: 3.5 } },
+      salarySnapshots: [{ month: "2026-10" }],
+      payslips: [{ id: "legacy-slip" }, { id: "legacy-slip-2" }]
+    }
   });
   mockGoogleAndFirestore([], { userDocument });
   const token = await makeIdToken(adminUid);
   const response = await worker.fetch(makePostRequest(token, "/admin/user-summary", { uid }), env);
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { uid, displayName: "Legacy Summary User", employeeId: "E-305" });
+  assert.deepEqual(await response.json(), { uid, displayName: "Legacy Summary User", employeeId: "E-305", attendanceCount: 2, otHours: 3.5, salaryHistoryCount: 1, payslipCount: 2 });
 });
 
 test("does not return a profile summary without verified cloud consent", async () => {

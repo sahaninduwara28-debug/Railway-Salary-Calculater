@@ -292,15 +292,35 @@ async function readUserSummary(env, token, uid) {
   const record = decodeFields(doc.fields);
   if (!hasVerifiedCloudConsent(record, uid)) throw new Error("consent_not_verified");
 
-  // Decrypt one consented user only to extract the profile label.
-  // Salary, attendance, OT and paysheet records are never returned by this endpoint.
-  const state = record.encryptedBackup ? await decryptBackup(record.encryptedBackup, env) : (record.state || {});
-  const root = state && typeof state === "object" ? state : {};
-  const profile = root.profile || root.state?.profile || root.appState?.profile || root.payload?.profile || {};
+  // Decrypt a single consent-verified backup inside the Worker.
+  // Only profile labels and aggregate counts leave the Worker; payroll records never do.
+  const backup = record.encryptedBackup ? await decryptBackup(record.encryptedBackup, env) : (record.state || {});
+  const root = backup && typeof backup === "object" ? backup : {};
+  const asObject = value => value && typeof value === "object" && !Array.isArray(value) ? value : {};
+  const candidates = [root, asObject(root.state), asObject(root.appState), asObject(root.payload), asObject(root.data?.state)];
+  const relevantKeys = ["entries", "records", "attendanceEntries", "attendanceRecords", "calendarEntries", "history", "salaryHistory", "salarySnapshots", "paysheets", "payslips", "salarySlips", "profile", "settings"];
+  const state = candidates.find(value => relevantKeys.some(key => value[key] !== undefined)) || root;
+  const profile = asObject(state.profile || root.profile || root.state?.profile || root.appState?.profile || root.payload?.profile);
   const displayName = profile.name || profile.fullName || profile.displayName || null;
   const employeeId = profile.employeeId || null;
-  await writeAudit(env, token, { adminUid: ADMIN_UID, targetUid: uid, action: "read_user_profile_summary" });
-  return { uid, displayName, employeeId };
+  const asArray = value => Array.isArray(value) ? value : (value && typeof value === "object" ? Object.values(value) : []);
+  const directEntries = state.entries ?? state.records ?? state.attendanceEntries ?? state.attendanceRecords ?? state.calendarEntries;
+  const attendance = state.attendance ?? state.calendar;
+  const entries = asArray(directEntries !== undefined ? directEntries : (attendance?.entries ?? attendance?.records ?? attendance));
+  const history = asArray(state.history ?? state.salaryHistory ?? state.salarySnapshots);
+  const payslips = asArray(state.paysheets ?? state.payslips ?? state.salarySlips);
+  const otHours = entries.filter(entry => entry && entry.type === "ot").reduce((sum, entry) => {
+    const hours = Number(entry.hours);
+    return sum + (Number.isFinite(hours) ? hours : 0);
+  }, 0);
+  await writeAudit(env, token, { adminUid: ADMIN_UID, targetUid: uid, action: "read_user_dashboard_summary" });
+  return {
+    uid, displayName, employeeId,
+    attendanceCount: entries.length,
+    otHours,
+    salaryHistoryCount: history.length,
+    payslipCount: payslips.length
+  };
 }
 export default {
   async fetch(request, env) {
