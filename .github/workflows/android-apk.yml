@@ -28,6 +28,7 @@ on:
       - feature/v3.6.0-hybrid-ui
       - release/public-beta-signing-setup
       - release/v3.6.1
+      - feature/in-app-updates-notification-sound-build-426
 
 jobs:
   build:
