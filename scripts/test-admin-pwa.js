@@ -139,7 +139,7 @@ assert.ok(moduleSource.includes('Array.isArray(result.users)'));
 assert.ok(moduleSource.includes('nextCursor=result.nextCursor||null'));
 assert.ok(moduleSource.includes('workerRequest("/admin/user"'));
 assert.ok(moduleSource.includes('selectedUser._decryptedState=result.state||{}'));
-assert.ok(moduleSource.includes('if(!target.encryptedBackup&&!target.backupAvailable)'));
+assert.ok(moduleSource.includes('if(target.backupAvailable===false&&!target.encryptedBackup)'));
 assert.ok(!moduleSource.includes('httpsCallable'), 'Admin user records must not depend on Cloud Functions deployment.');
 assert.ok(html.includes('id="loadMoreUsers"'));
 assert.ok(moduleSource.includes('$("loadMoreUsers").addEventListener("click",()=>loadUsers(false))'));
