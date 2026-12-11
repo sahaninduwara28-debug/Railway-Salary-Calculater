@@ -231,7 +231,7 @@ async function listConsentUsers(env, token, cursor) {
       method: "POST", body: JSON.stringify({ structuredQuery })
     });
   } catch (error) {
-    const match = /^firestore_(\\d{3}):/.exec(String(error?.message || ""));
+    const match = /^firestore_(\d{3}):/.exec(String(error?.message || ""));
     throw new Error(`users_query_failed_${match?.[1] || "unknown"}`);
   }
   const docs = rows.map(row => row.document).filter(Boolean);
@@ -257,7 +257,7 @@ async function listConsentUsers(env, token, cursor) {
     await writeAudit(env, token, { adminUid: ADMIN_UID, action: "list_consent_verified_users",
       resultCount: users.length, pageSize: 100, hasNextPage: !!nextCursor });
   } catch (error) {
-    const match = /^firestore_(\\d{3}):/.exec(String(error?.message || ""));
+    const match = /^firestore_(\d{3}):/.exec(String(error?.message || ""));
     throw new Error(`audit_write_failed_${match?.[1] || "unknown"}`);
   }
   return { users, nextCursor };
@@ -312,9 +312,9 @@ export default {
       const safeDiagnosticCodes = [
         "service_account_json_invalid", "service_account_config_invalid",
         "service_account_private_key_invalid", "service_account_oauth_unavailable",
-        /^service_account_oauth_http_\\d{3}$/,
-        /^users_query_failed_(?:\\d{3}|unknown)$/,
-        /^audit_write_failed_(?:\\d{3}|unknown)$/
+        /^service_account_oauth_http_\d{3}$/,
+        /^users_query_failed_(?:\d{3}|unknown)$/,
+        /^audit_write_failed_(?:\d{3}|unknown)$/
       ];
       const diagnosticCode = safeDiagnosticCodes.some(code =>
         code instanceof RegExp ? code.test(message) : code === message
