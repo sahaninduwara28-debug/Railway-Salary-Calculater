@@ -4,4 +4,4 @@ compatibility_date = "2026-12-03"
 
 [vars]
 FIREBASE_PROJECT_ID = "railway-salary-calculato-1fd86"
-ADMIN_ALLOWED_ORIGINS = "https://sahaninduwara28-debug.github.io"
+ADMIN_ALLOWED_ORIGINS = "https://sahaninduwara28-debug.github.io,https://salarypro-admin-1fd86.web.app"
