@@ -1,0 +1,73 @@
+name: Deploy Salary Pro Public Firebase Website
+
+on:
+  pull_request:
+    branches:
+      - release/v3.6.0
+    paths:
+      - "firebase.json"
+      - ".firebaserc"
+      - "public-site/**"
+      - "www/**"
+      - "scripts/test-firebase-public-hosting.js"
+      - ".github/workflows/deploy-public-firebase.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: salary-pro-public-firebase-hosting
+  cancel-in-progress: false
+
+jobs:
+  validate-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout release source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+
+      - name: Assemble public Firebase Hosting directory
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf public-deploy
+          mkdir -p public-deploy
+          cp -a www/. public-deploy/
+          cp public-site/about.html public-deploy/about.html
+          cp public-site/privacy.html public-deploy/privacy.html
+          cp public-site/terms.html public-deploy/terms.html
+          cp public-site/delete-account.html public-deploy/delete-account.html
+
+      - name: Validate complete public Hosting bundle
+        run: node scripts/test-firebase-public-hosting.js public-deploy
+
+      - name: Set up Node.js
+        if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/release/v3.6.0' }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Firebase CLI
+        if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/release/v3.6.0' }}
+        run: npm install --global firebase-tools
+
+      - name: Authenticate Firebase CLI
+        if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/release/v3.6.0' }}
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${FIREBASE_SERVICE_ACCOUNT:-}" ]; then
+            echo "Missing FIREBASE_SERVICE_ACCOUNT repository secret."
+            exit 1
+          fi
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-service-account.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/firebase-service-account.json" >> "$GITHUB_ENV"
+
+      - name: Deploy only the Main Public Hosting site
+        if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/release/v3.6.0' }}
+        run: firebase deploy --only hosting:public --project railway-salary-calculato-1fd86 --non-interactive
