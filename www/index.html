@@ -1914,7 +1914,7 @@ body.light .onboarding-shell{background:radial-gradient(ellipse at 10% 0%,rgba(6
   </div>
   <div id="settingsPage-reminders" class="settings-subpage hidden space-y-4">
     <div class="settings-subpage-header"><button class="settings-back-button" type="button" onclick="closeSettingsPage()">‹ <span>Settings</span></button><div><h2 class="settings-subpage-title">Smart Reminders</h2><p class="subtle text-xs">Manage your local reminders and notifications</p></div></div>
-    <div class="card p-4 settings-search-item"><div class="flex items-center gap-3 mb-3"><span class="security-symbol">🔔</span><div class="flex-1"><h3 class="font-bold">Smart Reminders</h3><p class="subtle text-xs">On-device reminders. Work offline after scheduling.</p></div><span class="security-badge">LOCAL</span></div><div class="notification-grid"><div class="notification-option"><div class="flex items-center gap-2"><input id="notifyAttendanceEnabled" type="checkbox" checked><label for="notifyAttendanceEnabled">Daily attendance reminder</label></div><label class="subtle block mt-2" for="notifyAttendanceTime">Reminder time</label><input class="ios-time mt-1" type="time" id="notifyAttendanceTime" value="07:30"></div><div class="notification-option"><div class="flex items-center gap-2"><input id="notifySalaryEnabled" type="checkbox" checked><label for="notifySalaryEnabled">Salary / payday reminder</label></div><label class="subtle block mt-2" for="notifySalaryDay">Payday (day of month)</label><input class="ios-time mt-1" type="number" id="notifySalaryDay" min="1" max="28" value="25"></div><div class="notification-option"><div class="flex items-center gap-2"><input id="notifyOtEnabled" type="checkbox"><label for="notifyOtEnabled">OT payout reminder</label></div><label class="subtle block mt-2" for="notifyOtTime">Reminder time</label><input class="ios-time mt-1" type="time" id="notifyOtTime" value="18:00"></div><div class="notification-option"><div class="flex items-center gap-2"><input id="notifyWeeklyEnabled" type="checkbox"><label for="notifyWeeklyEnabled">Weekly record check</label></div><p class="subtle text-[10px] mt-2">Sunday reminder to review attendance and OT entries</p></div></div><div class="compact-action-grid mt-3"><button class="btn primary" onclick="saveNotificationSchedule()">Save & Schedule</button><button class="btn" onclick="sendTestNotification()">Test Notification</button><button class="btn" onclick="requestSalaryProNotificationPermission()">Allow Notifications</button><button class="btn" onclick="cancelNotificationSchedule()">Cancel Reminders</button></div><p id="notificationScheduleStatus" aria-live="polite">No schedule loaded.</p></div>
+    <div class="card p-4 settings-search-item"><div class="flex items-center gap-3 mb-3"><span class="security-symbol">🔔</span><div class="flex-1"><h3 class="font-bold">Smart Reminders</h3><p class="subtle text-xs">On-device reminders. Work offline after scheduling.</p></div><span class="security-badge">LOCAL</span></div><div class="notification-grid"><div class="notification-option"><div class="flex items-center gap-2"><input id="notifyAttendanceEnabled" type="checkbox" checked><label for="notifyAttendanceEnabled">Daily attendance reminder</label></div><label class="subtle block mt-2" for="notifyAttendanceTime">Reminder time</label><input class="ios-time mt-1" type="time" id="notifyAttendanceTime" value="07:30"></div><div class="notification-option"><div class="flex items-center gap-2"><input id="notifySalaryEnabled" type="checkbox" checked><label for="notifySalaryEnabled">Salary / payday reminder</label></div><label class="subtle block mt-2" for="notifySalaryDay">Payday (day of month)</label><input class="ios-time mt-1" type="number" id="notifySalaryDay" min="1" max="28" value="25"></div><div class="notification-option"><div class="flex items-center gap-2"><input id="notifyOtEnabled" type="checkbox"><label for="notifyOtEnabled">OT payout reminder</label></div><label class="subtle block mt-2" for="notifyOtTime">Reminder time</label><input class="ios-time mt-1" type="time" id="notifyOtTime" value="18:00"></div><div class="notification-option"><div class="flex items-center gap-2"><input id="notifyWeeklyEnabled" type="checkbox"><label for="notifyWeeklyEnabled">Weekly record check</label></div><p class="subtle text-[10px] mt-2">Sunday reminder to review attendance and OT entries</p></div></div><div class="compact-action-grid mt-3"><button class="btn primary" onclick="saveNotificationSchedule()">Save & Schedule</button><button class="btn" onclick="sendTestNotification()">Test Notification</button><button class="btn" onclick="requestSalaryProNotificationPermission()">Allow Notifications</button><button class="btn" onclick="cancelNotificationSchedule()">Cancel Reminders</button></div><p id="notificationScheduleStatus" aria-live="polite">No schedule loaded.</p><p class="subtle text-[10px]">Audible reminders use a gentle original Salary Pro chime. Android notification volume, Do Not Disturb and the channel's sound setting remain controlled by your device.</p></div>
   </div>
   <div id="settingsPage-data" class="settings-subpage hidden space-y-4">
     <div class="settings-subpage-header"><button class="settings-back-button" type="button" onclick="closeSettingsPage()">‹ <span>Settings</span></button><div><h2 class="settings-subpage-title">Data & Backup</h2><p class="subtle text-xs">Keep your information portable and protected</p></div></div>
@@ -4541,7 +4541,7 @@ async function saveNotificationSchedule(silent=false){
   if(settings.weekly){let d=new Date();d.setHours(18,0,0,0);const day=(7-d.getDay())%7;d.setDate(d.getDate()+day);if(d<=new Date())d.setDate(d.getDate()+7);for(let i=0;i<12;i++){const at=new Date(d);at.setDate(at.getDate()+i*7);add(5280+i,'Weekly record check','Review this week’s attendance and overtime records.',at);}}
   if(!notifications.length){localStorage.setItem('salaryProNotificationSettings',JSON.stringify({...settings,scheduled:false}));if(status)status.textContent='No reminders are enabled. Turn on at least one option and save.';return;}
   const result=await plugin.schedule({notifications});
-  localStorage.setItem('salaryProNotificationSettings',JSON.stringify({...settings,scheduled:true,lastScheduledAt:new Date().toISOString()}));
+  localStorage.setItem('salaryProNotificationSettings',JSON.stringify({...settings,scheduled:true,lastScheduledAt:new Date().toISOString(),notificationChannelId:SALARY_PRO_NOTIFICATION_CHANNEL_ID}));
   let exactNote='';
   if(plugin.checkExactNotificationSetting){try{const exact=await plugin.checkExactNotificationSetting();if(exact?.value===false)exactNote=' Exact alarm access is off; Android may delay reminders.';}catch{exactNote=' Exact alarm status could not be checked.';}}
   if(status)status.textContent=`${notifications.length} reminders scheduled on this device.${exactNote}${result?.warning?' '+result.warning:''}`;
@@ -4554,12 +4554,32 @@ async function sendTestNotification(){
  else if('Notification'in window&&Notification.permission==='granted'){new Notification('Salary Pro test notification',{body:'Your browser notification permission is working.'});}else throw new Error('Install the native app to test scheduled notifications.');}
  catch(e){alert('Test notification failed: '+e.message);}
 }
+async function refreshSallyReminderSoundChannel(){
+ try{
+  const versionKey='salaryProSallyReminderSoundVersion',version='2';
+  if(localStorage.getItem(versionKey)===version)return;
+  const plugin=window.SalaryProLocalNotifications||window.Capacitor?.Plugins?.LocalNotifications;
+  if(!plugin?.getPending||!plugin?.cancel||!plugin?.schedule)return;
+  let saved=[];try{saved=JSON.parse(localStorage.getItem('salaryProSallyReminders')||'[]')}catch{}
+  const pending=await plugin.getPending(),ids=(pending.notifications||[]).filter(n=>n.id>=5400&&n.id<5900).map(n=>({id:n.id}));
+  if(ids.length)await plugin.cancel({notifications:ids});
+  const upcoming=(Array.isArray(saved)?saved:[]).filter(item=>item&&Number.isInteger(Number(item.id))&&Number(item.id)>=5400&&Number(item.id)<5900&&Number.isFinite(Date.parse(item.at))&&Date.parse(item.at)>Date.now());
+  if(upcoming.length){
+   const permissions=await plugin.checkPermissions?.();
+   if(permissions?.display!=='granted')return;
+   await ensureSalaryProNotificationChannel(plugin);
+   await plugin.schedule({notifications:upcoming.map(item=>({id:Number(item.id),title:'Sally reminder',body:'Sally reminder: '+String(item.title||'Reminder').slice(0,120),schedule:{at:new Date(item.at),allowWhileIdle:true},...salaryProNotificationSoundOptions()}))});
+  }
+  localStorage.setItem(versionKey,version);
+ }catch(e){console.warn('Could not migrate Sally reminder sound channel:',e);}
+}
 async function refreshNotificationScheduleOnStartup(){
  try{const saved=JSON.parse(localStorage.getItem('salaryProNotificationSettings')||'{}');if(saved.scheduled&&window.SalaryProLocalNotifications?.schedule){
-  const ids=await window.SalaryProLocalNotifications.getPending();
-  const count=(ids.notifications||[]).filter(n=>n.id>=5200&&n.id<=5398).length;
-  if(count<10){loadNotificationSettings();await saveNotificationSchedule(true);}
+  const pending=await window.SalaryProLocalNotifications.getPending();
+  const count=(pending.notifications||[]).filter(n=>n.id>=5200&&n.id<=5398).length;
+  if(count<10||saved.notificationChannelId!==SALARY_PRO_NOTIFICATION_CHANNEL_ID){loadNotificationSettings();await saveNotificationSchedule(true);}
  }}catch(e){console.warn('Could not refresh scheduled reminders:',e);}
+ await refreshSallyReminderSoundChannel();
 }
 async function acquireCalendarAccessToken(){
  if(isNativeCapacitor())throw new Error('Native Calendar authorization is handled by the Android Google authorization bridge. Tap Connect Calendar first.');
