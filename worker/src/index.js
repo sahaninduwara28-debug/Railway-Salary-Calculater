@@ -1,6 +1,7 @@
 /**
  * Salary Pro Admin API — Cloudflare Workers
  * Firebase Authentication + Firestore REST; no Firebase Admin SDK.
+ * Production build trigger: rebuild after Preview builds disabled.
  * Production build trigger: deploy Admin profile summaries (2026-12-11).
  * Production build trigger: deploy safe Admin Worker diagnostics (2026-12-11).
  */
