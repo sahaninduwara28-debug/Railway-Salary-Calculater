@@ -7,6 +7,9 @@
       "hosting": {
         "admin": [
           "salarypro-admin-1fd86"
+        ],
+        "public": [
+          "railway-salary-calculato-1fd86"
         ]
       }
     }
