@@ -2503,6 +2503,7 @@ function saveCalendarWeekStart(value){if(value!=='0'&&value!=='1')return false;l
 const SALARY_PRO_RELEASE_API='https://api.github.com/repos/sahaninduwara28-debug/Railway-Salary-Calculater/releases/latest';
 let appUpdateCheckBusy=false;
 let latestSalaryProUpdate=null;
+let salaryProUpdateDownloadInProgress=false;
 const SALARY_PRO_NOTIFICATION_CHANNEL_ID='salary_pro_reminders_sound_v2';
 const SALARY_PRO_NOTIFICATION_SOUND='salarypro_notification_chime';
 function isNativeSalaryProAndroid(){return window.Capacitor?.getPlatform?.()==='android'}
@@ -2528,6 +2529,7 @@ function setAppUpdateActionVisibility(id,visible){document.getElementById(id)?.c
 async function startInAppSalaryProUpdate(){
  const plugin=window.SalaryProUpdater,button=document.getElementById('appUpdateInstallButton');
  const isSi=lang==='si';
+ if(salaryProUpdateDownloadInProgress)return;
  if(!latestSalaryProUpdate||!plugin?.downloadAndInstall){updateUiText('appUpdateStatus',isSi?'Native update පහසුකම මෙම APK එකේ නැහැ. Download link එක භාවිත කරන්න.':'The native updater is unavailable in this APK. Use the APK download link instead.');return}
  try{
   const permission=await plugin.canInstallPackages();
@@ -2535,13 +2537,15 @@ async function startInAppSalaryProUpdate(){
   setAppUpdateActionVisibility('appUpdatePermissionButton',false);
   setAppUpdateActionVisibility('appUpdateContinueInstallButton',false);
   if(button)button.disabled=true;
+  salaryProUpdateDownloadInProgress=true;
   updateUiText('appUpdateStatus',isSi?'නිල APK එක බාගත කර SHA-256 පරීක්ෂා කරමින්…':'Downloading the official APK and verifying its SHA-256 checksum…');
-  const result=await plugin.downloadAndInstall({url:latestSalaryProUpdate.url,sha256:latestSalaryProUpdate.sha256,filename:latestSalaryProUpdate.filename});
+  const result=await plugin.downloadAndInstall({url:latestSalaryProUpdate.url,sha256:latestSalaryProUpdate.sha256,filename:latestSalaryProUpdate.filename,version:latestSalaryProUpdate.version});
   window.SalaryProDiagnostics?.record('info','app.update.download.started',{version:latestSalaryProUpdate.version,downloadId:result?.downloadId});
  }catch(error){
+  salaryProUpdateDownloadInProgress=false;
   updateUiText('appUpdateStatus',(isSi?'Update download ආරම්භ කළ නොහැක: ':'Could not start the update download: ')+(error?.message||'Unknown error'));
   window.SalaryProDiagnostics?.recordError('app.update.download.failed',error,{operation:'download'});
- }finally{if(button)button.disabled=false}
+ }finally{if(button)button.disabled=salaryProUpdateDownloadInProgress}
 }
 async function openSalaryProInstallPermissionSettings(){
  try{await window.SalaryProUpdater?.openInstallPermissionSettings();updateUiText('appUpdateStatus',lang==='si'?'Android Settings තුළ “Allow from this source” සක්‍රිය කර නැවත App එකට එන්න.':'Enable “Allow from this source” for Salary Pro, return to the app, and tap Download & Install again.')}
@@ -2554,8 +2558,10 @@ async function continueSalaryProUpdateInstall(){
 function bindSalaryProUpdaterEvents(){
  const plugin=window.SalaryProUpdater;if(!plugin?.addListener||window.__salaryProUpdaterEventsBound)return;
  window.__salaryProUpdaterEventsBound=true;
- plugin.addListener('updateDownloadStarted',()=>updateUiText('appUpdateStatus',lang==='si'?'APK බාගත වෙමින් පවතී…':'APK download is in progress…'));
+ plugin.addListener('updateDownloadStarted',()=>{salaryProUpdateDownloadInProgress=true;updateUiText('appUpdateStatus',lang==='si'?'APK බාගත වෙමින් පවතී…':'APK download is in progress…')});
  plugin.addListener('updateDownloadVerified',event=>{
+  salaryProUpdateDownloadInProgress=false;
+  const installButton=document.getElementById('appUpdateInstallButton');if(installButton)installButton.disabled=false;
   setAppUpdateActionVisibility('appUpdateContinueInstallButton',true);
   updateUiText('appUpdateStatus',lang==='si'?'APK එක SHA-256 මගින් තහවුරු කළා. Android installer එකෙන් ඉදිරියට යන්න.':'APK checksum verified. Android package installer is opening.');
   window.SalaryProDiagnostics?.record('info','app.update.download.verified',{sha256:event?.sha256});
@@ -2565,6 +2571,8 @@ function bindSalaryProUpdaterEvents(){
   updateUiText('appUpdateStatus',lang==='si'?'APK එක බාගත කළා. Install අවසරය ලබා දී Continue Installation ඔබන්න.':'APK downloaded. Allow install permission, then tap Continue Installation.');
  });
  plugin.addListener('updateDownloadFailed',event=>{
+  salaryProUpdateDownloadInProgress=false;
+  const installButton=document.getElementById('appUpdateInstallButton');if(installButton)installButton.disabled=false;
   updateUiText('appUpdateStatus',(lang==='si'?'Update අසාර්ථකයි: ':'Update failed: ')+(event?.message||'Unknown error'));
   window.SalaryProDiagnostics?.recordError('app.update.download.failed',new Error(event?.message||'Native update failed'),{operation:'download'});
  });
@@ -4575,6 +4583,7 @@ async function refreshSallyReminderSoundChannel(){
 }
 async function refreshNotificationScheduleOnStartup(){
  try{const saved=JSON.parse(localStorage.getItem('salaryProNotificationSettings')||'{}');if(saved.scheduled&&window.SalaryProLocalNotifications?.schedule){
+  await ensureSalaryProNotificationChannel(window.SalaryProLocalNotifications);
   const pending=await window.SalaryProLocalNotifications.getPending();
   const count=(pending.notifications||[]).filter(n=>n.id>=5200&&n.id<=5398).length;
   if(count<10||saved.notificationChannelId!==SALARY_PRO_NOTIFICATION_CHANNEL_ID){loadNotificationSettings();await saveNotificationSchedule(true);}
