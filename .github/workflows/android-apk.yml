@@ -99,6 +99,8 @@ jobs:
         run: python3 scripts/test-android-security-hardening.py
       - name: Run App Updates release-check regression tests
         run: node scripts/test-app-updates.js
+      - name: Run native Android updater and notification sound regression tests
+        run: python3 scripts/test-android-native-updates.py
       - name: Run V3.6.1 hybrid UI and navigation regression tests
         run: node scripts/test-v360-ui.js
 
@@ -124,6 +126,12 @@ jobs:
 
       - name: Sync Capacitor Android plugins
         run: npx cap sync android
+
+      - name: Prepare original audible notification sound
+        run: python3 scripts/prepare-android-notification-sound.py
+
+      - name: Install native in-app Android updater bridge
+        run: python3 scripts/patch-android-updater.py
 
       - name: Install on-device Google Calendar authorization bridge
         run: python3 scripts/patch-android-calendar.py
