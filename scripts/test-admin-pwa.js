@@ -12,7 +12,7 @@ const sw = fs.readFileSync(path.join(root, 'admin', 'sw.js'), 'utf8');
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'admin', 'manifest.webmanifest'), 'utf8'));
 
 const version = html.match(/<meta name="application-version" content="([^"]+)"/)?.[1];
-assert.equal(version, '3.6.0-admin.7', 'Admin PWA must identify the V3.6.0-aligned UI build.');
+assert.equal(version, '3.6.0-admin.8', 'Admin PWA must identify the V3.6.0-aligned UI build.');
 assert.match(html, /<meta name="theme-color" content="#071321">/);
 assert.equal(manifest.display, 'standalone', 'Admin must remain installable as a PWA.');
 assert.equal(manifest.theme_color, '#071321', 'Manifest theme must match the new glass UI.');
@@ -122,7 +122,7 @@ assert.ok(moduleSource.includes('s.entries??s.records??s.attendanceEntries??s.at
 assert.ok(moduleSource.includes('s.history??s.salaryHistory??s.salarySnapshots'));
 assert.ok(moduleSource.includes('s.paysheets??s.payslips??s.salarySlips'));
 assert.ok(moduleSource.includes('async function loadSelectedUserData(uid)'));
-assert.ok(moduleSource.includes('selectedUser._decryptedState=result.data?.state||{}'));
+assert.ok(moduleSource.includes('selectedUser._decryptedState=result.state||{}'));
 assert.ok(moduleSource.includes('refreshed._decryptedState=previous._decryptedState'));
 assert.ok(html.includes('id="detailDataStatus"'));
 assert.ok(html.includes('id="retryUserBackupBtn"'));
@@ -130,30 +130,36 @@ assert.ok(moduleSource.includes('async function retrySelectedUserData()'));
 assert.ok(moduleSource.includes('Recent Attendance / OT Records'));
 
 
-// Admin backend returns a bounded, metadata-only user list and keeps both callable names live.
-const functionsSource = fs.readFileSync(path.join(root, 'functions', 'index.js'), 'utf8');
-assert.ok(functionsSource.includes("exports.adminListConsentUsers = onCall(listConsentedUsersHandler)"));
-assert.ok(functionsSource.includes("exports.adminListConsentedUsers = onCall(listConsentedUsersHandler)"));
-assert.ok(functionsSource.includes(".where('privacyConsent.accepted', '==', true)"));
-assert.ok(functionsSource.includes(".limit(pageSize)"));
-assert.ok(functionsSource.includes("return { users, nextCursor, count: users.length }"));
-assert.ok(functionsSource.includes("Admin user list failed at "));
-assert.ok(functionsSource.includes("Metadata-only projection. Do not include record.state or record.encryptedBackup."));
-assert.ok(!functionsSource.includes(".map((doc) => ({ ...doc.data(), __uid: doc.id }))"), 'User listing must not return complete Firestore records.');
-const adminFunctionsWorkflow = fs.readFileSync(path.join(root, '.github', 'workflows', 'deploy-admin-functions.yml'), 'utf8');
-assert.ok(adminFunctionsWorkflow.includes('functions:adminListConsentUsers,functions:adminListConsentedUsers'));
-assert.ok(adminFunctionsWorkflow.includes('FIREBASE_SERVICE_ACCOUNT'));
+// Cloudflare Worker provides the free-tier server-mediated Firestore read path.
+const workerSource = fs.readFileSync(path.join(root, 'worker', 'src', 'index.js'), 'utf8');
+assert.ok(moduleSource.includes('const WORKER_API_BASE="https://salarypro-admin-api.sahaninduwara28.workers.dev"'));
+assert.ok(moduleSource.includes('async function workerRequest(path,options={})'));
+assert.ok(moduleSource.includes('user.getIdToken()'));
+assert.ok(moduleSource.includes('workerRequest("/admin/users"+query)'));
+assert.ok(moduleSource.includes('Array.isArray(result.users)'));
+assert.ok(moduleSource.includes('nextCursor=result.nextCursor||null'));
+assert.ok(moduleSource.includes('workerRequest("/admin/user"'));
+assert.ok(moduleSource.includes('selectedUser._decryptedState=result.state||{}'));
+assert.ok(workerSource.includes('async function authenticateAdmin(request, env)'));
+assert.ok(workerSource.includes('if (uid !== ADMIN_UID) throw new Error("forbidden")'));
+assert.ok(workerSource.includes('async function listConsentUsers(env, token, cursor)'));
+assert.ok(workerSource.includes('hasVerifiedCloudConsent(record, uid)'));
+assert.ok(workerSource.includes('async function readUser(env, token, uid)'));
+assert.ok(workerSource.includes('async function decryptBackup(envelope, env)'));
+assert.ok(workerSource.includes('env.FIREBASE_SERVICE_ACCOUNT_JSON'));
+assert.ok(workerSource.includes('env.FIREBASE_PROJECT_ID'));
+assert.ok(workerSource.includes('env.ADMIN_ALLOWED_ORIGINS'));
+assert.ok(workerSource.includes('env.VAULT_RECOVERY_PRIVATE_KEY'));
+assert.ok(workerSource.includes('action: "list_consent_verified_users"'));
+assert.ok(workerSource.includes('action: "read_user_backup"'));
+assert.ok(!moduleSource.includes('httpsCallable'), 'Admin user records must not depend on the unavailable Cloud Functions deployment.');
+assert.ok(html.includes('id="loadMoreUsers"'));
+assert.ok(moduleSource.includes('$("loadMoreUsers").addEventListener("click",()=>loadUsers(false))'));
 
 // Authentication and consent-gated read-only data access are preserved.
 assert.ok(moduleSource.includes('const ADMIN_UID='));
 assert.ok(moduleSource.includes('if(user.uid!==ADMIN_UID)'));
-assert.ok(moduleSource.includes('adminListConsentUsers'), 'Admin must call the previously used callable name.');
-assert.ok(!moduleSource.includes('adminListConsentedUsers'), 'Do not call the renamed callable that may not be deployed.');
-assert.ok(moduleSource.includes('listUsers({cursor:isReset?null:nextCursor})'), 'The existing callable cursor contract must be used.');
-assert.ok(moduleSource.includes('result.data?.nextCursor'));
-assert.ok(html.includes('id="loadMoreUsers"'));
-assert.ok(moduleSource.includes('$("loadMoreUsers").addEventListener("click",()=>loadUsers(false))'));
-assert.ok(moduleSource.includes('adminReadUserData'));
+assert.ok(moduleSource.includes('signInWithEmailAndPassword'));
 assert.ok(moduleSource.includes('signInWithEmailAndPassword'));
 assert.ok(moduleSource.includes('signInWithPopup'));
 assert.ok(moduleSource.includes('signInWithRedirect'));
@@ -165,13 +171,13 @@ for (const writeMethod of ['setDoc(', 'updateDoc(', 'addDoc(', 'deleteDoc(']) {
 }
 
 // The shell cache is versioned and the Service Worker does not cache cross-origin Firebase requests.
-assert.ok(sw.includes("const CACHE_NAME = 'salary-pro-admin-shell-v8'"));
+assert.ok(sw.includes("const CACHE_NAME = 'salary-pro-admin-shell-v9'"));
 assert.ok(sw.includes("url.origin !== self.location.origin"));
 assert.ok(sw.includes("url.pathname.startsWith('/__/auth/')"), 'Firebase OAuth callback requests must bypass the shell cache.');
 assert.ok(sw.includes("url.pathname.startsWith('/__/firebase/')"), 'Firebase helper requests must bypass the shell cache.');
 assert.ok(sw.includes("request.mode === 'navigate'"));
 assert.ok(sw.includes("key.startsWith('salary-pro-admin-shell-')"));
-assert.ok(html.includes('salary-pro-admin-shell-v8'));
+assert.ok(html.includes('salary-pro-admin-shell-v9'));
 assert.ok(html.includes('alt="S14 train"'));
 assert.ok((html.match(/alt="S14 train"/g)||[]).length===2, 'S14 train photo must replace both SP badges.');
 assert.ok(!html.includes('v3.5.1'), 'Old release-process version text must be removed.');
