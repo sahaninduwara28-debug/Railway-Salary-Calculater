@@ -274,7 +274,7 @@ input,select{width:100%;min-height:46px;background:var(--surface3);border:1px so
   <div class="settings-subpage-header"><button type="button" class="back-settings" data-settings-back>‹ <span data-en="Settings" data-si="සැකසුම්">Settings</span></button><div><h3 data-en="PWA &amp; Diagnostics" data-si="PWA සහ දෝෂ පරීක්ෂාව">PWA & Diagnostics</h3><p class="muted small">Admin PWA environment status සහ cache refresh.</p></div></div>
   <div class="panel setting-panel">
    <div class="grid">
-    <div class="kv"><small data-en="Admin PWA build" data-si="Admin PWA අනුවාදය">Admin PWA build</small><b id="pwaVersion">3.6.0-admin.7</b></div>
+    <div class="kv"><small data-en="Admin PWA build" data-si="Admin PWA අනුවාදය">Admin PWA build</small><b id="pwaVersion">3.6.0-admin.8</b></div>
     <div class="kv"><small data-en="Network" data-si="ජාලය">Network</small><b id="pwaNetwork">Checking…</b></div>
     <div class="kv"><small data-en="Service Worker" data-si="Service Worker">Service Worker</small><b id="pwaWorkerStatus">Checking…</b></div>
     <div class="kv"><small data-en="Cache name" data-si="Cache නම">Cache name</small><b id="pwaCacheName">salary-pro-admin-shell-v9</b></div>
@@ -477,7 +477,7 @@ async function loadSelectedUserData(uid){
   target._detailLoadStatus=entriesOf(target).length?entriesOf(target).length+" cloud records loaded.":"Cloud backup loaded. No attendance / OT records were found in this synced copy.";
   target._detailLoadError="";renderDetails();return;
  }
- if(!target.encryptedBackup&&!target.backupAvailable){
+ if(target.backupAvailable===false&&!target.encryptedBackup){
   target._detailLoadStatus="මෙම ගිණුමෙන් කියවිය හැකි Cloud backup එකක් ලැබී නැහැ. සේවකයාගේ දුරකථනයෙන් Cloud Sync/Consent ලබාදී backup upload කළ යුතුයි.";
   target._detailLoadError="";renderDetails();return;
  }
