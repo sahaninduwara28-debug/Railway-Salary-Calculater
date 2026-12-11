@@ -3,7 +3,7 @@ name: Deploy Salary Pro Public Firebase Website
 on:
   pull_request:
     branches:
-      - release/v3.6.0
+      - release/v3.6.1
     paths:
       - "firebase.json"
       - ".firebaserc"
@@ -45,17 +45,17 @@ jobs:
         run: node scripts/test-firebase-public-hosting.js public-deploy
 
       - name: Set up Node.js
-        if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/release/v3.6.0' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/release/v3.6.1' }}
         uses: actions/setup-node@v4
         with:
           node-version: "22"
 
       - name: Install Firebase CLI
-        if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/release/v3.6.0' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/release/v3.6.1' }}
         run: npm install --global firebase-tools
 
       - name: Authenticate Firebase CLI
-        if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/release/v3.6.0' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/release/v3.6.1' }}
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         shell: bash
@@ -69,5 +69,5 @@ jobs:
           echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/firebase-service-account.json" >> "$GITHUB_ENV"
 
       - name: Deploy only the Main Public Hosting site
-        if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/release/v3.6.0' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/release/v3.6.1' }}
         run: firebase deploy --only hosting:public --project railway-salary-calculato-1fd86 --non-interactive
