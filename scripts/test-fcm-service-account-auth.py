@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Validate Salary Pro's dedicated FCM service-account credentials without sending messages."""
+"""Validate FCM credentials and request schema without delivering a notification."""
 from __future__ import annotations
 
 import json
 import os
 import sys
+import urllib.error
+import urllib.request
 
 
 def main() -> int:
@@ -43,10 +45,62 @@ def main() -> int:
     if not credentials.token:
         raise RuntimeError("Google OAuth did not return an access token.")
 
-    # Deliberately do not print the access token or send any FCM message.
+    # FCM validate_only=true validates the FCM API request and IAM permission,
+    # but does not deliver the message to a topic or any app installation.
+    message = {
+        "topic": "salary-pro-updates",
+        "notification": {
+            "title": "Salary Pro FCM validation",
+            "body": "Validation-only request. No notification will be delivered.",
+        },
+        "data": {
+            "type": "app_update",
+            "version": "3.6.12",
+            "release_url": "https://github.com/sahaninduwara28-debug/Railway-Salary-Calculater/releases/tag/v3.6.12",
+        },
+        "android": {
+            "priority": "HIGH",
+            "notification": {
+                "channel_id": "salary_pro_updates_v1",
+                "sound": "salarypro_notification_chime",
+            },
+        },
+    }
+    payload = json.dumps(
+        {"validate_only": True, "message": message},
+        ensure_ascii=False,
+    ).encode("utf-8")
+    endpoint = f"https://fcm.googleapis.com/v1/projects/{project_id}/messages:send"
+    request = urllib.request.Request(
+        endpoint,
+        data=payload,
+        headers={
+            "Authorization": f"Bearer {credentials.token}",
+            "Content-Type": "application/json; charset=utf-8",
+        },
+        method="POST",
+    )
+
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            result = json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        details = exc.read().decode("utf-8", errors="replace")[:1200]
+        if exc.code == 403:
+            raise RuntimeError(
+                "FCM rejected the validation request. Check the service account's "
+                "Firebase Cloud Messaging API Admin role and FCM API enablement. "
+                f"FCM response: {details}"
+            ) from exc
+        raise RuntimeError(f"FCM validation failed with HTTP {exc.code}: {details}") from exc
+    except urllib.error.URLError as exc:
+        raise RuntimeError(f"Could not reach Firebase Cloud Messaging: {exc.reason}") from exc
+
+    # Never print the OAuth access token or any service-account information.
     print("PASS: FCM service-account JSON is valid.")
     print(f"PASS: Google OAuth authentication succeeded for project {project_id}.")
-    print("PASS: No FCM message was sent.")
+    print("PASS: FCM validate_only request accepted; IAM send permission is verified.")
+    print("PASS: No notification was delivered.")
     return 0
 
 
@@ -54,6 +108,6 @@ if __name__ == "__main__":
     try:
         raise SystemExit(main())
     except Exception as exc:
-        # Avoid printing credential material or OAuth response payloads.
-        print(f"ERROR: FCM credential check failed ({type(exc).__name__}): {exc}", file=sys.stderr)
+        # Never print credential material, private keys or OAuth access tokens.
+        print(f"ERROR: FCM validation failed ({type(exc).__name__}): {exc}", file=sys.stderr)
         raise SystemExit(1)
