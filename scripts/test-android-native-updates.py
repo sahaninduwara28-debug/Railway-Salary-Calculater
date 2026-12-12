@@ -100,6 +100,18 @@ assert "...salaryProNotificationSoundOptions()" in test_notification
 assert "schedule:{at:new Date(Date.now()+5000),allowWhileIdle:true}" in test_notification
 assert "requestedChannelId" in test_notification and "queuedChannelId" in test_notification
 
+# Sally-created reminders must share the same audible local reminder channel.
+sally_reminder = html.split("function sallyConfirmAction()", 1)[1].split("\\nfunction sallyNavigate", 1)[0]
+assert "await ensureSalaryProNotificationChannel(plugin)" in sally_reminder
+assert "...salaryProNotificationSoundOptions()" in sally_reminder
+
+# Scheduled attendance, payday, OT and weekly reminders all use the shared channel.
+assert reminder_schedule.count("...soundOptions") >= 1
+assert "settings.attendance" in reminder_schedule
+assert "settings.salary" in reminder_schedule
+assert "settings.ot" in reminder_schedule
+assert "settings.weekly" in reminder_schedule
+
 # Local notification permission must never be inferred from Firebase Messaging permission.
 permission = html.split("async function requestSalaryProNotificationPermission()", 1)[1].split("\nfunction nextLocalDate", 1)[0]
 assert "pushGranted" not in permission
