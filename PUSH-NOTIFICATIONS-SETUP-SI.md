@@ -18,6 +18,7 @@
 5. Hosting සඳහා තිබෙන `FIREBASE_SERVICE_ACCOUNT` secret එක වෙනස් නොකරන්න. Workflow එක FCM යැවීමට වෙනම `FIREBASE_FCM_SERVICE_ACCOUNT` secret එක භාවිත කරයි.
 6. Project ID එක workflow එකේ `railway-salary-calculato-1fd86` ලෙස පරීක්ෂා කරයි. Secret එකේ `project_id` එක ඊට නොගැළපේ නම් workflow notification step එක නවතී.
 7. Release workflow එක APK upload / GitHub Release publish කිරීමෙන් පසු පමණක් notification එක යවයි.
+8. Production release එකකට පෙර GitHub Actions විසින් FCM HTTP v1 API හි `validate_only=true` request එකක් යවයි. මෙය `cloudmessaging.messages.create` permission සහ payload එක පරීක්ෂා කරන අතර කිසිදු notification එකක් deliver නොකරයි.
 
 ## පළමු enable කිරීම
 
