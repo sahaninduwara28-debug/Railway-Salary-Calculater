@@ -1,8 +1,8 @@
 {
   "name": "salary-pro-ultimate",
-  "version": "3.6.8",
+  "version": "3.6.9",
   "private": true,
-  "description": "Salary Pro Ultimate V3.6.8 - encrypted offline-first salary, attendance and payroll manager",
+  "description": "Salary Pro Ultimate V3.6.9 - encrypted offline-first salary, attendance and payroll manager",
   "scripts": {
     "cap:sync": "cap sync",
     "android": "cap open android",
