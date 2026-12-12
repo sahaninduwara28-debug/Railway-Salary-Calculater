@@ -28,13 +28,16 @@ on:
       - feature/v3.6.0-hybrid-ui
       - release/public-beta-signing-setup
       - release/v3.6.1
+      - release/v3.6.7
       - feature/in-app-updates-notification-sound-build-426
 
 jobs:
   build:
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     env:
-      SALARY_PRO_RELEASE_BUILD: ${{ (github.event_name == 'workflow_dispatch' && (inputs.build_type == 'release' || inputs.build_type == 'demo')) || (github.event_name == 'push' && github.ref == 'refs/heads/release/v3.6.1') }}
+      SALARY_PRO_RELEASE_BUILD: ${{ (github.event_name == 'workflow_dispatch' && (inputs.build_type == 'release' || inputs.build_type == 'demo')) || (github.event_name == 'push' && github.ref == 'refs/heads/release/v3.6.7') }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -341,3 +344,33 @@ jobs:
             release-build-info.txt
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish V3.6.7 GitHub Release
+        if: ${{ env.SALARY_PRO_RELEASE_BUILD == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p "require('./package.json').version")"
+          TAG="v${VERSION}"
+          APK_PATH="android/app/build/outputs/apk/release/app-release.apk"
+          if [ ! -s "$APK_PATH" ]; then
+            echo "ERROR: Release APK is missing: $APK_PATH"
+            exit 1
+          fi
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "ERROR: Release $TAG already exists; refusing to overwrite it."
+            exit 1
+          fi
+          cat > release-notes.md <<'EOF'
+          ## Salary Pro Ultimate V3.6.7
+
+          - Controlled in-app update validation release.
+          - Uses V3.6.6 as the update starting point.
+          - No intended salary calculation, attendance, overtime or leave behaviour changes.
+          EOF
+          gh release create "$TAG" "$APK_PATH" release-build-info.txt \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Salary Pro Ultimate V${VERSION}" \
+            --notes-file release-notes.md \
+            --target "$GITHUB_SHA"
