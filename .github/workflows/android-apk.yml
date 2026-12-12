@@ -10,6 +10,7 @@ on:
         options:
           - debug
           - release
+          - release_test
           - demo
         default: debug
   pull_request:
@@ -28,8 +29,10 @@ on:
       - feature/v3.6.0-hybrid-ui
       - release/public-beta-signing-setup
       - release/v3.6.1
-      - release/v3.6.11
+      - 'release/v*'
+      - 'release-test/v*'
       - feature/in-app-updates-notification-sound-build-426
+      - feature/release-update-push-notifications-v3.6.11
 
 jobs:
   build:
@@ -37,7 +40,8 @@ jobs:
       contents: write
     runs-on: ubuntu-latest
     env:
-      SALARY_PRO_RELEASE_BUILD: ${{ (github.event_name == 'workflow_dispatch' && (inputs.build_type == 'release' || inputs.build_type == 'demo')) || (github.event_name == 'push' && github.ref == 'refs/heads/release/v3.6.11') }}
+      SALARY_PRO_RELEASE_BUILD: ${{ (github.event_name == 'workflow_dispatch' && (inputs.build_type == 'release' || inputs.build_type == 'release_test' || inputs.build_type == 'demo')) || (github.event_name == 'push' && (startsWith(github.ref, 'refs/heads/release/v') || startsWith(github.ref, 'refs/heads/release-test/'))) }}
+      SALARY_PRO_PUBLISH_RELEASE: ${{ (github.event_name == 'workflow_dispatch' && (inputs.build_type == 'release' || inputs.build_type == 'demo')) || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/release/v')) }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -55,6 +59,11 @@ jobs:
 
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Read Salary Pro app version
+        id: app_version
+        run: |
+          VERSION="$(node -p 'require("./package.json").version')"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Patch native app bridge
         run: |
@@ -103,6 +112,8 @@ jobs:
         run: python3 scripts/test-android-security-hardening.py
       - name: Run App Updates release-check regression tests
         run: node scripts/test-app-updates.js
+      - name: Run release push-notification regression tests
+        run: python3 scripts/test-release-update-notification.py
       - name: Run native Android updater and notification sound regression tests
         run: python3 scripts/test-android-native-updates.py
       - name: Run V3.6.1 hybrid UI and navigation regression tests
@@ -127,6 +138,16 @@ jobs:
             exit 1
           fi
           printf '%s' "$GOOGLE_SERVICES_JSON" > google-services.json
+
+      - name: Verify FCM API permission with validate_only (no notification delivered)
+        if: ${{ (github.event_name == 'push' && (github.ref == 'refs/heads/feature/release-update-push-notifications-v3.6.11' || startsWith(github.ref, 'refs/heads/release-test/'))) || (github.event_name == 'workflow_dispatch' && inputs.build_type == 'release_test') }}
+        env:
+          FIREBASE_FCM_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_FCM_SERVICE_ACCOUNT }}
+          FCM_PROJECT_ID: railway-salary-calculato-1fd86
+        run: |
+          set -euo pipefail
+          python3 -m pip install --user --disable-pip-version-check "google-auth[requests]"
+          python3 scripts/test-fcm-service-account-auth.py
 
       - name: Sync Capacitor Android plugins
         run: npx cap sync android
@@ -329,7 +350,8 @@ jobs:
             echo "Package: lk.salarypro.ultimate"
             echo "Version: $VERSION"
             echo "Android versionCode: $VERSION_CODE"
-            echo "Build type: $([ "$SALARY_PRO_RELEASE_BUILD" = "true" ] && echo Release || echo Debug)"
+            if [ "$SALARY_PRO_PUBLISH_RELEASE" = "true" ]; then BUILD_TYPE=Release; elif [ "$SALARY_PRO_RELEASE_BUILD" = "true" ]; then BUILD_TYPE=Release-Test; else BUILD_TYPE=Debug; fi
+            echo "Build type: $BUILD_TYPE"
             echo "Source commit: $GITHUB_SHA"
             echo "Signing SHA-1: $APK_SHA1"
             echo "Signing SHA-256: $APK_SHA256"
@@ -338,15 +360,15 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v7
         with:
-          name: Salary-Pro-Android-${{ github.event_name == 'workflow_dispatch' && inputs.build_type == 'demo' && 'Demo' || env.SALARY_PRO_RELEASE_BUILD == 'true' && 'Release' || 'Debug' }}-V3.6.11
+          name: Salary-Pro-Android-${{ github.event_name == 'workflow_dispatch' && inputs.build_type == 'demo' && 'Demo' || (github.event_name == 'workflow_dispatch' && inputs.build_type == 'release_test' || github.event_name == 'push' && startsWith(github.ref, 'refs/heads/release-test/')) && 'Release-Test' || env.SALARY_PRO_RELEASE_BUILD == 'true' && 'Release' || 'Debug' }}-V${{ steps.app_version.outputs.version }}
           path: |
             ${{ env.SALARY_PRO_RELEASE_BUILD == 'true' && 'android/app/build/outputs/apk/release/app-release.apk' || 'android/app/build/outputs/apk/debug/app-debug.apk' }}
             release-build-info.txt
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish V3.6.11 GitHub Release
-        if: ${{ env.SALARY_PRO_RELEASE_BUILD == 'true' }}
+      - name: Publish Salary Pro GitHub Release
+        if: ${{ env.SALARY_PRO_PUBLISH_RELEASE == 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -362,15 +384,30 @@ jobs:
             echo "ERROR: Release $TAG already exists; refusing to overwrite it."
             exit 1
           fi
-          cat > release-notes.md <<'EOF'
-          ## Salary Pro Ultimate V3.6.11
+          cat > release-notes.md <<EOF
+          ## Salary Pro Ultimate V${VERSION}
 
-          - Controlled in-app update validation release from V3.6.10.
-          - Tests APK download, SHA-256 verification and user-confirmed Android installation.
-          - No intended salary, attendance, overtime or leave calculation changes.
+          - Official Android release for Salary Pro V${VERSION}.
+          - Signed APK for verified download and user-confirmed Android installation.
+          - Release announcements are sent to devices subscribed to Salary Pro update alerts.
           EOF
           gh release create "$TAG" "$APK_PATH" release-build-info.txt \
             --repo "$GITHUB_REPOSITORY" \
             --title "Salary Pro Ultimate V${VERSION}" \
             --notes-file release-notes.md \
             --target "$GITHUB_SHA"
+      - name: Install Firebase Cloud Messaging sender dependency
+        if: ${{ env.SALARY_PRO_PUBLISH_RELEASE == 'true' }}
+        run: python3 -m pip install --user --disable-pip-version-check "google-auth[requests]"
+
+      - name: Notify subscribed Android apps about the new release
+        if: ${{ env.SALARY_PRO_PUBLISH_RELEASE == 'true' }}
+        env:
+          FIREBASE_FCM_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_FCM_SERVICE_ACCOUNT }}
+          FCM_PROJECT_ID: railway-salary-calculato-1fd86
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p "require('./package.json').version")"
+          export RELEASE_TAG="v${VERSION}"
+          export RELEASE_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${RELEASE_TAG}"
+          python3 scripts/send-release-update-notification.py

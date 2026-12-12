@@ -1,0 +1,36 @@
+# Salary Pro – Release Push Notifications (සිංහල)
+
+## ක්‍රියා කරන ආකාරය
+
+- Android app එකේ notification permission ලබා දී ඇති device එක පමණක් `salary-pro-updates` FCM topic එකට subscribe වේ.
+- App startup එකේදී කලින් අවසර ලබා දී තිබේ නම් subscription එක නැවත තහවුරු කරයි. අන්තර්ජාලය නැතිනම් app startup අවහිර නොකර පසුව නැවත උත්සාහ කරයි.
+- Android notifications සඳහා `salary_pro_updates_v1` channel එක භාවිත කරයි. එයට app එකේ නිර්මාණය කළ `salarypro_notification_chime` notification sound එක යොදයි.
+- Android app එක foreground එකේ තිබෙන විටත් update alert එකක් පෙන්වීමට local notification fallback එකක් ඇත.
+- Release APK එක GitHub Releases වෙත publish වූ පසු එම workflow එකම FCM topic එකට update alert එක යවයි.
+- Notification එකේ release version සහ public release URL පමණක් යවයි. Salary, attendance, OT, leave, paysheet හෝ profile records FCM වෙත යවන්නේ නැත.
+
+## GitHub / Firebase configuration
+
+1. Android Firebase app එකේ package ID සහ `google-services.json` දැනට භාවිත කරන Railway Salary Pro Firebase project එකම භාවිත කරන්න.
+2. Firebase Console → Project settings → Service accounts වෙතින් හෝ Google Cloud IAM → Service Accounts වෙතින් `salary-pro-fcm-sender` නමින් වෙනම service account එකක් සාදන්න. Hosting deployer හෝ Firebase Admin SDK default account එකට මෙම role එක එකතු නොකරන්න.
+3. අලුත් account එකට පමණක් `Firebase Cloud Messaging API Admin` (`roles/firebasecloudmessaging.admin`) IAM role එක දෙන්න. Google Cloud project එකේ Firebase Cloud Messaging API enabled විය යුතුය.
+4. එම account එක සඳහා JSON key එකක් සාදා, එහි මුළු JSON අන්තර්ගතය GitHub repository Settings → Secrets and variables → Actions වෙත `FIREBASE_FCM_SERVICE_ACCOUNT` නමින් New repository secret එකක් ලෙස සුරකින්න. JSON key එක chat, screenshot, Git repository හෝ සාමාන්‍ය file එකකට commit නොකරන්න.
+5. Hosting සඳහා තිබෙන `FIREBASE_SERVICE_ACCOUNT` secret එක වෙනස් නොකරන්න. Workflow එක FCM යැවීමට වෙනම `FIREBASE_FCM_SERVICE_ACCOUNT` secret එක භාවිත කරයි.
+6. Project ID එක workflow එකේ `railway-salary-calculato-1fd86` ලෙස පරීක්ෂා කරයි. Secret එකේ `project_id` එක ඊට නොගැළපේ නම් workflow notification step එක නවතී.
+7. Release workflow එක APK upload / GitHub Release publish කිරීමෙන් පසු පමණක් notification එක යවයි.
+8. Production release එකකට පෙර GitHub Actions විසින් FCM HTTP v1 API හි `validate_only=true` request එකක් යවයි. මෙය `cloudmessaging.messages.create` permission සහ payload එක පරීක්ෂා කරන අතර කිසිදු notification එකක් deliver නොකරයි.
+
+## Release-Test APK (production usersට නොයවන පරීක්ෂණ build එක)
+
+- Feature branch එකෙන් `release-test/v3.6.12` නමින් වෙනම test branch එකක් සාදා එයට commit එකක් push කළ විට Release-Test build එක ස්වයංක්‍රීයව ධාවනය වේ.
+- මෙය දැනට තිබෙන production signing key එකෙන් APK එක build කරයි; එබැවින් දැනට install කර ඇති release-signed Salary Pro app එක update කර පරීක්ෂා කළ හැක.
+- Artifact එක `Salary-Pro-Android-Release-Test-V3.6.12` නමින් ලැබේ.
+- මෙම mode එක Firebase FCM `validate_only` පරීක්ෂණය කරයි; GitHub Release publish කිරීම සහ subscribed users වෙත notification යැවීම අක්‍රියයි. `SALARY_PRO_PUBLISH_RELEASE` guard එක release-test branch එකට true නොවේ.
+- පළමු පරීක්ෂණයට පෙර backup එකක් ගන්න. APK එක install කර app එක විවෘත කර Android notification permission ලබාදෙන්න.
+- Release-Test V3.6.12 install කළ පසු production V3.6.12 ලෙසම නැවත නිකුත් නොකරන්න; production release එකක් කිරීමට පෙර version number එක වැඩි කරන්න (උදා. V3.6.13), නැතිනම් Android එකට එය newer update එකක් ලෙස නොපෙනේ.
+
+## පළමු enable කිරීම
+
+Push subscription code එක V3.6.12 සිට ඇතුළත් වේ. V3.6.11 හෝ ඊට පෙර APK එකේ FCM topic subscription නැති නිසා එම පැරණි version වලට V3.6.12 alert එක නොලැබේ. පළමුව V3.6.12 install කර app එක අවම වශයෙන් එක් වරක් විවෘත කර notification permission ලබා දිය යුතුය. ඉන්පසු නිකුත් කරන release වලට update alerts ලැබේ.
+
+Android Settings තුළ Salary Pro notification permission අක්‍රිය කළහොත් update alerts නොපෙන්වයි. App එක offline-first ලෙසම ක්‍රියා කරයි; push subscription සඳහා පමණක් internet අවශ්‍ය වේ.
