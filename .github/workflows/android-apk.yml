@@ -136,6 +136,16 @@ jobs:
           fi
           printf '%s' "$GOOGLE_SERVICES_JSON" > google-services.json
 
+      - name: Verify FCM service-account authentication (no message sent)
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feature/release-update-push-notifications-v3.6.11' }}
+        env:
+          FIREBASE_FCM_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_FCM_SERVICE_ACCOUNT }}
+          FCM_PROJECT_ID: railway-salary-calculato-1fd86
+        run: |
+          set -euo pipefail
+          python3 -m pip install --user --disable-pip-version-check "google-auth[requests]"
+          python3 scripts/test-fcm-service-account-auth.py
+
       - name: Sync Capacitor Android plugins
         run: npx cap sync android
 
