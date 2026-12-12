@@ -66,6 +66,10 @@ with tempfile.TemporaryDirectory(prefix="salary-pro-updater-test-") as temp:
         "application/vnd.android.package-archive",
         "ACTION_MANAGE_UNKNOWN_APP_SOURCES",
         "release-assets.githubusercontent.com",
+        "Context.RECEIVER_EXPORTED",
+        "downloadStatus != DownloadManager.STATUS_SUCCESSFUL",
+        "downloadStatus != DownloadManager.STATUS_FAILED",
+        "Do not launch an Activity from a background BroadcastReceiver.",
         "notifyListeners(\"updateDownloadVerified\"",
     ):
         assert required in java_text, f"Updater source missing: {required}"
