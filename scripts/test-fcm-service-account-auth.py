@@ -55,8 +55,8 @@ def main() -> int:
         },
         "data": {
             "type": "app_update",
-            "version": "3.6.13",
-            "release_url": "https://github.com/sahaninduwara28-debug/Railway-Salary-Calculater/releases/tag/v3.6.13",
+            "version": "3.6.14",
+            "release_url": "https://github.com/sahaninduwara28-debug/Railway-Salary-Calculater/releases/tag/v3.6.14",
         },
         "android": {
             "priority": "HIGH",
