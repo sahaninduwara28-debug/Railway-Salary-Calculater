@@ -58,7 +58,7 @@ def send_message(project_id: str, service_account_json: str, message: dict) -> d
     try:
         account_info = json.loads(service_account_json)
     except json.JSONDecodeError as error:
-        raise ValueError("FIREBASE_SERVICE_ACCOUNT is not valid JSON.") from error
+        raise ValueError("FIREBASE_FCM_SERVICE_ACCOUNT is not valid JSON.") from error
 
     if not isinstance(account_info, dict) or account_info.get("project_id") != project_id:
         raise ValueError("The Firebase service account project_id does not match FCM_PROJECT_ID.")
@@ -104,13 +104,13 @@ def send_message(project_id: str, service_account_json: str, message: dict) -> d
 
 def main() -> int:
     project_id = str(os.environ.get("FCM_PROJECT_ID", "")).strip()
-    service_account_json = os.environ.get("FIREBASE_SERVICE_ACCOUNT", "")
+    service_account_json = os.environ.get("FIREBASE_FCM_SERVICE_ACCOUNT", "")
     release_tag = str(os.environ.get("RELEASE_TAG", "")).strip()
     release_url = str(os.environ.get("RELEASE_URL", "")).strip()
     if not project_id:
         raise ValueError("FCM_PROJECT_ID is required.")
     if not service_account_json:
-        raise ValueError("FIREBASE_SERVICE_ACCOUNT GitHub secret is required.")
+        raise ValueError("FIREBASE_FCM_SERVICE_ACCOUNT GitHub secret is required.")
 
     message = build_message(release_tag, release_url)
     response = send_message(project_id, service_account_json, message)
