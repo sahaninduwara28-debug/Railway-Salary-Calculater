@@ -44,6 +44,7 @@ assert.ok(localPermission.includes('ensureSalaryProUpdatePushSubscription(false)
 const updateChannel=html.split('async function ensureSalaryProUpdateNotificationChannel(messaging)')[1].split('\nfunction bindSalaryProReleaseNotificationListeners',1)[0];
 assert.ok(updateChannel.includes('messaging.createChannel(channel)'),'FCM update channel must be created with Firebase Messaging.');
 assert.ok(updateChannel.includes('local.createChannel(channel)'),'Foreground update fallback must register the same channel with LocalNotifications.');
+assert.ok(updateChannel.includes('try{await local.createChannel(channel);}'),'A foreground-channel failure must not block background FCM update delivery.');
 assert.ok(html.includes('salary_pro_updates_v1'),'The working FCM update channel ID must remain stable.');
 
 
