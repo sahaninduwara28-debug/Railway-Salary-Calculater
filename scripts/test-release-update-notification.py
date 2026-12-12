@@ -99,7 +99,10 @@ validate_script = (ROOT / "scripts" / "test-fcm-service-account-auth.py").read_t
 assert '"validate_only": True' in validate_script
 assert "No notification was delivered" in validate_script
 assert "FCM_PROJECT_ID: railway-salary-calculato-1fd86" in workflow
+assert workflow.index("Verify FCM API permission") < workflow.index("Build APK")
 assert workflow.index("gh release create") < workflow.index("scripts/send-release-update-notification.py")
+assert '--json isDraft,isPrerelease,assets > existing-release.json' in workflow
+assert "Verified existing production release; continuing so a failed FCM notification can be retried." in workflow
 
 print("PASS FCM release announcement payload and channel")
 print("PASS release tag and HTTPS URL validation")
