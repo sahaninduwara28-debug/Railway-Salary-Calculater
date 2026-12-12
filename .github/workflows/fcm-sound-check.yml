@@ -1,0 +1,29 @@
+name: Salary Pro FCM Notification Sound Check
+
+on:
+  push:
+    branches:
+      - 'fcm-sound-test/v*'
+
+permissions:
+  contents: read
+
+jobs:
+  send-sound-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout isolated sound-test branch
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Install Firebase sender dependency
+        run: python -m pip install --disable-pip-version-check "google-auth[requests]"
+
+      - name: Send one-time notification sound-check
+        env:
+          FIREBASE_FCM_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_FCM_SERVICE_ACCOUNT }}
+        run: python scripts/send-fcm-sound-check.py
