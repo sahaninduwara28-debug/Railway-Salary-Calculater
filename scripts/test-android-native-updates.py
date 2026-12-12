@@ -88,7 +88,8 @@ assert "id:SALARY_PRO_NOTIFICATION_CHANNEL_ID" in channel_setup
 assert "importance:4" in channel_setup and "sound:SALARY_PRO_NOTIFICATION_SOUND" in channel_setup
 reminder_schedule = html.split("async function saveNotificationSchedule(silent=false)", 1)[1].split("\nasync function sendTestNotification()", 1)[0]
 assert "await ensureSalaryProNotificationChannel(plugin)" in reminder_schedule
-assert "...salaryProNotificationSoundOptions()" in reminder_schedule
+assert "const soundOptions=salaryProNotificationSoundOptions()" in reminder_schedule
+assert "...soundOptions" in reminder_schedule
 assert "notificationChannelId:SALARY_PRO_NOTIFICATION_CHANNEL_ID" in reminder_schedule
 startup_refresh = html.split("async function refreshNotificationScheduleOnStartup()", 1)[1].split("\nconst GOOGLE_WEB_CLIENT_ID", 1)[0]
 assert "saved.notificationChannelId!==SALARY_PRO_NOTIFICATION_CHANNEL_ID" in startup_refresh, "Existing V5 reminders must migrate to the new V6 channel."
