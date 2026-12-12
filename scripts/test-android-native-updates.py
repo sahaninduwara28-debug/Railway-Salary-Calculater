@@ -85,6 +85,8 @@ assert "const SALARY_PRO_NOTIFICATION_CHANNEL_ID='salary_pro_reminders_sound_v7'
 assert "function salaryProNotificationSoundOptions(){return isNativeSalaryProAndroid()?{channelId:SALARY_PRO_NOTIFICATION_CHANNEL_ID}" in html
 channel_setup = html.split("async function ensureSalaryProNotificationChannel(plugin)", 1)[1].split("\nasync function ensureSalaryProUpdateNotificationChannel", 1)[0]
 assert "id:SALARY_PRO_NOTIFICATION_CHANNEL_ID" in channel_setup
+assert "messaging.createChannel(channel)" in channel_setup, "Use the confirmed FCM channel registration path as a safe first registration attempt."
+assert "await plugin.createChannel(channel)" in channel_setup, "LocalNotifications must register the reminder channel before posting."
 assert "importance:4" in channel_setup and "sound:SALARY_PRO_NOTIFICATION_SOUND" in channel_setup
 reminder_schedule = html.split("async function saveNotificationSchedule(silent=false)", 1)[1].split("\nasync function sendTestNotification()", 1)[0]
 assert "await ensureSalaryProNotificationChannel(plugin)" in reminder_schedule
