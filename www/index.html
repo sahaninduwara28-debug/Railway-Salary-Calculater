@@ -4507,7 +4507,19 @@ function salaryProNotificationSoundOptions(){return isNativeSalaryProAndroid()?{
 async function ensureSalaryProNotificationChannel(plugin){
  if(!isNativeSalaryProAndroid())return;
  if(!plugin?.createChannel)throw new Error('This APK cannot create the new audible notification channel. Install the updated Salary Pro APK.');
- await plugin.createChannel({id:SALARY_PRO_NOTIFICATION_CHANNEL_ID,name:'Salary Pro Reminders',description:'Audible attendance, payday, overtime and weekly reminders.',importance:4,vibration:true,visibility:1,sound:SALARY_PRO_NOTIFICATION_SOUND});
+ const channel={id:SALARY_PRO_NOTIFICATION_CHANNEL_ID,name:'Salary Pro Reminders',description:'Audible attendance, payday, overtime and weekly reminders.',importance:4,vibration:true,visibility:1,sound:SALARY_PRO_NOTIFICATION_SOUND};
+ // Use the same native channel registration path as the confirmed audible FCM
+ // update channel, then register it through LocalNotifications before scheduling.
+ // If Firebase Messaging is unavailable, local reminders still work normally.
+ const messaging=window.SalaryProFirebaseMessaging;
+ if(messaging?.createChannel){
+  try{await messaging.createChannel(channel);}
+  catch(error){
+   console.warn('Firebase Messaging could not register the local reminder channel; using Local Notifications only:',error);
+   window.SalaryProDiagnostics?.recordError('notification.channel.messaging_registration_failed',error,{channelId:SALARY_PRO_NOTIFICATION_CHANNEL_ID});
+  }
+ }
+ await plugin.createChannel(channel);
 }
 async function ensureSalaryProUpdateNotificationChannel(messaging){
  if(!isNativeSalaryProAndroid())return;
