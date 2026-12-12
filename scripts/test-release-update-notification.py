@@ -69,7 +69,7 @@ assert "Settings → App Updates" in html
 workflow = (ROOT / ".github" / "workflows" / "android-apk.yml").read_text(encoding="utf-8")
 assert "scripts/test-release-update-notification.py" in workflow
 assert "scripts/send-release-update-notification.py" in workflow
-assert "secrets.FIREBASE_SERVICE_ACCOUNT" in workflow
+assert "secrets.FIREBASE_FCM_SERVICE_ACCOUNT" in workflow
 assert "FCM_PROJECT_ID: railway-salary-calculato-1fd86" in workflow
 assert workflow.index("gh release create") < workflow.index("scripts/send-release-update-notification.py")
 
