@@ -346,7 +346,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v7
         with:
-          name: Salary-Pro-Android-${{ github.event_name == 'workflow_dispatch' && inputs.build_type == 'demo' && 'Demo' || env.SALARY_PRO_RELEASE_BUILD == 'true' && 'Release' || 'Debug' }}-V3.6.11
+          name: Salary-Pro-Android-${{ github.event_name == 'workflow_dispatch' && inputs.build_type == 'demo' && 'Demo' || env.SALARY_PRO_RELEASE_BUILD == 'true' && 'Release' || 'Debug' }}-V${{ steps.app_version.outputs.version }}
           path: |
             ${{ env.SALARY_PRO_RELEASE_BUILD == 'true' && 'android/app/build/outputs/apk/release/app-release.apk' || 'android/app/build/outputs/apk/debug/app-debug.apk' }}
             release-build-info.txt
@@ -373,9 +373,9 @@ jobs:
           cat > release-notes.md <<EOF
           ## Salary Pro Ultimate V${VERSION}
 
-          - Controlled in-app update validation release from V3.6.10.
-          - Tests APK download, SHA-256 verification and user-confirmed Android installation.
-          - No intended salary, attendance, overtime or leave calculation changes.
+          - Official Android release for Salary Pro V${VERSION}.
+          - Signed APK for verified download and user-confirmed Android installation.
+          - Release announcements are sent to devices subscribed to Salary Pro update alerts.
           EOF
           gh release create "$TAG" "$APK_PATH" release-build-info.txt \
             --repo "$GITHUB_REPOSITORY" \
