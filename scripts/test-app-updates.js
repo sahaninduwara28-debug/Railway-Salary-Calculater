@@ -33,6 +33,8 @@ assert.ok(html.includes("isNativeSalaryProAndroid()?{channelId:SALARY_PRO_NOTIFI
 assert.ok(html.includes("salaryProSallyReminderSoundVersion',version='4'"),'Existing Sally reminders must migrate to the new channel version.');
 assert.ok(!html.includes('sound:null'),'No Salary Pro reminder should explicitly request silent delivery.');
 assert.ok(html.includes('ensureSalaryProNotificationChannel(plugin)'),'The audible Android notification channel must be created before scheduling.');
+assert.ok(html.includes('plugin?.listChannels') && html.includes('inspectSalaryProNotificationChannels()'),'Android notification diagnostics must read installed channel settings.');
+assert.ok(html.includes('channel.importance') && html.includes('channel.sound'),'Android notification diagnostics must expose actual channel importance and sound URI.');
 
 const appVersion=html.match(/<meta name="application-version" content="([^"]+)"/)?.[1];
 assert.equal(appVersion,pkg.version,'HTML app version and package.json version must match');

@@ -9,7 +9,7 @@ const html = fs.readFileSync(path.join(root, 'www', 'index.html'), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 
 const appVersion = html.match(/<meta name="application-version" content="([^"]+)"/)?.[1];
-assert.equal(appVersion, '3.6.4', 'The hybrid UI branch must identify itself as V3.6.4.');
+assert.equal(appVersion, '3.6.5', 'The hybrid UI branch must identify itself as V3.6.5.');
 assert.equal(pkg.version, appVersion, 'package.json and the in-app version must match.');
 
 // The five primary destinations must exist and map to existing screen IDs.
@@ -112,7 +112,7 @@ assert.ok(html.includes('function connectGoogleCalendar()'), 'Existing Calendar 
 assert.ok(html.includes('function loginGoogle()'), 'Existing Google sign-in implementation must remain present.');
 assert.ok(html.includes('prefers-reduced-motion:reduce'), 'Onboarding animations must respect reduced-motion preferences.');
 assert.ok(html.includes('env(safe-area-inset-top)'), 'Onboarding must respect the mobile safe area.');
-console.log('PASS V3.6.4 version metadata and package version');
+console.log('PASS V3.6.5 version metadata and package version');
 console.log('PASS five-tab bottom navigation and More routes');
 console.log('PASS eight-stage resumable onboarding with Sinhala translations and optional device permissions');
 console.log('PASS all existing feature screens remain available');
