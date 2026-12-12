@@ -56,6 +56,10 @@ with tempfile.TemporaryDirectory(prefix="salary-pro-updater-test-") as temp:
     assert "keepSalaryProSecurity()" in main, "Existing MainActivity methods must be preserved."
     assert "android.permission.REQUEST_INSTALL_PACKAGES" in manifest_text
     java_text = plugin.read_text(encoding="utf-8")
+    assert "Context.RECEIVER_NOT_EXPORTED" not in java_text, "DownloadManager completion broadcasts must not be blocked by a non-exported dynamic receiver."
+    assert java_text.count("getContext().registerReceiver(downloadReceiver, filter, Context.RECEIVER_EXPORTED)") == 1
+    complete_method = java_text.split("private void handleDownloadComplete(long downloadId)", 1)[1].split("private String calculateSha256", 1)[0]
+    assert "launchPackageInstaller(" not in complete_method, "The Android installer must open only after the user taps Continue Installation."
     for required in (
         "canRequestPackageInstalls()",
         "DownloadManager",
