@@ -12,10 +12,12 @@
 ## GitHub / Firebase configuration
 
 1. Android Firebase app එකේ package ID සහ `google-services.json` දැනට භාවිත කරන Railway Salary Pro Firebase project එකම භාවිත කරන්න.
-2. GitHub Actions හි දැනටමත් Firebase Hosting deployment සඳහා භාවිත කරන `FIREBASE_SERVICE_ACCOUNT` repository secret එකම notification sender එක භාවිත කරයි. Service-account JSON එක repository file එකක් ලෙස commit නොකරන්න.
-3. එම service account එකට Firebase Cloud Messaging API එක භාවිත කිරීමට `Firebase Cloud Messaging API Admin` IAM role එක දෙන්න. Google Cloud project එකේ Firebase Cloud Messaging API enabled විය යුතුය.
-4. Project ID එක workflow එකේ `railway-salary-calculato-1fd86` ලෙස පරීක්ෂා කරයි. Secret එකේ `project_id` එක ඊට නොගැළපේ නම් workflow notification step එක නවතී.
-5. Release workflow එක APK upload / GitHub Release publish කිරීමෙන් පසු පමණක් notification එක යවයි.
+2. Firebase Console → Project settings → Service accounts වෙතින් හෝ Google Cloud IAM → Service Accounts වෙතින් `salary-pro-fcm-sender` නමින් වෙනම service account එකක් සාදන්න. Hosting deployer හෝ Firebase Admin SDK default account එකට මෙම role එක එකතු නොකරන්න.
+3. අලුත් account එකට පමණක් `Firebase Cloud Messaging API Admin` (`roles/firebasecloudmessaging.admin`) IAM role එක දෙන්න. Google Cloud project එකේ Firebase Cloud Messaging API enabled විය යුතුය.
+4. එම account එක සඳහා JSON key එකක් සාදා, එහි මුළු JSON අන්තර්ගතය GitHub repository Settings → Secrets and variables → Actions වෙත `FIREBASE_FCM_SERVICE_ACCOUNT` නමින් New repository secret එකක් ලෙස සුරකින්න. JSON key එක chat, screenshot, Git repository හෝ සාමාන්‍ය file එකකට commit නොකරන්න.
+5. Hosting සඳහා තිබෙන `FIREBASE_SERVICE_ACCOUNT` secret එක වෙනස් නොකරන්න. Workflow එක FCM යැවීමට වෙනම `FIREBASE_FCM_SERVICE_ACCOUNT` secret එක භාවිත කරයි.
+6. Project ID එක workflow එකේ `railway-salary-calculato-1fd86` ලෙස පරීක්ෂා කරයි. Secret එකේ `project_id` එක ඊට නොගැළපේ නම් workflow notification step එක නවතී.
+7. Release workflow එක APK upload / GitHub Release publish කිරීමෙන් පසු පමණක් notification එක යවයි.
 
 ## පළමු enable කිරීම
 
