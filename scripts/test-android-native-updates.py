@@ -87,6 +87,22 @@ with wave.open(str(sound_path), "rb") as audio:
     frames = audio.readframes(audio.getnframes())
     assert any(frames), "Generated notification sound must not be silent."
 
+# The Local Notifications permission flow must remain independent of FCM.
+html = (ROOT / "www" / "index.html").read_text(encoding="utf-8")
+permission_start = html.index("async function requestSalaryProNotificationPermission(){")
+permission_end = html.index("function nextLocalDate(", permission_start)
+permission_flow = html[permission_start:permission_end]
+assert "SalaryProFirebaseMessaging" not in permission_flow
+assert "pushGranted" not in permission_flow
+assert "ensureSalaryProUpdatePushSubscription" not in permission_flow
+assert "queueSalaryProUpdatePushSubscription('local_notification_permission')" in permission_flow
+assert "return granted;" in permission_flow
+queue_start = html.index("function queueSalaryProUpdatePushSubscription(operation){")
+queue_end = html.index("async function requestSalaryProNotificationPermission(){", queue_start)
+queue_flow = html[queue_start:queue_end]
+assert "Promise.resolve().then(()=>ensureSalaryProUpdatePushSubscription(false))" in queue_flow
+assert "recordError('app.update.push.subscription_failed'" in queue_flow
+
 print("PASS native updater patch is idempotent and preserves MainActivity code")
 print("PASS updater requires trusted GitHub URLs, SHA-256 verification and Android install consent")
 print("PASS original two-tone Android notification audio is generated and non-silent")
