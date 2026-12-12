@@ -4525,12 +4525,18 @@ async function ensureSalaryProUpdateNotificationChannel(messaging){
  if(!isNativeSalaryProAndroid())return;
  if(!messaging?.createChannel)throw new Error('Firebase Messaging cannot create the Salary Pro update notification channel.');
  const channel={id:SALARY_PRO_UPDATE_NOTIFICATION_CHANNEL_ID,name:'Salary Pro Updates',description:'Important announcements when a new Salary Pro version is released.',importance:4,vibration:true,visibility:1,sound:SALARY_PRO_NOTIFICATION_SOUND};
- // Firebase Messaging owns background FCM delivery. Register the same Android
- // channel through LocalNotifications too, because foreground update messages
- // are displayed by that plugin. Both plugins use Android's shared channel registry.
+ // Firebase Messaging owns background FCM delivery. This registration is required.
  await messaging.createChannel(channel);
+ // Foreground update messages are displayed by LocalNotifications. Register
+ // the same channel there as a best-effort fallback without blocking FCM setup.
  const local=window.SalaryProLocalNotifications||window.Capacitor?.Plugins?.LocalNotifications;
- if(local?.createChannel)await local.createChannel(channel);
+ if(local?.createChannel){
+  try{await local.createChannel(channel);}
+  catch(error){
+   console.warn('Local Notifications could not register the foreground update channel; background FCM remains enabled:',error);
+   window.SalaryProDiagnostics?.recordError('app.update.push.local_channel_registration_failed',error,{channelId:SALARY_PRO_UPDATE_NOTIFICATION_CHANNEL_ID});
+  }
+ }
 }
 function bindSalaryProReleaseNotificationListeners(messaging){
  if(!messaging?.addListener||window.__salaryProReleasePushListenersBound)return;
