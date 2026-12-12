@@ -30,6 +30,7 @@ on:
       - release/public-beta-signing-setup
       - release/v3.6.1
       - 'release/v*'
+      - 'release-test/v*'
       - feature/in-app-updates-notification-sound-build-426
       - feature/release-update-push-notifications-v3.6.11
 
@@ -39,7 +40,7 @@ jobs:
       contents: write
     runs-on: ubuntu-latest
     env:
-      SALARY_PRO_RELEASE_BUILD: ${{ (github.event_name == 'workflow_dispatch' && (inputs.build_type == 'release' || inputs.build_type == 'release_test' || inputs.build_type == 'demo')) || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/release/v')) }}
+      SALARY_PRO_RELEASE_BUILD: ${{ (github.event_name == 'workflow_dispatch' && (inputs.build_type == 'release' || inputs.build_type == 'release_test' || inputs.build_type == 'demo')) || (github.event_name == 'push' && (startsWith(github.ref, 'refs/heads/release/v') || startsWith(github.ref, 'refs/heads/release-test/'))) }}
       SALARY_PRO_PUBLISH_RELEASE: ${{ (github.event_name == 'workflow_dispatch' && (inputs.build_type == 'release' || inputs.build_type == 'demo')) || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/release/v')) }}
     steps:
       - name: Checkout
@@ -139,7 +140,7 @@ jobs:
           printf '%s' "$GOOGLE_SERVICES_JSON" > google-services.json
 
       - name: Verify FCM API permission with validate_only (no notification delivered)
-        if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/feature/release-update-push-notifications-v3.6.11') || (github.event_name == 'workflow_dispatch' && inputs.build_type == 'release_test') }}
+        if: ${{ (github.event_name == 'push' && (github.ref == 'refs/heads/feature/release-update-push-notifications-v3.6.11' || startsWith(github.ref, 'refs/heads/release-test/'))) || (github.event_name == 'workflow_dispatch' && inputs.build_type == 'release_test') }}
         env:
           FIREBASE_FCM_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_FCM_SERVICE_ACCOUNT }}
           FCM_PROJECT_ID: railway-salary-calculato-1fd86
@@ -359,7 +360,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v7
         with:
-          name: Salary-Pro-Android-${{ github.event_name == 'workflow_dispatch' && inputs.build_type == 'demo' && 'Demo' || github.event_name == 'workflow_dispatch' && inputs.build_type == 'release_test' && 'Release-Test' || env.SALARY_PRO_RELEASE_BUILD == 'true' && 'Release' || 'Debug' }}-V${{ steps.app_version.outputs.version }}
+          name: Salary-Pro-Android-${{ github.event_name == 'workflow_dispatch' && inputs.build_type == 'demo' && 'Demo' || (github.event_name == 'workflow_dispatch' && inputs.build_type == 'release_test' || github.event_name == 'push' && startsWith(github.ref, 'refs/heads/release-test/')) && 'Release-Test' || env.SALARY_PRO_RELEASE_BUILD == 'true' && 'Release' || 'Debug' }}-V${{ steps.app_version.outputs.version }}
           path: |
             ${{ env.SALARY_PRO_RELEASE_BUILD == 'true' && 'android/app/build/outputs/apk/release/app-release.apk' || 'android/app/build/outputs/apk/debug/app-debug.apk' }}
             release-build-info.txt
