@@ -4545,28 +4545,24 @@ async function ensureSalaryProUpdatePushSubscription(requestPermission=false){
  window.SalaryProDiagnostics?.record('info','app.update.push.subscribed',{topic:SALARY_PRO_UPDATE_TOPIC});
  return true;
 }
+function queueSalaryProUpdatePushSubscription(operation){
+ if(!isNativeSalaryProAndroid())return;
+ Promise.resolve().then(()=>ensureSalaryProUpdatePushSubscription(false)).catch(error=>{
+  console.warn('Salary Pro release notification subscription will retry:',error);
+  window.SalaryProDiagnostics?.recordError('app.update.push.subscription_failed',error,{operation});
+ });
+}
 async function requestSalaryProNotificationPermission(){
  const status=document.getElementById('notificationPermissionStatus')||document.getElementById('notificationScheduleStatus');
  const label=value=>lang==='si'?(value==='granted'?'ලබා දී ඇත':value==='denied'?'ප්‍රතික්ෂේප කර ඇත':'තීරණය කර නැත'):value;
- let pushGranted=false;
- try{
-  const messaging=window.SalaryProFirebaseMessaging;
-  if(isNativeSalaryProAndroid()&&messaging?.checkPermissions){
-   let p=await messaging.checkPermissions();
-   if(p.receive!=='granted')p=await messaging.requestPermissions();
-   pushGranted=p.receive==='granted';
-   if(pushGranted)await ensureSalaryProUpdatePushSubscription(false);
-  }
- }catch(error){
-  console.warn('Salary Pro release notification permission/subscription:',error);
-  window.SalaryProDiagnostics?.recordError('app.update.push.permission_failed',error,{operation:'permission'});
- }
  try{
   const plugin=window.SalaryProLocalNotifications||window.Capacitor?.Plugins?.LocalNotifications;
   if(plugin?.checkPermissions){
-   let p=await plugin.checkPermissions();if(p.display!=='granted')p=await plugin.requestPermissions();
-   const granted=p.display==='granted'||pushGranted;
-   if(status)status.textContent=(lang==='si'?'දැනුම්දීම් අවසරය: ':'Notifications: ')+label(granted?'granted':p.display)+(pushGranted?(lang==='si'?' · App Update alerts සක්‍රියයි':' · App update alerts enabled'):'');
+   let p=await plugin.checkPermissions();
+   if(p.display!=='granted')p=await plugin.requestPermissions();
+   const granted=p.display==='granted';
+   if(granted)queueSalaryProUpdatePushSubscription('local_notification_permission');
+   if(status)status.textContent=(lang==='si'?'දැනුම්දීම් අවසරය: ':'Notifications: ')+label(p.display);
    return granted;
   }
   if('Notification'in window){
@@ -4575,10 +4571,10 @@ async function requestSalaryProNotificationPermission(){
    return p==='granted';
   }
   if(status)status.textContent=lang==='si'?'මෙම පරිසරයේ ස්වදේශීය දැනුම්දීම් ලබාගත නොහැක.':'Native notifications are unavailable in this environment.';
-  return pushGranted;
+  return false;
  }catch(error){
   if(status)status.textContent=lang==='si'?'අවසර ඉල්ලීම අසාර්ථක විය. ඔබට පසුව Settings වෙතින් නැවත උත්සාහ කළ හැක.':'Permission request failed. You can try again later in Settings.';
-  return pushGranted;
+  return false;
  }
 }
 function nextLocalDate(day,hour,minute,monthOffset=0){const now=new Date();return new Date(now.getFullYear(),now.getMonth()+monthOffset,day,hour,minute,0,0);}
