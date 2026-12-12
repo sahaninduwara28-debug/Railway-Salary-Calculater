@@ -19,6 +19,10 @@ window.SalaryProCamera = Camera;
 import { LocalNotifications } from '@capacitor/local-notifications';
 window.SalaryProLocalNotifications = LocalNotifications;
 
+// Firebase Cloud Messaging for release announcements on Android.
+import { FirebaseMessaging } from '@capacitor-firebase/messaging';
+window.SalaryProFirebaseMessaging = FirebaseMessaging;
+
 // Bundle native Android/iOS speech recognition for Sally voice input.
 import { SpeechRecognition } from '@capacitor-community/speech-recognition';
 window.SalaryProSpeechRecognition = SpeechRecognition;
