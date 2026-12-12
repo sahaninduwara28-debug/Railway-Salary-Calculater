@@ -34,6 +34,7 @@ on:
       - feature/in-app-updates-notification-sound-build-426
       - feature/release-update-push-notifications-v3.6.11
       - feature/fix-local-reminder-sound-v3.6.14
+      - feature/unified-notification-sound-v3.6.15
 
 jobs:
   build:
@@ -141,7 +142,7 @@ jobs:
           printf '%s' "$GOOGLE_SERVICES_JSON" > google-services.json
 
       - name: Verify FCM API permission with validate_only (no notification delivered)
-        if: ${{ (github.event_name == 'push' && (github.ref == 'refs/heads/feature/release-update-push-notifications-v3.6.11' || github.ref == 'refs/heads/feature/fix-local-reminder-sound-v3.6.14' || startsWith(github.ref, 'refs/heads/release-test/') || startsWith(github.ref, 'refs/heads/release/v'))) || (github.event_name == 'workflow_dispatch' && (inputs.build_type == 'release_test' || inputs.build_type == 'release')) }}
+        if: ${{ (github.event_name == 'push' && (github.ref == 'refs/heads/feature/release-update-push-notifications-v3.6.11' || github.ref == 'refs/heads/feature/fix-local-reminder-sound-v3.6.14' || github.ref == 'refs/heads/feature/unified-notification-sound-v3.6.15' || startsWith(github.ref, 'refs/heads/release-test/') || startsWith(github.ref, 'refs/heads/release/v'))) || (github.event_name == 'workflow_dispatch' && (inputs.build_type == 'release_test' || inputs.build_type == 'release')) }}
         env:
           FIREBASE_FCM_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_FCM_SERVICE_ACCOUNT }}
           FCM_PROJECT_ID: railway-salary-calculato-1fd86
