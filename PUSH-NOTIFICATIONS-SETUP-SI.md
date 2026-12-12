@@ -22,15 +22,22 @@
 
 ## Release-Test APK (production usersට නොයවන පරීක්ෂණ build එක)
 
-- Feature branch එකෙන් `release-test/v3.6.12` නමින් වෙනම test branch එකක් සාදා එයට commit එකක් push කළ විට Release-Test build එක ස්වයංක්‍රීයව ධාවනය වේ.
+- Feature branch එකෙන් `release-test/v3.6.13` නමින් වෙනම test branch එකක් සාදා එයට commit එකක් push කළ විට Release-Test build එක ස්වයංක්‍රීයව ධාවනය වේ.
 - මෙය දැනට තිබෙන production signing key එකෙන් APK එක build කරයි; එබැවින් දැනට install කර ඇති release-signed Salary Pro app එක update කර පරීක්ෂා කළ හැක.
-- Artifact එක `Salary-Pro-Android-Release-Test-V3.6.12` නමින් ලැබේ.
+- Artifact එක `Salary-Pro-Android-Release-Test-V3.6.13` නමින් ලැබේ.
 - මෙම mode එක Firebase FCM `validate_only` පරීක්ෂණය කරයි; GitHub Release publish කිරීම සහ subscribed users වෙත notification යැවීම අක්‍රියයි. `SALARY_PRO_PUBLISH_RELEASE` guard එක release-test branch එකට true නොවේ.
 - පළමු පරීක්ෂණයට පෙර backup එකක් ගන්න. APK එක install කර app එක විවෘත කර Android notification permission ලබාදෙන්න.
-- Release-Test V3.6.12 install කළ පසු production V3.6.12 ලෙසම නැවත නිකුත් නොකරන්න; production release එකක් කිරීමට පෙර version number එක වැඩි කරන්න (උදා. V3.6.13), නැතිනම් Android එකට එය newer update එකක් ලෙස නොපෙනේ.
+- Release-Test V3.6.13 install කළ පසු production V3.6.12 ලෙසම නැවත නිකුත් නොකරන්න; production release එකක් කිරීමට පෙර version number එක වැඩි කරන්න (උදා. V3.6.14), නැතිනම් Android එකට එය newer update එකක් ලෙස නොපෙනේ.
 
 ## පළමු enable කිරීම
 
-Push subscription code එක V3.6.12 සිට ඇතුළත් වේ. V3.6.11 හෝ ඊට පෙර APK එකේ FCM topic subscription නැති නිසා එම පැරණි version වලට V3.6.12 alert එක නොලැබේ. පළමුව V3.6.12 install කර app එක අවම වශයෙන් එක් වරක් විවෘත කර notification permission ලබා දිය යුතුය. ඉන්පසු නිකුත් කරන release වලට update alerts ලැබේ.
+Push subscription code එක V3.6.12 Release-Test build එකෙන් පළමුව පරීක්ෂා කර ඇති අතර V3.6.13 Production build එකේද ඇතුළත් වේ. V3.6.11 හෝ ඊට පෙර නිල APK භාවිත කරන අයට V3.6.13 update notification එක නොලැබේ; එම පැරණි APK වල FCM topic subscription code නැත. ඔවුන්ට පළමු upgrade එක සඳහා App එකේ පවතින Settings → App Updates ක්‍රමය හෝ නිල download page එක භාවිත කළ යුතුය. V3.6.13 install කර App එක විවෘත කර notification permission ලබාදුන් පසු ඉදිරි releases සඳහා FCM update alerts ලැබේ. Release-Test V3.6.12 යනු නිල Public Release එකක් නොවේ.
 
 Android Settings තුළ Salary Pro notification permission අක්‍රිය කළහොත් update alerts නොපෙන්වයි. App එක offline-first ලෙසම ක්‍රියා කරයි; push subscription සඳහා පමණක් internet අවශ්‍ය වේ.
+
+
+## Production release ආරක්ෂාව
+
+- `SALARY_PRO_PUBLISH_RELEASE` true වන්නේ `release/v*` branch එකකට push කළ විට පමණි. Workflow Dispatch මඟින් `release` හෝ `demo` build එකක් ආරම්භ කළද Release එකක් publish නොකරයි.
+- Production branch එකේ APK build එකට පෙර FCM `validate_only=true` පරීක්ෂණය ක්‍රියාත්මක වේ. APK/Release publish කිරීමෙන් පසුව පමණක් topic notification එක යවයි.
+- PR review, candidate build සහ device verification අවසන් වූ පසු පමණක් `release/v3.6.13` branch එකට merge/push කරන්න. එම push එක Production release සහ announcement ක්‍රියාත්මක කරයි.
