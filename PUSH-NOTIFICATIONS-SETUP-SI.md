@@ -20,6 +20,17 @@
 7. Release workflow එක APK upload / GitHub Release publish කිරීමෙන් පසු පමණක් notification එක යවයි.
 8. Production release එකකට පෙර GitHub Actions විසින් FCM HTTP v1 API හි `validate_only=true` request එකක් යවයි. මෙය `cloudmessaging.messages.create` permission සහ payload එක පරීක්ෂා කරන අතර කිසිදු notification එකක් deliver නොකරයි.
 
+## Release-Test APK (production usersට නොයවන පරීක්ෂණ build එක)
+
+- GitHub Actions → Build Android APK → Run workflow වෙත යන්න.
+- Branch ලෙස `feature/release-update-push-notifications-v3.6.11` තෝරන්න.
+- Build type ලෙස `release_test` තෝරන්න.
+- මෙය දැනට තිබෙන production signing key එකෙන් APK එක build කරයි; එබැවින් දැනට install කර ඇති release-signed Salary Pro app එක update කර පරීක්ෂා කළ හැක.
+- Artifact එක `Salary-Pro-Android-Release-Test-V3.6.12` නමින් ලැබේ.
+- මෙම mode එක Firebase FCM `validate_only` පරීක්ෂණය කරයි; GitHub Release publish කිරීම සහ subscribed users වෙත notification යැවීම අක්‍රියයි.
+- පළමු පරීක්ෂණයට පෙර backup එකක් ගන්න. APK එක install කර app එක විවෘත කර Android notification permission ලබාදෙන්න.
+- Release-Test V3.6.12 install කළ පසු production V3.6.12 ලෙසම නැවත නිකුත් නොකරන්න; production release එකක් කිරීමට පෙර version number එක වැඩි කරන්න (උදා. V3.6.13), නැතිනම් Android එකට එය newer update එකක් ලෙස නොපෙනේ.
+
 ## පළමු enable කිරීම
 
 Push subscription code එක V3.6.12 සිට ඇතුළත් වේ. V3.6.11 හෝ ඊට පෙර APK එකේ FCM topic subscription නැති නිසා එම පැරණි version වලට V3.6.12 alert එක නොලැබේ. පළමුව V3.6.12 install කර app එක අවම වශයෙන් එක් වරක් විවෘත කර notification permission ලබා දිය යුතුය. ඉන්පසු නිකුත් කරන release වලට update alerts ලැබේ.
