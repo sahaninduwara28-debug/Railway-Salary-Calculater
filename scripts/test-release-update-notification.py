@@ -70,6 +70,10 @@ workflow = (ROOT / ".github" / "workflows" / "android-apk.yml").read_text(encodi
 assert "scripts/test-release-update-notification.py" in workflow
 assert "scripts/send-release-update-notification.py" in workflow
 assert "secrets.FIREBASE_FCM_SERVICE_ACCOUNT" in workflow
+
+validate_script = (ROOT / "scripts" / "test-fcm-service-account-auth.py").read_text(encoding="utf-8")
+assert '"validate_only": True' in validate_script
+assert "No notification was delivered" in validate_script
 assert "FCM_PROJECT_ID: railway-salary-calculato-1fd86" in workflow
 assert workflow.index("gh release create") < workflow.index("scripts/send-release-update-notification.py")
 
