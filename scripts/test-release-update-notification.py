@@ -73,8 +73,11 @@ assert "secrets.FIREBASE_FCM_SERVICE_ACCOUNT" in workflow
 assert "          - release_test" in workflow
 assert "      - 'release-test/v*'" in workflow
 assert "startsWith(github.ref, 'refs/heads/release-test/')" in workflow
+assert "startsWith(github.ref, 'refs/heads/release/v')" in workflow
 publish_env = workflow.split("SALARY_PRO_PUBLISH_RELEASE:", 1)[1].split("\n", 1)[0]
 assert "release-test/" not in publish_env
+assert "github.event_name == 'workflow_dispatch'" not in publish_env
+assert "startsWith(github.ref, 'refs/heads/release/v')" in publish_env
 assert "Salary-Pro-Android-" in workflow
 
 assert "SALARY_PRO_PUBLISH_RELEASE:" in workflow
