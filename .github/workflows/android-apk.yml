@@ -28,8 +28,9 @@ on:
       - feature/v3.6.0-hybrid-ui
       - release/public-beta-signing-setup
       - release/v3.6.1
-      - release/v3.6.11
+      - 'release/v*'
       - feature/in-app-updates-notification-sound-build-426
+      - feature/release-update-push-notifications-v3.6.11
 
 jobs:
   build:
@@ -37,7 +38,7 @@ jobs:
       contents: write
     runs-on: ubuntu-latest
     env:
-      SALARY_PRO_RELEASE_BUILD: ${{ (github.event_name == 'workflow_dispatch' && (inputs.build_type == 'release' || inputs.build_type == 'demo')) || (github.event_name == 'push' && github.ref == 'refs/heads/release/v3.6.11') }}
+      SALARY_PRO_RELEASE_BUILD: ${{ (github.event_name == 'workflow_dispatch' && (inputs.build_type == 'release' || inputs.build_type == 'demo')) || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/release/v')) }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -103,6 +104,8 @@ jobs:
         run: python3 scripts/test-android-security-hardening.py
       - name: Run App Updates release-check regression tests
         run: node scripts/test-app-updates.js
+      - name: Run release push-notification regression tests
+        run: python3 scripts/test-release-update-notification.py
       - name: Run native Android updater and notification sound regression tests
         run: python3 scripts/test-android-native-updates.py
       - name: Run V3.6.1 hybrid UI and navigation regression tests
@@ -345,7 +348,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish V3.6.11 GitHub Release
+      - name: Publish Salary Pro GitHub Release
         if: ${{ env.SALARY_PRO_RELEASE_BUILD == 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
@@ -362,8 +365,8 @@ jobs:
             echo "ERROR: Release $TAG already exists; refusing to overwrite it."
             exit 1
           fi
-          cat > release-notes.md <<'EOF'
-          ## Salary Pro Ultimate V3.6.11
+          cat > release-notes.md <<EOF
+          ## Salary Pro Ultimate V${VERSION}
 
           - Controlled in-app update validation release from V3.6.10.
           - Tests APK download, SHA-256 verification and user-confirmed Android installation.
@@ -374,3 +377,18 @@ jobs:
             --title "Salary Pro Ultimate V${VERSION}" \
             --notes-file release-notes.md \
             --target "$GITHUB_SHA"
+      - name: Install Firebase Cloud Messaging sender dependency
+        if: ${{ env.SALARY_PRO_RELEASE_BUILD == 'true' }}
+        run: python3 -m pip install --user --disable-pip-version-check "google-auth[requests]"
+
+      - name: Notify subscribed Android apps about the new release
+        if: ${{ env.SALARY_PRO_RELEASE_BUILD == 'true' }}
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          FCM_PROJECT_ID: railway-salary-calculato-1fd86
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p "require('./package.json').version")"
+          export RELEASE_TAG="v${VERSION}"
+          export RELEASE_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${RELEASE_TAG}"
+          python3 scripts/send-release-update-notification.py
