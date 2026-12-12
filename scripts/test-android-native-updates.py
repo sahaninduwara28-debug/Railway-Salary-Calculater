@@ -78,6 +78,24 @@ with tempfile.TemporaryDirectory(prefix="salary-pro-updater-test-") as temp:
     ):
         assert required in java_text, f"Updater source missing: {required}"
 
+
+# Verify all Android local reminders share a fresh, audible channel and migrate from V5.
+html = (ROOT / "www" / "index.html").read_text(encoding="utf-8")
+assert "const SALARY_PRO_NOTIFICATION_CHANNEL_ID='salary_pro_reminders_sound_v6';" in html
+assert "function salaryProNotificationSoundOptions(){return isNativeSalaryProAndroid()?{channelId:SALARY_PRO_NOTIFICATION_CHANNEL_ID}" in html
+channel_setup = html.split("async function ensureSalaryProNotificationChannel(plugin)", 1)[1].split("\nasync function ensureSalaryProUpdateNotificationChannel", 1)[0]
+assert "id:SALARY_PRO_NOTIFICATION_CHANNEL_ID" in channel_setup
+assert "importance:4" in channel_setup and "sound:SALARY_PRO_NOTIFICATION_SOUND" in channel_setup
+reminder_schedule = html.split("async function saveNotificationSchedule(silent=false)", 1)[1].split("\nasync function sendTestNotification()", 1)[0]
+assert "await ensureSalaryProNotificationChannel(plugin)" in reminder_schedule
+assert "...salaryProNotificationSoundOptions()" in reminder_schedule
+assert "notificationChannelId:SALARY_PRO_NOTIFICATION_CHANNEL_ID" in reminder_schedule
+startup_refresh = html.split("async function refreshNotificationScheduleOnStartup()", 1)[1].split("\nconst GOOGLE_WEB_CLIENT_ID", 1)[0]
+assert "saved.notificationChannelId!==SALARY_PRO_NOTIFICATION_CHANNEL_ID" in startup_refresh, "Existing V5 reminders must migrate to the new V6 channel."
+test_notification = html.split("async function sendTestNotification()", 1)[1].split("\nasync function inspectSalaryProNotificationChannels()", 1)[0]
+assert "await ensureSalaryProNotificationChannel(plugin)" in test_notification
+assert "...salaryProNotificationSoundOptions()" in test_notification
+
 sound_path = sound.generate_sound(Path(tempfile.mkdtemp(prefix="salary-pro-sound-test-")))
 with wave.open(str(sound_path), "rb") as audio:
     assert audio.getnchannels() == 1
