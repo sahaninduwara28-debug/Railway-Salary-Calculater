@@ -27,7 +27,7 @@
 - Artifact එක `Salary-Pro-Android-Release-Test-V3.6.13` නමින් ලැබේ.
 - මෙම mode එක Firebase FCM `validate_only` පරීක්ෂණය කරයි; GitHub Release publish කිරීම සහ subscribed users වෙත notification යැවීම අක්‍රියයි. `SALARY_PRO_PUBLISH_RELEASE` guard එක release-test branch එකට true නොවේ.
 - පළමු පරීක්ෂණයට පෙර backup එකක් ගන්න. APK එක install කර app එක විවෘත කර Android notification permission ලබාදෙන්න.
-- Release-Test V3.6.13 install කළ පසු production V3.6.12 ලෙසම නැවත නිකුත් නොකරන්න; production release එකක් කිරීමට පෙර version number එක වැඩි කරන්න (උදා. V3.6.14), නැතිනම් Android එකට එය newer update එකක් ලෙස නොපෙනේ.
+- Release-Test V3.6.13 APK එකත් Production V3.6.13 APK එකත් එකම versionCode සහ production signing key එක භාවිත කරයි. එබැවින් test phone එකට V3.6.13 Release-Test APK එක install කළ පසු එම phone එකට V3.6.13 Production APK එක නැවත update එකක් ලෙස install කිරීමට අවශ්‍ය නොවේ; එය V3.6.13 code එකම පරීක්ෂා කරන device එකයි. ඊළඟ නව version එක V3.6.14 හෝ ඊට වැඩි විය යුතුය.
 
 ## පළමු enable කිරීම
 
