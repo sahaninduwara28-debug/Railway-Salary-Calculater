@@ -380,22 +380,31 @@ jobs:
             echo "ERROR: Release APK is missing: $APK_PATH"
             exit 1
           fi
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "ERROR: Release $TAG already exists; refusing to overwrite it."
-            exit 1
-          fi
-          cat > release-notes.md <<EOF
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,assets > existing-release.json 2>/dev/null; then
+            python3 - <<'PY'
+          import json
+          from pathlib import Path
+          release = json.loads(Path("existing-release.json").read_text(encoding="utf-8"))
+          if release.get("isDraft") or release.get("isPrerelease"):
+              raise SystemExit("ERROR: Existing tag is not a published production release.")
+          if not any(asset.get("name") == "app-release.apk" for asset in release.get("assets", [])):
+              raise SystemExit("ERROR: Existing release does not contain the expected app-release.apk asset.")
+          print("Verified existing production release; continuing so a failed FCM notification can be retried.")
+          PY
+          else
+            cat > release-notes.md <<EOF
           ## Salary Pro Ultimate V${VERSION}
 
           - Official Android release for Salary Pro V${VERSION}.
           - Signed APK for verified download and user-confirmed Android installation.
           - Release announcements are sent to devices subscribed to Salary Pro update alerts.
           EOF
-          gh release create "$TAG" "$APK_PATH" release-build-info.txt \
-            --repo "$GITHUB_REPOSITORY" \
-            --title "Salary Pro Ultimate V${VERSION}" \
-            --notes-file release-notes.md \
-            --target "$GITHUB_SHA"
+            gh release create "$TAG" "$APK_PATH" release-build-info.txt \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "Salary Pro Ultimate V${VERSION}" \
+              --notes-file release-notes.md \
+              --target "$GITHUB_SHA"
+          fi
       - name: Install Firebase Cloud Messaging sender dependency
         if: ${{ env.SALARY_PRO_PUBLISH_RELEASE == 'true' }}
         run: python3 -m pip install --user --disable-pip-version-check "google-auth[requests]"
