@@ -101,7 +101,7 @@ assert "schedule:{at:new Date(Date.now()+5000),allowWhileIdle:true}" in test_not
 assert "requestedChannelId" in test_notification and "queuedChannelId" in test_notification
 
 # Sally-created reminders must share the same audible local reminder channel.
-sally_reminder = html.split("function sallyConfirmAction()", 1)[1].split("\\nfunction sallyNavigate", 1)[0]
+sally_reminder = html.split("function sallyConfirmAction()", 1)[1].split("\nfunction sallyNavigate", 1)[0]
 assert "await ensureSalaryProNotificationChannel(plugin)" in sally_reminder
 assert "...salaryProNotificationSoundOptions()" in sally_reminder
 
