@@ -136,7 +136,7 @@ jobs:
           fi
           printf '%s' "$GOOGLE_SERVICES_JSON" > google-services.json
 
-      - name: Verify FCM service-account authentication (no message sent)
+      - name: Verify FCM API permission with validate_only (no notification delivered)
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feature/release-update-push-notifications-v3.6.11' }}
         env:
           FIREBASE_FCM_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_FCM_SERVICE_ACCOUNT }}
