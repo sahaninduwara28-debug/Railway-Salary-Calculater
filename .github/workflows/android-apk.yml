@@ -389,7 +389,7 @@ jobs:
       - name: Notify subscribed Android apps about the new release
         if: ${{ env.SALARY_PRO_RELEASE_BUILD == 'true' }}
         env:
-          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          FIREBASE_FCM_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_FCM_SERVICE_ACCOUNT }}
           FCM_PROJECT_ID: railway-salary-calculato-1fd86
         run: |
           set -euo pipefail
