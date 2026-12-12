@@ -70,6 +70,12 @@ workflow = (ROOT / ".github" / "workflows" / "android-apk.yml").read_text(encodi
 assert "scripts/test-release-update-notification.py" in workflow
 assert "scripts/send-release-update-notification.py" in workflow
 assert "secrets.FIREBASE_FCM_SERVICE_ACCOUNT" in workflow
+assert "          - release_test" in workflow
+assert "SALARY_PRO_PUBLISH_RELEASE:" in workflow
+assert "Publish Salary Pro GitHub Release\\n        if: \${{ env.SALARY_PRO_PUBLISH_RELEASE == 'true' }}" in workflow
+assert "Notify subscribed Android apps about the new release\\n        if: \${{ env.SALARY_PRO_PUBLISH_RELEASE == 'true' }}" in workflow
+assert "&& 'Release-Test'" in workflow
+
 
 validate_script = (ROOT / "scripts" / "test-fcm-service-account-auth.py").read_text(encoding="utf-8")
 assert '"validate_only": True' in validate_script
