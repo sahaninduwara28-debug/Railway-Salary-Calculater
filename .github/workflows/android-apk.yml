@@ -10,6 +10,7 @@ on:
         options:
           - debug
           - release
+          - release_test
           - demo
         default: debug
   pull_request:
@@ -38,7 +39,8 @@ jobs:
       contents: write
     runs-on: ubuntu-latest
     env:
-      SALARY_PRO_RELEASE_BUILD: ${{ (github.event_name == 'workflow_dispatch' && (inputs.build_type == 'release' || inputs.build_type == 'demo')) || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/release/v')) }}
+      SALARY_PRO_RELEASE_BUILD: ${{ (github.event_name == 'workflow_dispatch' && (inputs.build_type == 'release' || inputs.build_type == 'release_test' || inputs.build_type == 'demo')) || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/release/v')) }}
+      SALARY_PRO_PUBLISH_RELEASE: ${{ (github.event_name == 'workflow_dispatch' && (inputs.build_type == 'release' || inputs.build_type == 'demo')) || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/release/v')) }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -137,7 +139,7 @@ jobs:
           printf '%s' "$GOOGLE_SERVICES_JSON" > google-services.json
 
       - name: Verify FCM API permission with validate_only (no notification delivered)
-        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feature/release-update-push-notifications-v3.6.11' }}
+        if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/feature/release-update-push-notifications-v3.6.11') || (github.event_name == 'workflow_dispatch' && inputs.build_type == 'release_test') }}
         env:
           FIREBASE_FCM_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_FCM_SERVICE_ACCOUNT }}
           FCM_PROJECT_ID: railway-salary-calculato-1fd86
@@ -347,7 +349,8 @@ jobs:
             echo "Package: lk.salarypro.ultimate"
             echo "Version: $VERSION"
             echo "Android versionCode: $VERSION_CODE"
-            echo "Build type: $([ "$SALARY_PRO_RELEASE_BUILD" = "true" ] && echo Release || echo Debug)"
+            if [ "$SALARY_PRO_PUBLISH_RELEASE" = "true" ]; then BUILD_TYPE=Release; elif [ "$SALARY_PRO_RELEASE_BUILD" = "true" ]; then BUILD_TYPE=Release-Test; else BUILD_TYPE=Debug; fi
+            echo "Build type: $BUILD_TYPE"
             echo "Source commit: $GITHUB_SHA"
             echo "Signing SHA-1: $APK_SHA1"
             echo "Signing SHA-256: $APK_SHA256"
@@ -356,7 +359,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v7
         with:
-          name: Salary-Pro-Android-${{ github.event_name == 'workflow_dispatch' && inputs.build_type == 'demo' && 'Demo' || env.SALARY_PRO_RELEASE_BUILD == 'true' && 'Release' || 'Debug' }}-V${{ steps.app_version.outputs.version }}
+          name: Salary-Pro-Android-${{ github.event_name == 'workflow_dispatch' && inputs.build_type == 'demo' && 'Demo' || github.event_name == 'workflow_dispatch' && inputs.build_type == 'release_test' && 'Release-Test' || env.SALARY_PRO_RELEASE_BUILD == 'true' && 'Release' || 'Debug' }}-V${{ steps.app_version.outputs.version }}
           path: |
             ${{ env.SALARY_PRO_RELEASE_BUILD == 'true' && 'android/app/build/outputs/apk/release/app-release.apk' || 'android/app/build/outputs/apk/debug/app-debug.apk' }}
             release-build-info.txt
@@ -364,7 +367,7 @@ jobs:
           retention-days: 30
 
       - name: Publish Salary Pro GitHub Release
-        if: ${{ env.SALARY_PRO_RELEASE_BUILD == 'true' }}
+        if: ${{ env.SALARY_PRO_PUBLISH_RELEASE == 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -393,11 +396,11 @@ jobs:
             --notes-file release-notes.md \
             --target "$GITHUB_SHA"
       - name: Install Firebase Cloud Messaging sender dependency
-        if: ${{ env.SALARY_PRO_RELEASE_BUILD == 'true' }}
+        if: ${{ env.SALARY_PRO_PUBLISH_RELEASE == 'true' }}
         run: python3 -m pip install --user --disable-pip-version-check "google-auth[requests]"
 
       - name: Notify subscribed Android apps about the new release
-        if: ${{ env.SALARY_PRO_RELEASE_BUILD == 'true' }}
+        if: ${{ env.SALARY_PRO_PUBLISH_RELEASE == 'true' }}
         env:
           FIREBASE_FCM_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_FCM_SERVICE_ACCOUNT }}
           FCM_PROJECT_ID: railway-salary-calculato-1fd86
