@@ -79,9 +79,9 @@ with tempfile.TemporaryDirectory(prefix="salary-pro-updater-test-") as temp:
         assert required in java_text, f"Updater source missing: {required}"
 
 
-# Verify all Android local reminders share a fresh, audible channel and migrate from V5.
+# Verify all Android local reminders share a fresh, audible channel and migrate from V6.
 html = (ROOT / "www" / "index.html").read_text(encoding="utf-8")
-assert "const SALARY_PRO_NOTIFICATION_CHANNEL_ID='salary_pro_reminders_sound_v6';" in html
+assert "const SALARY_PRO_NOTIFICATION_CHANNEL_ID='salary_pro_reminders_sound_v7';" in html
 assert "function salaryProNotificationSoundOptions(){return isNativeSalaryProAndroid()?{channelId:SALARY_PRO_NOTIFICATION_CHANNEL_ID}" in html
 channel_setup = html.split("async function ensureSalaryProNotificationChannel(plugin)", 1)[1].split("\nasync function ensureSalaryProUpdateNotificationChannel", 1)[0]
 assert "id:SALARY_PRO_NOTIFICATION_CHANNEL_ID" in channel_setup
@@ -92,10 +92,26 @@ assert "const soundOptions=salaryProNotificationSoundOptions()" in reminder_sche
 assert "...soundOptions" in reminder_schedule
 assert "notificationChannelId:SALARY_PRO_NOTIFICATION_CHANNEL_ID" in reminder_schedule
 startup_refresh = html.split("async function refreshNotificationScheduleOnStartup()", 1)[1].split("\nconst GOOGLE_WEB_CLIENT_ID", 1)[0]
-assert "saved.notificationChannelId!==SALARY_PRO_NOTIFICATION_CHANNEL_ID" in startup_refresh, "Existing V5 reminders must migrate to the new V6 channel."
+assert "saved.notificationChannelId!==SALARY_PRO_NOTIFICATION_CHANNEL_ID" in startup_refresh, "Existing V6 reminders must migrate to the new V7 channel."
 test_notification = html.split("async function sendTestNotification()", 1)[1].split("\nasync function inspectSalaryProNotificationChannels()", 1)[0]
 assert "await ensureSalaryProNotificationChannel(plugin)" in test_notification
 assert "...salaryProNotificationSoundOptions()" in test_notification
+
+assert "schedule:{at:new Date(Date.now()+5000),allowWhileIdle:true}" in test_notification
+assert "requestedChannelId" in test_notification and "queuedChannelId" in test_notification
+
+# Local notification permission must never be inferred from Firebase Messaging permission.
+permission = html.split("async function requestSalaryProNotificationPermission()", 1)[1].split("\nfunction nextLocalDate", 1)[0]
+assert "pushGranted" not in permission
+assert "p.display==='granted'" in permission
+assert "ensureSalaryProUpdatePushSubscription(false)" in permission
+
+# The FCM update channel is independent and registered for both background and foreground delivery.
+updates = html.split("async function ensureSalaryProUpdateNotificationChannel(messaging)", 1)[1].split("\nfunction bindSalaryProReleaseNotificationListeners", 1)[0]
+assert "messaging.createChannel(channel)" in updates
+assert "local.createChannel(channel)" in updates
+assert "salary_pro_updates_v1" in html
+assert "updateChannelFound" in html
 
 sound_path = sound.generate_sound(Path(tempfile.mkdtemp(prefix="salary-pro-sound-test-")))
 with wave.open(str(sound_path), "rb") as audio:
