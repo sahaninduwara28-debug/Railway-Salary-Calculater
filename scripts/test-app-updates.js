@@ -37,11 +37,11 @@ assert.ok(html.includes('ensureSalaryProNotificationChannel(plugin)'),'The audib
 assert.ok(html.includes('plugin?.listChannels') && html.includes('inspectSalaryProNotificationChannels()'),'Android notification diagnostics must read installed channel settings.');
 assert.ok(html.includes('channel.importance') && html.includes('channel.sound'),'Android notification diagnostics must expose actual channel importance and sound URI.');
 
-const localPermission=html.split('async function requestSalaryProNotificationPermission()',1)[1].split('\nfunction nextLocalDate',1)[0];
+const localPermission=html.split('async function requestSalaryProNotificationPermission()')[1].split('\nfunction nextLocalDate',1)[0];
 assert.ok(!localPermission.includes('pushGranted'),'FCM permission must never replace Local Notifications permission.');
 assert.ok(localPermission.includes("p.display==='granted'"),'Local notification grant must come from the LocalNotifications plugin.');
 assert.ok(localPermission.includes('ensureSalaryProUpdatePushSubscription(false)'),'FCM subscription must be started independently.');
-const updateChannel=html.split('async function ensureSalaryProUpdateNotificationChannel(messaging)',1)[1].split('\nfunction bindSalaryProReleaseNotificationListeners',1)[0];
+const updateChannel=html.split('async function ensureSalaryProUpdateNotificationChannel(messaging)')[1].split('\nfunction bindSalaryProReleaseNotificationListeners',1)[0];
 assert.ok(updateChannel.includes('messaging.createChannel(channel)'),'FCM update channel must be created with Firebase Messaging.');
 assert.ok(updateChannel.includes('local.createChannel(channel)'),'Foreground update fallback must register the same channel with LocalNotifications.');
 assert.ok(html.includes('salary_pro_updates_v1'),'The working FCM update channel ID must remain stable.');
