@@ -27,15 +27,25 @@ assert.ok(html.includes('id="appUpdatePermissionButton"'),'In-app updater must e
 assert.ok(html.includes('id="appUpdateContinueInstallButton"'),'Updater must expose a retry action for the system installer.');
 assert.ok(html.includes('plugin?.downloadAndInstall') && nativeAuth.includes("window.SalaryProUpdater = registerPlugin('SalaryProUpdater')"),'App must use the native APK download/install bridge when supported.');
 assert.ok(html.includes("String(apk?.digest||'')") && html.includes('assetDigest'),'Native in-app updates must require the release asset SHA-256 digest.');
-assert.ok(html.includes('salary_pro_reminders_sound_v6'),'Notifications must use a new audible channel to bypass old silent-channel settings.');
+assert.ok(html.includes('salary_pro_reminders_sound_v7'),'Notifications must use a new audible channel to bypass old silent-channel settings.');
 assert.ok(html.includes('sound:SALARY_PRO_NOTIFICATION_SOUND});'),'Android channel sound must use the raw resource base name without the .wav extension.');
 assert.ok(!html.includes("sound:SALARY_PRO_NOTIFICATION_SOUND+'.wav'});"),'Android channel sound must not include the .wav extension.');
 assert.ok(html.includes("isNativeSalaryProAndroid()?{channelId:SALARY_PRO_NOTIFICATION_CHANNEL_ID}:{sound:SALARY_PRO_NOTIFICATION_SOUND+'.wav'}"),'Android notifications must use the channel sound without a per-notification sound override.');
-assert.ok(html.includes("salaryProSallyReminderSoundVersion',version='6'"),'Existing Sally reminders must migrate to the new channel version.');
+assert.ok(html.includes("salaryProSallyReminderSoundVersion',version='7'"),'Existing Sally reminders must migrate to the new channel version.');
 assert.ok(!html.includes('sound:null'),'No Salary Pro reminder should explicitly request silent delivery.');
 assert.ok(html.includes('ensureSalaryProNotificationChannel(plugin)'),'The audible Android notification channel must be created before scheduling.');
 assert.ok(html.includes('plugin?.listChannels') && html.includes('inspectSalaryProNotificationChannels()'),'Android notification diagnostics must read installed channel settings.');
 assert.ok(html.includes('channel.importance') && html.includes('channel.sound'),'Android notification diagnostics must expose actual channel importance and sound URI.');
+
+const localPermission=html.split('async function requestSalaryProNotificationPermission()',1)[1].split('\\nfunction nextLocalDate',1)[0];
+assert.ok(!localPermission.includes('pushGranted'),'FCM permission must never replace Local Notifications permission.');
+assert.ok(localPermission.includes("p.display==='granted'"),'Local notification grant must come from the LocalNotifications plugin.');
+assert.ok(localPermission.includes('ensureSalaryProUpdatePushSubscription(false)'),'FCM subscription must be started independently.');
+const updateChannel=html.split('async function ensureSalaryProUpdateNotificationChannel(messaging)',1)[1].split('\\nfunction bindSalaryProReleaseNotificationListeners',1)[0];
+assert.ok(updateChannel.includes('messaging.createChannel(channel)'),'FCM update channel must be created with Firebase Messaging.');
+assert.ok(updateChannel.includes('local.createChannel(channel)'),'Foreground update fallback must register the same channel with LocalNotifications.');
+assert.ok(html.includes('salary_pro_updates_v1'),'The working FCM update channel ID must remain stable.');
+
 
 const appVersion=html.match(/<meta name="application-version" content="([^"]+)"/)?.[1];
 assert.equal(appVersion,pkg.version,'HTML app version and package.json version must match');
