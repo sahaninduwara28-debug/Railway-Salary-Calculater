@@ -217,7 +217,9 @@ public class SalaryProUpdaterPlugin extends Plugin {
         };
         IntentFilter filter = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
         if (Build.VERSION.SDK_INT >= 33) {
-            getContext().registerReceiver(downloadReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+            // DownloadManager is a separate privileged system app. Android requires EXPORTED to receive its completion broadcast.
+            // The handler still matches our exact DownloadManager ID and independently verifies SHA-256 before enabling install.
+            getContext().registerReceiver(downloadReceiver, filter, Context.RECEIVER_EXPORTED);
         } else {
             getContext().registerReceiver(downloadReceiver, filter);
         }
@@ -235,15 +237,25 @@ public class SalaryProUpdaterPlugin extends Plugin {
     private void handleDownloadComplete(long downloadId) {
         DownloadManager.Query query = new DownloadManager.Query().setFilterById(downloadId);
         Cursor cursor = null;
+        boolean terminalStatus = false;
         try {
             cursor = downloadManager.query(query);
-            if (cursor == null || !cursor.moveToFirst()) {
-                notifyDownloadError("Android could not find the completed APK download.");
+            // Ignore forged or unrelated broadcasts. Keep listening until our own download reaches a terminal state.
+            if (cursor == null || !cursor.moveToFirst()) return;
+            int statusColumn = cursor.getColumnIndex(DownloadManager.COLUMN_STATUS);
+            if (statusColumn < 0) {
+                terminalStatus = true;
+                notifyDownloadError("Android could not read the completed APK download status.");
                 return;
             }
-            int statusColumn = cursor.getColumnIndex(DownloadManager.COLUMN_STATUS);
-            int reasonColumn = cursor.getColumnIndex(DownloadManager.COLUMN_REASON);
-            if (statusColumn < 0 || cursor.getInt(statusColumn) != DownloadManager.STATUS_SUCCESSFUL) {
+            int downloadStatus = cursor.getInt(statusColumn);
+            if (downloadStatus != DownloadManager.STATUS_SUCCESSFUL
+                && downloadStatus != DownloadManager.STATUS_FAILED) {
+                return;
+            }
+            terminalStatus = true;
+            if (downloadStatus == DownloadManager.STATUS_FAILED) {
+                int reasonColumn = cursor.getColumnIndex(DownloadManager.COLUMN_REASON);
                 String reason = reasonColumn >= 0 ? String.valueOf(cursor.getInt(reasonColumn)) : "unknown";
                 notifyDownloadError("The APK download did not complete successfully (reason " + reason + ").");
                 return;
@@ -276,15 +288,18 @@ public class SalaryProUpdaterPlugin extends Plugin {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                 && !getContext().getPackageManager().canRequestPackageInstalls()) {
                 notifyListeners("installPermissionRequired", new JSObject());
-                return;
             }
-            launchPackageInstaller(apkUri);
+            // Do not launch an Activity from a background BroadcastReceiver.
+            // The verified UI exposes Continue Installation so the user explicitly opens the Android installer.
         } catch (Exception error) {
+            terminalStatus = true;
             notifyDownloadError("The APK could not be verified or opened: " + safeMessage(error));
         } finally {
             if (cursor != null) cursor.close();
-            unregisterDownloadReceiver();
-            activeDownloadId = -1L;
+            if (terminalStatus) {
+                unregisterDownloadReceiver();
+                activeDownloadId = -1L;
+            }
         }
     }
 
