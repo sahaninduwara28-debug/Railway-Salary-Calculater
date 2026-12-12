@@ -71,6 +71,12 @@ assert "scripts/test-release-update-notification.py" in workflow
 assert "scripts/send-release-update-notification.py" in workflow
 assert "secrets.FIREBASE_FCM_SERVICE_ACCOUNT" in workflow
 assert "          - release_test" in workflow
+assert "      - 'release-test/v*'" in workflow
+assert "startsWith(github.ref, 'refs/heads/release-test/')" in workflow
+publish_env = workflow.split("SALARY_PRO_PUBLISH_RELEASE:", 1)[1].split("\\n", 1)[0]
+assert "release-test/" not in publish_env
+assert "Salary-Pro-Android-" in workflow
+
 assert "SALARY_PRO_PUBLISH_RELEASE:" in workflow
 workflow_lines = workflow.splitlines()
 assert any(
