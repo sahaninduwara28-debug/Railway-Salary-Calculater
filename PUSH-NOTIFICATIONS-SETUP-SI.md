@@ -41,3 +41,12 @@ Android Settings තුළ Salary Pro notification permission අක්‍රි
 - `SALARY_PRO_PUBLISH_RELEASE` true වන්නේ `release/v*` branch එකකට push කළ විට පමණි. Workflow Dispatch මඟින් `release` හෝ `demo` build එකක් ආරම්භ කළද Release එකක් publish නොකරයි.
 - Production branch එකේ APK build එකට පෙර FCM `validate_only=true` පරීක්ෂණය ක්‍රියාත්මක වේ. APK/Release publish කිරීමෙන් පසුව පමණක් topic notification එක යවයි.
 - PR #26 දැනට `release/v3.6.11` branch එකට යොමු කර ඇත. එම branch එකට PR එක merge කළ විට `release/v*` workflow එක ස්වයංක්‍රීයව V3.6.13 Production Release එක publish කර FCM announcement එක යවයි. ඒ නිසා candidate build සහ device verification, PR review, සහ ඔබගේ අවසාන අනුමැතිය ලැබෙන තුරු PR එක merge නොකරන්න.
+
+
+## V3.6.13 – Reminder සහ Update notification වෙන් කිරීම
+
+- Attendance, Salary, OT, Weekly reminders සහ Test Notification සඳහා Android Local Notifications plugin එක සහ `salary_pro_reminders_sound_v5` channel එක භාවිත වේ.
+- අලුත් app version පිළිබඳ update alert සඳහා පමණක් Firebase Cloud Messaging සහ `salary_pro_updates_v1` channel එක භාවිත වේ.
+- Test/Reminder notification permission ඉල්ලීම Local Notifications plugin එකෙන් පමණක් සිදු වේ.
+- Local notification permission ලබා දුන් පසු FCM topic subscription එක වෙනම background කාර්යයක් ලෙස උත්සාහ කරයි. FCM subscription අසාර්ථක වුවත් Test/Reminder schedule කිරීම අවහිර නොවිය යුතුය.
+- Release-Test build එකෙන් production GitHub Release එකක් හෝ FCM update broadcast එකක් publish නොවේ.
