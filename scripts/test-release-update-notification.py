@@ -67,7 +67,7 @@ assert "notificationReceived" in html
 assert "Settings → App Updates" in html
 assert "salary_pro_reminders_sound_v7" in html
 assert "salary_pro_updates_v1" in html
-local_permission = html.split("async function requestSalaryProNotificationPermission()", 1)[1].split("\\nfunction nextLocalDate", 1)[0]
+local_permission = html.split("async function requestSalaryProNotificationPermission()", 1)[1].split("\nfunction nextLocalDate", 1)[0]
 assert "pushGranted" not in local_permission
 assert "p.display==='granted'" in local_permission
 
