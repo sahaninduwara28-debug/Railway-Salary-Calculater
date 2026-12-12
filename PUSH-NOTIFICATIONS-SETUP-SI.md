@@ -22,12 +22,10 @@
 
 ## Release-Test APK (production usersට නොයවන පරීක්ෂණ build එක)
 
-- GitHub Actions → Build Android APK → Run workflow වෙත යන්න.
-- Branch ලෙස `feature/release-update-push-notifications-v3.6.11` තෝරන්න.
-- Build type ලෙස `release_test` තෝරන්න.
+- Feature branch එකෙන් `release-test/v3.6.12` නමින් වෙනම test branch එකක් සාදා එයට commit එකක් push කළ විට Release-Test build එක ස්වයංක්‍රීයව ධාවනය වේ.
 - මෙය දැනට තිබෙන production signing key එකෙන් APK එක build කරයි; එබැවින් දැනට install කර ඇති release-signed Salary Pro app එක update කර පරීක්ෂා කළ හැක.
 - Artifact එක `Salary-Pro-Android-Release-Test-V3.6.12` නමින් ලැබේ.
-- මෙම mode එක Firebase FCM `validate_only` පරීක්ෂණය කරයි; GitHub Release publish කිරීම සහ subscribed users වෙත notification යැවීම අක්‍රියයි.
+- මෙම mode එක Firebase FCM `validate_only` පරීක්ෂණය කරයි; GitHub Release publish කිරීම සහ subscribed users වෙත notification යැවීම අක්‍රියයි. `SALARY_PRO_PUBLISH_RELEASE` guard එක release-test branch එකට true නොවේ.
 - පළමු පරීක්ෂණයට පෙර backup එකක් ගන්න. APK එක install කර app එක විවෘත කර Android notification permission ලබාදෙන්න.
 - Release-Test V3.6.12 install කළ පසු production V3.6.12 ලෙසම නැවත නිකුත් නොකරන්න; production release එකක් කිරීමට පෙර version number එක වැඩි කරන්න (උදා. V3.6.13), නැතිනම් Android එකට එය newer update එකක් ලෙස නොපෙනේ.
 
