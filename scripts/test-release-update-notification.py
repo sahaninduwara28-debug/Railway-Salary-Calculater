@@ -72,8 +72,17 @@ assert "scripts/send-release-update-notification.py" in workflow
 assert "secrets.FIREBASE_FCM_SERVICE_ACCOUNT" in workflow
 assert "          - release_test" in workflow
 assert "SALARY_PRO_PUBLISH_RELEASE:" in workflow
-assert 'Publish Salary Pro GitHub Release\\n        if: ${{ env.SALARY_PRO_PUBLISH_RELEASE == \'true\' }}' in workflow
-assert 'Notify subscribed Android apps about the new release\\n        if: ${{ env.SALARY_PRO_PUBLISH_RELEASE == \'true\' }}' in workflow
+workflow_lines = workflow.splitlines()
+assert any(
+    workflow_lines[i] == "      - name: Publish Salary Pro GitHub Release"
+    and workflow_lines[i + 1] == "        if: ${{ env.SALARY_PRO_PUBLISH_RELEASE == 'true' }}"
+    for i in range(len(workflow_lines) - 1)
+)
+assert any(
+    workflow_lines[i] == "      - name: Notify subscribed Android apps about the new release"
+    and workflow_lines[i + 1] == "        if: ${{ env.SALARY_PRO_PUBLISH_RELEASE == 'true' }}"
+    for i in range(len(workflow_lines) - 1)
+)
 assert "&& 'Release-Test'" in workflow
 
 
