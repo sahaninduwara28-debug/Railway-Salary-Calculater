@@ -28,13 +28,14 @@ on:
       - feature/v3.6.0-hybrid-ui
       - release/public-beta-signing-setup
       - release/v3.6.1
+      - release/v3.6.6
       - feature/in-app-updates-notification-sound-build-426
 
 jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      SALARY_PRO_RELEASE_BUILD: ${{ (github.event_name == 'workflow_dispatch' && (inputs.build_type == 'release' || inputs.build_type == 'demo')) || (github.event_name == 'push' && github.ref == 'refs/heads/release/v3.6.1') }}
+      SALARY_PRO_RELEASE_BUILD: ${{ (github.event_name == 'workflow_dispatch' && (inputs.build_type == 'release' || inputs.build_type == 'demo')) || (github.event_name == 'push' && github.ref == 'refs/heads/release/v3.6.6') }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
