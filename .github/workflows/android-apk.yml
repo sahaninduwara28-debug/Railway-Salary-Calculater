@@ -123,6 +123,8 @@ jobs:
         run: python3 scripts/test-android-native-updates.py
       - name: Run scheduled Android notification diagnostics regression tests
         run: python3 scripts/test-android-local-notification-diagnostics.py
+      - name: Run scheduled notification alert-once regression tests
+        run: python3 scripts/test-android-scheduled-alerting.py
       - name: Run V3.6.1 hybrid UI and navigation regression tests
         run: node scripts/test-v360-ui.js
 
@@ -161,6 +163,8 @@ jobs:
 
       - name: Install read-only scheduled notification diagnostics
         run: python3 scripts/patch-android-local-notification-diagnostics.py
+      - name: Allow Android scheduled reminders to alert on every delivery
+        run: python3 scripts/patch-android-scheduled-alerting.py
 
       - name: Prepare original audible notification sound
         run: python3 scripts/prepare-android-notification-sound.py
