@@ -252,7 +252,7 @@
     {name:'41 · New day 500 invalid',sample:makeSyntheticNewNIC(2001,500),expected:'Reject · gender/day gap',check:r=>!r.ok,group:'New NIC day boundary'},
     {name:'42 · New day 867 invalid',sample:makeSyntheticNewNIC(2001,867),expected:'Reject · day out of range',check:r=>!r.ok,group:'New NIC day boundary'},
     {name:'43 · New day 366 maps to December 31',sample:makeSyntheticNewNIC(2001,366),expected:'2001.12.31 · Male',check:r=>r.ok&&r.dob==='2001.12.31',group:'New NIC day boundary'},
-    {name:'44 · Malformed length rejected',sample:'20013020293',expected:'Reject · invalid format',check:r=>!r.ok,group:'Format validation'}
+    {name:'44 · Malformed length rejected',sample:'20013020293',expected:'Reject · invalid format',check:r=>!r.ok,group:'Format validation'},
     {name:'45 · Check digit is explicitly not verified',sample:makeSyntheticNewNIC(2000,60).slice(0,11)+'9',expected:'Structure decoded; check digit still unverified',check:r=>r.ok&&r.dob==='2000.02.29'&&r.checkDigit.includes('algorithm'),group:'Validation limitation'},
   ];
 
