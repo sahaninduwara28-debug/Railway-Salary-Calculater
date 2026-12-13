@@ -39,6 +39,7 @@ on:
       - feature/custom-notification-sound-v10-v3-diagnostics
       - feature/notification-sound-v11-delivery-diagnostics
       - feature/notification-sound-v12-audio-state-diagnostics
+      - feature/notification-sound-v13-direct-audio-probe
 
 jobs:
   build:
@@ -46,7 +47,7 @@ jobs:
       contents: write
     runs-on: ubuntu-latest
     env:
-      SALARY_PRO_RELEASE_BUILD: ${{ (github.event_name == 'workflow_dispatch' && (inputs.build_type == 'release' || inputs.build_type == 'release_test' || inputs.build_type == 'demo')) || (github.event_name == 'push' && (startsWith(github.ref, 'refs/heads/release/v') || startsWith(github.ref, 'refs/heads/release-test/') || github.ref == 'refs/heads/feature/custom-notification-sound-v10-v3-diagnostics' || github.ref == 'refs/heads/feature/notification-sound-v11-delivery-diagnostics' || github.ref == 'refs/heads/feature/notification-sound-v12-audio-state-diagnostics')) }}
+      SALARY_PRO_RELEASE_BUILD: ${{ (github.event_name == 'workflow_dispatch' && (inputs.build_type == 'release' || inputs.build_type == 'release_test' || inputs.build_type == 'demo')) || (github.event_name == 'push' && (startsWith(github.ref, 'refs/heads/release/v') || startsWith(github.ref, 'refs/heads/release-test/') || github.ref == 'refs/heads/feature/custom-notification-sound-v10-v3-diagnostics' || github.ref == 'refs/heads/feature/notification-sound-v11-delivery-diagnostics' || github.ref == 'refs/heads/feature/notification-sound-v12-audio-state-diagnostics' || github.ref == 'refs/heads/feature/notification-sound-v13-direct-audio-probe')) }}
       SALARY_PRO_PUBLISH_RELEASE: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/heads/release/v') }}
     steps:
       - name: Checkout
@@ -156,7 +157,7 @@ jobs:
           printf '%s' "$GOOGLE_SERVICES_JSON" > google-services.json
 
       - name: Verify FCM API permission with validate_only (no notification delivered)
-        if: ${{ (github.event_name == 'push' && (github.ref == 'refs/heads/feature/release-update-push-notifications-v3.6.11' || github.ref == 'refs/heads/feature/fix-local-reminder-sound-v3.6.14' || github.ref == 'refs/heads/feature/unified-notification-sound-v3.6.15' || github.ref == 'refs/heads/feature/custom-notification-sound-v10-v3-diagnostics' || github.ref == 'refs/heads/feature/notification-sound-v11-delivery-diagnostics' || github.ref == 'refs/heads/feature/notification-sound-v12-audio-state-diagnostics' || startsWith(github.ref, 'refs/heads/release-test/') || startsWith(github.ref, 'refs/heads/release/v'))) || (github.event_name == 'workflow_dispatch' && (inputs.build_type == 'release_test' || inputs.build_type == 'release')) }}
+        if: ${{ (github.event_name == 'push' && (github.ref == 'refs/heads/feature/release-update-push-notifications-v3.6.11' || github.ref == 'refs/heads/feature/fix-local-reminder-sound-v3.6.14' || github.ref == 'refs/heads/feature/unified-notification-sound-v3.6.15' || github.ref == 'refs/heads/feature/custom-notification-sound-v10-v3-diagnostics' || github.ref == 'refs/heads/feature/notification-sound-v11-delivery-diagnostics' || github.ref == 'refs/heads/feature/notification-sound-v12-audio-state-diagnostics' || github.ref == 'refs/heads/feature/notification-sound-v13-direct-audio-probe' || startsWith(github.ref, 'refs/heads/release-test/') || startsWith(github.ref, 'refs/heads/release/v'))) || (github.event_name == 'workflow_dispatch' && (inputs.build_type == 'release_test' || inputs.build_type == 'release')) }}
         env:
           FIREBASE_FCM_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_FCM_SERVICE_ACCOUNT }}
           FCM_PROJECT_ID: railway-salary-calculato-1fd86
@@ -385,7 +386,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v7
         with:
-          name: Salary-Pro-Android-${{ github.event_name == 'workflow_dispatch' && inputs.build_type == 'demo' && 'Demo' || (github.event_name == 'workflow_dispatch' && (inputs.build_type == 'release_test' || inputs.build_type == 'release') || github.event_name == 'push' && (startsWith(github.ref, 'refs/heads/release-test/') || github.ref == 'refs/heads/feature/custom-notification-sound-v10-v3-diagnostics' || github.ref == 'refs/heads/feature/notification-sound-v11-delivery-diagnostics' || github.ref == 'refs/heads/feature/notification-sound-v12-audio-state-diagnostics')) && 'Release-Test' || env.SALARY_PRO_RELEASE_BUILD == 'true' && 'Release' || 'Debug' }}-V${{ steps.app_version.outputs.version }}
+          name: Salary-Pro-Android-${{ github.event_name == 'workflow_dispatch' && inputs.build_type == 'demo' && 'Demo' || (github.event_name == 'workflow_dispatch' && (inputs.build_type == 'release_test' || inputs.build_type == 'release') || github.event_name == 'push' && (startsWith(github.ref, 'refs/heads/release-test/') || github.ref == 'refs/heads/feature/custom-notification-sound-v10-v3-diagnostics' || github.ref == 'refs/heads/feature/notification-sound-v11-delivery-diagnostics' || github.ref == 'refs/heads/feature/notification-sound-v12-audio-state-diagnostics' || github.ref == 'refs/heads/feature/notification-sound-v13-direct-audio-probe')) && 'Release-Test' || env.SALARY_PRO_RELEASE_BUILD == 'true' && 'Release' || 'Debug' }}-V${{ steps.app_version.outputs.version }}
           path: |
             ${{ env.SALARY_PRO_RELEASE_BUILD == 'true' && 'android/app/build/outputs/apk/release/app-release.apk' || 'android/app/build/outputs/apk/debug/app-debug.apk' }}
             release-build-info.txt
