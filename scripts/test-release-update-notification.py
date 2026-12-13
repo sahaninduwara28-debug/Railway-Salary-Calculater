@@ -16,26 +16,26 @@ sender = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(sender)
 
 message = sender.build_message(
-    "v3.6.23",
-    "https://github.com/sahaninduwara28-debug/Railway-Salary-Calculater/releases/tag/v3.6.23",
+    "v3.6.24",
+    "https://github.com/sahaninduwara28-debug/Railway-Salary-Calculater/releases/tag/v3.6.24",
 )
 assert message["topic"] == "salary-pro-updates"
-assert message["notification"]["title"] == "Salary Pro V3.6.23 – Update Available"
-assert "V3.6.23" in message["notification"]["body"]
+assert message["notification"]["title"] == "Salary Pro V3.6.24 – Update Available"
+assert "V3.6.24" in message["notification"]["body"]
 assert message["data"] == {
     "type": "app_update",
-    "version": "3.6.23",
-    "release_url": "https://github.com/sahaninduwara28-debug/Railway-Salary-Calculater/releases/tag/v3.6.23",
+    "version": "3.6.24",
+    "release_url": "https://github.com/sahaninduwara28-debug/Railway-Salary-Calculater/releases/tag/v3.6.24",
 }
 assert message["android"]["priority"] == "HIGH"
 assert message["android"]["notification"]["channel_id"] == "salary_pro_updates_custom_sound_v3"
 assert message["android"]["notification"]["sound"] == "salarypro_notification_chime"
 
-for bad_tag in ("latest", "v3.6", "3.6.23-beta", "v3.6.23/extra"):
+for bad_tag in ("latest", "v3.6", "3.6.24-beta", "v3.6.24/extra"):
     try:
         sender.build_message(
             bad_tag,
-            "https://github.com/sahaninduwara28-debug/Railway-Salary-Calculater/releases/tag/v3.6.23",
+            "https://github.com/sahaninduwara28-debug/Railway-Salary-Calculater/releases/tag/v3.6.24",
         )
     except ValueError:
         pass
@@ -43,14 +43,14 @@ for bad_tag in ("latest", "v3.6", "3.6.23-beta", "v3.6.23/extra"):
         raise AssertionError(f"Invalid release tag was accepted: {bad_tag}")
 
 try:
-    sender.build_message("v3.6.23", "http://github.com/example/release")
+    sender.build_message("v3.6.24", "http://github.com/example/release")
 except ValueError:
     pass
 else:
     raise AssertionError("An insecure HTTP release URL was accepted.")
 
 package = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
-assert package["version"] == "3.6.23"
+assert package["version"] == "3.6.24"
 assert package["dependencies"]["@capacitor-firebase/messaging"] == "7.5.0"
 
 native_auth = (ROOT / "src" / "native-auth.js").read_text(encoding="utf-8")
@@ -58,7 +58,7 @@ assert "import { FirebaseMessaging } from '@capacitor-firebase/messaging';" in n
 assert "window.SalaryProFirebaseMessaging = FirebaseMessaging;" in native_auth
 
 html = (ROOT / "www" / "index.html").read_text(encoding="utf-8")
-assert 'meta name="application-version" content="3.6.23"' in html
+assert 'meta name="application-version" content="3.6.24"' in html
 assert "ensureSalaryProUpdatePushSubscription(false)" in html
 assert "messaging.subscribeToTopic({topic:SALARY_PRO_UPDATE_TOPIC})" in html
 assert "messaging.requestPermissions()" in html
