@@ -45,6 +45,14 @@ assert.ok(html.includes('plugin.getLastScheduledNotificationPostDiagnostics()'),
 assert.ok(html.includes('Actual AlarmManager post diagnostics:'),'Notification diagnostics must display the final scheduled notification state.');
 assert.ok(html.includes('Matches latest Test Notification ID:'),'Scheduled post diagnostics must correlate the posted notification with the test ID.');
 assert.ok(html.includes('notification.scheduled.actual_post_inspected'),'Scheduled post metadata must be recorded as a local technical diagnostic event.');
+assert.ok(html.includes('id="notificationDeviceTroubleshooting"'),'Smart Reminders must show the device-specific notification troubleshooting guide.');
+assert.ok(html.includes('AI Reminder'),'TECNO troubleshooting must name the AI Reminder system setting.');
+assert.ok(html.includes('Adaptive to Notifications'),'TECNO troubleshooting must name the Adaptive to Notifications system setting.');
+assert.ok(html.includes('Turn OFF <strong>AI Reminder</strong>'),'TECNO guide must explain to turn off AI Reminder.');
+assert.ok(html.includes('Turn OFF <strong>Adaptive to Notifications</strong>'),'TECNO guide must explain to turn off Adaptive to Notifications.');
+assert.ok(html.includes('Salary Pro cannot change them automatically'),'The guide must clarify that these are device-level settings.');
+assert.ok(html.includes('AI Reminder අක්‍රිය (OFF) කරන්න.'),'TECNO troubleshooting guide must include Sinhala translations.');
+
 
 const localPermission=html.split('async function requestSalaryProNotificationPermission()')[1].split('\nfunction nextLocalDate',1)[0];
 assert.ok(!localPermission.includes('pushGranted'),'FCM permission must never replace Local Notifications permission.');
