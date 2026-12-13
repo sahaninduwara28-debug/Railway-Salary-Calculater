@@ -58,6 +58,10 @@ with tempfile.TemporaryDirectory(prefix="salary-pro-notification-audio-probe-") 
         "AudioAttributes.USAGE_NOTIFICATION",
         "AudioManager.STREAM_NOTIFICATION",
         "NotificationManager.INTERRUPTION_FILTER_ALL",
+        "notificationManager.isNotificationPolicyAccessGranted()",
+        "if (notificationPolicyAccessGranted)",
+        "result.put(\"dndStatusKnown\", dndStatusKnown)",
+        "result.put(\"dndActive\", dndActive)",
     ):
         assert text in updated, text
     for forbidden in (
