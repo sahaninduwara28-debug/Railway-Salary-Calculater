@@ -81,7 +81,7 @@ with tempfile.TemporaryDirectory(prefix="salary-pro-updater-test-") as temp:
 
 # Verify Android local reminders migrate to a new system-default V9 channel.
 html = (ROOT / "www" / "index.html").read_text(encoding="utf-8")
-assert "const SALARY_PRO_NOTIFICATION_CHANNEL_ID='salary_pro_reminders_system_default_v9';" in html
+assert "const SALARY_PRO_NOTIFICATION_CHANNEL_ID='salary_pro_reminders_custom_sound_v10';" in html
 assert "function salaryProNotificationSoundOptions(){return isNativeSalaryProAndroid()?{channelId:SALARY_PRO_NOTIFICATION_CHANNEL_ID}" in html
 channel_setup = html.split("async function ensureSalaryProNotificationChannel(plugin)", 1)[1].split("\nasync function ensureSalaryProDefaultSoundProbeChannel", 1)[0]
 assert "id:SALARY_PRO_NOTIFICATION_CHANNEL_ID" in channel_setup
@@ -89,7 +89,7 @@ assert "messaging.createChannel(channel)" not in channel_setup, "Firebase Messag
 assert "await plugin.createChannel(channel)" in channel_setup, "LocalNotifications must register the reminder channel before posting."
 assert "importance:4" in channel_setup
 assert "id:SALARY_PRO_NOTIFICATION_CHANNEL_ID" in channel_setup
-assert "sound:" not in channel_setup, "The primary reminder channel must retain Android's default notification sound URI."
+assert "sound:SALARY_PRO_NOTIFICATION_SOUND+'.wav'" in channel_setup, "The primary reminder channel must use bundled custom sound."
 reminder_schedule = html.split("async function saveNotificationSchedule(silent=false)", 1)[1].split("\nasync function sendTestNotification()", 1)[0]
 assert "await ensureSalaryProNotificationChannel(plugin)" in reminder_schedule
 assert "const soundOptions=salaryProNotificationSoundOptions()" in reminder_schedule
@@ -108,12 +108,12 @@ assert "requestedChannelId" in test_notification and "queuedChannelId" in test_n
 sally_reminder = html.split("function sallyConfirmAction()", 1)[1].split("\nfunction sallyNavigate", 1)[0]
 immediate_test = html.split("async function sendImmediateSoundTest(){", 1)[1].split("\nasync function sendTestNotification(){", 1)[0]
 assert "await ensureSalaryProNotificationChannel(plugin)" in immediate_test
-assert "id:5398" in immediate_test
+assert "id:600000+Math.floor(Date.now()%1000000)" in immediate_test
 assert "...salaryProNotificationSoundOptions()" in immediate_test
 assert "schedule:{" not in immediate_test and "schedule:{at:" not in immediate_test, "Immediate sound test must not include a scheduled-notification object."
 assert "deliveryPath:'immediate'" in immediate_test
 sally_migration = html.split("async function refreshSallyReminderSoundChannel(){", 1)[1].split("\nasync function refreshNotificationScheduleOnStartup()", 1)[0]
-assert "version='9'" in sally_migration, "Sally reminders must migrate to the V9 system-default sound channel."
+assert "version='10'" in sally_migration, "Sally reminders must migrate to the V10 custom-sound channel."
 
 assert "await ensureSalaryProNotificationChannel(plugin)" in sally_reminder
 assert "...salaryProNotificationSoundOptions()" in sally_reminder
@@ -135,10 +135,10 @@ assert "ensureSalaryProUpdatePushSubscription(false)" in permission
 updates = html.split("async function ensureSalaryProUpdateNotificationChannel(messaging)", 1)[1].split("\nfunction bindSalaryProReleaseNotificationListeners", 1)[0]
 assert "messaging.createChannel(channel)" in updates
 assert "local.createChannel(channel)" in updates
-assert "salary_pro_updates_system_default_v2" in html
+assert "salary_pro_updates_custom_sound_v3" in html
 update_channel = html.split("async function ensureSalaryProUpdateNotificationChannel(messaging)", 1)[1].split("\nfunction bindSalaryProReleaseNotificationListeners", 1)[0]
 assert "id:SALARY_PRO_UPDATE_NOTIFICATION_CHANNEL_ID" in update_channel
-assert "sound:" not in update_channel, "FCM update channel must use Android's default notification sound URI."
+assert "sound:SALARY_PRO_NOTIFICATION_SOUND+'.wav'" in update_channel, "FCM update channel must use bundled custom sound."
 
 assert "updateChannelFound" in html
 
