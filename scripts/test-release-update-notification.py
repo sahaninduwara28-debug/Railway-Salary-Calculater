@@ -64,7 +64,7 @@ assert "messaging.subscribeToTopic({topic:SALARY_PRO_UPDATE_TOPIC})" in html
 assert "messaging.requestPermissions()" in html
 assert "salary_pro_updates_custom_sound_v3" in html
 assert "const SALARY_PRO_UPDATE_NOTIFICATION_CHANNEL_ID='salary_pro_updates_custom_sound_v3';" in html
-assert "sound:SALARY_PRO_NOTIFICATION_SOUND" not in html.split("async function ensureSalaryProUpdateNotificationChannel(messaging)", 1)[1].split("function bindSalaryProReleaseNotificationListeners", 1)[0]
+assert "sound:SALARY_PRO_NOTIFICATION_SOUND+'.wav'" in html.split("async function ensureSalaryProUpdateNotificationChannel(messaging)", 1)[1].split("function bindSalaryProReleaseNotificationListeners", 1)[0]
 assert "notificationReceived" in html
 assert "Settings → App Updates" in html
 assert "salary_pro_reminders_custom_sound_v10" in html
