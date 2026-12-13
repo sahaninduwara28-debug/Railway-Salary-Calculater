@@ -88,7 +88,7 @@ assert "id:SALARY_PRO_NOTIFICATION_CHANNEL_ID" in channel_setup
 assert "messaging.createChannel(channel)" not in channel_setup, "Firebase Messaging must not create the Local Notifications reminder channel."
 assert "await plugin.createChannel(channel)" in channel_setup, "LocalNotifications must register the reminder channel before posting."
 assert "importance:4" in channel_setup
-assert "salary_pro_reminders_system_default_v9" in channel_setup
+assert "id:SALARY_PRO_NOTIFICATION_CHANNEL_ID" in channel_setup
 assert "sound:" not in channel_setup, "The primary reminder channel must retain Android's default notification sound URI."
 reminder_schedule = html.split("async function saveNotificationSchedule(silent=false)", 1)[1].split("\nasync function sendTestNotification()", 1)[0]
 assert "await ensureSalaryProNotificationChannel(plugin)" in reminder_schedule
@@ -137,7 +137,7 @@ assert "messaging.createChannel(channel)" in updates
 assert "local.createChannel(channel)" in updates
 assert "salary_pro_updates_system_default_v2" in html
 update_channel = html.split("async function ensureSalaryProUpdateNotificationChannel(messaging)", 1)[1].split("\nfunction bindSalaryProReleaseNotificationListeners", 1)[0]
-assert "salary_pro_updates_system_default_v2" in update_channel
+assert "id:SALARY_PRO_UPDATE_NOTIFICATION_CHANNEL_ID" in update_channel
 assert "sound:" not in update_channel, "FCM update channel must use Android's default notification sound URI."
 
 assert "updateChannelFound" in html
