@@ -18,10 +18,7 @@ INSERTION = '''            if (notification != null) {
                 // with the immediate and AlarmManager-scheduled delivery paths.
                 jsNotif.put("notificationDefaults", notification.defaults);
                 jsNotif.put("notificationFlags", notification.flags);
-                jsNotif.put(
-                    "onlyAlertOnce",
-                    (notification.flags & Notification.FLAG_ONLY_ALERT_ONCE) != 0
-                );
+                jsNotif.put("onlyAlertOnce", (notification.flags & Notification.FLAG_ONLY_ALERT_ONCE) != 0);
                 jsNotif.put("notificationSound", notification.sound == null ? "" : notification.sound.toString());
 
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
