@@ -4735,10 +4735,10 @@ async function inspectSalaryProNotificationChannels(){
      'Only alert once: '+String(item.onlyAlertOnce??'(not returned)'),
      'Notification defaults: '+String(item.notificationDefaults??'(not returned)'),
      'Notification flags: '+String(item.notificationFlags??'(not returned)')
-    ].join('\\n')).join('\\n\\n');
+    ].join('\n')).join('\n\n');
    }catch(error){deliveredDetails='Could not read delivered notification metadata: '+(error?.message||'Unknown error');}
   }
-  const report=header+lines.join('\\n')+'\\nDelivered test notification diagnostics:\\n'+deliveredDetails+'\\n';
+  const report=header+lines.join('\n')+'\nDelivered test notification diagnostics:\n'+deliveredDetails+'\n';
   if(status)status.textContent=report;
   window.SalaryProDiagnostics?.record('info','notification.channels.inspected',{
    reminderChannelFound:!!current,
