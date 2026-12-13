@@ -65,7 +65,7 @@ def patch_plugin(root: Path) -> bool:
         raise SystemExit("ERROR: Capacitor Local Notifications 7.0.7 source was not found.")
     metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
     version = str(metadata.get("version", ""))
-    if not re.fullmatch(r"7\\.0\\.7", version):
+    if not re.fullmatch(r"7\.0\.7", version):
         raise SystemExit(f"ERROR: Audio-state patch is reviewed for plugin 7.0.7 only; found {version!r}.")
     source = plugin_path.read_text(encoding="utf-8")
     if MARKER in source:
@@ -75,7 +75,7 @@ def patch_plugin(root: Path) -> bool:
     if IMPORT not in source:
         if IMPORT_ANCHOR not in source:
             raise SystemExit("ERROR: Could not locate Android imports in LocalNotificationsPlugin.")
-        source = source.replace(IMPORT_ANCHOR, IMPORT_ANCHOR + IMPORT + "\\n", 1)
+        source = source.replace(IMPORT_ANCHOR, IMPORT_ANCHOR + IMPORT + "\n", 1)
     source = source.replace(NEEDLE, METHOD, 1)
     plugin_path.write_text(source, encoding="utf-8")
     return True
