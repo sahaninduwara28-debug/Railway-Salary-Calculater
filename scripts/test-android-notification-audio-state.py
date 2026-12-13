@@ -41,6 +41,8 @@ with tempfile.TemporaryDirectory(prefix="salary-pro-notification-audio-probe-") 
     assert patch.patch_plugin(root) is True
     updated = source.read_text(encoding="utf-8")
     assert patch.patch_plugin(root) is True
+    updated = source.read_text(encoding="utf-8")
+    assert patch.patch_plugin(root) is False, "Patch must be idempotent."
     assert patch.AUDIO_MARKER in updated
     assert patch.PREVIEW_MARKER in updated
     for text in (
