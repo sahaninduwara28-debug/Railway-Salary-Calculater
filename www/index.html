@@ -4765,7 +4765,7 @@ async function inspectSalaryProNotificationChannels(){
   const current=channels.find(channel=>channel.id===SALARY_PRO_NOTIFICATION_CHANNEL_ID);
   const updates=channels.find(channel=>channel.id===SALARY_PRO_UPDATE_NOTIFICATION_CHANNEL_ID);
   const defaultProbe=channels.find(channel=>channel.id===SALARY_PRO_DEFAULT_SOUND_PROBE_CHANNEL_ID);
-  const header='Expected reminder channel: '+SALARY_PRO_NOTIFICATION_CHANNEL_ID+'\n'+(current?'Found.':'NOT FOUND.')+'\nExpected update channel: '+SALARY_PRO_UPDATE_NOTIFICATION_CHANNEL_ID+'\n'+(updates?'Found.':'NOT FOUND.')+'\n\n';
+  const header='Expected reminder channel: '+SALARY_PRO_NOTIFICATION_CHANNEL_ID+'\n'+(current?'Found.':'NOT FOUND.')+'\nExpected update channel: '+SALARY_PRO_UPDATE_NOTIFICATION_CHANNEL_ID+'\n'+(updates?'Found.':'NOT FOUND.')+'\nExpected Android default-sound probe: '+SALARY_PRO_DEFAULT_SOUND_PROBE_CHANNEL_ID+'\n'+(defaultProbe?'Found.':'Not created yet; use Test Android Default Sound (Scheduled).')+'\n\n';
   let deliveredDetails='No delivered test notifications are currently visible.';
   if(plugin.getDeliveredNotifications){
    try{
