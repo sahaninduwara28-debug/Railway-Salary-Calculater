@@ -4737,7 +4737,7 @@ async function inspectSalaryProNotificationChannels(){
 }
 async function refreshSallyReminderSoundChannel(){
  try{
-  const versionKey='salaryProSallyReminderSoundVersion',version='7';
+  const versionKey='salaryProSallyReminderSoundVersion',version='8';
   if(localStorage.getItem(versionKey)===version)return;
   const plugin=window.SalaryProLocalNotifications||window.Capacitor?.Plugins?.LocalNotifications;
   if(!plugin?.getPending||!plugin?.cancel||!plugin?.schedule)return;
