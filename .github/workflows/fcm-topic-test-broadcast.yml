@@ -6,11 +6,8 @@ on:
       confirm_broadcast:
         description: 'Send a clearly labelled TEST notification to every salary-pro-updates subscriber?'
         required: true
-        type: choice
-        options:
-          - no
-          - yes
-        default: no
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -18,7 +15,7 @@ permissions:
 jobs:
   broadcast-test:
     name: Send explicit FCM test to all topic subscribers
-    if: ${{ inputs.confirm_broadcast == 'yes' }}
+    if: ${{ inputs.confirm_broadcast == true }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout selected branch
@@ -35,5 +32,5 @@ jobs:
           CONFIRM_BROADCAST: ${{ inputs.confirm_broadcast }}
         run: python scripts/send-fcm-test-broadcast.py
       - name: Skip broadcast unless explicitly confirmed
-        if: ${{ inputs.confirm_broadcast != 'yes' }}
-        run: echo "No FCM message was sent. Broadcast confirmation was not yes."
+        if: ${{ inputs.confirm_broadcast != true }}
+        run: echo "No FCM message was sent. Broadcast confirmation was not true."
