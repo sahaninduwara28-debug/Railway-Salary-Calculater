@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="si">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Sri Lanka NIC Decoder Lab</title>
+  <style>
+    :root{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Sinhala",sans-serif;color-scheme:light dark;--bg:#f4f6fa;--panel:#fff;--text:#182230;--muted:#607080;--line:#dce3ec;--accent:#185abd;--ok:#137547;--bad:#b42318;--warn:#946200}
+    @media(prefers-color-scheme:dark){:root{--bg:#101820;--panel:#17232f;--text:#edf3f8;--muted:#a9b8c6;--line:#344454;--accent:#8ab4ff;--ok:#5dd69a;--bad:#ff938a;--warn:#ffd166}}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);line-height:1.55}
+    main{max-width:1040px;margin:0 auto;padding:22px 16px 50px}
+    header{margin-bottom:18px}.eyebrow{font-size:.78rem;font-weight:750;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+    h1{font-size:clamp(1.55rem,4vw,2.25rem);line-height:1.2;margin:.35rem 0 .6rem}
+    h2{font-size:1.18rem;margin:0 0 12px}.sub{color:var(--muted);margin:0;max-width:760px}
+    .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.chip{border:1px solid var(--line);border-radius:999px;padding:5px 10px;font-size:.78rem;color:var(--muted)}
+    .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0;box-shadow:0 4px 18px #0010200a}
+    label{display:block;font-weight:700;margin-bottom:7px}.inputrow{display:flex;gap:9px;flex-wrap:wrap}
+    input{flex:1 1 280px;min-width:0;min-height:48px;border:1px solid var(--line);border-radius:10px;padding:10px 13px;background:var(--bg);color:var(--text);font-size:1.05rem;letter-spacing:.04em}
+    button{min-height:46px;border:0;border-radius:10px;padding:10px 16px;background:var(--accent);color:white;font-weight:750;font-size:.93rem;cursor:pointer}
+    button.secondary{background:transparent;border:1px solid var(--line);color:var(--text)}button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+    .hint,.muted{font-size:.86rem;color:var(--muted)}.result{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:14px;display:none}
+    .result.show{display:block}.result.ok{border-color:var(--ok)}.result.bad{border-color:var(--bad)}
+    .resulthead{font-weight:800;margin-bottom:8px}.oktext{color:var(--ok)}.badtext{color:var(--bad)}
+    .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:10px 0}
+    .fact{background:var(--bg);border-radius:10px;padding:10px}.fact small{display:block;color:var(--muted);font-size:.76rem}.fact strong{font-size:1.05rem;overflow-wrap:anywhere}
+    .notice{border-left:4px solid var(--warn);background:var(--bg);border-radius:8px;padding:11px 13px;font-size:.86rem;color:var(--muted);margin-top:12px}
+    .tablewrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.88rem;min-width:620px}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:700}
+    .status{font-weight:800}.pass{color:var(--ok)}.fail{color:var(--bad)}
+    .summary{font-weight:800;margin:10px 0}.foot{font-size:.82rem;color:var(--muted);margin-top:16px}
+    a{color:var(--accent)}code{font-size:.92em}
+    @media(max-width:560px){main{padding:16px 11px 36px}.panel{padding:14px}.inputrow button{flex:1}}
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="eyebrow">Standalone test utility · No app integration</div>
+    <h1>ශ්‍රී ලංකා NIC Decoder Lab</h1>
+    <p class="sub">පැරණි සහ අලුත් NIC ආකෘතිවලින් DOB සහ Gender decode කිරීම පරීක්ෂා කරන වෙනම මෙවලමක්. මෙය Salary Pro APK/Web App එකට සම්බන්ධ කර නැත.</p>
+    <div class="chips"><span class="chip">Offline / browser-only</span><span class="chip">No network requests</span><span class="chip">No storage or analytics</span><span class="chip">Check digit not verified</span></div>
+  </header>
+
+  <section class="panel" aria-labelledby="decodeTitle">
+    <h2 id="decodeTitle">1. NIC එකක් පරීක්ෂා කරන්න / Manual Decoder</h2>
+    <label for="nicInput">NIC අංකය</label>
+    <div class="inputrow">
+      <input id="nicInput" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="14" placeholder="උදා: 200130202939 හෝ 992472030V">
+      <button id="decodeBtn" type="button">Decode</button>
+      <button id="clearBtn" type="button" class="secondary">Clear</button>
+    </div>
+    <p class="hint">හිස්තැන් තිබුණත් ඒවා ඉවත් කර පරීක්ෂා කරයි. Old NIC: ඉලක්කම් 9 + V/X. New NIC: ඉලක්කම් 12.</p>
+    <div id="manualResult" class="result" role="status" aria-live="polite"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="testsTitle">
+    <h2 id="testsTitle">2. Regression Test Suite</h2>
+    <p class="muted">පෙර කතා කළ NIC day-code අගයන් භාවිත කර සකස් කළ synthetic test samples. සැබෑ NIC අංක මෙහි ගබඩා කර නැත; serial සහ check-digit කොටස් උදාහරණ සඳහා පමණක් සාදා ඇත.</p>
+    <button id="runTestsBtn" type="button">Run All Tests</button>
+    <div id="testSummary" class="summary" aria-live="polite">Tests ධාවනය වෙමින්...</div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Test</th><th>Sample type</th><th>Expected</th><th>Actual</th><th>Result</th></tr></thead>
+        <tbody id="testRows"></tbody>
+      </table>
+    </div>
+    <div class="notice">සටහන: Day-code samples 4 සහ 5 සඳහා DOB පරිශීලකයා විසින් තහවුරු කළ අගයන්ට ගැළපෙනවා. අනෙක් samples algorithm regression tests පමණයි; ඒවායේ පුද්ගලික DOB තවම තහවුරු කර නැහැ.</div>
+  </section>
+
+  <section class="panel" aria-labelledby="rulesTitle">
+    <h2 id="rulesTitle">3. Decoder නීති සහ සීමා</h2>
+    <ul>
+      <li>Old NIC: <code>YY + DDD + SSS + C + V/X</code>; YY මෙහි 19YY ලෙස අර්ථ දක්වයි.</li>
+      <li>New NIC: <code>YYYY + DDD + SSSS + C</code>.</li>
+      <li>DDD 001–366 = Male; 501–866 = Female. Female නම් 500 අඩු කරයි.</li>
+      <li>දිනය ගණනය කරන්නේ 366-day reference calendar එකෙන්. Day 060 (Feb 29) non-leap year එකක අවලංගුයි.</li>
+      <li>NIC check-digit algorithm එක මෙහි පරීක්ෂා නොකරයි. එය නිලව තහවුරු කළ නොහැකි නිසා format එක ගැළපීම NIC එක සැබෑ බවට සාක්ෂියක් නොවේ.</li>
+    </ul>
+    <p class="foot">Method reference: <a href="https://help.sap.com/docs/successfactors-employee-central/countryregion-specifics/validation-rules-sri-lanka" target="_blank" rel="noopener noreferrer">SAP – Validation Rules: Sri Lanka</a>. Official identity verification is not provided by this tool.</p>
+  </section>
+</main>
+
+<script>
+(function(){
+  'use strict';
+
+  const monthLengths = [31,29,31,30,31,30,31,31,30,31,30,31];
+  const monthNames = ['01','02','03','04','05','06','07','08','09','10','11','12'];
+  const byId = id => document.getElementById(id);
+
+  function isLeapYear(year){
+    return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  }
+
+  function dayToMonthDay(day){
+    let remaining = day;
+    for(let i=0;i<monthLengths.length;i++){
+      if(remaining <= monthLengths[i]){
+        return {month:monthNames[i],day:String(remaining).padStart(2,'0')};
+      }
+      remaining -= monthLengths[i];
+    }
+    return null;
+  }
+
+  function decodeNIC(rawInput){
+    const value = String(rawInput || '').replace(/\s+/g,'').toUpperCase();
+    let format, year, encodedDay;
+
+    if(/^\d{9}[VX]$/.test(value)){
+      format = 'Old NIC';
+      year = 1900 + Number(value.slice(0,2));
+      encodedDay = Number(value.slice(2,5));
+    }else if(/^\d{12}$/.test(value)){
+      format = 'New NIC';
+      year = Number(value.slice(0,4));
+      encodedDay = Number(value.slice(4,7));
+    }else{
+      return {ok:false,error:'NIC ආකෘතිය වැරදියි. Old NIC සඳහා ඉලක්කම් 9 + V/X හෝ New NIC සඳහා ඉලක්කම් 12 අවශ්‍යයි.'};
+    }
+
+    if(year < 1 || year > new Date().getFullYear()){
+      return {ok:false,error:'උපන් වර්ෂය පිළිගත නොහැකියි.'};
+    }
+
+    let gender, day;
+    if(encodedDay >= 1 && encodedDay <= 366){
+      gender = 'Male';
+      day = encodedDay;
+    }else if(encodedDay >= 501 && encodedDay <= 866){
+      gender = 'Female';
+      day = encodedDay - 500;
+    }else{
+      return {ok:false,error:'Day-code අගය අවලංගුයි. Male: 001–366, Female: 501–866.'};
+    }
+
+    if(day === 60 && !isLeapYear(year)){
+      return {ok:false,error:'Day 060 යනු පෙබරවාරි 29. එම උපන් වර්ෂය leap year එකක් නොවන නිසා මෙම දිනය අවලංගුයි.'};
+    }
+
+    const md = dayToMonthDay(day);
+    if(!md){
+      return {ok:false,error:'Day-code එකෙන් දිනය ගණනය කළ නොහැකියි.'};
+    }
+
+    const dob = String(year).padStart(4,'0') + '.' + md.month + '.' + md.day;
+    return {
+      ok:true,
+      format:format,
+      year:year,
+      encodedDay:encodedDay,
+      actualDay:day,
+      gender:gender,
+      dob:dob,
+      checkDigit:'අංකයක් ලෙස තිබේ; algorithm එක මෙහි verify නොකරයි'
+    };
+  }
+
+  function showManual(){
+    const result = decodeNIC(byId('nicInput').value);
+    const box = byId('manualResult');
+    box.className = 'result show ' + (result.ok ? 'ok' : 'bad');
+    if(!result.ok){
+      box.innerHTML = '<div class="resulthead badtext">Decode failed</div><div></div>';
+      box.lastElementChild.textContent = result.error;
+      return;
+    }
+    box.innerHTML = '';
+    const head = document.createElement('div');
+    head.className = 'resulthead oktext';
+    head.textContent = 'NIC structure decoded';
+    box.appendChild(head);
+    const facts = document.createElement('div');
+    facts.className = 'facts';
+    const items = [
+      ['Date of Birth',result.dob],
+      ['Gender',result.gender],
+      ['NIC Format',result.format],
+      ['Encoded Day',String(result.encodedDay)],
+      ['Decoded Day',String(result.actualDay)],
+      ['Check Digit','Not verified']
+    ];
+    items.forEach(item=>{
+      const fact=document.createElement('div');
+      fact.className='fact';
+      const small=document.createElement('small'); small.textContent=item[0];
+      const strong=document.createElement('strong'); strong.textContent=item[1];
+      fact.append(small,strong); facts.appendChild(fact);
+    });
+    box.appendChild(facts);
+    const note=document.createElement('div');
+    note.className='muted';
+    note.textContent='මෙය NIC අංකයේ ආකෘතියෙන් කියවූ තොරතුරු පමණයි. පුද්ගල අනන්‍යතාව හෝ NIC නිකුත් කර ඇති බව තහවුරු කිරීමක් නොවේ.';
+    box.appendChild(note);
+  }
+
+  const tests = [
+    {name:'01 · Old male day 247',sample:'992470010V',expected:'1999.09.03 · Male',check:r=>r.ok&&r.dob==='1999.09.03'&&r.gender==='Male',group:'Algorithm sample'},
+    {name:'02 · Old male day 073',sample:'920730010V',expected:'1992.03.13 · Male',check:r=>r.ok&&r.dob==='1992.03.13'&&r.gender==='Male',group:'Algorithm sample'},
+    {name:'03 · Old male day 207',sample:'722070010V',expected:'1972.07.25 · Male',check:r=>r.ok&&r.dob==='1972.07.25'&&r.gender==='Male',group:'Algorithm sample'},
+    {name:'04 · New male day 302',sample:'200130200010',expected:'2001.10.28 · Male',check:r=>r.ok&&r.dob==='2001.10.28'&&r.gender==='Male',group:'User-confirmed DOB'},
+    {name:'05 · New female day 760',sample:'200176000010',expected:'2001.09.16 · Female',check:r=>r.ok&&r.dob==='2001.09.16'&&r.gender==='Female',group:'User-confirmed DOB'},
+    {name:'06 · Old female day 801',sample:'748010010V',expected:'1974.10.27 · Female',check:r=>r.ok&&r.dob==='1974.10.27'&&r.gender==='Female',group:'Algorithm sample'},
+    {name:'07 · New male day 182',sample:'200618200010',expected:'2006.06.30 · Male',check:r=>r.ok&&r.dob==='2006.06.30'&&r.gender==='Male',group:'Algorithm sample'},
+    {name:'08 · Leap day valid',sample:'200006000010',expected:'2000.02.29 · Male',check:r=>r.ok&&r.dob==='2000.02.29',group:'Edge case'},
+    {name:'09 · Leap day invalid',sample:'200106000010',expected:'Reject · non-leap year',check:r=>!r.ok,group:'Edge case'},
+    {name:'10 · Day 367 invalid',sample:'200136700010',expected:'Reject · day out of range',check:r=>!r.ok,group:'Edge case'},
+    {name:'11 · Day 500 invalid',sample:'200150000010',expected:'Reject · gender/day gap',check:r=>!r.ok,group:'Edge case'},
+    {name:'12 · Day 867 invalid',sample:'200186700010',expected:'Reject · day out of range',check:r=>!r.ok,group:'Edge case'},
+    {name:'13 · Day 366 valid in non-leap year',sample:'200136600010',expected:'2001.12.31 · Male',check:r=>r.ok&&r.dob==='2001.12.31',group:'Edge case'},
+    {name:'14 · Malformed length',sample:'20013020293',expected:'Reject · invalid format',check:r=>!r.ok,group:'Edge case'}
+  ];
+
+  function runTests(){
+    const rows=byId('testRows');
+    rows.innerHTML='';
+    let passed=0;
+    tests.forEach(test=>{
+      const result=decodeNIC(test.sample);
+      const ok=test.check(result);
+      if(ok) passed++;
+      const actual=result.ok ? result.dob+' · '+result.gender : 'Rejected';
+      const tr=document.createElement('tr');
+      [test.name,test.group,test.expected,actual,ok?'PASS':'FAIL'].forEach((value,index)=>{
+        const td=document.createElement('td');
+        td.textContent=value;
+        if(index===4) td.className='status '+(ok?'pass':'fail');
+        tr.appendChild(td);
+      });
+      rows.appendChild(tr);
+    });
+    const summary=byId('testSummary');
+    summary.textContent=passed+' / '+tests.length+' tests passed';
+    summary.style.color=passed===tests.length?'var(--ok)':'var(--bad)';
+  }
+
+  byId('decodeBtn').addEventListener('click',showManual);
+  byId('nicInput').addEventListener('keydown',event=>{if(event.key==='Enter')showManual();});
+  byId('clearBtn').addEventListener('click',()=>{
+    byId('nicInput').value='';
+    byId('manualResult').className='result';
+    byId('manualResult').textContent='';
+    byId('nicInput').focus();
+  });
+  byId('runTestsBtn').addEventListener('click',runTests);
+  runTests();
+})();
+</script>
+</body>
+</html>
