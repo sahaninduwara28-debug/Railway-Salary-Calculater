@@ -122,6 +122,9 @@ assert "...salaryProNotificationSoundOptions()" in sally_reminder
 # Scheduled attendance, payday, OT and weekly reminders all use the shared channel.
 assert reminder_schedule.count("...soundOptions") >= 1
 assert "settings.attendance" in reminder_schedule
+assert "const add=(id,title,body,date,allowWhileIdle=false)=>" in reminder_schedule
+assert "nextClockTime(settings.attendanceTime,i),true)" in reminder_schedule, "Daily duty reminders must use allowWhileIdle=true."
+assert "attendanceAllowWhileIdle:settings.attendance===true" in reminder_schedule
 assert "settings.salary" in reminder_schedule
 assert "settings.ot" in reminder_schedule
 assert "settings.weekly" in reminder_schedule
