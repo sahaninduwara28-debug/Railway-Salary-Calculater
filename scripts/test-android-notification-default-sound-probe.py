@@ -58,18 +58,18 @@ if plugin_root.exists():
 html = (ROOT / "www/index.html").read_text(encoding="utf-8")
 assert "async function ensureSalaryProDefaultSoundProbeChannel(plugin)" in html
 assert "salary_pro_android_default_sound_probe_v1" in html
-assert "const SALARY_PRO_NOTIFICATION_CHANNEL_ID='salary_pro_reminders_system_default_v9';" in html
+assert "const SALARY_PRO_NOTIFICATION_CHANNEL_ID='salary_pro_reminders_custom_sound_v10';" in html
 primary_channel = html.split("async function ensureSalaryProNotificationChannel(plugin)", 1)[1].split("\nasync function ensureSalaryProDefaultSoundProbeChannel", 1)[0]
 assert "id:SALARY_PRO_NOTIFICATION_CHANNEL_ID" in primary_channel
-assert "sound:" not in primary_channel, "Primary local reminders must use Android's constructor default sound URI."
-assert "const SALARY_PRO_UPDATE_NOTIFICATION_CHANNEL_ID='salary_pro_updates_system_default_v2';" in html
+assert "sound:SALARY_PRO_NOTIFICATION_SOUND+'.wav'" in primary_channel, "Primary local reminders must use bundled custom sound."
+assert "const SALARY_PRO_UPDATE_NOTIFICATION_CHANNEL_ID='salary_pro_updates_custom_sound_v3';" in html
 
 assert "sound:'__salarypro_android_default_notification_sound__'" in html
 assert "async function sendDefaultSoundTestNotification()" in html
-assert "id:5397" in html
+assert "id:600000+Math.floor(Date.now()%1000000)" in html
 assert "Test Android Default Sound (Scheduled)" in html
 assert "schedule:{at:new Date(Date.now()+5000),allowWhileIdle:true}" in html
 assert "getDeliveredNotifications" in html
 print("PASS Android default-sound control channel patch is idempotent and 7.0.7 scoped")
-print("PASS A/B UI schedules a separate notification on Android's system-default sound channel")
+print("PASS A/B UI retains a separate system-default diagnostic channel while primary reminders use bundled custom sound")
 print("PASS existing custom-sound and immediate notification code paths remain present")
