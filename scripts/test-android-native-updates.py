@@ -83,7 +83,7 @@ with tempfile.TemporaryDirectory(prefix="salary-pro-updater-test-") as temp:
 html = (ROOT / "www" / "index.html").read_text(encoding="utf-8")
 assert "const SALARY_PRO_NOTIFICATION_CHANNEL_ID='salary_pro_reminders_system_default_v9';" in html
 assert "function salaryProNotificationSoundOptions(){return isNativeSalaryProAndroid()?{channelId:SALARY_PRO_NOTIFICATION_CHANNEL_ID}" in html
-channel_setup = html.split("async function ensureSalaryProNotificationChannel(plugin)", 1)[1].split("\nasync function ensureSalaryProUpdateNotificationChannel", 1)[0]
+channel_setup = html.split("async function ensureSalaryProNotificationChannel(plugin)", 1)[1].split("\nasync function ensureSalaryProDefaultSoundProbeChannel", 1)[0]
 assert "id:SALARY_PRO_NOTIFICATION_CHANNEL_ID" in channel_setup
 assert "messaging.createChannel(channel)" not in channel_setup, "Firebase Messaging must not create the Local Notifications reminder channel."
 assert "await plugin.createChannel(channel)" in channel_setup, "LocalNotifications must register the reminder channel before posting."
