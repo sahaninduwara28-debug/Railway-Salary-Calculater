@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Add a diagnostic channel using Android's current default notification sound."""
+"""Support explicit Android system-default sound selection for notification channels."""
 from pathlib import Path
 import json
 import re
@@ -25,7 +25,7 @@ OLD = '''            String sound = channel.getString(CHANNEL_SOUND, null);
             }'''
 NEW = '''            String sound = channel.getString(CHANNEL_SOUND, null);
             if ("__salarypro_android_default_notification_sound__".equals(sound)) {
-                // Diagnostic-only control channel: use Android's current system default notification sound.
+                // Use Android's current system default notification sound for this explicit channel request.
                 AudioAttributes audioAttributes = new AudioAttributes.Builder()
                     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                     .setUsage(AudioAttributes.USAGE_NOTIFICATION)
@@ -70,4 +70,4 @@ def patch_plugin(root: Path) -> bool:
 if __name__ == "__main__":
     root = Path(__file__).resolve().parents[1]
     changed = patch_plugin(root)
-    print("Installed isolated Android-default-sound probe channel support." if changed else "Default-sound probe support already installed.")
+    print("Installed Android system-default sound channel support." if changed else "System-default sound channel support already installed.")
