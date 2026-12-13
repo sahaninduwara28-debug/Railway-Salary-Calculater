@@ -53,7 +53,7 @@ assert.equal(/fetch\s*\(|XMLHttpRequest/.test(html.slice(start,end)),false);
 const waitStart=html.indexOf('function shouldWaitForProfileAuth(');
 const waitEnd=html.indexOf('let profileStartupAuthWait',waitStart);
 assert.ok(waitStart>=0&&waitEnd>waitStart,'Profile auth wait helper must exist');
-const shouldWaitForProfileAuth=vm.runInNewContext(html.slice(waitStart,waitEnd)+'\\nshouldWaitForProfileAuth');
+const shouldWaitForProfileAuth=vm.runInNewContext(html.slice(waitStart,waitEnd)+'\nshouldWaitForProfileAuth');
 const config=JSON.stringify({apiKey:'test-key',authDomain:'example.firebaseapp.com',projectId:'test-project',appId:'test-app'});
 assert.equal(shouldWaitForProfileAuth(config,false),true,'Wait while Firebase auth is restoring');
 assert.equal(shouldWaitForProfileAuth(config,true),false,'Do not wait when auth is already resolved');
