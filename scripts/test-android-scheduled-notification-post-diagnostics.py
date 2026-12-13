@@ -95,7 +95,7 @@ if plugin_root.exists():
 html = (ROOT / "www" / "index.html").read_text(encoding="utf-8")
 assert "plugin.getLastScheduledNotificationPostDiagnostics()" in html
 assert "Actual AlarmManager post diagnostics:" in html
-assert "lastScheduledPostId" in html
+assert "nativeScheduledPost?.notificationId" in html
 print("PASS scheduled publisher persists the actual posted channel/sound/defaults/flags metadata.")
 print("PASS Local Notifications bridge returns only technical post metadata.")
 print("PASS instrumentation does not modify notification sound, channel or alert behavior.")
