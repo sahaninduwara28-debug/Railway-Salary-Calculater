@@ -58,6 +58,12 @@ if plugin_root.exists():
     assert "if (localNotification.isScheduled())" in manager
 
 html = (ROOT / "www/index.html").read_text(encoding="utf-8")
+assert "async function saveNotificationSchedule(silent=false)" in html
+reminder_schedule = html.split("async function saveNotificationSchedule(silent=false)", 1)[1].split("async function sendImmediateSoundTest()", 1)[0]
+assert "const add=(id,title,body,date,allowWhileIdle=false)=>{if(date instanceof Date&&date>new Date())notifications.push({id,title,body,schedule:{at:date,allowWhileIdle},...soundOptions});};" in reminder_schedule
+attendance_schedule = reminder_schedule.split("if(settings.attendance)", 1)[1].split("if(settings.salary)", 1)[0]
+assert "nextClockTime(settings.attendanceTime,i),true)" in attendance_schedule, "Daily duty reminders must be allowed to fire during Android Doze."
+assert "notification.schedule.saved" in reminder_schedule
 assert "async function sendTestNotification()" in html
 assert "schedule:{at:new Date(Date.now()+5000),allowWhileIdle:true}" in html
 assert "async function sendImmediateSoundTest()" in html
