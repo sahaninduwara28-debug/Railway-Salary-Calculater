@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Salary Pro Ultimate V3.6.16</title><meta name="application-version" content="3.6.16"><meta name="theme-color" content="#101827"><meta name="description" content="Offline-first salary, attendance and overtime tracker"><link rel="manifest" href="./manifest.webmanifest">
+<title>Salary Pro Ultimate V3.6.17</title><meta name="application-version" content="3.6.17"><meta name="theme-color" content="#101827"><meta name="description" content="Offline-first salary, attendance and overtime tracker"><link rel="manifest" href="./manifest.webmanifest">
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
@@ -4720,7 +4720,26 @@ async function inspectSalaryProNotificationChannels(){
   const current=channels.find(channel=>channel.id===SALARY_PRO_NOTIFICATION_CHANNEL_ID);
   const updates=channels.find(channel=>channel.id===SALARY_PRO_UPDATE_NOTIFICATION_CHANNEL_ID);
   const header='Expected reminder channel: '+SALARY_PRO_NOTIFICATION_CHANNEL_ID+'\n'+(current?'Found.':'NOT FOUND.')+'\nExpected update channel: '+SALARY_PRO_UPDATE_NOTIFICATION_CHANNEL_ID+'\n'+(updates?'Found.':'NOT FOUND.')+'\n\n';
-  if(status)status.textContent=header+lines.join('\n');
+  let deliveredDetails='No delivered test notifications are currently visible.';
+  if(plugin.getDeliveredNotifications){
+   try{
+    const delivered=await plugin.getDeliveredNotifications();
+    const probes=(delivered.notifications||[]).filter(item=>[5398,5399].includes(Number(item.id)));
+    if(probes.length)deliveredDetails=probes.map(item=>[
+     'Notification ID: '+String(item.id),
+     'Title: '+String(item.title||'(not returned)'),
+     'Posted channel ID: '+String(item.channelId||'(not returned)'),
+     'Channel importance: '+String(item.channelImportance??'(not returned)'),
+     'Channel sound URI: '+String(item.channelSound||'(none)'),
+     'Notification-level sound URI: '+String(item.notificationSound||'(none)'),
+     'Only alert once: '+String(item.onlyAlertOnce??'(not returned)'),
+     'Notification defaults: '+String(item.notificationDefaults??'(not returned)'),
+     'Notification flags: '+String(item.notificationFlags??'(not returned)')
+    ].join('\\n')).join('\\n\\n');
+   }catch(error){deliveredDetails='Could not read delivered notification metadata: '+(error?.message||'Unknown error');}
+  }
+  const report=header+lines.join('\\n')+'\\nDelivered test notification diagnostics:\\n'+deliveredDetails+'\\n';
+  if(status)status.textContent=report;
   window.SalaryProDiagnostics?.record('info','notification.channels.inspected',{
    reminderChannelFound:!!current,
    updateChannelFound:!!updates,
