@@ -36,6 +36,11 @@ assert.ok(!html.includes('sound:null'),'No Salary Pro reminder should explicitly
 assert.ok(html.includes('ensureSalaryProNotificationChannel(plugin)'),'The audible Android notification channel must be created before scheduling.');
 assert.ok(html.includes('plugin?.listChannels') && html.includes('inspectSalaryProNotificationChannels()'),'Android notification diagnostics must read installed channel settings.');
 assert.ok(html.includes('channel.importance') && html.includes('channel.sound'),'Android notification diagnostics must expose actual channel importance and sound URI.');
+assert.ok(html.includes('Play Chime Direct (Diagnostic)'),'Notification settings must expose a direct custom-sound preview for diagnosis.');
+assert.ok(html.includes('plugin?.playSalaryProNotificationSoundPreview'),'Direct sound preview must call the native Android audio probe.');
+assert.ok(html.includes('channelSoundResourceReadable'),'Notification diagnostics must validate that Android can open the configured sound resource.');
+assert.ok(html.includes('channelUserSetSound'),'Notification diagnostics must report whether Android users changed the channel sound.');
+assert.ok(html.includes('channelAudioUsage'),'Notification diagnostics must report the channel AudioAttributes usage.');
 
 const localPermission=html.split('async function requestSalaryProNotificationPermission()')[1].split('\nfunction nextLocalDate',1)[0];
 assert.ok(!localPermission.includes('pushGranted'),'FCM permission must never replace Local Notifications permission.');
