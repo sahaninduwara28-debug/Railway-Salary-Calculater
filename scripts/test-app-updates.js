@@ -46,7 +46,7 @@ assert.ok(updateChannel.includes('messaging.createChannel(channel)'),'FCM update
 assert.ok(updateChannel.includes('local.createChannel(channel)'),'Foreground update fallback must register the same channel with LocalNotifications.');
 assert.ok(updateChannel.includes('try{await local.createChannel(channel);}'),'A foreground-channel failure must not block background FCM update delivery.');
 assert.ok(updateChannel.includes('salary_pro_updates_system_default_v2'),'FCM updates must use the V2 system-default sound channel.');
-assert.ok(!updateChannel.includes('sound:'),'FCM update channels must use Android's system-default sound URI.');
+assert.ok(!updateChannel.includes("sound:"), "FCM update channels must use Android system-default sound URI.");
 assert.ok(html.includes('salary_pro_updates_system_default_v2'),'Release updates must use a fresh Android system-default sound channel.');
 
 
