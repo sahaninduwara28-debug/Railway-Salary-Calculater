@@ -26,7 +26,7 @@ with tempfile.TemporaryDirectory(prefix="salary-pro-notification-audio-state-") 
         "import com.getcapacitor.PluginMethod;\nimport com.getcapacitor.JSObject;\n"
         "public class LocalNotificationsPlugin extends Plugin {\n"
         "  public NotificationManager notificationManager;\n"
-        "  @PluginMethod\n  public void createChannel(PluginCall call) { }\n}\n",
+        "    @PluginMethod\n    public void createChannel(PluginCall call) { }\n}\n",
         encoding="utf-8",
     )
     assert patch.patch_plugin(root) is True
