@@ -21,7 +21,7 @@ with tempfile.TemporaryDirectory(prefix="salary-pro-scheduled-post-diag-") as te
     plugin = root / patch.PLUGIN_JAVA
     metadata.parent.mkdir(parents=True)
     timed.parent.mkdir(parents=True)
-    plugin.parent.mkdir(parents=True)
+    plugin.parent.mkdir(parents=True, exist_ok=True)
     metadata.write_text(json.dumps({"name":"@capacitor/local-notifications","version":"7.0.7"}), encoding="utf-8")
     timed.write_text(
         "package com.capacitorjs.plugins.localnotifications;\n"
