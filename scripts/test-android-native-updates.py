@@ -79,7 +79,7 @@ with tempfile.TemporaryDirectory(prefix="salary-pro-updater-test-") as temp:
         assert required in java_text, f"Updater source missing: {required}"
 
 
-# Verify all Android local reminders share a fresh, audible channel and migrate from V9.
+# Verify Android local reminders migrate to a new system-default V9 channel.
 html = (ROOT / "www" / "index.html").read_text(encoding="utf-8")
 assert "const SALARY_PRO_NOTIFICATION_CHANNEL_ID='salary_pro_reminders_system_default_v9';" in html
 assert "function salaryProNotificationSoundOptions(){return isNativeSalaryProAndroid()?{channelId:SALARY_PRO_NOTIFICATION_CHANNEL_ID}" in html
@@ -104,7 +104,7 @@ assert "...salaryProNotificationSoundOptions()" in test_notification
 assert "schedule:{at:new Date(Date.now()+5000),allowWhileIdle:true}" in test_notification
 assert "requestedChannelId" in test_notification and "queuedChannelId" in test_notification
 
-# Sally-created reminders must share the same audible local reminder channel.
+# Sally-created reminders must share the same system-default local reminder channel.
 sally_reminder = html.split("function sallyConfirmAction()", 1)[1].split("\nfunction sallyNavigate", 1)[0]
 immediate_test = html.split("async function sendImmediateSoundTest(){", 1)[1].split("\nasync function sendTestNotification(){", 1)[0]
 assert "await ensureSalaryProNotificationChannel(plugin)" in immediate_test
