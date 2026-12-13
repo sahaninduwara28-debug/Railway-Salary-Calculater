@@ -194,6 +194,10 @@
     box.appendChild(note);
   }
 
+  function makeSyntheticNewNIC(year, dayCode){
+    return String(year).padStart(4,'0') + String(dayCode).padStart(3,'0') + '0001' + '0';
+  }
+
   const tests = [
     {name:'01 · Old male day 247',sample:'992470010V',expected:'1999.09.03 · Male',check:r=>r.ok&&r.dob==='1999.09.03'&&r.gender==='Male',group:'Algorithm sample'},
     {name:'02 · Old male day 073',sample:'920730010V',expected:'1992.03.13 · Male',check:r=>r.ok&&r.dob==='1992.03.13'&&r.gender==='Male',group:'Algorithm sample'},
@@ -202,14 +206,19 @@
     {name:'05 · New female day 760',sample:'200176000010',expected:'2001.09.16 · Female',check:r=>r.ok&&r.dob==='2001.09.16'&&r.gender==='Female',group:'User-confirmed DOB'},
     {name:'06 · Old female day 801',sample:'748010010V',expected:'1974.10.27 · Female',check:r=>r.ok&&r.dob==='1974.10.27'&&r.gender==='Female',group:'Algorithm sample'},
     {name:'07 · New male day 182',sample:'200618200010',expected:'2006.06.30 · Male',check:r=>r.ok&&r.dob==='2006.06.30'&&r.gender==='Male',group:'Algorithm sample'},
-    {name:'08 · Leap day valid',sample:'200006000010',expected:'2000.02.29 · Male',check:r=>r.ok&&r.dob==='2000.02.29',group:'Edge case'},
-    {name:'09 · Leap day invalid',sample:'200106000010',expected:'Reject · non-leap year',check:r=>!r.ok,group:'Edge case'},
-    {name:'10 · Day 367 invalid',sample:'200136700010',expected:'Reject · day out of range',check:r=>!r.ok,group:'Edge case'},
-    {name:'11 · Day 500 invalid',sample:'200150000010',expected:'Reject · gender/day gap',check:r=>!r.ok,group:'Edge case'},
-    {name:'12 · Day 867 invalid',sample:'200186700010',expected:'Reject · day out of range',check:r=>!r.ok,group:'Edge case'},
-    {name:'13 · Day 366 valid in non-leap year',sample:'200136600010',expected:'2001.12.31 · Male',check:r=>r.ok&&r.dob==='2001.12.31',group:'Edge case'},
-    {name:'14 · Malformed length',sample:'20013020293',expected:'Reject · invalid format',check:r=>!r.ok,group:'Edge case'}
-  ];
+    {name:'08 · Leap day valid (male)',sample:makeSyntheticNewNIC(2000,60),expected:'2000.02.29 · Male',check:r=>r.ok&&r.dob==='2000.02.29'&&r.gender==='Male',group:'Leap-year rule'},
+    {name:'09 · Leap day valid (female)',sample:makeSyntheticNewNIC(2000,560),expected:'2000.02.29 · Female',check:r=>r.ok&&r.dob==='2000.02.29'&&r.gender==='Female',group:'Leap-year rule'},
+    {name:'10 · Leap day invalid in common year',sample:makeSyntheticNewNIC(2001,60),expected:'Reject · non-leap year',check:r=>!r.ok,group:'Leap-year rule'},
+    {name:'11 · Leap day invalid in century year 1900',sample:makeSyntheticNewNIC(1900,60),expected:'Reject · 1900 is not leap',check:r=>!r.ok,group:'Leap-year rule'},
+    {name:'12 · Leap day invalid in century year 2100',sample:makeSyntheticNewNIC(2100,560),expected:'Reject · 2100 is not leap',check:r=>!r.ok,group:'Leap-year rule'},
+    {name:'13 · Leap day valid in century year 2400',sample:makeSyntheticNewNIC(2400,560),expected:'2400.02.29 · Female',check:r=>r.ok&&r.dob==='2400.02.29'&&r.gender==='Female',group:'Leap-year rule'},
+    {name:'14 · Day 061 means March 1',sample:makeSyntheticNewNIC(2001,61),expected:'2001.03.01 · Male',check:r=>r.ok&&r.dob==='2001.03.01',group:'Fixed 366-day mapping'},
+    {name:'15 · Day 367 invalid',sample:makeSyntheticNewNIC(2001,367),expected:'Reject · day out of range',check:r=>!r.ok,group:'Edge case'},
+    {name:'16 · Day 500 invalid',sample:makeSyntheticNewNIC(2001,500),expected:'Reject · gender/day gap',check:r=>!r.ok,group:'Edge case'},
+    {name:'17 · Day 867 invalid',sample:makeSyntheticNewNIC(2001,867),expected:'Reject · day out of range',check:r=>!r.ok,group:'Edge case'},
+    {name:'18 · Day 366 valid in non-leap year',sample:makeSyntheticNewNIC(2001,366),expected:'2001.12.31 · Male',check:r=>r.ok&&r.dob==='2001.12.31',group:'Edge case'},
+    {name:'19 · Malformed length',sample:'20013020293',expected:'Reject · invalid format',check:r=>!r.ok,group:'Edge case'}
+  ];;
 
   function runTests(){
     const rows=byId('testRows');
