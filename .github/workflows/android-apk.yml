@@ -29,6 +29,7 @@ on:
       - release/public-beta-signing-setup
       - release/v3.6.1
       - feature/in-app-updates-notification-sound-build-426
+      - feature/nic-profile-autofill-build-426
 
 jobs:
   build:
