@@ -51,7 +51,7 @@ def patch_plugin(root: Path) -> bool:
 
     metadata = json.loads(package_path.read_text(encoding="utf-8"))
     version = str(metadata.get("version", ""))
-    if not re.fullmatch(r"7\\.0\\.7", version):
+    if not re.fullmatch(r"7\.0\.7", version):
         raise SystemExit(
             f"ERROR: This diagnostic patch is reviewed for @capacitor/local-notifications 7.0.7, found {version!r}."
         )
