@@ -4812,7 +4812,7 @@ async function inspectSalaryProNotificationChannels(){
    try{
     audioState=await plugin.getNotificationAudioState();
     const ringerNames={0:'SILENT',1:'VIBRATE',2:'NORMAL'};
-    const filterNames={1:'ALL (interruptions allowed)',2:'PRIORITY (Do Not Disturb priority only)',3:'NONE (Do Not Disturb blocks interruptions)',4:'ALARMS ONLY',-1:'UNKNOWN / unavailable'};
+    const filterNames={1:'ALL (interruptions allowed)',2:'PRIORITY (Do Not Disturb priority only)',3:'NONE (Do Not Disturb blocks interruptions)',4:'ALARMS ONLY','-1':'UNKNOWN / unavailable'};
     const volume=Number(audioState.notificationVolume);
     const maximum=Number(audioState.notificationMaxVolume);
     audioStateDetails=[
