@@ -205,7 +205,7 @@ def patch_plugin(root: Path) -> bool:
         if import_line not in source:
             if anchor not in source:
                 raise SystemExit(f"ERROR: Could not locate import anchor for {import_line}")
-            source = source.replace(anchor, anchor + import_line + "\\n", 1)
+            source = source.replace(anchor, anchor + import_line + "\n", 1)
             changed = True
 
     if AUDIO_MARKER not in source:
