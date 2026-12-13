@@ -50,7 +50,7 @@ else:
     raise AssertionError("An insecure HTTP release URL was accepted.")
 
 package = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
-assert package["version"] == "3.6.24"
+assert package["version"] == "3.6.25"
 assert package["dependencies"]["@capacitor-firebase/messaging"] == "7.5.0"
 
 native_auth = (ROOT / "src" / "native-auth.js").read_text(encoding="utf-8")
