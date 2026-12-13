@@ -64,7 +64,8 @@ assert "async function sendImmediateSoundTest()" in html
 immediate = html.split("async function sendImmediateSoundTest()", 1)[1].split("async function sendTestNotification()", 1)[0]
 scheduled = html.split("async function sendTestNotification()", 1)[1].split("async function inspectSalaryProNotificationChannels()", 1)[0]
 assert "deliveryPath:'immediate'" in immediate
-assert "id:600000+Math.floor(Date.now()%1000000)" in scheduled
+assert "id:notificationId" in scheduled
+assert "salaryProRememberNotificationTestId('scheduled',notificationId)" in scheduled
 assert "requestedChannelId" in scheduled
 print("PASS scheduled Local Notifications omit ONLY_ALERT_ONCE; immediate path remains unchanged")
 print("PASS tested 7.0.7 source targeting, idempotency and scheduled/immediate path separation")
