@@ -51,3 +51,13 @@ Android Settings තුළ Salary Pro notification permission අක්‍රි
 - FCM update announcements සඳහා `salary_pro_updates_v1` channel ID එක නොවෙනස්ව තබයි. එම channel එක Firebase Messaging සහ foreground Local Notifications දෙකෙන්ම register කරයි.
 - Local Notifications permission එක Firebase Messaging permission එකෙන් වෙන්ව පරීක්ෂා කරයි. FCM permission failure එකක් නිසා local Test/Reminder scheduling නවත්වන්නේ නැත.
 - FCM `salary-pro-updates` topic subscription එක වෙනම ක්‍රියා කරයි. Local reminders offline/local ලෙසම schedule වේ.
+
+
+## V3.6.16 – Notification sound diagnostic
+
+- Reminder channel එක V7 සිට `salary_pro_reminders_sound_v8` වෙත මාරු කර ඇත. Android channel settings පැරණි channel එකකින් අලුත් channel එකකට ගෙන යන්නේ නැත; V8 අලුතින් Local Notifications plugin එකෙන් පමණක් create කරයි.
+- Reminder channel එක Firebase Messaging සහ Local Notifications plugins දෙකෙන්ම create නොකරයි. Firebase Messaging එක `salary_pro_updates_v1` update channel එකට පමණක් වෙන් කර ඇත.
+- Smart Reminders හි `Test Sound Now` button එක schedule/AlarmManager නොමැතිව notification එක වහාම post කරයි. මෙය channel sound delivery එක සහ scheduled reminder delivery path එක වෙන් කර පරීක්ෂා කිරීමටයි.
+- Sally reminders V7 සිට V8 channel එකට migrate කිරීම සඳහා sound migration version එක 6 කර ඇත.
+- Existing Attendance, Salary, OT සහ Weekly reminders channel ID වෙනස් වීම හඳුනාගෙන නැවත schedule කරයි.
+- මෙය Release-Test පමණි. GitHub Release publish කිරීම සහ FCM broadcast යැවීම අක්‍රියයි.
