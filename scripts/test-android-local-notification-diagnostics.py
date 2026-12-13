@@ -31,8 +31,8 @@ with tempfile.TemporaryDirectory(prefix="salary-pro-notification-diagnostics-") 
         "import android.os.Build;\n"
         "public class LocalNotificationsPlugin {\n"
         "  public void getDeliveredNotifications() {\n"
-        "    if (notification != null) {\n"
-        '      jsNotif.put("title", notification.extras.getCharSequence(Notification.EXTRA_TITLE));\n'
+        "            if (notification != null) {\n"
+        '                jsNotif.put("title", notification.extras.getCharSequence(Notification.EXTRA_TITLE));\n'
         "    }\n"
         "  }\n"
         "}\n",
