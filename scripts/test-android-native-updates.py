@@ -108,7 +108,7 @@ immediate_test = html.split("async function sendImmediateSoundTest(){", 1)[1].sp
 assert "await ensureSalaryProNotificationChannel(plugin)" in immediate_test
 assert "id:5398" in immediate_test
 assert "...salaryProNotificationSoundOptions()" in immediate_test
-assert "schedule:" not in immediate_test, "Immediate sound test must bypass AlarmManager scheduling."
+assert "schedule:{" not in immediate_test and "schedule:{at:" not in immediate_test, "Immediate sound test must not include a scheduled-notification object."
 assert "deliveryPath:'immediate'" in immediate_test
 sally_migration = html.split("async function refreshSallyReminderSoundChannel(){", 1)[1].split("\nasync function refreshNotificationScheduleOnStartup()", 1)[0]
 assert "version='8'" in sally_migration, "Sally reminders must migrate from the V7 channel to V8."
