@@ -38,6 +38,7 @@ on:
       - feature/unified-notification-sound-v3.6.15
       - feature/custom-notification-sound-v10-v3-diagnostics
       - feature/notification-sound-v11-delivery-diagnostics
+      - feature/notification-sound-v12-audio-state-diagnostics
 
 jobs:
   build:
@@ -45,7 +46,7 @@ jobs:
       contents: write
     runs-on: ubuntu-latest
     env:
-      SALARY_PRO_RELEASE_BUILD: ${{ (github.event_name == 'workflow_dispatch' && (inputs.build_type == 'release' || inputs.build_type == 'release_test' || inputs.build_type == 'demo')) || (github.event_name == 'push' && (startsWith(github.ref, 'refs/heads/release/v') || startsWith(github.ref, 'refs/heads/release-test/') || github.ref == 'refs/heads/feature/custom-notification-sound-v10-v3-diagnostics' || github.ref == 'refs/heads/feature/notification-sound-v11-delivery-diagnostics')) }}
+      SALARY_PRO_RELEASE_BUILD: ${{ (github.event_name == 'workflow_dispatch' && (inputs.build_type == 'release' || inputs.build_type == 'release_test' || inputs.build_type == 'demo')) || (github.event_name == 'push' && (startsWith(github.ref, 'refs/heads/release/v') || startsWith(github.ref, 'refs/heads/release-test/') || github.ref == 'refs/heads/feature/custom-notification-sound-v10-v3-diagnostics' || github.ref == 'refs/heads/feature/notification-sound-v11-delivery-diagnostics' || github.ref == 'refs/heads/feature/notification-sound-v12-audio-state-diagnostics')) }}
       SALARY_PRO_PUBLISH_RELEASE: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/heads/release/v') }}
     steps:
       - name: Checkout
@@ -125,6 +126,8 @@ jobs:
         run: python3 scripts/test-android-native-updates.py
       - name: Run scheduled Android notification diagnostics regression tests
         run: python3 scripts/test-android-local-notification-diagnostics.py
+      - name: Run Android notification audio-state regression tests
+        run: python3 scripts/test-android-notification-audio-state.py
       - name: Run scheduled notification alert-once regression tests
         run: python3 scripts/test-android-scheduled-alerting.py
       - name: Run scheduled default-sound A/B probe regression tests
@@ -153,7 +156,7 @@ jobs:
           printf '%s' "$GOOGLE_SERVICES_JSON" > google-services.json
 
       - name: Verify FCM API permission with validate_only (no notification delivered)
-        if: ${{ (github.event_name == 'push' && (github.ref == 'refs/heads/feature/release-update-push-notifications-v3.6.11' || github.ref == 'refs/heads/feature/fix-local-reminder-sound-v3.6.14' || github.ref == 'refs/heads/feature/unified-notification-sound-v3.6.15' || github.ref == 'refs/heads/feature/custom-notification-sound-v10-v3-diagnostics' || github.ref == 'refs/heads/feature/notification-sound-v11-delivery-diagnostics' || startsWith(github.ref, 'refs/heads/release-test/') || startsWith(github.ref, 'refs/heads/release/v'))) || (github.event_name == 'workflow_dispatch' && (inputs.build_type == 'release_test' || inputs.build_type == 'release')) }}
+        if: ${{ (github.event_name == 'push' && (github.ref == 'refs/heads/feature/release-update-push-notifications-v3.6.11' || github.ref == 'refs/heads/feature/fix-local-reminder-sound-v3.6.14' || github.ref == 'refs/heads/feature/unified-notification-sound-v3.6.15' || github.ref == 'refs/heads/feature/custom-notification-sound-v10-v3-diagnostics' || github.ref == 'refs/heads/feature/notification-sound-v11-delivery-diagnostics' || github.ref == 'refs/heads/feature/notification-sound-v12-audio-state-diagnostics' || startsWith(github.ref, 'refs/heads/release-test/') || startsWith(github.ref, 'refs/heads/release/v'))) || (github.event_name == 'workflow_dispatch' && (inputs.build_type == 'release_test' || inputs.build_type == 'release')) }}
         env:
           FIREBASE_FCM_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_FCM_SERVICE_ACCOUNT }}
           FCM_PROJECT_ID: railway-salary-calculato-1fd86
@@ -167,6 +170,8 @@ jobs:
 
       - name: Install read-only scheduled notification diagnostics
         run: python3 scripts/patch-android-local-notification-diagnostics.py
+      - name: Install read-only Android notification audio-state diagnostics
+        run: python3 scripts/patch-android-notification-audio-state.py
       - name: Allow Android scheduled reminders to alert on every delivery
         run: python3 scripts/patch-android-scheduled-alerting.py
       - name: Install Android system-default notification sound probe
@@ -380,7 +385,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v7
         with:
-          name: Salary-Pro-Android-${{ github.event_name == 'workflow_dispatch' && inputs.build_type == 'demo' && 'Demo' || (github.event_name == 'workflow_dispatch' && (inputs.build_type == 'release_test' || inputs.build_type == 'release') || github.event_name == 'push' && (startsWith(github.ref, 'refs/heads/release-test/') || github.ref == 'refs/heads/feature/custom-notification-sound-v10-v3-diagnostics' || github.ref == 'refs/heads/feature/notification-sound-v11-delivery-diagnostics')) && 'Release-Test' || env.SALARY_PRO_RELEASE_BUILD == 'true' && 'Release' || 'Debug' }}-V${{ steps.app_version.outputs.version }}
+          name: Salary-Pro-Android-${{ github.event_name == 'workflow_dispatch' && inputs.build_type == 'demo' && 'Demo' || (github.event_name == 'workflow_dispatch' && (inputs.build_type == 'release_test' || inputs.build_type == 'release') || github.event_name == 'push' && (startsWith(github.ref, 'refs/heads/release-test/') || github.ref == 'refs/heads/feature/custom-notification-sound-v10-v3-diagnostics' || github.ref == 'refs/heads/feature/notification-sound-v11-delivery-diagnostics' || github.ref == 'refs/heads/feature/notification-sound-v12-audio-state-diagnostics')) && 'Release-Test' || env.SALARY_PRO_RELEASE_BUILD == 'true' && 'Release' || 'Debug' }}-V${{ steps.app_version.outputs.version }}
           path: |
             ${{ env.SALARY_PRO_RELEASE_BUILD == 'true' && 'android/app/build/outputs/apk/release/app-release.apk' || 'android/app/build/outputs/apk/debug/app-debug.apk' }}
             release-build-info.txt
