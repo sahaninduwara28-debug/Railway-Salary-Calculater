@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Salary Pro Ultimate V3.6.20</title><meta name="application-version" content="3.6.20"><meta name="theme-color" content="#101827"><meta name="description" content="Offline-first salary, attendance and overtime tracker"><link rel="manifest" href="./manifest.webmanifest">
+<title>Salary Pro Ultimate V3.6.20</title><meta name="application-version" content="3.6.21"><meta name="theme-color" content="#101827"><meta name="description" content="Offline-first salary, attendance and overtime tracker"><link rel="manifest" href="./manifest.webmanifest">
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
@@ -2504,11 +2504,11 @@ const SALARY_PRO_RELEASE_API='https://api.github.com/repos/sahaninduwara28-debug
 let appUpdateCheckBusy=false;
 let latestSalaryProUpdate=null;
 let salaryProUpdateDownloadInProgress=false;
-const SALARY_PRO_NOTIFICATION_CHANNEL_ID='salary_pro_reminders_system_default_v9';
+const SALARY_PRO_NOTIFICATION_CHANNEL_ID='salary_pro_reminders_custom_sound_v10';
 const SALARY_PRO_NOTIFICATION_SOUND='salarypro_notification_chime';
 const SALARY_PRO_DEFAULT_SOUND_PROBE_CHANNEL_ID='salary_pro_android_default_sound_probe_v1';
 const SALARY_PRO_UPDATE_TOPIC='salary-pro-updates';
-const SALARY_PRO_UPDATE_NOTIFICATION_CHANNEL_ID='salary_pro_updates_system_default_v2';
+const SALARY_PRO_UPDATE_NOTIFICATION_CHANNEL_ID='salary_pro_updates_custom_sound_v3';
 function isNativeSalaryProAndroid(){return window.Capacitor?.getPlatform?.()==='android'}
 function parseAppVersion(value){
  const match=String(value||'').trim().replace(/^v/i,'').match(/^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/);
@@ -4508,7 +4508,7 @@ function salaryProNotificationSoundOptions(){return isNativeSalaryProAndroid()?{
 async function ensureSalaryProNotificationChannel(plugin){
  if(!isNativeSalaryProAndroid())return;
  if(!plugin?.createChannel)throw new Error('This APK cannot create the audible reminder channel. Install the updated Salary Pro APK.');
- const channel={id:SALARY_PRO_NOTIFICATION_CHANNEL_ID,name:'Salary Pro Reminders',description:'Attendance, payday, overtime and weekly reminders using Android system notification sound.',importance:4,vibration:true,visibility:1};
+ const channel={id:SALARY_PRO_NOTIFICATION_CHANNEL_ID,name:'Salary Pro Reminders',description:'Attendance, payday, overtime and weekly reminders using the built-in Salary Pro notification sound.',importance:4,vibration:true,visibility:1,sound:SALARY_PRO_NOTIFICATION_SOUND+'.wav'};
  // LocalNotifications is the sole owner of reminder-channel creation.
  // FCM owns only the separate Salary Pro Updates channel; registering this
  // same ID through two plugins can leave Android with the first plugin's settings.
@@ -4543,7 +4543,7 @@ async function ensureSalaryProDefaultSoundProbeChannel(plugin){
 async function ensureSalaryProUpdateNotificationChannel(messaging){
  if(!isNativeSalaryProAndroid())return;
  if(!messaging?.createChannel)throw new Error('Firebase Messaging cannot create the Salary Pro update notification channel.');
- const channel={id:SALARY_PRO_UPDATE_NOTIFICATION_CHANNEL_ID,name:'Salary Pro Updates',description:'Important announcements when a new Salary Pro version is released.',importance:4,vibration:true,visibility:1};
+ const channel={id:SALARY_PRO_UPDATE_NOTIFICATION_CHANNEL_ID,name:'Salary Pro Updates',description:'Important announcements when a new Salary Pro version is released using the built-in Salary Pro notification sound.',importance:4,vibration:true,visibility:1,sound:SALARY_PRO_NOTIFICATION_SOUND+'.wav'};
  // Firebase Messaging owns background FCM delivery. This registration is required.
  await messaging.createChannel(channel);
  // Foreground update messages are displayed by LocalNotifications. Register
@@ -4669,7 +4669,7 @@ async function sendImmediateSoundTest(){
    // Deliberately omit schedule: this exercises NotificationManager.notify()
    // directly and bypasses AlarmManager/TimedNotificationPublisher.
    await plugin.schedule({notifications:[{
-    id:5398,
+    id:5400+Math.floor(Date.now()%1000000),
     title:'Salary Pro immediate sound test',
     body:'This notification was posted immediately by Salary Pro.',
     ...salaryProNotificationSoundOptions()
@@ -4694,7 +4694,7 @@ async function sendTestNotification(){
    if(!granted)throw new Error('Local notification permission is not granted.');
    await ensureSalaryProNotificationChannel(plugin);
    const requestedChannelId=isNativeSalaryProAndroid()?SALARY_PRO_NOTIFICATION_CHANNEL_ID:null;
-   await plugin.schedule({notifications:[{id:5399,title:'Salary Pro test notification',body:'Your local notifications are working.',schedule:{at:new Date(Date.now()+5000),allowWhileIdle:true},...salaryProNotificationSoundOptions()}]});
+   await plugin.schedule({notifications:[{id:5400+Math.floor(Date.now()%1000000),title:'Salary Pro test notification',body:'Your local notifications are working.',schedule:{at:new Date(Date.now()+5000),allowWhileIdle:true},...salaryProNotificationSoundOptions()}]});
    let route='not available from this plugin version';
    if(plugin.getPending){
     const pending=await plugin.getPending();
@@ -4721,7 +4721,7 @@ async function sendDefaultSoundTestNotification(){
   if(!granted)throw new Error('Local notification permission is not granted.');
   await ensureSalaryProDefaultSoundProbeChannel(plugin);
   await plugin.schedule({notifications:[{
-   id:5397,
+   id:5400+Math.floor(Date.now()%1000000),
    title:'Salary Pro Android default-sound test',
    body:'This scheduled notification uses the Android system default sound channel.',
    schedule:{at:new Date(Date.now()+5000),allowWhileIdle:true},
@@ -4732,7 +4732,7 @@ async function sendDefaultSoundTestNotification(){
    notificationId:5397,
    requestedChannelId:SALARY_PRO_DEFAULT_SOUND_PROBE_CHANNEL_ID,
    deliveryPath:'scheduled',
-   soundSource:'android-system-default'
+   soundSource:'salary-pro-custom-wav'
   });
  }catch(error){
   if(status)status.textContent='Android default-sound test failed: '+(error?.message||'Unknown error');
