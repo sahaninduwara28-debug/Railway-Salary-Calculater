@@ -4669,7 +4669,7 @@ async function sendImmediateSoundTest(){
    // Deliberately omit schedule: this exercises NotificationManager.notify()
    // directly and bypasses AlarmManager/TimedNotificationPublisher.
    await plugin.schedule({notifications:[{
-    id:5400+Math.floor(Date.now()%1000000),
+    id:600000+Math.floor(Date.now()%1000000),
     title:'Salary Pro immediate sound test',
     body:'This notification was posted immediately by Salary Pro.',
     ...salaryProNotificationSoundOptions()
@@ -4694,7 +4694,7 @@ async function sendTestNotification(){
    if(!granted)throw new Error('Local notification permission is not granted.');
    await ensureSalaryProNotificationChannel(plugin);
    const requestedChannelId=isNativeSalaryProAndroid()?SALARY_PRO_NOTIFICATION_CHANNEL_ID:null;
-   await plugin.schedule({notifications:[{id:5400+Math.floor(Date.now()%1000000),title:'Salary Pro test notification',body:'Your local notifications are working.',schedule:{at:new Date(Date.now()+5000),allowWhileIdle:true},...salaryProNotificationSoundOptions()}]});
+   await plugin.schedule({notifications:[{id:600000+Math.floor(Date.now()%1000000),title:'Salary Pro test notification',body:'Your local notifications are working.',schedule:{at:new Date(Date.now()+5000),allowWhileIdle:true},...salaryProNotificationSoundOptions()}]});
    let route='not available from this plugin version';
    if(plugin.getPending){
     const pending=await plugin.getPending();
@@ -4721,7 +4721,7 @@ async function sendDefaultSoundTestNotification(){
   if(!granted)throw new Error('Local notification permission is not granted.');
   await ensureSalaryProDefaultSoundProbeChannel(plugin);
   await plugin.schedule({notifications:[{
-   id:5400+Math.floor(Date.now()%1000000),
+   id:600000+Math.floor(Date.now()%1000000),
    title:'Salary Pro Android default-sound test',
    body:'This scheduled notification uses the Android system default sound channel.',
    schedule:{at:new Date(Date.now()+5000),allowWhileIdle:true},
@@ -4806,7 +4806,7 @@ async function inspectSalaryProNotificationChannels(){
 }
 async function refreshSallyReminderSoundChannel(){
  try{
-  const versionKey='salaryProSallyReminderSoundVersion',version='9';
+  const versionKey='salaryProSallyReminderSoundVersion',version='10';
   if(localStorage.getItem(versionKey)===version)return;
   const plugin=window.SalaryProLocalNotifications||window.Capacitor?.Plugins?.LocalNotifications;
   if(!plugin?.getPending||!plugin?.cancel||!plugin?.schedule)return;
