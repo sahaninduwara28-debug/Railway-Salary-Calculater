@@ -41,6 +41,10 @@ assert.ok(html.includes('plugin?.playSalaryProNotificationSoundPreview'),'Direct
 assert.ok(html.includes('channelSoundResourceReadable'),'Notification diagnostics must validate that Android can open the configured sound resource.');
 assert.ok(html.includes('channelUserSetSound'),'Notification diagnostics must report whether Android users changed the channel sound.');
 assert.ok(html.includes('channelAudioUsage'),'Notification diagnostics must report the channel AudioAttributes usage.');
+assert.ok(html.includes('plugin.getLastScheduledNotificationPostDiagnostics()'),'Notification diagnostics must read the actual AlarmManager post metadata.');
+assert.ok(html.includes('Actual AlarmManager post diagnostics:'),'Notification diagnostics must display the final scheduled notification state.');
+assert.ok(html.includes('Matches latest Test Notification ID:'),'Scheduled post diagnostics must correlate the posted notification with the test ID.');
+assert.ok(html.includes('notification.scheduled.actual_post_inspected'),'Scheduled post metadata must be recorded as a local technical diagnostic event.');
 
 const localPermission=html.split('async function requestSalaryProNotificationPermission()')[1].split('\nfunction nextLocalDate',1)[0];
 assert.ok(!localPermission.includes('pushGranted'),'FCM permission must never replace Local Notifications permission.');
