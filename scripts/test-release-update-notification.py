@@ -50,7 +50,7 @@ else:
     raise AssertionError("An insecure HTTP release URL was accepted.")
 
 package = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
-assert package["version"] == "3.6.28"
+assert package["version"] == "3.6.29"
 assert package["dependencies"]["@capacitor-firebase/messaging"] == "7.5.0"
 
 native_auth = (ROOT / "src" / "native-auth.js").read_text(encoding="utf-8")
@@ -58,7 +58,7 @@ assert "import { FirebaseMessaging } from '@capacitor-firebase/messaging';" in n
 assert "window.SalaryProFirebaseMessaging = FirebaseMessaging;" in native_auth
 
 html = (ROOT / "www" / "index.html").read_text(encoding="utf-8")
-assert 'meta name="application-version" content="3.6.28"' in html
+assert 'meta name="application-version" content="3.6.29"' in html
 assert "ensureSalaryProUpdatePushSubscription(false)" in html
 assert "messaging.subscribeToTopic({topic:SALARY_PRO_UPDATE_TOPIC})" in html
 assert "messaging.requestPermissions()" in html
