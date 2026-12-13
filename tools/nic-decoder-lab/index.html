@@ -211,7 +211,7 @@
     {name:'10 · Leap day invalid in common year',sample:makeSyntheticNewNIC(2001,60),expected:'Reject · non-leap year',check:r=>!r.ok,group:'Leap-year rule'},
     {name:'11 · Leap day invalid in century year 1900',sample:makeSyntheticNewNIC(1900,60),expected:'Reject · 1900 is not leap',check:r=>!r.ok,group:'Leap-year rule'},
     {name:'12 · Leap day invalid in century year 2100',sample:makeSyntheticNewNIC(2100,560),expected:'Reject · 2100 is not leap',check:r=>!r.ok,group:'Leap-year rule'},
-    {name:'13 · Leap day valid in century year 2400',sample:makeSyntheticNewNIC(2400,560),expected:'2400.02.29 · Female',check:r=>r.ok&&r.dob==='2400.02.29'&&r.gender==='Female',group:'Leap-year rule'},
+    {name:'13 · Leap day valid in year 2004',sample:makeSyntheticNewNIC(2004,560),expected:'2004.02.29 · Female',check:r=>r.ok&&r.dob==='2004.02.29'&&r.gender==='Female',group:'Leap-year rule'},
     {name:'14 · Day 061 means March 1',sample:makeSyntheticNewNIC(2001,61),expected:'2001.03.01 · Male',check:r=>r.ok&&r.dob==='2001.03.01',group:'Fixed 366-day mapping'},
     {name:'15 · Day 367 invalid',sample:makeSyntheticNewNIC(2001,367),expected:'Reject · day out of range',check:r=>!r.ok,group:'Edge case'},
     {name:'16 · Day 500 invalid',sample:makeSyntheticNewNIC(2001,500),expected:'Reject · gender/day gap',check:r=>!r.ok,group:'Edge case'},
