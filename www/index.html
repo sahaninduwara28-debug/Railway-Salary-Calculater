@@ -2698,12 +2698,12 @@ function applyProfileNICAutofill(nicId,dobId,genderId,statusId,overwrite){
  const result=decodeProfileNIC(raw);
  if(!result.ok){
   if(overwrite){dob.value='';gender.value=''}
-  if(status){status.textContent=(raw.length<10?'සම්පූර්ණ NIC අංකය ඇතුළත් කරන්න. ':result.error);status.className='subtle text-xs mt-1 text-amber-400'}
+  if(status){status.textContent=(raw.length<10?'Enter the complete NIC number. / සම්පූර්ණ NIC අංකය ඇතුළත් කරන්න. ':result.error+' / Please check the NIC number.');status.className='subtle text-xs mt-1 text-amber-400'}
   return;
  }
  if(overwrite||!dob.value)dob.value=result.dob;
  if(overwrite||!gender.value)gender.value=result.gender;
- if(status){status.className='subtle text-xs mt-1 text-emerald-400';status.textContent=result.yearNeedsConfirmation?'DOB සහ Gender NIC එකෙන් Offline ලබාගත්තා. පැරණි NIC වර්ෂය 19YY ලෙස තාවකාලිකව කියවා ඇත; කරුණාකර DOB වර්ෂය තහවුරු කරන්න.':'DOB සහ Gender NIC එකෙන් Offline ලබාගත්තා. කරුණාකර තොරතුරු තහවුරු කරන්න.'}
+ if(status){status.className='subtle text-xs mt-1 text-emerald-400';status.textContent=result.yearNeedsConfirmation?'DOB and Gender detected offline. Old NIC year is provisionally interpreted as 19YY; please confirm or edit the birth year. / පැරණි NIC වර්ෂය 19YY ලෙස තාවකාලිකව කියවා ඇත; DOB වර්ෂය තහවුරු කරන්න.':'DOB and Gender detected offline. Please confirm the details. / DOB සහ Gender තොරතුරු තහවුරු කරන්න.'}
 }
 function bindProfileNICAutofill(nicId,dobId,genderId,statusId){
  const nic=document.getElementById(nicId);
@@ -2794,6 +2794,8 @@ async function removePhoto(){
 function loadProfile(){let p=state.profile||{};['name','nic','dob','gender','phone','employeeId','workplace','designation','address','email'].forEach(k=>{let el=document.getElementById('p_'+k);if(el)el.value=p[k]||''});const pe=document.getElementById('p_email');if(pe){pe.value=(user&&user.email)||p.email||'';pe.readOnly=true}bindProfileNICAutofill('p_nic','p_dob','p_gender','pNicStatus');applyProfileNICAutofill('p_nic','p_dob','p_gender','pNicStatus',false);renderProfile()}
 async function saveProfile(){
  if(profileSaveBusy)return;
+ const rawProfileNic=document.getElementById('p_nic')?.value||'';
+ if(/\s/.test(rawProfileNic))return alert('NIC අංකයේ හිස්තැන් තිබිය නොහැකියි. / NIC number cannot contain spaces.');
  let p={...(state.profile||{})};
  ['name','nic','dob','gender','phone','employeeId','workplace','designation','address'].forEach(k=>p[k]=document.getElementById('p_'+k).value.trim());
  p.nic=p.nic.toUpperCase();p.email=(user&&user.email)||(state.profile&&state.profile.email)||'';
