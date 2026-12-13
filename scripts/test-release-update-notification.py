@@ -28,8 +28,8 @@ assert message["data"] == {
     "release_url": "https://github.com/sahaninduwara28-debug/Railway-Salary-Calculater/releases/tag/v3.6.20",
 }
 assert message["android"]["priority"] == "HIGH"
-assert message["android"]["notification"]["channel_id"] == "salary_pro_updates_v1"
-assert message["android"]["notification"]["sound"] == "salarypro_notification_chime"
+assert message["android"]["notification"]["channel_id"] == "salary_pro_updates_system_default_v2"
+assert "sound" not in message["android"]["notification"]
 
 for bad_tag in ("latest", "v3.6", "3.6.20-beta", "v3.6.20/extra"):
     try:
@@ -62,11 +62,13 @@ assert 'meta name="application-version" content="3.6.20"' in html
 assert "ensureSalaryProUpdatePushSubscription(false)" in html
 assert "messaging.subscribeToTopic({topic:SALARY_PRO_UPDATE_TOPIC})" in html
 assert "messaging.requestPermissions()" in html
-assert "salary_pro_updates_v1" in html
+assert "salary_pro_updates_system_default_v2" in html
+assert "const SALARY_PRO_UPDATE_NOTIFICATION_CHANNEL_ID='salary_pro_updates_system_default_v2';" in html
+assert "sound:SALARY_PRO_NOTIFICATION_SOUND" not in html.split("async function ensureSalaryProUpdateNotificationChannel(messaging)", 1)[1].split("function bindSalaryProReleaseNotificationListeners", 1)[0]
 assert "notificationReceived" in html
 assert "Settings → App Updates" in html
-assert "salary_pro_reminders_sound_v8" in html
-assert "salary_pro_updates_v1" in html
+assert "salary_pro_reminders_system_default_v9" in html
+assert "salary_pro_updates_system_default_v2" in html
 local_permission = html.split("async function requestSalaryProNotificationPermission()", 1)[1].split("\nfunction nextLocalDate", 1)[0]
 assert "pushGranted" not in local_permission
 assert "p.display==='granted'" in local_permission
