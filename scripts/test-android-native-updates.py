@@ -108,7 +108,8 @@ assert "requestedChannelId" in test_notification and "queuedChannelId" in test_n
 sally_reminder = html.split("function sallyConfirmAction()", 1)[1].split("\nfunction sallyNavigate", 1)[0]
 immediate_test = html.split("async function sendImmediateSoundTest(){", 1)[1].split("\nasync function sendTestNotification(){", 1)[0]
 assert "await ensureSalaryProNotificationChannel(plugin)" in immediate_test
-assert "id:600000+Math.floor(Date.now()%1000000)" in immediate_test
+assert "id:notificationId" in immediate_test
+assert "salaryProRememberNotificationTestId('immediate',notificationId)" in immediate_test
 assert "...salaryProNotificationSoundOptions()" in immediate_test
 assert "schedule:{" not in immediate_test and "schedule:{at:" not in immediate_test, "Immediate sound test must not include a scheduled-notification object."
 assert "deliveryPath:'immediate'" in immediate_test
