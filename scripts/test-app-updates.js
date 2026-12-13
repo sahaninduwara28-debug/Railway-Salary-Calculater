@@ -45,9 +45,9 @@ const updateChannel=html.split('async function ensureSalaryProUpdateNotification
 assert.ok(updateChannel.includes('messaging.createChannel(channel)'),'FCM update channel must be created with Firebase Messaging.');
 assert.ok(updateChannel.includes('local.createChannel(channel)'),'Foreground update fallback must register the same channel with LocalNotifications.');
 assert.ok(updateChannel.includes('try{await local.createChannel(channel);}'),'A foreground-channel failure must not block background FCM update delivery.');
-assert.ok(updateChannel.includes('id:SALARY_PRO_UPDATE_NOTIFICATION_CHANNEL_ID'),'FCM updates must use the configured V2 system-default sound channel.');
-assert.ok(!updateChannel.includes("sound:"), "FCM update channels must use Android system-default sound URI.");
-assert.ok(html.includes('salary_pro_updates_system_default_v2'),'Release updates must use a fresh Android system-default sound channel.');
+assert.ok(updateChannel.includes('id:SALARY_PRO_UPDATE_NOTIFICATION_CHANNEL_ID'),'FCM updates must use the configured V3 custom-sound channel.');
+assert.ok(updateChannel.includes("sound:SALARY_PRO_NOTIFICATION_SOUND+'.wav'"), "FCM update channels must use the bundled custom sound.");
+assert.ok(html.includes('salary_pro_updates_custom_sound_v3'),'Release updates must use a fresh custom-sound channel.');
 
 
 const appVersion=html.match(/<meta name="application-version" content="([^"]+)"/)?.[1];
