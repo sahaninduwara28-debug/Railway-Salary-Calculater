@@ -27,9 +27,9 @@ assert.ok(html.includes('id="appUpdatePermissionButton"'),'In-app updater must e
 assert.ok(html.includes('id="appUpdateContinueInstallButton"'),'Updater must expose a retry action for the system installer.');
 assert.ok(html.includes('plugin?.downloadAndInstall') && nativeAuth.includes("window.SalaryProUpdater = registerPlugin('SalaryProUpdater')"),'App must use the native APK download/install bridge when supported.');
 assert.ok(html.includes("String(apk?.digest||'')") && html.includes('assetDigest'),'Native in-app updates must require the release asset SHA-256 digest.');
-assert.ok(html.includes('salary_pro_reminders_system_default_v9'),'Reminders must migrate to a fresh Android system-default sound channel.');
-assert.ok(!html.split('async function ensureSalaryProNotificationChannel(plugin)')[1].split('\nasync function ensureSalaryProDefaultSoundProbeChannel',1)[0].includes('sound:'),'Android reminder channels must retain the system-default notification sound.');
-assert.ok(!html.includes("sound:SALARY_PRO_NOTIFICATION_SOUND+'.wav'});"),'Android channel sound must not include the .wav extension.');
+assert.ok(html.includes('salary_pro_reminders_custom_sound_v10'),'Reminders must migrate to a fresh Android system-default sound channel.');
+assert.ok(html.split('async function ensureSalaryProNotificationChannel(plugin)')[1].split('\nasync function ensureSalaryProDefaultSoundProbeChannel',1)[0].includes("sound:SALARY_PRO_NOTIFICATION_SOUND+'.wav'"),'Android reminder channels must use the bundled custom sound.');
+assert.ok(html.includes("sound:SALARY_PRO_NOTIFICATION_SOUND+'.wav'"),'Android notification channel sound must include the bundled WAV asset.');
 assert.ok(html.includes("isNativeSalaryProAndroid()?{channelId:SALARY_PRO_NOTIFICATION_CHANNEL_ID}:{sound:SALARY_PRO_NOTIFICATION_SOUND+'.wav'}"),'Android notifications must use the channel sound without a per-notification sound override.');
 assert.ok(html.includes("salaryProSallyReminderSoundVersion',version='10'"),'Existing Sally reminders must migrate to the V10 custom-sound channel.');
 assert.ok(!html.includes('sound:null'),'No Salary Pro reminder should explicitly request silent delivery.');
