@@ -200,24 +200,29 @@ def patch_plugin(root: Path) -> bool:
     if NEEDLE not in source and (AUDIO_MARKER not in source or PREVIEW_MARKER not in source):
         raise SystemExit("ERROR: LocalNotificationsPlugin source differs from reviewed 7.0.7; refusing to patch.")
 
+    changed = False
     for import_line, anchor in IMPORTS.items():
         if import_line not in source:
             if anchor not in source:
                 raise SystemExit(f"ERROR: Could not locate import anchor for {import_line}")
-            source = source.replace(anchor, anchor + import_line + "\n", 1)
+            source = source.replace(anchor, anchor + import_line + "\\n", 1)
+            changed = True
 
     if AUDIO_MARKER not in source:
         if source.count(NEEDLE) != 1:
             raise SystemExit("ERROR: Could not find the reviewed createChannel insertion point for audio diagnostics.")
         source = source.replace(NEEDLE, AUDIO_METHOD + NEEDLE, 1)
+        changed = True
 
     if PREVIEW_MARKER not in source:
         if source.count(NEEDLE) != 1:
             raise SystemExit("ERROR: Could not find the reviewed createChannel insertion point for sound preview.")
         source = source.replace(NEEDLE, PREVIEW_METHOD + NEEDLE, 1)
+        changed = True
 
-    plugin_path.write_text(source, encoding="utf-8")
-    return True
+    if changed:
+        plugin_path.write_text(source, encoding="utf-8")
+    return changed
 
 if __name__ == "__main__":
     root = Path(__file__).resolve().parents[1]
