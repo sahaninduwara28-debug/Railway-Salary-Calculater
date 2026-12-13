@@ -67,7 +67,7 @@ assert "const SALARY_PRO_UPDATE_NOTIFICATION_CHANNEL_ID='salary_pro_updates_cust
 assert "sound:SALARY_PRO_NOTIFICATION_SOUND" not in html.split("async function ensureSalaryProUpdateNotificationChannel(messaging)", 1)[1].split("function bindSalaryProReleaseNotificationListeners", 1)[0]
 assert "notificationReceived" in html
 assert "Settings → App Updates" in html
-assert "salary_pro_reminders_system_default_v9" in html
+assert "salary_pro_reminders_custom_sound_v10" in html
 assert "salary_pro_updates_custom_sound_v3" in html
 local_permission = html.split("async function requestSalaryProNotificationPermission()", 1)[1].split("\nfunction nextLocalDate", 1)[0]
 assert "pushGranted" not in local_permission
