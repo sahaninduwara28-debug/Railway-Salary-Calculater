@@ -6,8 +6,9 @@ const root=path.join(__dirname,'..');
 const html=fs.readFileSync(path.join(root,'www','index.html'),'utf8');
 const pkg=JSON.parse(fs.readFileSync(path.join(root,'package.json'),'utf8'));
 
-assert.equal(pkg.version,'3.6.29','App package version must be V3.6.29');
-assert.ok(html.includes('meta name="application-version" content="3.6.29"'),'HTML application version must match package.json');
+const expectedVersion=pkg.version;
+assert.match(expectedVersion,/^\d+\.\d+\.\d+$/,'App package version must use semantic versioning');
+assert.ok(html.includes('meta name="application-version" content="'+expectedVersion+'"'),'HTML application version must match package.json');
 
 const helperStart=html.indexOf('async function retrySallyAppCheckForCloudAI(){');
 const helperEnd=html.indexOf('async function saveFirebaseConfig(){',helperStart);
@@ -31,7 +32,7 @@ assert.ok(cloud.includes('if(!recovered)throw new Error'),'Sally Cloud AI must r
 assert.ok(cloud.includes('if(!isCurrent())return'),'A superseded Sally request must not continue after an async App Check retry');
 assert.ok(cloud.includes('if(!fbAppCheckReady)'),'Sally Cloud AI must still require App Check readiness');
 
-process.stdout.write('PASS V3.6.29 package and HTML versions agree\n');
+process.stdout.write('PASS V'+expectedVersion+' package and HTML versions agree\n');
 process.stdout.write('PASS Play Integrity NETWORK_ERROR (-3) receives bounded retry with 5s/10s backoff\n');
 process.stdout.write('PASS Firebase App Check remains mandatory; no debug-provider or bypass fallback\n');
 process.stdout.write('PASS Sally Cloud AI retries transient App Check failures before using Gemini\n');
