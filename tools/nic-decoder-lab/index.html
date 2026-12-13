@@ -70,11 +70,11 @@
   <section class="panel" aria-labelledby="rulesTitle">
     <h2 id="rulesTitle">3. Decoder නීති සහ සීමා</h2>
     <ul>
-      <li>Old NIC: <code>YY + DDD + SSS + C + V/X</code>; මෙහි YY අගය 19YY ලෙස කියවයි. එබැවින් 00 → 1900 සහ 99 → 1999. V/X කුඩා අකුරු input uppercase කරයි.</li>
+      <li>Old NIC: <code>YY + DDD + SSS + C + V/Q/X</code>; YY අගය මෙහි තාවකාලිකව 19YY ලෙස කියවයි. නමුත් ඉලක්කම් දෙකෙන් සියවස තහවුරු කළ නොහැකි බැවින් DOB Save කිරීමට පෙර උපන් වර්ෂය තහවුරු කළ යුතුයි. suffix කුඩා අකුරින් දුන්නොත් uppercase කරයි.</li>
       <li>New NIC: <code>YYYY + DDD + SSSS + C</code>.</li>
       <li>DDD 001–366 = Male; 501–866 = Female. Female නම් 500 අඩු කරයි.</li>
       <li>NIC දිනය පළමුව සෑම උපන් වර්ෂයකටම එකම 366-day reference calendar එකෙන් decode කරයි. පසුව ලැබෙන DOB එක සැබෑ Gregorian දිනයක්දැයි තහවුරු කරයි: 2000.02.29 වලංගුයි, 2001.02.29 අවලංගුයි. Day 061 සෑම විටම March 1 වේ.</li>
-      <li>NIC check-digit algorithm එක මෙහි පරීක්ෂා නොකරයි. DRP FAQ සහ වෙනත් නිල උපදෙස් V/X සඳහන් කරන අතර IRD APIT මාර්ගෝපදේශයේ suffix උදාහරණ අතර Q ද තිබේ; Q පිළිබඳ DRP තහවුරු කිරීම ලැබෙන තුරු මෙම decoder එක V/X පමණක් පිළිගනී.</li>
+      <li>NIC check-digit algorithm එක මෙහි පරීක්ෂා නොකරයි. DRP FAQ සහ වෙනත් නිල උපදෙස් V/X සඳහන් කරන අතර IRD APIT 2025/26 මාර්ගෝපදේශයේ V, Q, X suffix උදාහරණ දක්වයි. මෙහි Q පිළිගන්නේ format parsing සඳහා පමණි; suffix එකේ නිල අර්ථය තවම තහවුරු කර නැත.</li>
     </ul>
     <p class="foot">Method reference: <a href="https://help.sap.com/docs/successfactors-employee-central/countryregion-specifics/validation-rules-sri-lanka" target="_blank" rel="noopener noreferrer">SAP – Validation Rules: Sri Lanka</a>. Official identity verification is not provided by this tool.</p>
   </section>
@@ -104,10 +104,14 @@
   }
 
   function decodeNIC(rawInput){
-    const value = String(rawInput || '').replace(/\s+/g,'').toUpperCase();
+    const rawValue = String(rawInput || '').trim();
+    if(/\s/.test(rawValue)){
+      return {ok:false,error:'NIC අංකයේ මැද හිස්තැන් තිබිය නොහැකියි.'};
+    }
+    const value = rawValue.toUpperCase();
     let format, year, encodedDay;
 
-    if(/^\d{9}[VX]$/.test(value)){
+    if(/^\d{9}[VQX]$/.test(value)){
       format = 'Old NIC';
       year = 1900 + Number(value.slice(0,2));
       encodedDay = Number(value.slice(2,5));
@@ -116,7 +120,7 @@
       year = Number(value.slice(0,4));
       encodedDay = Number(value.slice(4,7));
     }else{
-      return {ok:false,error:'NIC ආකෘතිය වැරදියි. Old NIC සඳහා ඉලක්කම් 9 + V/X හෝ New NIC සඳහා ඉලක්කම් 12 අවශ්‍යයි.'};
+      return {ok:false,error:'NIC ආකෘතිය වැරදියි. Old NIC සඳහා ඉලක්කම් 9 + V/Q/X හෝ New NIC සඳහා ඉලක්කම් 12 අවශ්‍යයි.'};
     }
 
     if(year < 1 || year > new Date().getFullYear()){
@@ -212,41 +216,43 @@
     {name:'05 · New male day 302',sample:'200130200010',expected:'2001.10.28 · Male',check:r=>r.ok&&r.dob==='2001.10.28'&&r.gender==='Male',group:'New NIC baseline'},
     {name:'06 · New female day 760',sample:'200176000010',expected:'2001.09.16 · Female',check:r=>r.ok&&r.dob==='2001.09.16'&&r.gender==='Female',group:'New NIC baseline'},
     {name:'07 · New male day 182',sample:'200618200010',expected:'2006.06.30 · Male',check:r=>r.ok&&r.dob==='2006.06.30'&&r.gender==='Male',group:'New NIC baseline'},
-    {name:'08 · Old year 00 maps to 1900',sample:makeSyntheticOldNIC(1900,1,'V'),expected:'1900.01.01 · Male',check:r=>r.ok&&r.year===1900&&r.dob==='1900.01.01',group:'Old NIC year boundary'},
-    {name:'09 · Old year 99 maps to 1999',sample:makeSyntheticOldNIC(1999,1,'X'),expected:'1999.01.01 · Male',check:r=>r.ok&&r.year===1999&&r.dob==='1999.01.01',group:'Old NIC year boundary'},
+    {name:'08 · Old year 00 uses provisional 19YY',sample:makeSyntheticOldNIC(1900,1,'V'),expected:'1900.01.01 · Male (provisional century)',check:r=>r.ok&&r.year===1900&&r.dob==='1900.01.01',group:'Old NIC century assumption'},
+    {name:'09 · Old year 99 uses provisional 19YY',sample:makeSyntheticOldNIC(1999,1,'X'),expected:'1999.01.01 · Male (provisional century)',check:r=>r.ok&&r.year===1999&&r.dob==='1999.01.01',group:'Old NIC century assumption'},
     {name:'10 · Old NIC V suffix accepted',sample:makeSyntheticOldNIC(1985,14,'V'),expected:'1985.01.14 · Male',check:r=>r.ok&&r.dob==='1985.01.14',group:'Old NIC suffix'},
     {name:'11 · Old NIC X suffix accepted',sample:makeSyntheticOldNIC(1985,14,'X'),expected:'1985.01.14 · Male',check:r=>r.ok&&r.dob==='1985.01.14',group:'Old NIC suffix'},
-    {name:'12 · Lowercase v normalized',sample:makeSyntheticOldNIC(1985,14,'v'),expected:'1985.01.14 · Male',check:r=>r.ok&&r.dob==='1985.01.14',group:'Input normalization'},
-    {name:'13 · Lowercase x normalized',sample:makeSyntheticOldNIC(1985,14,'x'),expected:'1985.01.14 · Male',check:r=>r.ok&&r.dob==='1985.01.14',group:'Input normalization'},
-    {name:'14 · Old year 04 is leap year',sample:makeSyntheticOldNIC(1904,60,'V'),expected:'1904.02.29 · Male',check:r=>r.ok&&r.dob==='1904.02.29',group:'Old NIC leap date'},
-    {name:'15 · Old year 96 female leap day',sample:makeSyntheticOldNIC(1996,560,'X'),expected:'1996.02.29 · Female',check:r=>r.ok&&r.dob==='1996.02.29'&&r.gender==='Female',group:'Old NIC leap date'},
-    {name:'16 · Old year 00 does not have Feb 29',sample:makeSyntheticOldNIC(1900,60,'V'),expected:'Reject · 1900.02.29 invalid',check:r=>!r.ok,group:'Old NIC leap date'},
-    {name:'17 · Old year 99 does not have Feb 29',sample:makeSyntheticOldNIC(1999,560,'X'),expected:'Reject · 1999.02.29 invalid',check:r=>!r.ok,group:'Old NIC leap date'},
-    {name:'18 · Old male day 366',sample:makeSyntheticOldNIC(1999,366,'V'),expected:'1999.12.31 · Male',check:r=>r.ok&&r.dob==='1999.12.31',group:'Old NIC day boundary'},
-    {name:'19 · Old female day 866',sample:makeSyntheticOldNIC(1996,866,'X'),expected:'1996.12.31 · Female',check:r=>r.ok&&r.dob==='1996.12.31',group:'Old NIC day boundary'},
-    {name:'20 · Old day 367 invalid',sample:makeSyntheticOldNIC(1999,367,'V'),expected:'Reject · day out of range',check:r=>!r.ok,group:'Old NIC day boundary'},
-    {name:'21 · Old day 500 invalid',sample:makeSyntheticOldNIC(1999,500,'V'),expected:'Reject · gender/day gap',check:r=>!r.ok,group:'Old NIC day boundary'},
-    {name:'22 · Old day 867 invalid',sample:makeSyntheticOldNIC(1999,867,'X'),expected:'Reject · day out of range',check:r=>!r.ok,group:'Old NIC day boundary'},
-    {name:'23 · Old suffix Q held for DRP confirmation',sample:makeSyntheticOldNIC(1985,14,'Q'),expected:'Reject pending official clarification',check:r=>!r.ok,group:'Unresolved suffix'},
-    {name:'24 · Old NIC without suffix invalid',sample:'850140010',expected:'Reject · invalid format',check:r=>!r.ok,group:'Old NIC format'},
-    {name:'25 · Old NIC invalid suffix invalid',sample:'850140010Z',expected:'Reject · invalid suffix',check:r=>!r.ok,group:'Old NIC format'},
-    {name:'26 · Old NIC internal whitespace normalized',sample:'85 014 0010V',expected:'1985.01.14 · Male',check:r=>r.ok&&r.dob==='1985.01.14',group:'Input normalization'},
-    {name:'27 · Old NIC V and X do not alter gender',sample:makeSyntheticOldNIC(1985,514,'X'),expected:'1985.01.14 · Female',check:r=>r.ok&&r.dob==='1985.01.14'&&r.gender==='Female',group:'Old NIC suffix'},
-    {name:'28 · Leap day valid (male) in 2000',sample:makeSyntheticNewNIC(2000,60),expected:'2000.02.29 · Male',check:r=>r.ok&&r.dob==='2000.02.29'&&r.gender==='Male',group:'Gregorian date validation'},
-    {name:'29 · Leap day valid (female) in 2000',sample:makeSyntheticNewNIC(2000,560),expected:'2000.02.29 · Female',check:r=>r.ok&&r.dob==='2000.02.29'&&r.gender==='Female',group:'Gregorian date validation'},
-    {name:'30 · Feb 29 invalid (male) in 2001',sample:makeSyntheticNewNIC(2001,60),expected:'Reject · 2001 has no Feb 29',check:r=>!r.ok,group:'Gregorian date validation'},
-    {name:'31 · Feb 29 invalid (female) in 2001',sample:makeSyntheticNewNIC(2001,560),expected:'Reject · 2001 has no Feb 29',check:r=>!r.ok,group:'Gregorian date validation'},
-    {name:'32 · Feb 29 invalid in century year 1900',sample:makeSyntheticNewNIC(1900,60),expected:'Reject · 1900 is not leap',check:r=>!r.ok,group:'Gregorian date validation'},
-    {name:'33 · Future birth year is rejected',sample:makeSyntheticNewNIC(2100,560),expected:'Reject · future birth year',check:r=>!r.ok&&r.error==='උපන් වර්ෂය පිළිගත නොහැකියි.',group:'Year validation'},
-    {name:'34 · Leap day valid in year 2004',sample:makeSyntheticNewNIC(2004,560),expected:'2004.02.29 · Female',check:r=>r.ok&&r.dob==='2004.02.29'&&r.gender==='Female',group:'Gregorian date validation'},
-    {name:'35 · Day 061 means March 1',sample:makeSyntheticNewNIC(2001,61),expected:'2001.03.01 · Male',check:r=>r.ok&&r.dob==='2001.03.01',group:'Fixed 366-day mapping'},
-    {name:'36 · Day 302 maps to October 28',sample:makeSyntheticNewNIC(2001,302),expected:'2001.10.28 · Male',check:r=>r.ok&&r.dob==='2001.10.28',group:'Fixed 366-day mapping'},
-    {name:'37 · Day 303 maps to October 29',sample:makeSyntheticNewNIC(2001,303),expected:'2001.10.29 · Male',check:r=>r.ok&&r.dob==='2001.10.29',group:'Fixed 366-day mapping'},
-    {name:'38 · New day 367 invalid',sample:makeSyntheticNewNIC(2001,367),expected:'Reject · day out of range',check:r=>!r.ok,group:'New NIC day boundary'},
-    {name:'39 · New day 500 invalid',sample:makeSyntheticNewNIC(2001,500),expected:'Reject · gender/day gap',check:r=>!r.ok,group:'New NIC day boundary'},
-    {name:'40 · New day 867 invalid',sample:makeSyntheticNewNIC(2001,867),expected:'Reject · day out of range',check:r=>!r.ok,group:'New NIC day boundary'},
-    {name:'41 · New day 366 maps to December 31',sample:makeSyntheticNewNIC(2001,366),expected:'2001.12.31 · Male',check:r=>r.ok&&r.dob==='2001.12.31',group:'New NIC day boundary'},
-    {name:'42 · Malformed length rejected',sample:'20013020293',expected:'Reject · invalid format',check:r=>!r.ok,group:'Format validation'}
+    {name:'12 · Old NIC Q suffix accepted',sample:makeSyntheticOldNIC(1985,14,'Q'),expected:'1985.01.14 · Male',check:r=>r.ok&&r.dob==='1985.01.14',group:'Old NIC suffix'},
+    {name:'13 · Lowercase v normalized',sample:makeSyntheticOldNIC(1985,14,'v'),expected:'1985.01.14 · Male',check:r=>r.ok&&r.dob==='1985.01.14',group:'Input normalization'},
+    {name:'14 · Lowercase q normalized',sample:makeSyntheticOldNIC(1985,14,'q'),expected:'1985.01.14 · Male',check:r=>r.ok&&r.dob==='1985.01.14',group:'Input normalization'},
+    {name:'15 · Lowercase x normalized',sample:makeSyntheticOldNIC(1985,14,'x'),expected:'1985.01.14 · Male',check:r=>r.ok&&r.dob==='1985.01.14',group:'Input normalization'},
+    {name:'16 · Old year 04 is leap year',sample:makeSyntheticOldNIC(1904,60,'V'),expected:'1904.02.29 · Male',check:r=>r.ok&&r.dob==='1904.02.29',group:'Old NIC leap date'},
+    {name:'17 · Old year 96 female leap day',sample:makeSyntheticOldNIC(1996,560,'X'),expected:'1996.02.29 · Female',check:r=>r.ok&&r.dob==='1996.02.29'&&r.gender==='Female',group:'Old NIC leap date'},
+    {name:'18 · Old year 00 Feb 29 rejected',sample:makeSyntheticOldNIC(1900,60,'V'),expected:'Reject · 1900.02.29 invalid',check:r=>!r.ok,group:'Old NIC leap date'},
+    {name:'19 · Old year 99 Feb 29 rejected',sample:makeSyntheticOldNIC(1999,560,'X'),expected:'Reject · 1999.02.29 invalid',check:r=>!r.ok,group:'Old NIC leap date'},
+    {name:'20 · Old male day 366',sample:makeSyntheticOldNIC(1999,366,'V'),expected:'1999.12.31 · Male',check:r=>r.ok&&r.dob==='1999.12.31',group:'Old NIC day boundary'},
+    {name:'21 · Old female day 866',sample:makeSyntheticOldNIC(1996,866,'X'),expected:'1996.12.31 · Female',check:r=>r.ok&&r.dob==='1996.12.31',group:'Old NIC day boundary'},
+    {name:'22 · Old day 367 invalid',sample:makeSyntheticOldNIC(1999,367,'V'),expected:'Reject · day out of range',check:r=>!r.ok,group:'Old NIC day boundary'},
+    {name:'23 · Old day 500 invalid',sample:makeSyntheticOldNIC(1999,500,'V'),expected:'Reject · gender/day gap',check:r=>!r.ok,group:'Old NIC day boundary'},
+    {name:'24 · Old day 867 invalid',sample:makeSyntheticOldNIC(1999,867,'X'),expected:'Reject · day out of range',check:r=>!r.ok,group:'Old NIC day boundary'},
+    {name:'25 · Old NIC without suffix invalid',sample:'850140010',expected:'Reject · invalid format',check:r=>!r.ok,group:'Old NIC format'},
+    {name:'26 · Old NIC invalid suffix invalid',sample:'850140010Z',expected:'Reject · invalid suffix',check:r=>!r.ok,group:'Old NIC format'},
+    {name:'27 · Old NIC internal whitespace rejected',sample:'85 014 0010V',expected:'Reject · internal spaces',check:r=>!r.ok,group:'Input normalization'},
+    {name:'28 · Old NIC surrounding whitespace trimmed',sample:' 850140010V ',expected:'1985.01.14 · Male',check:r=>r.ok&&r.dob==='1985.01.14',group:'Input normalization'},
+    {name:'29 · Old NIC V/Q/X do not change gender',sample:makeSyntheticOldNIC(1985,514,'Q'),expected:'1985.01.14 · Female',check:r=>r.ok&&r.dob==='1985.01.14'&&r.gender==='Female',group:'Old NIC suffix'},
+    {name:'30 · New NIC day 060 valid in year 2000',sample:makeSyntheticNewNIC(2000,60),expected:'2000.02.29 · Male',check:r=>r.ok&&r.dob==='2000.02.29',group:'Gregorian date validation'},
+    {name:'31 · New NIC day 560 valid in year 2000',sample:makeSyntheticNewNIC(2000,560),expected:'2000.02.29 · Female',check:r=>r.ok&&r.dob==='2000.02.29'&&r.gender==='Female',group:'Gregorian date validation'},
+    {name:'32 · New NIC day 060 invalid in 2001',sample:makeSyntheticNewNIC(2001,60),expected:'Reject · no Feb 29',check:r=>!r.ok,group:'Gregorian date validation'},
+    {name:'33 · New NIC day 560 invalid in 2001',sample:makeSyntheticNewNIC(2001,560),expected:'Reject · no Feb 29',check:r=>!r.ok,group:'Gregorian date validation'},
+    {name:'34 · Feb 29 invalid in century year 1900',sample:makeSyntheticNewNIC(1900,60),expected:'Reject · 1900 not leap',check:r=>!r.ok,group:'Gregorian date validation'},
+    {name:'35 · Future birth year rejected',sample:makeSyntheticNewNIC(2100,560),expected:'Reject · future year',check:r=>!r.ok,group:'Year validation'},
+    {name:'36 · Leap day valid in year 2004',sample:makeSyntheticNewNIC(2004,560),expected:'2004.02.29 · Female',check:r=>r.ok&&r.dob==='2004.02.29'&&r.gender==='Female',group:'Gregorian date validation'},
+    {name:'37 · Day 061 means March 1',sample:makeSyntheticNewNIC(2001,61),expected:'2001.03.01 · Male',check:r=>r.ok&&r.dob==='2001.03.01',group:'Fixed 366-day mapping'},
+    {name:'38 · Day 302 maps to October 28',sample:makeSyntheticNewNIC(2001,302),expected:'2001.10.28 · Male',check:r=>r.ok&&r.dob==='2001.10.28',group:'Fixed 366-day mapping'},
+    {name:'39 · Day 303 maps to October 29',sample:makeSyntheticNewNIC(2001,303),expected:'2001.10.29 · Male',check:r=>r.ok&&r.dob==='2001.10.29',group:'Fixed 366-day mapping'},
+    {name:'40 · New day 367 invalid',sample:makeSyntheticNewNIC(2001,367),expected:'Reject · day out of range',check:r=>!r.ok,group:'New NIC day boundary'},
+    {name:'41 · New day 500 invalid',sample:makeSyntheticNewNIC(2001,500),expected:'Reject · gender/day gap',check:r=>!r.ok,group:'New NIC day boundary'},
+    {name:'42 · New day 867 invalid',sample:makeSyntheticNewNIC(2001,867),expected:'Reject · day out of range',check:r=>!r.ok,group:'New NIC day boundary'},
+    {name:'43 · New day 366 maps to December 31',sample:makeSyntheticNewNIC(2001,366),expected:'2001.12.31 · Male',check:r=>r.ok&&r.dob==='2001.12.31',group:'New NIC day boundary'},
+    {name:'44 · Malformed length rejected',sample:'20013020293',expected:'Reject · invalid format',check:r=>!r.ok,group:'Format validation'}
   ];
 
 function runTests(){
