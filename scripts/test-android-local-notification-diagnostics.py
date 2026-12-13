@@ -66,9 +66,9 @@ if node_modules.exists():
 html = (ROOT / "www/index.html").read_text(encoding="utf-8")
 assert "async function inspectSalaryProNotificationChannels()" in html
 assert "getDeliveredNotifications" in html
-assert "salary_pro_reminders_system_default_v9" in html
-assert "salary_pro_updates_system_default_v2" in html
-assert "id:5398" in html and "id:5399" in html
+assert "salary_pro_reminders_custom_sound_v10" in html
+assert "salary_pro_updates_custom_sound_v3" in html
+assert html.count("id:600000+Math.floor(Date.now()%1000000)") >= 3
 print("PASS diagnostic native patch is idempotent and exposes final posted channel/sound/alert metadata")
 print("PASS reviewed Capacitor 7.0.7 implementation uses the AlarmManager receiver delivery path")
 print("PASS app retains the independent immediate and scheduled test notification IDs")
