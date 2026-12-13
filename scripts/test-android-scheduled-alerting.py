@@ -48,7 +48,11 @@ plugin_root = ROOT / "node_modules/@capacitor/local-notifications"
 if plugin_root.exists():
     package = json.loads((plugin_root / "package.json").read_text(encoding="utf-8"))
     assert package["version"] == "7.0.7"
-    manager = (plugin_root / "android/src/main/java/com/capacitorjs/plugins/localnotifications/LocalNotificationManager.java").read_text(encoding="utf-8")
+    manager_path = plugin_root / "android/src/main/java/com/capacitorjs/plugins/localnotifications/LocalNotificationManager.java"
+    manager = manager_path.read_text(encoding="utf-8")
+    if patch.OLD in manager:
+        assert patch.patch_plugin(ROOT) is True, "The scheduled alert patch should apply before native sync."
+        manager = manager_path.read_text(encoding="utf-8")
     assert patch.NEW in manager
     assert patch.OLD not in manager
     assert "if (localNotification.isScheduled())" in manager
