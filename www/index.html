@@ -2508,7 +2508,7 @@ const SALARY_PRO_NOTIFICATION_CHANNEL_ID='salary_pro_reminders_system_default_v9
 const SALARY_PRO_NOTIFICATION_SOUND='salarypro_notification_chime';
 const SALARY_PRO_DEFAULT_SOUND_PROBE_CHANNEL_ID='salary_pro_android_default_sound_probe_v1';
 const SALARY_PRO_UPDATE_TOPIC='salary-pro-updates';
-const SALARY_PRO_UPDATE_NOTIFICATION_CHANNEL_ID='salary_pro_updates_v1';
+const SALARY_PRO_UPDATE_NOTIFICATION_CHANNEL_ID='salary_pro_updates_system_default_v2';
 function isNativeSalaryProAndroid(){return window.Capacitor?.getPlatform?.()==='android'}
 function parseAppVersion(value){
  const match=String(value||'').trim().replace(/^v/i,'').match(/^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/);
@@ -4508,7 +4508,7 @@ function salaryProNotificationSoundOptions(){return isNativeSalaryProAndroid()?{
 async function ensureSalaryProNotificationChannel(plugin){
  if(!isNativeSalaryProAndroid())return;
  if(!plugin?.createChannel)throw new Error('This APK cannot create the audible reminder channel. Install the updated Salary Pro APK.');
- const channel={id:SALARY_PRO_NOTIFICATION_CHANNEL_ID,name:'Salary Pro Reminders',description:'Attendance, payday, overtime and weekly reminders using Android system notification sound.',importance:4,vibration:true,visibility:1,sound:'__salarypro_android_default_notification_sound__'};
+ const channel={id:SALARY_PRO_NOTIFICATION_CHANNEL_ID,name:'Salary Pro Reminders',description:'Attendance, payday, overtime and weekly reminders using Android system notification sound.',importance:4,vibration:true,visibility:1};
  // LocalNotifications is the sole owner of reminder-channel creation.
  // FCM owns only the separate Salary Pro Updates channel; registering this
  // same ID through two plugins can leave Android with the first plugin's settings.
@@ -4543,7 +4543,7 @@ async function ensureSalaryProDefaultSoundProbeChannel(plugin){
 async function ensureSalaryProUpdateNotificationChannel(messaging){
  if(!isNativeSalaryProAndroid())return;
  if(!messaging?.createChannel)throw new Error('Firebase Messaging cannot create the Salary Pro update notification channel.');
- const channel={id:SALARY_PRO_UPDATE_NOTIFICATION_CHANNEL_ID,name:'Salary Pro Updates',description:'Important announcements when a new Salary Pro version is released.',importance:4,vibration:true,visibility:1,sound:SALARY_PRO_NOTIFICATION_SOUND};
+ const channel={id:SALARY_PRO_UPDATE_NOTIFICATION_CHANNEL_ID,name:'Salary Pro Updates',description:'Important announcements when a new Salary Pro version is released.',importance:4,vibration:true,visibility:1};
  // Firebase Messaging owns background FCM delivery. This registration is required.
  await messaging.createChannel(channel);
  // Foreground update messages are displayed by LocalNotifications. Register
