@@ -29,7 +29,7 @@ jobs:
       - name: Send labelled FCM test broadcast
         env:
           FIREBASE_FCM_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_FCM_SERVICE_ACCOUNT }}
-          CONFIRM_BROADCAST: ${{ inputs.confirm_broadcast }}
+          CONFIRM_BROADCAST: ${{ inputs.confirm_broadcast && 'yes' || 'no' }}
         run: python scripts/send-fcm-test-broadcast.py
       - name: Skip broadcast unless explicitly confirmed
         if: ${{ inputs.confirm_broadcast != true }}
