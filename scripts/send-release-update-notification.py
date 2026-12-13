@@ -11,8 +11,7 @@ import urllib.request
 from urllib.parse import urlparse
 
 TOPIC = "salary-pro-updates"
-ANDROID_CHANNEL_ID = "salary_pro_updates_v1"
-ANDROID_SOUND = "salarypro_notification_chime"
+ANDROID_CHANNEL_ID = "salary_pro_updates_system_default_v2"
 FCM_SCOPE = "https://www.googleapis.com/auth/firebase.messaging"
 
 
@@ -47,7 +46,6 @@ def build_message(release_tag: str, release_url: str) -> dict:
             "priority": "HIGH",
             "notification": {
                 "channel_id": ANDROID_CHANNEL_ID,
-                "sound": ANDROID_SOUND,
                 "tag": f"salary-pro-update-{version}",
             },
         },
