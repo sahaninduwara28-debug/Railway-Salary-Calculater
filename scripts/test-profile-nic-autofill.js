@@ -49,4 +49,38 @@ assert.ok(html.includes('id="g_gender" required'));
 assert.ok(html.includes('id="p_dob" type="date" autocomplete="bday" required'));
 assert.ok(html.includes('id="p_gender" required'));
 assert.equal(/fetch\s*\(|XMLHttpRequest/.test(html.slice(start,end)),false);
-console.log('NIC autofill, required profile fields, and durable photo persistence tests passed.');
+
+const waitStart=html.indexOf('function shouldWaitForProfileAuth(');
+const waitEnd=html.indexOf('let profileStartupAuthWait',waitStart);
+assert.ok(waitStart>=0&&waitEnd>waitStart,'Profile auth wait helper must exist');
+const shouldWaitForProfileAuth=vm.runInNewContext(html.slice(waitStart,waitEnd)+'\\nshouldWaitForProfileAuth');
+const config=JSON.stringify({apiKey:'test-key',authDomain:'example.firebaseapp.com',projectId:'test-project',appId:'test-app'});
+assert.equal(shouldWaitForProfileAuth(config,false),true,'Wait while Firebase auth is restoring');
+assert.equal(shouldWaitForProfileAuth(config,true),false,'Do not wait when auth is already resolved');
+assert.equal(shouldWaitForProfileAuth('',false),false,'No config must not block offline startup');
+assert.equal(shouldWaitForProfileAuth('{broken',false),false,'Invalid config must use local fallback');
+
+const enforceStart=html.indexOf('function enforceProfile(){');
+const enforceEnd=html.indexOf('function fillGate()',enforceStart);
+assert.ok(enforceStart>=0&&enforceEnd>enforceStart,'Profile gate enforcement must exist');
+let visible=true,fillCalls=0;
+const gate={classList:{
+ add(name){if(name==='hidden')visible=false;},
+ remove(name){if(name==='hidden')visible=true;},
+ contains(name){return name==='hidden'?!visible:false;}
+}};
+const gateContext={document:{getElementById(id){return id==='profileGate'?gate:null;}},profileStartupAuthWait:true,authStateInitialized:false,profileComplete(){return false;},premiumOnboardingActive:false,premiumOnboardingStep:0,fillGate(){fillCalls++;}};
+vm.runInNewContext(html.slice(enforceStart,enforceEnd),gateContext);
+gateContext.enforceProfile();
+assert.equal(visible,false,'Profile gate stays hidden while auth is unresolved');
+assert.equal(fillCalls,0,'Do not populate profile gate while auth is unresolved');
+gateContext.profileStartupAuthWait=false;gateContext.authStateInitialized=true;
+gateContext.enforceProfile();
+assert.equal(visible,true,'Show profile gate once Firebase confirms signed out');
+assert.equal(fillCalls,1,'Populate profile after auth resolution');
+assert.ok(html.includes('beginProfileStartupAuthWait();buildSettings();'),'Startup must start the auth wait');
+assert.ok(html.includes("releaseProfileStartupAuthWait(u?'signed-in':'signed-out')"),'Auth callback must release startup gate');
+assert.ok(html.includes('auth-timeout-offline-fallback'),'Timeout must preserve offline fallback');
+assert.ok(html.includes('firebase-unavailable-offline-fallback'),'Firebase failure must preserve offline fallback');
+
+console.log('NIC, required profile fields, photo persistence and auth-startup gate tests passed.');
