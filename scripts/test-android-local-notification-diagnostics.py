@@ -68,7 +68,12 @@ assert "async function inspectSalaryProNotificationChannels()" in html
 assert "getDeliveredNotifications" in html
 assert "salary_pro_reminders_custom_sound_v10" in html
 assert "salary_pro_updates_custom_sound_v3" in html
-assert html.count("id:600000+Math.floor(Date.now()%1000000)") >= 3
+assert "salaryProRememberNotificationTestId('scheduled',notificationId)" in html
+assert "salaryProRememberNotificationTestId('immediate',notificationId)" in html
+assert "salaryProRememberNotificationTestId('defaultProbe',notificationId)" in html
+assert "const tracked=salaryProReadNotificationTestIds()" in html
+assert "Number(item.id)===5399" not in html
+assert "filter(item=>[5397,5398,5399]" not in html
 print("PASS diagnostic native patch is idempotent and exposes final posted channel/sound/alert metadata")
 print("PASS reviewed Capacitor 7.0.7 implementation uses the AlarmManager receiver delivery path")
 print("PASS app retains the independent immediate and scheduled test notification IDs")
