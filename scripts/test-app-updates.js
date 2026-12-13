@@ -31,7 +31,7 @@ assert.ok(html.includes('salary_pro_reminders_sound_v8'),'Notifications must use
 assert.ok(html.includes('sound:SALARY_PRO_NOTIFICATION_SOUND}'),'Android channel sound must use the raw resource base name without the .wav extension.');
 assert.ok(!html.includes("sound:SALARY_PRO_NOTIFICATION_SOUND+'.wav'});"),'Android channel sound must not include the .wav extension.');
 assert.ok(html.includes("isNativeSalaryProAndroid()?{channelId:SALARY_PRO_NOTIFICATION_CHANNEL_ID}:{sound:SALARY_PRO_NOTIFICATION_SOUND+'.wav'}"),'Android notifications must use the channel sound without a per-notification sound override.');
-assert.ok(html.includes("salaryProSallyReminderSoundVersion',version='7'"),'Existing Sally reminders must migrate to the new channel version.');
+assert.ok(html.includes("salaryProSallyReminderSoundVersion',version='8'"),'Existing Sally reminders must migrate to the new channel version.');
 assert.ok(!html.includes('sound:null'),'No Salary Pro reminder should explicitly request silent delivery.');
 assert.ok(html.includes('ensureSalaryProNotificationChannel(plugin)'),'The audible Android notification channel must be created before scheduling.');
 assert.ok(html.includes('plugin?.listChannels') && html.includes('inspectSalaryProNotificationChannels()'),'Android notification diagnostics must read installed channel settings.');
