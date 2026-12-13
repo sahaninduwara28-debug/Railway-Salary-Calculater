@@ -58,7 +58,7 @@ assert "import { FirebaseMessaging } from '@capacitor-firebase/messaging';" in n
 assert "window.SalaryProFirebaseMessaging = FirebaseMessaging;" in native_auth
 
 html = (ROOT / "www" / "index.html").read_text(encoding="utf-8")
-assert 'meta name="application-version" content="3.6.24"' in html
+assert 'meta name="application-version" content="3.6.25"' in html
 assert "ensureSalaryProUpdatePushSubscription(false)" in html
 assert "messaging.subscribeToTopic({topic:SALARY_PRO_UPDATE_TOPIC})" in html
 assert "messaging.requestPermissions()" in html
