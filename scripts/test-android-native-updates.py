@@ -136,7 +136,7 @@ updates = html.split("async function ensureSalaryProUpdateNotificationChannel(me
 assert "messaging.createChannel(channel)" in updates
 assert "local.createChannel(channel)" in updates
 assert "salary_pro_updates_system_default_v2" in html
-update_channel = html.split("async function ensureSalaryProUpdateNotificationChannel(messaging)", 1)[1].split("\\nfunction bindSalaryProReleaseNotificationListeners", 1)[0]
+update_channel = html.split("async function ensureSalaryProUpdateNotificationChannel(messaging)", 1)[1].split("\nfunction bindSalaryProReleaseNotificationListeners", 1)[0]
 assert "salary_pro_updates_system_default_v2" in update_channel
 assert "sound:" not in update_channel, "FCM update channel must use Android's default notification sound URI."
 
