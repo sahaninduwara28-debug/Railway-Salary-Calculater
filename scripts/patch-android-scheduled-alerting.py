@@ -19,7 +19,7 @@ def patch_plugin(root: Path) -> bool:
         raise SystemExit("ERROR: Capacitor Local Notifications 7.0.7 source was not found after npm install.")
     metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
     version = str(metadata.get("version", ""))
-    if not re.fullmatch(r"7\\.0\\.7", version):
+    if not re.fullmatch(r"7\.0\.7", version):
         raise SystemExit(f"ERROR: Scheduled alert patch reviewed for plugin 7.0.7 only; found {version!r}.")
 
     source = plugin_path.read_text(encoding="utf-8")
