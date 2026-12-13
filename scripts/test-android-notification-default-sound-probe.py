@@ -59,7 +59,7 @@ html = (ROOT / "www/index.html").read_text(encoding="utf-8")
 assert "async function ensureSalaryProDefaultSoundProbeChannel(plugin)" in html
 assert "salary_pro_android_default_sound_probe_v1" in html
 assert "const SALARY_PRO_NOTIFICATION_CHANNEL_ID='salary_pro_reminders_system_default_v9';" in html
-primary_channel = html.split("async function ensureSalaryProNotificationChannel(plugin)", 1)[1].split("\\nasync function ensureSalaryProDefaultSoundProbeChannel", 1)[0]
+primary_channel = html.split("async function ensureSalaryProNotificationChannel(plugin)", 1)[1].split("\nasync function ensureSalaryProDefaultSoundProbeChannel", 1)[0]
 assert "salary_pro_reminders_system_default_v9" in primary_channel
 assert "sound:" not in primary_channel, "Primary local reminders must use Android's constructor default sound URI."
 assert "const SALARY_PRO_UPDATE_NOTIFICATION_CHANNEL_ID='salary_pro_updates_system_default_v2';" in html
