@@ -137,8 +137,24 @@ PREVIEW_METHOD = """    /**
                 call.reject("Set the phone's ringer mode to Normal before running this sound preview.");
                 return;
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
-                notificationManager.getCurrentInterruptionFilter() != NotificationManager.INTERRUPTION_FILTER_ALL) {
+            boolean dndStatusKnown = false;
+            boolean dndActive = false;
+            boolean notificationPolicyAccessGranted = false;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                // getCurrentInterruptionFilter() is protected by ACCESS_NOTIFICATION_POLICY.
+                // Do not let a missing optional policy-access grant block the audio diagnostic.
+                try {
+                    notificationPolicyAccessGranted = notificationManager.isNotificationPolicyAccessGranted();
+                    if (notificationPolicyAccessGranted) {
+                        dndStatusKnown = true;
+                        dndActive = notificationManager.getCurrentInterruptionFilter() != NotificationManager.INTERRUPTION_FILTER_ALL;
+                    }
+                } catch (SecurityException ignored) {
+                    dndStatusKnown = false;
+                    dndActive = false;
+                }
+            }
+            if (dndActive) {
                 call.reject("Do Not Disturb is active. Turn it off before running this sound preview.");
                 return;
             }
@@ -175,6 +191,9 @@ PREVIEW_METHOD = """    /**
             result.put("audioContentType", attributes.getContentType());
             result.put("notificationVolume", audioManager.getStreamVolume(AudioManager.STREAM_NOTIFICATION));
             result.put("notificationMaxVolume", audioManager.getStreamMaxVolume(AudioManager.STREAM_NOTIFICATION));
+            result.put("notificationPolicyAccessGranted", notificationPolicyAccessGranted);
+            result.put("dndStatusKnown", dndStatusKnown);
+            result.put("dndActive", dndActive);
             call.resolve(result);
         } catch (Exception error) {
             if (player != null) {
