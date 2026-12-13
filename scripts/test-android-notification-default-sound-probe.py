@@ -66,7 +66,8 @@ assert "const SALARY_PRO_UPDATE_NOTIFICATION_CHANNEL_ID='salary_pro_updates_cust
 
 assert "sound:'__salarypro_android_default_notification_sound__'" in html
 assert "async function sendDefaultSoundTestNotification()" in html
-assert "id:600000+Math.floor(Date.now()%1000000)" in html
+assert "id:notificationId" in html
+assert "salaryProRememberNotificationTestId('defaultProbe',notificationId)" in html
 assert "Test Android Default Sound (Scheduled)" in html
 assert "schedule:{at:new Date(Date.now()+5000),allowWhileIdle:true}" in html
 assert "getDeliveredNotifications" in html
