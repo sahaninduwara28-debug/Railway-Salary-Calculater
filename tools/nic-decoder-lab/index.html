@@ -73,7 +73,7 @@
       <li>Old NIC: <code>YY + DDD + SSS + C + V/X</code>; YY මෙහි 19YY ලෙස අර්ථ දක්වයි.</li>
       <li>New NIC: <code>YYYY + DDD + SSSS + C</code>.</li>
       <li>DDD 001–366 = Male; 501–866 = Female. Female නම් 500 අඩු කරයි.</li>
-      <li>NIC දිනය ගණනය කරන්නේ සෑම උපන් වර්ෂයකටම එකම 366-day reference calendar එකෙන්. Day 060 සහ 560 සෑම වර්ෂයකම February 29 ලෙස decode කරයි; Day 061 March 1 වේ. සාමාන්‍ය Gregorian leap-year check එක NIC day-code mapping එකට යොදන්නේ නැහැ.</li>
+      <li>NIC දිනය පළමුව සෑම උපන් වර්ෂයකටම එකම 366-day reference calendar එකෙන් decode කරයි. පසුව ලැබෙන DOB එක සැබෑ Gregorian දිනයක්දැයි තහවුරු කරයි: 2000.02.29 වලංගුයි, 2001.02.29 අවලංගුයි. Day 061 සෑම විටම March 1 වේ.</li>
       <li>NIC check-digit algorithm එක මෙහි පරීක්ෂා නොකරයි. එය නිලව තහවුරු කළ නොහැකි නිසා format එක ගැළපීම NIC එක සැබෑ බවට සාක්ෂියක් නොවේ.</li>
     </ul>
     <p class="foot">Method reference: <a href="https://help.sap.com/docs/successfactors-employee-central/countryregion-specifics/validation-rules-sri-lanka" target="_blank" rel="noopener noreferrer">SAP – Validation Rules: Sri Lanka</a>. Official identity verification is not provided by this tool.</p>
@@ -87,6 +87,10 @@
   const monthLengths = [31,29,31,30,31,30,31,31,30,31,30,31];
   const monthNames = ['01','02','03','04','05','06','07','08','09','10','11','12'];
   const byId = id => document.getElementById(id);
+
+  function isGregorianLeapYear(year){
+    return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  }
 
   function dayToMonthDay(day){
     let remaining = day;
@@ -133,6 +137,11 @@
     const md = dayToMonthDay(day);
     if(!md){
       return {ok:false,error:'Day-code එකෙන් දිනය ගණනය කළ නොහැකියි.'};
+    }
+
+    // Decode with the fixed 366-day NIC calendar first, then validate real DOB existence.
+    if(md.month === '02' && md.day === '29' && !isGregorianLeapYear(year)){
+      return {ok:false,error:'මෙම උපන් වර්ෂයේ පෙබරවාරි 29 දිනක් නොමැත.'};
     }
 
     const dob = String(year).padStart(4,'0') + '.' + md.month + '.' + md.day;
@@ -198,21 +207,24 @@
     {name:'05 · New female day 760',sample:'200176000010',expected:'2001.09.16 · Female',check:r=>r.ok&&r.dob==='2001.09.16'&&r.gender==='Female',group:'User-confirmed DOB'},
     {name:'06 · Old female day 801',sample:'748010010V',expected:'1974.10.27 · Female',check:r=>r.ok&&r.dob==='1974.10.27'&&r.gender==='Female',group:'Algorithm sample'},
     {name:'07 · New male day 182',sample:'200618200010',expected:'2006.06.30 · Male',check:r=>r.ok&&r.dob==='2006.06.30'&&r.gender==='Male',group:'Algorithm sample'},
-    {name:'08 · Leap day valid (male)',sample:makeSyntheticNewNIC(2000,60),expected:'2000.02.29 · Male',check:r=>r.ok&&r.dob==='2000.02.29'&&r.gender==='Male',group:'Leap-year rule'},
-    {name:'09 · Leap day valid (female)',sample:makeSyntheticNewNIC(2000,560),expected:'2000.02.29 · Female',check:r=>r.ok&&r.dob==='2000.02.29'&&r.gender==='Female',group:'Leap-year rule'},
-    {name:'10 · Day 060 accepted in common year',sample:makeSyntheticNewNIC(2001,60),expected:'2001.02.29 · Male',check:r=>r.ok&&r.dob==='2001.02.29'&&r.gender==='Male',group:'Fixed 366-day mapping'},
-    {name:'11 · Day 060 accepted in century year',sample:makeSyntheticNewNIC(1900,60),expected:'1900.02.29 · Male',check:r=>r.ok&&r.dob==='1900.02.29'&&r.gender==='Male',group:'Fixed 366-day mapping'},
-    {name:'12 · Day 560 accepted in common year',sample:makeSyntheticNewNIC(2001,560),expected:'2001.02.29 · Female',check:r=>r.ok&&r.dob==='2001.02.29'&&r.gender==='Female',group:'Fixed 366-day mapping'},
+    {name:'08 · Leap day valid (male) in 2000',sample:makeSyntheticNewNIC(2000,60),expected:'2000.02.29 · Male',check:r=>r.ok&&r.dob==='2000.02.29'&&r.gender==='Male',group:'Gregorian date validation'},
+    {name:'09 · Leap day valid (female) in 2000',sample:makeSyntheticNewNIC(2000,560),expected:'2000.02.29 · Female',check:r=>r.ok&&r.dob==='2000.02.29'&&r.gender==='Female',group:'Gregorian date validation'},
+    {name:'10 · Feb 29 invalid (male) in 2001',sample:makeSyntheticNewNIC(2001,60),expected:'Reject · 2001 has no Feb 29',check:r=>!r.ok,group:'Gregorian date validation'},
+    {name:'11 · Feb 29 invalid (female) in 2001',sample:makeSyntheticNewNIC(2001,560),expected:'Reject · 2001 has no Feb 29',check:r=>!r.ok,group:'Gregorian date validation'},
+    {name:'12 · Feb 29 invalid in century year 1900',sample:makeSyntheticNewNIC(1900,60),expected:'Reject · 1900 is not leap',check:r=>!r.ok,group:'Gregorian date validation'},
     {name:'13 · Future birth year is rejected',sample:makeSyntheticNewNIC(2100,560),expected:'Reject · future birth year',check:r=>!r.ok&&r.error==='උපන් වර්ෂය පිළිගත නොහැකියි.',group:'Year validation'},
-    {name:'14 · Day 560 in year 2004',sample:makeSyntheticNewNIC(2004,560),expected:'2004.02.29 · Female',check:r=>r.ok&&r.dob==='2004.02.29'&&r.gender==='Female',group:'Fixed 366-day mapping'},
-    {name:'15 · Day 367 invalid',sample:makeSyntheticNewNIC(2001,367),expected:'Reject · day out of range',check:r=>!r.ok,group:'Edge case'},
-    {name:'16 · Day 500 invalid',sample:makeSyntheticNewNIC(2001,500),expected:'Reject · gender/day gap',check:r=>!r.ok,group:'Edge case'},
-    {name:'17 · Day 867 invalid',sample:makeSyntheticNewNIC(2001,867),expected:'Reject · day out of range',check:r=>!r.ok,group:'Edge case'},
-    {name:'18 · Day 366 valid in non-leap year',sample:makeSyntheticNewNIC(2001,366),expected:'2001.12.31 · Male',check:r=>r.ok&&r.dob==='2001.12.31',group:'Edge case'},
-    {name:'19 · Malformed length',sample:'20013020293',expected:'Reject · invalid format',check:r=>!r.ok,group:'Edge case'}
-  ];;
+    {name:'14 · Leap day valid in year 2004',sample:makeSyntheticNewNIC(2004,560),expected:'2004.02.29 · Female',check:r=>r.ok&&r.dob==='2004.02.29'&&r.gender==='Female',group:'Gregorian date validation'},
+    {name:'15 · Day 061 means March 1',sample:makeSyntheticNewNIC(2001,61),expected:'2001.03.01 · Male',check:r=>r.ok&&r.dob==='2001.03.01',group:'Fixed 366-day mapping'},
+    {name:'16 · Day 302 maps to October 28',sample:makeSyntheticNewNIC(2001,302),expected:'2001.10.28 · Male',check:r=>r.ok&&r.dob==='2001.10.28',group:'Fixed 366-day mapping'},
+    {name:'17 · Day 303 maps to October 29',sample:makeSyntheticNewNIC(2001,303),expected:'2001.10.29 · Male',check:r=>r.ok&&r.dob==='2001.10.29',group:'Fixed 366-day mapping'},
+    {name:'18 · Day 367 invalid',sample:makeSyntheticNewNIC(2001,367),expected:'Reject · day out of range',check:r=>!r.ok,group:'Edge case'},
+    {name:'19 · Day 500 invalid',sample:makeSyntheticNewNIC(2001,500),expected:'Reject · gender/day gap',check:r=>!r.ok,group:'Edge case'},
+    {name:'20 · Day 867 invalid',sample:makeSyntheticNewNIC(2001,867),expected:'Reject · day out of range',check:r=>!r.ok,group:'Edge case'},
+    {name:'21 · Day 366 maps to December 31',sample:makeSyntheticNewNIC(2001,366),expected:'2001.12.31 · Male',check:r=>r.ok&&r.dob==='2001.12.31',group:'Fixed 366-day mapping'},
+    {name:'22 · Malformed length',sample:'20013020293',expected:'Reject · invalid format',check:r=>!r.ok,group:'Edge case'}
+  ];
 
-  function runTests(){
+function runTests(){
     const rows=byId('testRows');
     rows.innerHTML='';
     let passed=0;
