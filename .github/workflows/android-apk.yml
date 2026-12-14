@@ -109,8 +109,10 @@ jobs:
         run: node scripts/test-cloud-consent.js
       - name: Run Sally Play Integrity network retry regression tests
         run: node scripts/test-sally-app-check-retry.js
-      - name: Run Sally V3.6.35 UI, streaming, privacy and performance regression tests
-        run: node scripts/test-sally-experience-v3.6.35.js
+      - name: Run Sally V3.6.36 UI, streaming, privacy and performance regression tests
+        run: node scripts/test-sally-experience-v3.6.36.js
+      - name: Run Sally Primary Gemini and Flash Lite timing diagnostics tests
+        run: node scripts/test-sally-cloud-stream-diagnostics-v3.6.36.js
       - name: Run Sally month-language regression tests
         run: node scripts/test-sally-month-parser.js
       - name: Run Sally internet knowledge safety tests
