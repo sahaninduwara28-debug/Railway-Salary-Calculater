@@ -26,6 +26,7 @@ function runStopCase(partialText){
   bubble:{classList:{remove(){finished=true;}}}
  };
  const context={
+  SALLY_GEMINI_MODEL:'gemini-3.8-flash',SALLY_GEMINI_FALLBACK_MODEL:'gemini-3.5-flash-lite',
   sallyRequestController:controller,
   sallyRequestDiagnostics:{startedAt:Date.now()-120,phase:'primary',primaryStartedAt:Date.now()-80,primaryDurationMs:0,fallbackStartedAt:0,fallbackDurationMs:0,appCheckDurationMs:12},
   sallyActiveStreamTarget:target,
@@ -39,7 +40,7 @@ function runStopCase(partialText){
  vm.createContext(context);
  vm.runInContext(source+'\nglobalThis.testStop=sallyStopCloudAI;',context);
  context.testStop();
- return {context,aborted,removed,finished,statuses,classes};
+ return {context,aborted,removed,finished,statuses,classes,diagnosticEvents};
 }
 
 const empty=runStopCase('');
