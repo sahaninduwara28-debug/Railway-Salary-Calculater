@@ -9,7 +9,7 @@ const root=path.join(__dirname,'..');
 const html=fs.readFileSync(path.join(root,'www','index.html'),'utf8');
 const pkg=JSON.parse(fs.readFileSync(path.join(root,'package.json'),'utf8'));
 const version=pkg.version;
-assert.equal(version,'3.6.40','Sally UX candidate version must be 3.6.40');
+assert.equal(version,'3.6.41','Sally UX candidate version must be 3.6.41');
 assert.ok(html.includes('meta name="application-version" content="'+version+'"'),'HTML version must match package.json');
 
 /* Chat-first responsive UI preserves the existing feature controls. */
@@ -176,5 +176,5 @@ vm.runInContext(streamSource+'\nglobalThis.testStream=sallyGenerateStreamingRepl
  assert.ok(html.includes('function sallyMLSalaryForecast(q)'),'On-device salary forecasting must remain available');
  assert.ok(html.includes('function sallyShowActionPreview(action)'),'Confirmation-first local actions must remain available');
  console.log('PASS App Check, privacy screening, fallback, learning and confirmation-first actions remain protected');
- console.log('PASS Sally V3.6.40 experience regression suite completed');
+ console.log('PASS Sally V3.6.41 experience regression suite completed');
 })().catch(error=>{console.error(error);process.exitCode=1;});
