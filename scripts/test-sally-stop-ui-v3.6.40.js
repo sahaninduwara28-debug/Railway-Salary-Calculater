@@ -32,7 +32,7 @@ function runStopCase(partialText){
   sallyActiveStreamTarget:target,
   sallyRequestId:41,
   sallyIsSinhala:()=>false,
-  SalaryProDiagnostics:{record:(level,event,details)=>diagnosticEvents.push({level,event,details})},
+  window:{SalaryProDiagnostics:{record:(level,event,details)=>diagnosticEvents.push({level,event,details})}},
   sallySetStatus:value=>statuses.push(value),
   sallyFinishStreamingMessage:()=>{finished=true;},
   document:{getElementById:id=>id==='sallyInput'?{value:''}:id==='sallyStopBtn'?stopButton:null}
@@ -48,6 +48,7 @@ assert.equal(empty.aborted,true,'Stop must abort the active Gemini request');
 assert.equal(empty.context.sallyRequestId,42,'Stop must invalidate the stopped request immediately');
 assert.equal(empty.context.sallyRequestController,null,'Stop must release the request controller immediately');
 assert.equal(empty.context.sallyActiveStreamTarget,null,'Stop must clear the active streaming reference');
+assert.equal(empty.context.sallyRequestDiagnostics,null,'Stop must release request timing state immediately');
 assert.equal(empty.removed,true,'An empty thinking placeholder must be removed immediately');
 assert.deepEqual(empty.statuses,['Sally response stopped.'],'Stop must show a clear stopped status');
 assert.deepEqual(empty.classes,['hidden'],'Stop button must hide immediately');
