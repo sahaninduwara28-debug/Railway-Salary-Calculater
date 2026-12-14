@@ -1,4 +1,5 @@
 name: Build Android APK
+# V3.6.35: revalidate Sally compact chat and cancellable App Check startup.
 # V3.6.15: test local reminder and FCM update channels independently.
 
 on:
