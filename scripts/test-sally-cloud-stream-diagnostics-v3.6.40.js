@@ -71,6 +71,10 @@ vm.runInContext(source+'\nglobalThis.testAskCloud=sallyAskCloudAI;globalThis.tes
 
 (async()=>{
  assert.equal(context.testErrorCategory(Object.assign(new Error('quota'),{code:429})),'rate_limited');
+ assert.equal(context.testErrorCategory(Object.assign(new Error('fetch failed'),{code:'fetch-error'})),'network_error','Firebase fetch-error must be classified as a network/transport failure, never rate_limited');
+ assert.equal(context.testRetryable(Object.assign(new Error('fetch failed'),{code:'fetch-error'})),true,'A Firebase fetch-error must permit the Flash Lite fallback');
+ assert.equal(context.testErrorCategory(new Error('request id 429 but no HTTP status')),'other','A stray 429 in an unrelated message must not be treated as a rate limit');
+ assert.equal(context.testErrorCategory(Object.assign(new Error('quota exhausted'),{code:'resource-exhausted'})),'rate_limited','Explicit RESOURCE_EXHAUSTED remains a rate limit');
  assert.equal(context.testErrorCategory(new Error('request timeout')),'timeout');
  assert.equal(context.testErrorCategory(new Error('Failed to fetch network request')),'network_error');
  assert.equal(context.testErrorCategory(primaryError),'service_unavailable');
