@@ -19,7 +19,7 @@ assert.ok(helper.includes('if(!isNativeCapacitor())return false'),'Retry helper 
 assert.ok(helper.includes('/-3|NETWORK_ERROR|network|unable to obtain integrity details/i'),'Retry helper must retry only transient network-related Play Integrity failures');
 assert.ok(helper.includes('const retryDelays=[5000,10000]'),'Retry helper must use bounded exponential backoff delays');
 assert.ok(helper.includes('signal?.aborted'),'Retry helper must stop when the active Sally request is aborted');
-assert.ok(helper.includes('signal?.addEventListener(\\'abort\\',finish'),'Retry wait must subscribe to the AbortSignal');
+assert.ok(helper.includes("signal?.addEventListener('abort',finish"),'Retry wait must subscribe to the AbortSignal');
 assert.ok(helper.includes('await loadFirebase()'),'Retry helper must rerun the existing Firebase initialization path');
 assert.ok(helper.includes('if(!navigator.onLine)'),'Retry helper must stop when the device is offline');
 assert.ok(helper.includes('sallyAppCheckRetryCooldownUntil=Date.now()+30000'),'Repeated failures must apply a cooldown');
