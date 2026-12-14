@@ -4083,21 +4083,6 @@ async function loadFirebase(){
   return true;
  }catch(err){window.SalaryProDiagnostics?.recordError('firebase.initialization.failed',err,{phase:'loadFirebase'});const el=document.getElementById('cloudStatus');if(el)el.textContent='Firebase error: '+err.message;if(profileStartupAuthWait){authStateInitialized=true;releaseProfileStartupAuthWait('firebase-unavailable-offline-fallback')}return false}
 }
-function sallyGeminiErrorCategory(error){
- const details=[error?.code,error?.message,error?.customData?.httpStatus,error?.customData?.status].filter(Boolean).join(' ').slice(0,500);
- if(/\b429\b|RESOURCE_EXHAUSTED|GEMINI_DEVELOPER_API_OVERLOADED/i.test(details))return 'rate_limited';
- if(/timed?\s*out|timeout|deadline exceeded/i.test(details))return 'timeout';
- if(/network request failed|failed to fetch|networkerror|connection reset|offline|\b-3\b|NETWORK_ERROR/i.test(details))return 'network_error';
- if(/\b503\b|UNAVAILABLE|service unavailable|overloaded/i.test(details))return 'service_unavailable';
- if(/\b404\b|NOT_FOUND|model.{0,30}(not found|unsupported)/i.test(details))return 'model_or_endpoint_not_found';
- if(/\b403\b|PERMISSION_DENIED|unauthenticated|app.?check|permission/i.test(details))return 'permission_or_app_check';
- if(/\b400\b|INVALID_ARGUMENT|bad request/i.test(details))return 'invalid_request';
- return 'other';
-}
-function sallyGeminiErrorCode(error){
- const value=error?.code??error?.customData?.httpStatus??error?.customData?.status??'';
- return String(value||'unknown').replace(/[^a-z0-9_.-]/gi,'').slice(0,48)||'unknown';
-}
 async function retrySallyAppCheckForCloudAI(signal){
  const wait=ms=>new Promise(resolve=>{
   let timer=null,finished=false;
@@ -5818,6 +5803,21 @@ async function recordSallyGeminiUsage(success,latencyMs,modelUsed=SALLY_GEMINI_M
 function sallyIsRetryableGeminiError(error){
  const details=[error?.code,error?.message,error?.customData?.httpStatus,error?.customData?.status].filter(Boolean).join(' ');
  return /\b429\b|RESOURCE_EXHAUSTED|GEMINI_DEVELOPER_API_OVERLOADED|\b503\b|UNAVAILABLE|timed?\s*out|timeout|deadline exceeded|network request failed|abort(?:ed|error)?|signal is aborted/i.test(details);
+}
+function sallyGeminiErrorCategory(error){
+ const details=[error?.code,error?.message,error?.customData?.httpStatus,error?.customData?.status].filter(Boolean).join(' ').slice(0,500);
+ if(/\b429\b|RESOURCE_EXHAUSTED|GEMINI_DEVELOPER_API_OVERLOADED/i.test(details))return 'rate_limited';
+ if(/timed?\s*out|timeout|deadline exceeded/i.test(details))return 'timeout';
+ if(/network request failed|failed to fetch|networkerror|connection reset|offline|\b-3\b|NETWORK_ERROR/i.test(details))return 'network_error';
+ if(/\b503\b|UNAVAILABLE|service unavailable|overloaded/i.test(details))return 'service_unavailable';
+ if(/\b404\b|NOT_FOUND|model.{0,30}(not found|unsupported)/i.test(details))return 'model_or_endpoint_not_found';
+ if(/\b403\b|PERMISSION_DENIED|unauthenticated|app.?check|permission/i.test(details))return 'permission_or_app_check';
+ if(/\b400\b|INVALID_ARGUMENT|bad request/i.test(details))return 'invalid_request';
+ return 'other';
+}
+function sallyGeminiErrorCode(error){
+ const value=error?.code??error?.customData?.httpStatus??error?.customData?.status??'';
+ return String(value||'unknown').replace(/[^a-z0-9_.-]/gi,'').slice(0,48)||'unknown';
 }
 async function sallyAskCloudAI(question){
  const started=Date.now();
