@@ -34,7 +34,7 @@ function runStopCase(partialText){
   document:{getElementById:id=>id==='sallyInput'?{value:''}:id==='sallyStopBtn'?stopButton:null}
  };
  vm.createContext(context);
- vm.runInContext(source+'\\nglobalThis.testStop=sallyStopCloudAI;',context);
+ vm.runInContext(source+'\nglobalThis.testStop=sallyStopCloudAI;',context);
  context.testStop();
  return {context,aborted,removed,finished,statuses,classes};
 }
