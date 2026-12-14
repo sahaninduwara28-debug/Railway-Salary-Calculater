@@ -113,7 +113,9 @@ jobs:
         run: node scripts/test-sally-experience-v3.6.38.js
       - name: Run Sally Primary Gemini and Flash Lite timing diagnostics tests
         run: node scripts/test-sally-cloud-stream-diagnostics-v3.6.38.js
-      - name: Run Sally Stop placeholder cleanup tests\n        run: node scripts/test-sally-stop-ui-v3.6.38.js\n      - name: Run Sally month-language regression tests
+      - name: Run Sally Stop placeholder cleanup tests
+        run: node scripts/test-sally-stop-ui-v3.6.38.js
+      - name: Run Sally month-language regression tests
         run: node scripts/test-sally-month-parser.js
       - name: Run Sally internet knowledge safety tests
         run: node scripts/test-sally-knowledge.js
