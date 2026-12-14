@@ -21,7 +21,7 @@ assert.match(handler,/Downloads\/Salary Pro\//,'User must be told the saved Down
 assert.match(handler,/downloadBlob\(/,'Non-native browsers must retain a standard download fallback');
 assert.doesNotMatch(handler,/copyDeveloperDiagnostics|clipboard\.writeText|execCommand/,'Download must never call the clipboard path');
 assert.match(handler,/Could not save the diagnostic JSON/,'Export failures must be visible instead of silently copying');
-assert.match(html,/function downloadBlob\(blob,name\)\{[\s\S]*?a\.appendChild|function downloadBlob/,'Shared browser download helper must remain present');
+assert.ok(html.includes("document.body.appendChild(a);a.click();"),'Browser fallback must append the download link before triggering it');
 assert.ok(html.includes('developer_diagnostics.export.succeeded'),'Successful exports must be recorded without including report content');
 assert.ok(html.includes('developer_diagnostics.export.failed'),'Failed exports must be recorded without including report content');
 
