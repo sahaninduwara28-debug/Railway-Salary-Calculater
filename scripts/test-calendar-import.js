@@ -111,7 +111,7 @@ assert.match(cloudFunctions, /redirect_uri:\s*''/, 'Android server auth-code exc
 assert.match(cloudFunctions, /function getCalendarOAuthCredentials\(/, 'Calendar OAuth secrets must be validated before token exchange');
 assert.match(cloudFunctions, /GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET/, 'Missing Calendar secrets must produce an actionable Functions error');
 assert.match(cloudFunctions, /Google rejected the Calendar authorization:/, 'Google OAuth errors must be returned with safe diagnostics');
-assert.match(html, /SALLY_GEMINI_PRIMARY_TIMEOUT_MS=10000/, 'Primary Sally Cloud AI request must have a bounded wait');
+assert.match(html, /SALLY_GEMINI_PRIMARY_TIMEOUT_MS=15000/, 'Primary Sally Cloud AI request must allow 15 seconds before fallback');
 assert.match(html, /SALLY_GEMINI_FALLBACK_TIMEOUT_MS=8000/, 'Sally fallback request must have a bounded wait');
 assert.match(html, /generateContent\(prompt,\{signal:controller\.signal\}\)/, 'Sally Cloud AI requests must support cancellation');
 assert.match(html, /sallyRequestController\.abort\(\)/, 'Clearing Sally conversation must abort an in-flight Gemini request');
