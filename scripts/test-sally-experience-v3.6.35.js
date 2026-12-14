@@ -166,7 +166,7 @@ vm.runInContext(streamSource+'\nglobalThis.testStream=sallyGenerateStreamingRepl
  const cloud=html.slice(cloudStart,cloudEnd);
  assert.ok(cloud.includes('sallyCloudQuestionIsPrivate(question)'),'Cloud questions must still pass the personal-data filter');
  assert.ok(cloud.includes('if(!fbAppCheckReady)'),'Firebase App Check must remain mandatory');
- assert.ok(cloud.includes('retrySallyAppCheckForCloudAI()'),'Transient App Check recovery must remain active');
+ assert.ok(cloud.includes('retrySallyAppCheckForCloudAI(controller.signal)'),'Transient App Check recovery must remain active');
  assert.ok(cloud.includes('_sallyGeminiFallbackModel'),'Flash Lite fallback must remain available');
  assert.ok(html.includes('async function sallyGenerateStreamingReply(')&&html.includes('generateContentStream'),'Gemini replies must use streaming where supported');
  assert.ok(!cloud.includes('salaryProUltimate')&&!cloud.includes('state.entries'),'No local payroll records may be added to a cloud AI prompt');
