@@ -20,7 +20,8 @@ const ui=html.slice(sallyStart,sallyEnd);
 for(const id of ['sallyChatLog','sallyInput','sallySendBtn','sallyStopBtn','sallyMicBtn','sallyVoiceBtn','sallyClearBtn','sallyStatus','sallyCloudAiToggle','sallyResearchConsent','sallyInternetLearning','sallyKnowledgeStatus','sallyVoiceStatus']){
  assert.ok(ui.includes('id="'+id+'"'),'Sally UI must preserve '+id);
 }
-assert.ok(ui.indexOf('id="sallyChatLog"')<ui.indexOf('class="sally-tools-panel"'),'Chat must appear before the collapsed tools section');
+const toolsIndex=ui.indexOf('sally-tools-panel');
+assert.ok(toolsIndex>ui.indexOf('id="sallyChatLog"'),'Chat must appear before the collapsed tools section');
 assert.ok(/<details class="card p-3 sally-tools-panel">/.test(ui),'Optional tools and privacy controls must remain available in a collapsible panel');
 assert.ok(/prefers-reduced-motion:reduce/.test(html),'Sally animations must respect reduced-motion preference');
 assert.ok(/#sally \.sally-chat-log/.test(html),'Responsive Sally chat styling must be present');
