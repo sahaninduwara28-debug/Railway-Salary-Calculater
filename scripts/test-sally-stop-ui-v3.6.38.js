@@ -7,7 +7,7 @@ const assert=require('node:assert/strict');
 
 const html=fs.readFileSync(path.join(__dirname,'..','www','index.html'),'utf8');
 const start=html.indexOf('function sallyStopCloudAI(){');
-const end=html.indexOf('\\nfunction sallyClearConversation',start);
+const end=html.indexOf('\nfunction sallyClearConversation',start);
 assert.ok(start>=0&&end>start,'Sally Stop handler must exist');
 const source=html.slice(start,end);
 assert.ok(html.includes('sallyActiveStreamTarget=streamTarget'),'Cloud requests must register their active streaming message');
