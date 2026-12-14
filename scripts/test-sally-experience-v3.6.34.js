@@ -23,7 +23,7 @@ for(const id of ['sallyChatLog','sallyInput','sallySendBtn','sallyStopBtn','sall
 assert.ok(ui.indexOf('id="sallyChatLog"')<ui.indexOf('class="sally-tools-panel"'),'Chat must appear before the collapsed tools section');
 assert.ok(/<details class="card p-3 sally-tools-panel">/.test(ui),'Optional tools and privacy controls must remain available in a collapsible panel');
 assert.ok(/prefers-reduced-motion:reduce/.test(html),'Sally animations must respect reduced-motion preference');
-assert.ok(/#sally \\.sally-chat-log/.test(html),'Responsive Sally chat styling must be present');
+assert.ok(/#sally \.sally-chat-log/.test(html),'Responsive Sally chat styling must be present');
 
 /* Cloud AI streams partial chunks, but retains the old SDK fallback and cancellation. */
 const streamStart=html.indexOf('async function sallyGenerateStreamingReply(');
