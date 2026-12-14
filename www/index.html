@@ -5836,7 +5836,7 @@ function sallyIsRetryableGeminiError(error){
  const code=String(error?.code||'').toLowerCase();
  const details=[error?.code,error?.message,error?.customData?.httpStatus,error?.customData?.status].filter(Boolean).join(' ');
  // Firebase SDK fetch-error is a transport/network failure, not evidence of quota exhaustion.
- return /\\b429\\b|RESOURCE_EXHAUSTED|GEMINI_DEVELOPER_API_OVERLOADED|\\b50[234]\\b|UNAVAILABLE|timed?\\s*out|timeout|deadline exceeded|fetch-error|network[- ]request[- ]failed|failed to fetch|networkerror|connection reset|offline|NETWORK_ERROR|abort(?:ed|error)?|signal is aborted/i.test(details)||code==='fetch-error'||code==='network-request-failed';
+ return /\b429\b|RESOURCE_EXHAUSTED|GEMINI_DEVELOPER_API_OVERLOADED|\b50[234]\b|UNAVAILABLE|timed?\s*out|timeout|deadline exceeded|fetch-error|network[- ]request[- ]failed|failed to fetch|networkerror|connection reset|offline|NETWORK_ERROR|abort(?:ed|error)?|signal is aborted/i.test(details)||code==='fetch-error'||code==='network-request-failed';
 }
 function sallyGeminiErrorCategory(error){
  const code=String(error?.code||'').toLowerCase();
@@ -5844,12 +5844,12 @@ function sallyGeminiErrorCategory(error){
  const details=[error?.code,error?.message,error?.customData?.httpStatus,error?.customData?.status,error?.status].filter(Boolean).join(' ').slice(0,500);
  // Only explicit HTTP 429 / RESOURCE_EXHAUSTED signals are rate limits.
  if(status===429||/RESOURCE_EXHAUSTED|GEMINI_DEVELOPER_API_OVERLOADED/i.test(details))return 'rate_limited';
- if(/timed?\\s*out|timeout|deadline exceeded/i.test(details))return 'timeout';
- if(code==='fetch-error'||code==='network-request-failed'||/network request failed|failed to fetch|networkerror|connection reset|offline|\\b-3\\b|NETWORK_ERROR/i.test(details))return 'network_error';
- if(status===502||status===503||status===504||/\\b50[234]\\b|UNAVAILABLE|service unavailable|overloaded/i.test(details))return 'service_unavailable';
- if(status===404||/\\b404\\b|NOT_FOUND|model.{0,30}(not found|unsupported)/i.test(details))return 'model_or_endpoint_not_found';
- if(status===403||/\\b403\\b|PERMISSION_DENIED|unauthenticated|app.?check|permission/i.test(details))return 'permission_or_app_check';
- if(status===400||/\\b400\\b|INVALID_ARGUMENT|bad request/i.test(details))return 'invalid_request';
+ if(/timed?\s*out|timeout|deadline exceeded/i.test(details))return 'timeout';
+ if(code==='fetch-error'||code==='network-request-failed'||/network request failed|failed to fetch|networkerror|connection reset|offline|\b-3\b|NETWORK_ERROR/i.test(details))return 'network_error';
+ if(status===502||status===503||status===504||/\b50[234]\b|UNAVAILABLE|service unavailable|overloaded/i.test(details))return 'service_unavailable';
+ if(status===404||/\b404\b|NOT_FOUND|model.{0,30}(not found|unsupported)/i.test(details))return 'model_or_endpoint_not_found';
+ if(status===403||/\b403\b|PERMISSION_DENIED|unauthenticated|app.?check|permission/i.test(details))return 'permission_or_app_check';
+ if(status===400||/\b400\b|INVALID_ARGUMENT|bad request/i.test(details))return 'invalid_request';
  return 'other';
 }
 function sallyGeminiErrorCode(error){
