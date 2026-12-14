@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Salary Pro Ultimate V3.6.34</title><meta name="application-version" content="3.6.34"><meta name="theme-color" content="#101827"><meta name="description" content="Offline-first salary, attendance and overtime tracker"><link rel="manifest" href="./manifest.webmanifest">
+<title>Salary Pro Ultimate V3.6.35</title><meta name="application-version" content="3.6.35"><meta name="theme-color" content="#101827"><meta name="description" content="Offline-first salary, attendance and overtime tracker"><link rel="manifest" href="./manifest.webmanifest">
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
@@ -5773,6 +5773,21 @@ function sallyIsRetryableGeminiError(error){
  const details=[error?.code,error?.message,error?.customData?.httpStatus,error?.customData?.status].filter(Boolean).join(' ');
  return /\b429\b|RESOURCE_EXHAUSTED|GEMINI_DEVELOPER_API_OVERLOADED|\b503\b|UNAVAILABLE|timed?\s*out|timeout|deadline exceeded|network request failed|abort(?:ed|error)?|signal is aborted/i.test(details);
 }
+function sallyGeminiErrorCategory(error){
+ const details=[error?.code,error?.message,error?.customData?.httpStatus,error?.customData?.status].filter(Boolean).join(' ').slice(0,500);
+ if(/\b429\b|RESOURCE_EXHAUSTED|GEMINI_DEVELOPER_API_OVERLOADED/i.test(details))return 'rate_limited';
+ if(/timed?\s*out|timeout|deadline exceeded/i.test(details))return 'timeout';
+ if(/network request failed|failed to fetch|networkerror|connection reset|offline|\b-3\b|NETWORK_ERROR/i.test(details))return 'network_error';
+ if(/\b503\b|UNAVAILABLE|service unavailable|overloaded/i.test(details))return 'service_unavailable';
+ if(/\b404\b|NOT_FOUND|model.{0,30}(not found|unsupported)/i.test(details))return 'model_or_endpoint_not_found';
+ if(/\b403\b|PERMISSION_DENIED|unauthenticated|app.?check|permission/i.test(details))return 'permission_or_app_check';
+ if(/\b400\b|INVALID_ARGUMENT|bad request/i.test(details))return 'invalid_request';
+ return 'other';
+}
+function sallyGeminiErrorCode(error){
+ const value=error?.code??error?.customData?.httpStatus??error?.customData?.status??'';
+ return String(value||'unknown').replace(/[^a-z0-9_.-]/gi,'').slice(0,48)||'unknown';
+}
 async function sallyAskCloudAI(question){
  const started=Date.now();
  window.SalaryProDiagnostics?.record('info','sally.cloud.request.started',{operation:'generate'});
@@ -5799,16 +5814,44 @@ async function sallyAskCloudAI(question){
   streamTarget=sallyCreateStreamingMessage();
   if(stopButton)stopButton.classList.remove('hidden');
   sallySetStatus(sallyIsSinhala(question)?'Gemini වෙත සම්බන්ධ වෙමින්…':'Connecting to Gemini Cloud AI…');
-  let reply='';
+  let reply='',primaryDurationMs=0,primaryFirstTokenLatencyMs=null;
+  const primaryStarted=Date.now();
   try{
-   reply=await sallyGenerateStreamingReply(model,prompt,controller,paint);
+   reply=await sallyGenerateStreamingReply(model,prompt,controller,text=>{
+    if(text&&primaryFirstTokenLatencyMs===null)primaryFirstTokenLatencyMs=Date.now()-primaryStarted;
+    paint(text);
+   });
+   primaryDurationMs=Date.now()-primaryStarted;
+   window.SalaryProDiagnostics?.record('info','sally.cloud.primary.succeeded',{model:SALLY_GEMINI_MODEL,durationMs:primaryDurationMs,firstTokenLatencyMs:primaryFirstTokenLatencyMs});
   }catch(primaryError){
    if(!isCurrent())return;
-   if(!sallyIsRetryableGeminiError(primaryError)||!window._sallyGeminiFallbackModel||streamTarget?.text)throw primaryError;
-   sallySetStatus(sallyIsSinhala(question)?'Gemini ප්‍රමාදයි. Flash Lite වෙත මාරු වෙමින්…':'Gemini is taking too long. Switching to Flash Lite…');
+   primaryDurationMs=Date.now()-primaryStarted;
+   const retryable=sallyIsRetryableGeminiError(primaryError);
+   const canFallback=retryable&&!!window._sallyGeminiFallbackModel&&!streamTarget?.text;
+   const category=sallyGeminiErrorCategory(primaryError);
+   window.SalaryProDiagnostics?.record('warn','sally.cloud.primary.failed',{
+    operation:'generate',primaryModel:SALLY_GEMINI_MODEL,fallbackModel:SALLY_GEMINI_FALLBACK_MODEL,
+    category,errorName:String(primaryError?.name||'Error').slice(0,48),errorCode:sallyGeminiErrorCode(primaryError),
+    primaryDurationMs,firstTokenLatencyMs:primaryFirstTokenLatencyMs,retryable,fallbackAvailable:!!window._sallyGeminiFallbackModel,
+    willFallback:canFallback,timeoutMs:SALLY_GEMINI_PRIMARY_TIMEOUT_MS,online:navigator.onLine!==false
+   });
+   if(!canFallback)throw primaryError;
+   const reason=category.replace(/_/g,' ');
+   sallySetStatus(sallyIsSinhala(question)
+    ?'ප්‍රධාන Gemini සේවාවේ ගැටලුවක් ('+reason+'). Flash Lite වෙත මාරු වෙමින්…'
+    :'Primary Gemini issue ('+reason+'). Switching to Flash Lite…');
    modelUsed=SALLY_GEMINI_FALLBACK_MODEL;
-   try{reply=await sallyGenerateStreamingReply(window._sallyGeminiFallbackModel,prompt,controller,paint);}
-   catch(fallbackError){if(!isCurrent())return;throw new Error('Gemini and the Flash Lite fallback did not respond: '+(fallbackError?.message||'unknown error'));}
+   const fallbackStarted=Date.now();let fallbackFirstTokenLatencyMs=null;
+   try{
+    reply=await sallyGenerateStreamingReply(window._sallyGeminiFallbackModel,prompt,controller,text=>{
+     if(text&&fallbackFirstTokenLatencyMs===null)fallbackFirstTokenLatencyMs=Date.now()-fallbackStarted;
+     paint(text);
+    });
+    window.SalaryProDiagnostics?.record('info','sally.cloud.fallback.succeeded',{
+     model:SALLY_GEMINI_FALLBACK_MODEL,primaryModel:SALLY_GEMINI_MODEL,primaryCategory:category,
+     primaryDurationMs,fallbackDurationMs:Date.now()-fallbackStarted,firstTokenLatencyMs:fallbackFirstTokenLatencyMs
+    });
+   }catch(fallbackError){if(!isCurrent())return;throw new Error('Gemini and the Flash Lite fallback did not respond: '+(fallbackError?.message||'unknown error'));}
   }
   if(!isCurrent())return;
   if(!reply)throw new Error('Gemini returned an empty reply.');
@@ -5819,7 +5862,7 @@ async function sallyAskCloudAI(question){
    ?'Gemini reply received using Flash Lite · Salary Pro records stayed on this device.'
    :'Gemini reply received · Only your general question was sent; Salary Pro records stayed on this device.');
   recordUsage(true);
-  window.SalaryProDiagnostics?.record('info','sally.cloud.request.succeeded',{operation:'generate',durationMs:Date.now()-started,result:'streamed_reply_received',model:modelUsed});
+  window.SalaryProDiagnostics?.record('info','sally.cloud.request.succeeded',{operation:'generate',durationMs:Date.now()-started,result:'streamed_reply_received',model:modelUsed,primaryModel:SALLY_GEMINI_MODEL,usedFallback:modelUsed===SALLY_GEMINI_FALLBACK_MODEL,primaryDurationMs,primaryFirstTokenLatencyMs});
  }catch(error){
   if(!isCurrent()||error?.name==='AbortError'){
    if(streamTarget?.text)sallyFinishStreamingMessage(streamTarget);
