@@ -112,13 +112,13 @@ vm.runInContext(streamSource+'\nglobalThis.testStream=sallyGenerateStreamingRepl
 
  /* Sally intent dispatch must stop after Paysheet Audit / OT Payout Status. */
  const intentStart=html.indexOf('function sallyHandleMLIntent(query){');
- const intentEnd=html.indexOf('\\nfunction sallyDailySummary(',intentStart);
+ const intentEnd=html.indexOf('\nfunction sallyDailySummary(',intentStart);
  assert.ok(intentStart>=0&&intentEnd>intentStart,'Sally local capability dispatcher must exist');
  const intentContext={calls:[]};
  intentContext.sallyPaysheetAudit=()=>intentContext.calls.push('paysheet-audit');
  intentContext.sallyOTPaymentStatus=()=>intentContext.calls.push('ot-payout-status');
  vm.createContext(intentContext);
- vm.runInContext(html.slice(intentStart,intentEnd)+'\\nglobalThis.testIntent=sallyHandleMLIntent;',intentContext);
+ vm.runInContext(html.slice(intentStart,intentEnd)+'\nglobalThis.testIntent=sallyHandleMLIntent;',intentContext);
  assert.equal(intentContext.testIntent('paysheet audit'),true,'Paysheet Audit must report the request handled');
  assert.deepEqual(intentContext.calls,['paysheet-audit'],'Paysheet Audit must not fall through into generic salary handling');
  assert.equal(intentContext.testIntent('OT payout status'),true,'OT Payout Status must report the request handled');
@@ -127,7 +127,7 @@ vm.runInContext(streamSource+'\nglobalThis.testStream=sallyGenerateStreamingRepl
 
  /* App Check retry wait must stop promptly when the user presses Stop. */
  const retryStart=html.indexOf('async function retrySallyAppCheckForCloudAI(signal){');
- const retryEnd=html.indexOf('\\nasync function saveFirebaseConfig()',retryStart);
+ const retryEnd=html.indexOf('\nasync function saveFirebaseConfig()',retryStart);
  assert.ok(retryStart>=0&&retryEnd>retryStart,'Abortable App Check retry helper must exist');
  const retryContext={
   fbAppCheckReady:false,fbAppCheckError:'NETWORK_ERROR',
@@ -138,7 +138,7 @@ vm.runInContext(streamSource+'\nglobalThis.testStream=sallyGenerateStreamingRepl
   setTimeout,clearTimeout
  };
  vm.createContext(retryContext);
- vm.runInContext(html.slice(retryStart,retryEnd)+'\\nglobalThis.testRetry=retrySallyAppCheckForCloudAI;',retryContext);
+ vm.runInContext(html.slice(retryStart,retryEnd)+'\nglobalThis.testRetry=retrySallyAppCheckForCloudAI;',retryContext);
  const retryController=new AbortController();
  const retryPending=retryContext.testRetry(retryController.signal);
  setTimeout(()=>retryController.abort(),10);
@@ -148,16 +148,16 @@ vm.runInContext(streamSource+'\nglobalThis.testStream=sallyGenerateStreamingRepl
  console.log('PASS Stop cancels pending App Check retry without bypassing App Check');
 
  /* Cloud request progress controls must be visible before an App Check wait. */
- const cloudStart=html.indexOf('async function sallyAskCloudAI(question){');
- const cloudEnd=html.indexOf('\\n// ===== Sally Hybrid ML V1',cloudStart);
- const cloudSource=html.slice(cloudStart,cloudEnd);
- const progressIndex=cloudSource.indexOf('streamTarget=sallyCreateStreamingMessage()');
- const stopIndex=cloudSource.indexOf("stopButton.classList.remove('hidden')");
- const appCheckIndex=cloudSource.indexOf('retrySallyAppCheckForCloudAI(controller.signal)');
+ const progressCloudStart=html.indexOf('async function sallyAskCloudAI(question){');
+ const progressCloudEnd=html.indexOf('\n// ===== Sally Hybrid ML V1',progressCloudStart);
+ const progressCloudSource=html.slice(progressCloudStart,progressCloudEnd);
+ const progressIndex=progressCloudSource.indexOf('streamTarget=sallyCreateStreamingMessage()');
+ const stopIndex=progressCloudSource.indexOf("stopButton.classList.remove('hidden')");
+ const appCheckIndex=progressCloudSource.indexOf('retrySallyAppCheckForCloudAI(controller.signal)');
  assert.ok(progressIndex>=0&&stopIndex>progressIndex&&appCheckIndex>stopIndex,'Thinking bubble and Stop control must appear before the App Check retry wait');
- assert.ok(cloudSource.includes("sally.cloud.app_check.completed"),'App Check wait duration must be observable in diagnostics');
- assert.ok(cloudSource.includes('sallyCloudQuestionIsPrivate(question)'),'Cloud questions must remain screened before App Check / Gemini calls');
- assert.ok(cloudSource.includes('if(!fbAppCheckReady)'),'App Check enforcement must remain mandatory');
+ assert.ok(progressCloudSource.includes("sally.cloud.app_check.completed"),'App Check wait duration must be observable in diagnostics');
+ assert.ok(progressCloudSource.includes('sallyCloudQuestionIsPrivate(question)'),'Cloud questions must remain screened before App Check / Gemini calls');
+ assert.ok(progressCloudSource.includes('if(!fbAppCheckReady)'),'App Check enforcement must remain mandatory');
  console.log('PASS Cloud progress/Stop controls appear before secure connection waits');
 
  /* Security and existing capabilities remain in their original guarded paths. */
