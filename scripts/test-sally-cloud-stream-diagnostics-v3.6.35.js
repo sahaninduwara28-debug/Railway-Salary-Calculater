@@ -40,7 +40,7 @@ const context={
  SALLY_GEMINI_FALLBACK_MODEL:'gemini-3.5-flash-lite',
  SALLY_GEMINI_PRIMARY_TIMEOUT_MS:10000,
  SALLY_GEMINI_FALLBACK_TIMEOUT_MS:8000,
- sallyRequestId:7,sallyRequestController:null,user:null,fbAppCheckReady:true,
+ sallyRequestId:7,sallyRequestController:null,user:{uid:'test-user'},fbAppCheckReady:true,fbAppCheckError:'',recordSallyGeminiUsage:async()=>Promise.resolve(),
  navigator:{onLine:true},
  document:{getElementById:id=>id==='sallyStopBtn'?stopButton:null},
  window:{
