@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   const DATA_URL = './data/railway-profile-reference-v1.json';
-  const DATASET_VERSION = '1.0.0';
+  const DATASET_VERSION = '1.0.1';
   let referenceData = null;
   const byId = (id) => document.getElementById(id);
 
