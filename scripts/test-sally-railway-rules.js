@@ -32,6 +32,9 @@ assert.equal(context.rulesIntent('Railway leave rules'), true);
 assert.equal(context.rulesIntent('What are the casual leave entitlements?'), true);
 assert.equal(context.rulesIntent('How many casual leave days do I have?'), false);
 assert.equal(context.rulesIntent('My salary this month'), false);
+assert.equal(context.rulesIntent('Railway OT in October'), false);
+assert.equal(context.rulesIntent('How is Railway OT calculated?'), true);
+assert.equal(context.rulesIntent('Railway salary scale and annual leave rules'), true);
 
 assert.equal(context.rulesSafe('What overtime rates are specified for Sri Lanka Railways?'), true);
 assert.equal(context.rulesSafe('What is my railway salary?'), false);
