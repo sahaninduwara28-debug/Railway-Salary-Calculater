@@ -9,7 +9,7 @@ const root=path.join(__dirname,'..');
 const html=fs.readFileSync(path.join(root,'www','index.html'),'utf8');
 const pkg=JSON.parse(fs.readFileSync(path.join(root,'package.json'),'utf8'));
 const version=pkg.version;
-assert.equal(version,'3.6.41','Sally UX candidate version must be 3.6.41');
+assert.equal(version,'3.6.42','Sally UX candidate version must be 3.6.42');
 assert.ok(html.includes('meta name="application-version" content="'+version+'"'),'HTML version must match package.json');
 
 /* Chat-first responsive UI preserves the existing feature controls. */
