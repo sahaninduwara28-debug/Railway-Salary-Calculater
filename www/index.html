@@ -2171,9 +2171,27 @@ body.light #profileGate .profile-gate-step{color:#2565bb}
     <button type="button" class="more-link-card" onclick="tab('paysheet')"><span class="more-link-icon">▤</span><span><b>Paysheet Scan</b><small>OCR, verify and compare paysheets</small></span><span class="more-chevron">›</span></button>
     <button type="button" class="more-link-card" onclick="tab('profile')"><span class="more-link-icon">♙</span><span><b>My Profile</b><small>Employee and personal details</small></span><span class="more-chevron">›</span></button>
     <button type="button" class="more-link-card" onclick="tab('syncCenter')"><span class="more-link-icon">☁</span><span><b>Sync Center</b><small>Cloud consent, account and backup</small></span><span class="more-chevron">›</span></button>
+    <button type="button" class="more-link-card" onclick="tab('dutyRoster')"><span class="more-link-icon">◷</span><span><b>Duty Roster Lab</b><small>Record duties and review roster hours</small></span><span class="more-chevron">›</span></button>
     <button type="button" class="more-link-card" onclick="tab('about')"><span class="more-link-icon">ⓘ</span><span><b>About & Legal</b><small>App information and privacy documents</small></span><span class="more-chevron">›</span></button>
   </div>
   <div class="card p-4 more-preservation-note"><b>All your tools are still here.</b><p class="subtle text-xs mt-1">The new navigation only reorganises access. Existing salary, leave, attendance, security, cloud and offline features remain available.</p></div>
+</section>
+
+<section id="dutyRoster" class="tabview hidden space-y-4">
+ <div class="card p-4 space-y-2"><div class="dashboard-kicker">LAB 01 · LOCAL ONLY</div><h2 class="text-xl font-extrabold">Duty Roster & Smart OT</h2><p class="subtle text-sm">රාජකාරි මුර සටහන් සහ වැඩ කළ පැය සටහන් කරන්න. මෙම පළමු ඒකාබද්ධ අදියරේදී OT නීති හෝ ගෙවීම් මුදල් ස්වයංක්‍රීයව අනුමාන නොකරයි.</p><p class="text-xs subtle">දත්ත මෙම උපාංගයේ පමණක් සුරැකේ. දැනට පවතින Salary / Attendance / Leave / OT ගණනය කිරීම්වලට වෙනමයි.</p></div>
+ <div id="lab01Stats" class="grid grid-cols-3 gap-2"></div>
+ <form id="lab01Form" class="card p-4 space-y-3">
+  <h3 class="font-bold">Add duty</h3>
+  <div><label class="subtle text-xs" for="lab01Date">Duty date</label><input class="input w-full" id="lab01Date" name="date" type="date" required></div>
+  <div class="grid grid-cols-2 gap-2"><div><label class="subtle text-xs" for="lab01Start">Start</label><input class="input w-full" id="lab01Start" name="start" type="time" value="08:00" required></div><div><label class="subtle text-xs" for="lab01End">End</label><input class="input w-full" id="lab01End" name="end" type="time" value="16:00" required></div></div>
+  <div class="grid grid-cols-2 gap-2"><div><label class="subtle text-xs" for="lab01Break">Unpaid break (minutes)</label><input class="input w-full" id="lab01Break" name="breakMinutes" type="number" min="0" max="1439" value="30" required></div><div><label class="subtle text-xs" for="lab01BreakStart">Break start (optional)</label><input class="input w-full" id="lab01BreakStart" name="breakStart" type="time"></div></div>
+  <div><label class="subtle text-xs" for="lab01Type">Duty category</label><select class="input w-full" id="lab01Type" name="type"><option value="active">Active duty</option><option value="standby">Standby</option></select></div>
+  <div><label class="subtle text-xs" for="lab01Note">Note</label><input class="input w-full" id="lab01Note" name="note" maxlength="240"></div>
+  <button class="btn primary w-full" type="submit">Save duty entry</button><p id="lab01Status" class="subtle text-xs" aria-live="polite"></p>
+ </form>
+ <div class="card p-4 space-y-3"><div class="flex flex-wrap justify-between gap-2 items-center"><h3 class="font-bold">Saved duty entries</h3><div class="flex gap-2"><button class="btn text-xs" id="lab01Export" type="button">Export JSON</button><label class="btn text-xs">Import JSON<input id="lab01Import" type="file" accept="application/json,.json" hidden></label></div></div>
+ <div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr><th class="p-2 text-left">Date</th><th class="p-2">Type</th><th class="p-2">Start</th><th class="p-2">End</th><th class="p-2">Break</th><th class="p-2">Net hours</th><th></th></tr></thead><tbody id="lab01Rows"></tbody></table></div><button class="btn text-xs text-rose-300" id="lab01Clear" type="button">Clear Lab 01 data</button></div>
+ <div class="card p-3 text-xs subtle">OT pay calculations are intentionally disabled until official Railway eligibility, thresholds, rounding and rates are confirmed. No weekly target or multiplier is assumed.</div>
 </section>
 
 </div>
@@ -6665,4 +6683,4 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&developerD
 initSally();
 startApp();
 renderAppPreferences();
-</script><script src="./sally-auto-learning.js"></script></body></html>
+</script><script src="./lab01-duty-roster-engine.js"></script><script src="./lab01-duty-roster-app.js"></script><script src="./sally-auto-learning.js"></script></body></html>
