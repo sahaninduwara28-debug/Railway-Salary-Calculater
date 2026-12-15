@@ -19,7 +19,7 @@ async function main() {
   ]);
   const data = JSON.parse(fs.readFileSync(dataPath, 'utf8'));
 
-  assert.equal(data.v, '1.0.0', 'Unexpected reference data version');
+  assert.equal(data.v, '1.0.1', 'Unexpected reference data version');
   assert.equal(data.roles.length, 92, 'Expected 92 designation records including MT-02 Electrical');
   assert.equal(data.departments.length, 8, 'Expected 8 confirmed sub-departments');
   assert.equal(data.units.length, 7, 'Expected 7 units');
