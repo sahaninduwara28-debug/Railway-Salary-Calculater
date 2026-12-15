@@ -135,6 +135,10 @@ async function main() {
   elements.p_designation.dispatch('change');
   assert.equal(elements.p_railwayGrade.value, '', 'Stale auto-filled grade was not cleared');
 
+  // Reset the intentionally manual value before checking Electrical auto-fill.
+  elements.p_railwayServiceCategory.value = '';
+  delete elements.p_railwayServiceCategory.dataset.railwayAutoValue;
+
   // The Electrical designation and its historical Gazette title alias use MT-02.
   elements.p_designation.value = 'Railway Technical Management Assistant (Electrical)';
   elements.p_designation.dispatch('change');
