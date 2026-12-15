@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Salary Pro Ultimate V3.6.42</title><meta name="application-version" content="3.6.42"><meta name="theme-color" content="#101827"><meta name="description" content="Offline-first salary, attendance and overtime tracker"><link rel="manifest" href="./manifest.webmanifest">
+<title>Salary Pro Ultimate V3.6.43</title><meta name="application-version" content="3.6.43"><meta name="theme-color" content="#101827"><meta name="description" content="Offline-first salary, attendance and overtime tracker"><link rel="manifest" href="./manifest.webmanifest">
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
@@ -1897,9 +1897,14 @@ body.light #profileGate .profile-gate-step{color:#2565bb}
      <input id="sallyResearchConsent" type="checkbox" class="mt-1" style="width:18px;height:18px;accent-color:var(--accent)">
      <span class="text-xs"><b>Allow official-source research · නිල මූලාශ්‍ර පර්යේෂණයට අවසර දෙන්න</b><span class="block subtle mt-1">Off by default. Only approved public source URLs are sent to Jina Reader for text extraction when you ask. If Optional Gemini Cloud AI is separately enabled, your general question and public document extracts may be sent to Google Gemini for a source-cited answer. No Salary Pro records are attached. You can turn this off or clear saved knowledge at any time.</span></span>
     </label>
+    <label class="flex items-start gap-3 p-3 rounded-xl mb-3" style="background:var(--panel2);border:1px solid var(--line)">
+     <input id="sallyAutoLearnToggle" type="checkbox" class="mt-1" style="width:18px;height:18px;accent-color:var(--accent)" disabled>
+     <span class="text-xs"><b>Automatic Knowledge Updates · Sallyගේ ස්වයංක්‍රීය දැනුම් යාවත්කාලීන</b><span class="block subtle mt-1">Off by default. With your one-time approval, Sally checks approved public Railway / Transport / Public Administration sources after app launch or return to foreground and about every 24 hours while the app is active. New extracts are saved with source links and older versions. It does not run continuously while the app is closed. No Salary Pro records are sent.</span></span>
+    </label>
     <div class="grid grid-cols-2 gap-2">
      <button class="btn" type="button" onclick="sallyQuick('Sri Lanka Railway salary overtime and leave rules')">🚆 Railway rules</button><button class="btn" type="button" onclick="sallyQuick('research online: railway electrification')">🌐 General research</button>
      <button class="btn" type="button" onclick="sallyQuick('show Sally knowledge')">📚 My knowledge</button>
+     <button class="btn" type="button" onclick="sallyRefreshOfficialKnowledge({force:true})">↻ Update official knowledge now</button>
     </div>
     <div class="flex justify-between items-center gap-2 mt-2 flex-wrap"><span id="sallyKnowledgeStatus" class="subtle text-xs">Internet research is off.</span><button class="btn" type="button" onclick="sallyClearKnowledge()">Clear saved knowledge</button></div>
    </div>
@@ -6660,4 +6665,4 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&developerD
 initSally();
 startApp();
 renderAppPreferences();
-</script></body></html>
+</script><script src="./sally-auto-learning.js"></script></body></html>
