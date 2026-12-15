@@ -15,7 +15,6 @@
     el.textContent = message;
     el.dataset.state = isError ? 'error' : 'ready';
   }
-
   function populateDatalist(id, values) {
     const list = byId(id);
     if (!list) return;
@@ -27,29 +26,41 @@
         list.appendChild(option);
       });
   }
-
-  function normalize(value) {
-    return String(value || '').trim().toLocaleLowerCase();
-  }
-
+  function normalize(value) { return String(value || '').trim().toLocaleLowerCase(); }
   function findDesignation(value) {
     if (!referenceData || !value) return null;
     const target = normalize(value);
     return referenceData.roles.find((role) => normalize(role.n) === target) || null;
   }
-
   function restoreSavedProfileFields() {
-    // Reuse the app's existing loader so saved optional values are restored
-    // without reading the app's internal state from this separate script.
+    // Reuse the app's existing loader so saved optional values are restored.
     if (typeof window.loadProfile === 'function') {
-      try {
-        window.loadProfile();
-      } catch (error) {
-        console.warn('[Railway profile reference] Existing profile reload skipped:', error);
-      }
+      try { window.loadProfile(); }
+      catch (error) { console.warn('[Railway profile reference] Existing profile reload skipped:', error); }
     }
   }
-
+  function clearPreviousAutoFill(input) {
+    if (!input) return;
+    const previousAutoValue = input.dataset.railwayAutoValue;
+    if (previousAutoValue && input.value === previousAutoValue) input.value = '';
+    delete input.dataset.railwayAutoValue;
+  }
+  function setAutoFillValue(input, value) {
+    if (!input || !value) return;
+    // Never overwrite a value the employee entered manually.
+    if (input.value.trim()) return;
+    input.value = value;
+    input.dataset.railwayAutoValue = value;
+  }
+  function bindManualFieldProtection() {
+    ['p_railwayServiceCategory', 'p_railwayRecruitmentSchemeCode', 'p_railwayGrade']
+      .forEach((id) => {
+        const input = byId(id);
+        if (!input || input.dataset.railwayManualBound === '1') return;
+        input.dataset.railwayManualBound = '1';
+        input.addEventListener('input', () => { delete input.dataset.railwayAutoValue; });
+      });
+  }
   function applyDesignationMatch(showStatus) {
     const designationInput = byId('p_designation');
     if (!designationInput || !referenceData) return;
@@ -60,26 +71,22 @@
     const gradeInput = byId('p_railwayGrade');
 
     if (idInput) idInput.value = role ? role.i : '';
+    // Remove only values inserted by this helper for a previous designation.
+    // Manually entered values remain unchanged.
+    clearPreviousAutoFill(categoryInput);
+    clearPreviousAutoFill(schemeInput);
+    clearPreviousAutoFill(gradeInput);
     if (role) {
-      // Populate only explicit values in the matching source record.
-      // Missing values are unverified and must never be inferred.
-      if (categoryInput && role.c) categoryInput.value = role.c;
-      if (schemeInput && role.s) schemeInput.value = role.s;
-      if (gradeInput && Array.isArray(role.g) && role.g.length === 1) {
-        gradeInput.value = role.g[0];
-      }
+      setAutoFillValue(categoryInput, role.c);
+      setAutoFillValue(schemeInput, role.s);
+      if (Array.isArray(role.g) && role.g.length === 1) setAutoFillValue(gradeInput, role.g[0]);
       populateDatalist('railwayGradeOptions', role.g && role.g.length ? role.g : referenceData.grades);
-      if (showStatus) {
-        setStatus('Matched official reference: ' + role.n + '. Unverified fields remain editable. This does not affect salary calculations. / නිල නාමාවලියට ගැළපුණා. තහවුරු නොකළ ක්ෂේත්‍ර වෙනස් කළ හැකියි.', false);
-      }
+      if (showStatus) setStatus('Matched official reference: ' + role.n + '. Unverified fields remain editable. This does not affect salary calculations. / නිල නාමාවලියට ගැළපුණා. තහවුරු නොකළ ක්ෂේත්‍ර වෙනස් කළ හැකියි.', false);
     } else {
       populateDatalist('railwayGradeOptions', referenceData.grades);
-      if (showStatus && designationInput.value.trim()) {
-        setStatus('No exact reference match. You can keep the designation as free text. / නිශ්චිත ගැළපීමක් නැත. ඔබට තනතුර අතින් ඇතුළත් කළ හැකියි.', false);
-      }
+      if (showStatus && designationInput.value.trim()) setStatus('No exact reference match. You can keep the designation as free text. / නිශ්චිත ගැළපීමක් නැත. ඔබට තනතුර අතින් ඇතුළත් කළ හැකියි.', false);
     }
   }
-
   function bindDesignationInput() {
     const input = byId('p_designation');
     if (!input || input.dataset.railwayMasterBound === '1') return;
@@ -88,7 +95,6 @@
     input.addEventListener('change', () => applyDesignationMatch(true));
     input.addEventListener('blur', () => applyDesignationMatch(true));
   }
-
   function validateReferenceData(data) {
     if (!data || data.v !== DATASET_VERSION || !Array.isArray(data.roles) ||
         !Array.isArray(data.categories) || !Array.isArray(data.departments) ||
@@ -101,17 +107,15 @@
           !Array.isArray(role.g)) throw new Error('Invalid designation record.');
       if (ids.has(role.i)) throw new Error('Duplicate designation identifier: ' + role.i);
       ids.add(role.i);
-      if (role.c && !data.categories.includes(role.c)) {
-        throw new Error('Unknown service category on ' + role.i);
-      }
+      if (role.c && !data.categories.includes(role.c)) throw new Error('Unknown service category on ' + role.i);
     }
     return true;
   }
-
   async function init() {
     const designationInput = byId('p_designation');
     if (!designationInput) return;
     bindDesignationInput();
+    bindManualFieldProtection();
     try {
       const response = await fetch(DATA_URL, { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP ' + response.status);
@@ -127,8 +131,7 @@
       applyDesignationMatch(false);
       setStatus('Railway reference v' + data.v + ' loaded offline. These are optional profile details only; salary calculations are unchanged. / Railway නාමාවලිය සූදානම්. මෙය විකල්ප පැතිකඩ තොරතුරු පමණයි.', false);
       window.SalaryProRailwayProfileReference = Object.freeze({
-        version: data.v,
-        designationCount: data.roles.length,
+        version: data.v, designationCount: data.roles.length,
         lookupDesignation: (name) => findDesignation(name)
       });
     } catch (error) {
@@ -136,10 +139,6 @@
       setStatus('Railway reference list is unavailable. Manual designation entry remains available; no salary calculation is affected. / නාමාවලිය ලබාගත නොහැකියි. අතින් ඇතුළත් කිරීම කළ හැකියි.', true);
     }
   }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init, { once: true });
-  } else {
-    init();
-  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
+  else init();
 })();
