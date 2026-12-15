@@ -132,8 +132,9 @@
     window.SalaryProDiagnostics?.record('info','sally.railway_rules.auto_learning.completed',{sourcesRetrieved:saved,sourcesUnavailable:failed});
     return {updated:saved,unavailable:failed};
    }catch(e){
-    const message=e?.name==='AbortError'?'Automatic research timed out.':'Automatic update unavailable: '+String(e?.message||'Network error');
-    status(message+' Saved notes are still available.');
+    const cancelled=e?.name==='AbortError'&&!autoAllowed();
+    const message=cancelled?'Automatic knowledge updates stopped.':(e?.name==='AbortError'?'Automatic research timed out.':'Automatic update unavailable: '+String(e?.message||'Network error'));
+    if(!cancelled)status(message+' Saved notes are still available.');
     window.SalaryProDiagnostics?.record('warn','sally.railway_rules.auto_learning.failed',{reason:e?.name==='AbortError'?'timeout':'source_unavailable'});
     return {error:message};
    }finally{if(timer)clearTimeout(timer);if(activeAutoController===controller)activeAutoController=null}
