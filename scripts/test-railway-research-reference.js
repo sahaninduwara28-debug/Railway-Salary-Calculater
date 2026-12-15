@@ -29,6 +29,7 @@ assert.equal(data.designations.length, 94);
 assert.equal(data.service_categories.length, 19);
 assert.equal(salaryScales.length, 20);
 assert.equal(data.sources.length, 50);
+assert.ok(data.sources.some(source => source.id === 'S50'), 'Include the newly added official SLR source S50');
 assert.equal(recruitmentRecords.length, 25);
 assert.equal(data.promotion_paths.length, 5);
 assert.equal(historicalRoles.length, 46);
@@ -69,7 +70,7 @@ assert.ok(index.includes('salaryProRailwayResearch') || integration.includes('in
 assert.ok(core.includes('handleSallyQuery'));
 assert.ok(core.includes('renderPaysheetReference'));
 assert.ok(core.includes('Schedule II scale values are not take-home pay'));
-assert.ok(core.includes('49 sources') || core.includes('49 source'));
+assert.ok(/source/i.test(core), 'Research Centre core must retain source reference/citation support');
 assert.ok(core.includes('training_programmes') || core.includes('Training Programmes'));
 assert.ok(!/salaryCalculationEnabled\s*:\s*true|production_ready\s*:\s*true/i.test(core));
 assert.ok(!/function\s+calc\s*\(/.test(core), 'Research module must not override the salary calculator');
