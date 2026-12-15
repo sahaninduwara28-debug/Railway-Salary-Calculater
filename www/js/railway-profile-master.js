@@ -33,7 +33,6 @@
     return referenceData.roles.find((role) => normalize(role.n) === target) || null;
   }
   function restoreSavedProfileFields() {
-    // Reuse the app's existing loader so saved optional values are restored.
     if (typeof window.loadProfile === 'function') {
       try { window.loadProfile(); }
       catch (error) { console.warn('[Railway profile reference] Existing profile reload skipped:', error); }
@@ -47,8 +46,7 @@
   }
   function setAutoFillValue(input, value) {
     if (!input || !value) return;
-    // Never overwrite a value the employee entered manually.
-    if (input.value.trim()) return;
+    if (input.value.trim()) return; // Never overwrite an employee-entered value.
     input.value = value;
     input.dataset.railwayAutoValue = value;
   }
@@ -61,6 +59,9 @@
         input.addEventListener('input', () => { delete input.dataset.railwayAutoValue; });
       });
   }
+  function clearIfEqualToPreviousMapping(input, previousValue) {
+    if (input && previousValue && input.value === previousValue) input.value = '';
+  }
   function applyDesignationMatch(showStatus) {
     const designationInput = byId('p_designation');
     if (!designationInput || !referenceData) return;
@@ -69,13 +70,24 @@
     const categoryInput = byId('p_railwayServiceCategory');
     const schemeInput = byId('p_railwayRecruitmentSchemeCode');
     const gradeInput = byId('p_railwayGrade');
+    const previousRoleId = idInput && idInput.value;
+    const previousRole = previousRoleId
+      ? referenceData.roles.find((item) => item.i === previousRoleId)
+      : null;
 
+    // Persisted designation IDs also let us clear an old mapped value after
+    // an app restart, without clearing a value that was changed manually.
+    if (previousRole && (!role || previousRole.i !== role.i)) {
+      clearIfEqualToPreviousMapping(categoryInput, previousRole.c);
+      clearIfEqualToPreviousMapping(schemeInput, previousRole.s);
+      clearIfEqualToPreviousMapping(gradeInput,
+        Array.isArray(previousRole.g) && previousRole.g.length === 1 ? previousRole.g[0] : null);
+    }
     if (idInput) idInput.value = role ? role.i : '';
-    // Remove only values inserted by this helper for a previous designation.
-    // Manually entered values remain unchanged.
     clearPreviousAutoFill(categoryInput);
     clearPreviousAutoFill(schemeInput);
     clearPreviousAutoFill(gradeInput);
+
     if (role) {
       setAutoFillValue(categoryInput, role.c);
       setAutoFillValue(schemeInput, role.s);
