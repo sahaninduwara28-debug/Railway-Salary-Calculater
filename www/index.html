@@ -5662,6 +5662,51 @@ function sallyMonthFromText(q){
   else if(/next month|ඊළඟ මාස|ඉදිරි මාස/i.test(text))d.setMonth(d.getMonth()+1);
   return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
  }
+function sallyParseMonthRangeFromText(q){
+ const text=String(q||'').toLowerCase();
+ const monthNames=[
+  {n:1,en:['january','jan'],si:['ජනවාරි']},{n:2,en:['february','feb'],si:['පෙබරවාරි']},
+  {n:3,en:['march','mar'],si:['මාර්තු']},{n:4,en:['april','apr'],si:['අප්‍රේල්','අප්රේල්']},
+  {n:5,en:['may'],si:['මැයි']},{n:6,en:['june','jun'],si:['ජූනි','ජුනි']},
+  {n:7,en:['july','jul'],si:['ජූලි','ජුලි']},{n:8,en:['august','aug'],si:['අගෝස්තු']},
+  {n:9,en:['september','sept','sep'],si:['සැප්තැම්බර්','සැප්තැම්බර']},
+  {n:10,en:['october','oct'],si:['ඔක්තෝබර්','ඔක්තෝම්බර්','ඔක්තොබර්','ඔක්තොම්බර්']},
+  {n:11,en:['november','nov'],si:['නොවැම්බර්']},{n:12,en:['december','dec'],si:['දෙසැම්බර්']}
+ ];
+ const found=[];
+ monthNames.forEach(item=>[...item.en,...item.si].forEach(name=>{
+  const escaped=name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  const re=new RegExp(item.en.includes(name)?'\\b'+escaped+'\\b':escaped,'gi');
+  let m;while((m=re.exec(text))!==null)found.push({month:item.n,index:m.index});
+ }));
+ const numeric=[...text.matchAll(/\\b(20\\d{2})[-/](0?[1-9]|1[0-2])\\b/g)].map(m=>({month:Number(m[2]),year:Number(m[1]),index:m.index}));
+ const matches=[...found,...numeric].sort((a,b)=>a.index-b.index),unique=[];
+ matches.forEach(m=>{if(!unique.some(x=>x.month===m.month&&x.index===m.index))unique.push(m)});
+ if(unique.length<2)return null;
+ const first=unique[0],last=unique[unique.length-1],years=[...text.matchAll(/\\b(20\\d{2})\\b/g)].map(m=>Number(m[1]));
+ const now=month().split('-').map(Number),currentYear=now[0],currentMonth=now[1];
+ let endYear=last.year||(years.length?years[years.length-1]:currentYear);
+ let startYear=first.year||(years.length>1?years[0]:endYear);
+ if(!first.year&&!last.year&&!years.length){
+  if(last.month>currentMonth&&!/next|upcoming|ඊළඟ|ඉදිරි/i.test(text))endYear--;
+  startYear=first.month>last.month?endYear-1:endYear;
+ }else if(!first.year&&!years.length&&first.month>last.month)startYear=endYear-1;
+ if(last.month<first.month&&!last.year&&!years.length)endYear=startYear+1;
+ const start=String(startYear)+'-'+String(first.month).padStart(2,'0')+'-01';
+ const endDate=new Date(endYear,last.month,0);
+ const end=String(endYear)+'-'+String(last.month).padStart(2,'0')+'-'+String(endDate.getDate()).padStart(2,'0');
+ if(start>end)return null;
+ return {start,end,startMonth:start.slice(0,7),endMonth:end.slice(0,7)};
+}
+function sallyBuildLeaveRangeAnswer(q,range){
+ const rows=(state.entries||[]).filter(e=>{const d=String(e.date||'');return d>=range.start&&d<=range.end&&['cas','med','half','short'].includes(e.type)});
+ const count=type=>rows.filter(e=>e.type===type).length;
+ const casual=count('cas'),medical=count('med'),half=count('half'),short=count('short'),casualDays=casual+half*.5;
+ const period=range.startMonth+' to '+range.endMonth;
+ const si='නිවාඩු සාරාංශය: '+period+' ('+range.start+' සිට '+range.end+' දක්වා)\\nමුළු නිවාඩු සටහන්: '+rows.length+'\\nCasual: '+casual+' ('+casualDays.toFixed(1)+' දින, Half-day ඇතුළුව)\\nMedical: '+medical+'\\nHalf-day: '+half+'\\nShort leave: '+short+'\\n\\nමෙම කාල පරාසය තුළ Salary Pro හි සුරැකි වාර්තා පමණක් ගණනය කර ඇත.';
+ const en='Leave summary: '+period+' ('+range.start+' through '+range.end+')\\nTotal leave entries: '+rows.length+'\\nCasual: '+casual+' ('+casualDays.toFixed(1)+' days including half-days)\\nMedical: '+medical+'\\nHalf-days: '+half+'\\nShort leave: '+short+'\\n\\nCounts include only records saved in Salary Pro within this date range.';
+ sallyReply(q,si,en);
+}
 function sallyYearFromText(q){
   const explicit=String(q||'').match(/\b(20\d{2})\b/);
   return explicit?explicit[1]:month().slice(0,4);
@@ -6236,6 +6281,7 @@ async function sallyHandleMessage(q){
   sallyBuildAnnualLeaveAnswer(query,sallyYearFromText(query));return;
  }
  if(/leave|නිවාඩු|casual|medical/i.test(query)){
+  const range=sallyParseMonthRangeFromText(query);if(range){sallyBuildLeaveRangeAnswer(query,range);return;}
   const m=sallyMonthFromText(query),c=calc(m),r=(state.entries||[]).filter(e=>String(e.date||'').startsWith(m));
   sallyReply(query,m+' නිවාඩු තොරතුරු\nCasual: '+r.filter(e=>e.type==='cas').length+' · වාර්ෂික ඉතිරි: '+c.casualRemaining.toFixed(1)+'/'+c.casualQuota+'\nMedical: '+r.filter(e=>e.type==='med').length+' · වාර්ෂික ඉතිරි: '+c.medicalRemaining.toFixed(1)+'/'+c.medicalQuota+'\nHalf-day: '+r.filter(e=>e.type==='half').length+'\nShort leave: '+r.filter(e=>e.type==='short').length+'\nඅතිරික්ත Casual/Medical: '+c.casualExcess+' / '+c.medicalExcess,
   'Leave details for '+m+'\nCasual: '+r.filter(e=>e.type==='cas').length+' · annual remaining: '+c.casualRemaining.toFixed(1)+'/'+c.casualQuota+'\nMedical: '+r.filter(e=>e.type==='med').length+' · annual remaining: '+c.medicalRemaining.toFixed(1)+'/'+c.medicalQuota+'\nHalf-days: '+r.filter(e=>e.type==='half').length+'\nShort leave: '+r.filter(e=>e.type==='short').length+'\nCasual/medical excess this month: '+c.casualExcess+' / '+c.medicalExcess);return;
