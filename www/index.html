@@ -1918,7 +1918,14 @@ body.light #profileGate .profile-gate-step{color:#2565bb}
 <div><label class="text-xs subtle" for="p_phone">Phone number / දුරකථන අංකය *</label><input class="input mt-1" id="p_phone" type="tel" placeholder="07XXXXXXXX"></div>
 <div><label class="text-xs subtle" for="p_employeeId">Employee ID / සේවක අංකය *</label><input class="input mt-1" id="p_employeeId" placeholder="Employee ID"></div>
 <div><label class="text-xs subtle" for="p_workplace">Workplace / සේවා ස්ථානය</label><input class="input mt-1" id="p_workplace" placeholder="Company / workplace"></div>
-<div><label class="text-xs subtle" for="p_designation">Job title / තනතුර</label><input class="input mt-1" id="p_designation" placeholder="Your designation"></div>
+<div><label class="text-xs subtle" for="p_designation">Job title / තනතුර</label><input class="input mt-1" id="p_designation" list="railwayDesignationOptions" placeholder="Your designation"><datalist id="railwayDesignationOptions"></datalist></div>
+<div><label class="text-xs subtle" for="p_railwaySubdepartment">Railway sub-department / දුම්රිය උප දෙපාර්තමේන්තුව</label><input class="input mt-1" id="p_railwaySubdepartment" list="railwaySubdepartmentOptions" placeholder="Optional / විකල්ප"><datalist id="railwaySubdepartmentOptions"></datalist></div>
+<div><label class="text-xs subtle" for="p_railwayUnit">Railway unit / දුම්රිය ඒකකය</label><input class="input mt-1" id="p_railwayUnit" list="railwayUnitOptions" placeholder="Optional / විකල්ප"><datalist id="railwayUnitOptions"></datalist></div>
+<div><label class="text-xs subtle" for="p_railwayServiceCategory">Service category / සේවා කාණ්ඩය</label><input class="input mt-1" id="p_railwayServiceCategory" list="railwayServiceCategoryOptions" placeholder="Optional / විකල්ප"><datalist id="railwayServiceCategoryOptions"></datalist></div>
+<div><label class="text-xs subtle" for="p_railwayGrade">Service grade / සේවා ශ්‍රේණිය</label><input class="input mt-1" id="p_railwayGrade" list="railwayGradeOptions" placeholder="Only if confirmed / තහවුරු නම් පමණි"><datalist id="railwayGradeOptions"></datalist></div>
+<div><label class="text-xs subtle" for="p_railwayRecruitmentSchemeCode">Recruitment scheme / බඳවාගැනීමේ ක්‍රමවේදය</label><input class="input mt-1" id="p_railwayRecruitmentSchemeCode" placeholder="Optional reference / විකල්ප"></div>
+<input type="hidden" id="p_railwayDesignationId">
+<div class="sm:col-span-2 lg:col-span-3"><p id="p_railwayMasterStatus" class="subtle text-xs" role="status" aria-live="polite">Railway reference details are optional and do not affect salary calculations. / දුම්රිය තොරතුරු විකල්ප වන අතර වැටුප් ගණනයට බලපාන්නේ නැත.</p></div>
 <div class="sm:col-span-2 lg:col-span-3"><label class="text-xs subtle" for="p_address">Address / ලිපිනය</label><textarea class="input mt-1" id="p_address" rows="2" placeholder="Your address"></textarea></div>
 <div><label class="text-xs subtle" for="p_email">Email / ඊමේල් (from your Google account)</label><input class="input mt-1" id="p_email" type="email" placeholder="Filled automatically after Google sign-in" readonly></div>
 </div><div class="flex flex-wrap gap-2 mt-4"><button class="btn primary" onclick="saveProfile()">Save personal details</button><button class="btn" onclick="clearProfile()">Clear fields</button></div><p class="subtle text-xs mt-3">මෙම තොරතුරු ඔබගේ Salary Pro data සමඟ මෙම device/browser එකේ save වේ. Cloud sync සකසා ඇත්නම් backup සමඟ sync කළ හැක.</p></div>
@@ -2985,13 +2992,13 @@ async function removePhoto(){
  if(!await persistAndConfirm()){state.profile=previous;return alert('The photo could not be removed from secure storage. Please try again.');}
  renderProfile();
 }
-function loadProfile(){let p=state.profile||{};['name','nic','dob','gender','phone','employeeId','workplace','designation','address','email'].forEach(k=>{let el=document.getElementById('p_'+k);if(el)el.value=p[k]||''});const pe=document.getElementById('p_email');if(pe){pe.value=(user&&user.email)||p.email||'';pe.readOnly=true}bindProfileNICAutofill('p_nic','p_dob','p_gender','pNicStatus');applyProfileNICAutofill('p_nic','p_dob','p_gender','pNicStatus',false);renderProfile()}
+function loadProfile(){let p=state.profile||{};['name','nic','dob','gender','phone','employeeId','workplace','designation','railwaySubdepartment','railwayUnit','railwayServiceCategory','railwayGrade','railwayRecruitmentSchemeCode','railwayDesignationId','address','email'].forEach(k=>{let el=document.getElementById('p_'+k);if(el)el.value=p[k]||''});const pe=document.getElementById('p_email');if(pe){pe.value=(user&&user.email)||p.email||'';pe.readOnly=true}bindProfileNICAutofill('p_nic','p_dob','p_gender','pNicStatus');applyProfileNICAutofill('p_nic','p_dob','p_gender','pNicStatus',false);renderProfile()}
 async function saveProfile(){
  if(profileSaveBusy)return;
  const rawProfileNic=document.getElementById('p_nic')?.value||'';
  if(/\s/.test(rawProfileNic))return alert('NIC අංකයේ හිස්තැන් තිබිය නොහැකියි. / NIC number cannot contain spaces.');
  let p={...(state.profile||{})};
- ['name','nic','dob','gender','phone','employeeId','workplace','designation','address'].forEach(k=>p[k]=document.getElementById('p_'+k).value.trim());
+ ['name','nic','dob','gender','phone','employeeId','workplace','designation','railwaySubdepartment','railwayUnit','railwayServiceCategory','railwayGrade','railwayRecruitmentSchemeCode','railwayDesignationId','address'].forEach(k=>p[k]=document.getElementById('p_'+k).value.trim());
  p.nic=p.nic.toUpperCase();p.email=(user&&user.email)||(state.profile&&state.profile.email)||'';
  const err=profilePhotoError(p)||profileError(p)||profileDobGenderError(p);if(err)return alert(err);
  const previous=state.profile;profileSaveBusy=true;state.profile=p;
@@ -3008,7 +3015,7 @@ async function clearProfile(){
  if(!await persistAndConfirm()){state.profile=previous;return alert('The profile could not be cleared from secure storage.');}
  loadProfile();enforceProfile();
 }
-function renderProfile(){let p=state.profile||{},name=p.name||'User';avatarInto(document.getElementById('profileAvatar'),p);let lines=[['Name',p.name],['NIC',p.nic],['Date of Birth',p.dob],['Gender',p.gender],['Phone',p.phone],['Employee ID',p.employeeId],['Workplace',p.workplace],['Designation',p.designation],['Address',p.address],['Email',p.email]].filter(x=>x[1]);document.getElementById('profilePreview').innerHTML=lines.length?lines.map(([k,v])=>`<div class="flex flex-wrap gap-2 justify-between border-b border-[var(--line)] py-2"><span class="subtle">${k}</span><b>${esc(v)}</b></div>`).join(''):'No personal details saved yet.';renderHomeChip();if(lang==='si'&&typeof applyLanguage==='function')applyLanguage() }
+function renderProfile(){let p=state.profile||{},name=p.name||'User';avatarInto(document.getElementById('profileAvatar'),p);let lines=[['Name',p.name],['NIC',p.nic],['Date of Birth',p.dob],['Gender',p.gender],['Phone',p.phone],['Employee ID',p.employeeId],['Workplace',p.workplace],['Designation',p.designation],['Railway Sub-Department',p.railwaySubdepartment],['Railway Unit',p.railwayUnit],['Service Category',p.railwayServiceCategory],['Service Grade',p.railwayGrade],['Recruitment Scheme',p.railwayRecruitmentSchemeCode],['Address',p.address],['Email',p.email]].filter(x=>x[1]);document.getElementById('profilePreview').innerHTML=lines.length?lines.map(([k,v])=>`<div class="flex flex-wrap gap-2 justify-between border-b border-[var(--line)] py-2"><span class="subtle">${k}</span><b>${esc(v)}</b></div>`).join(''):'No personal details saved yet.';renderHomeChip();if(lang==='si'&&typeof applyLanguage==='function')applyLanguage() }
 
 function toggleTheme(){document.body.classList.toggle('light');localStorage.salaryProTheme=document.body.classList.contains('light')?'light':'dark'}if(localStorage.salaryProTheme==='light')document.body.classList.add('light');
 // Robust bilingual UI: translate exact UI text nodes, including dynamically rendered rows.
@@ -6270,4 +6277,4 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&developerD
 initSally();
 startApp();
 renderAppPreferences();
-</script></body></html>
+</script><script src="./js/railway-profile-master.js" defer></script></body></html>
