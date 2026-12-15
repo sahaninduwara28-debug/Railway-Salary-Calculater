@@ -47,6 +47,7 @@ on:
       - feature/real-duty-reminder-v3.6.27
       - feature/sally-ux-performance-capabilities
       - feature/railway-master-data-phase-1-profile
+      - feature/railway-salary-scale-finder-paysheet-audit
 
 jobs:
   build:
