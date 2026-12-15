@@ -20,7 +20,7 @@ async function main() {
   const data = JSON.parse(fs.readFileSync(dataPath, 'utf8'));
 
   assert.equal(data.v, '1.0.0', 'Unexpected reference data version');
-  assert.equal(data.roles.length, 91, 'Expected 91 designation records');
+  assert.equal(data.roles.length, 92, 'Expected 92 designation records including MT-02 Electrical');
   assert.equal(data.departments.length, 8, 'Expected 8 confirmed sub-departments');
   assert.equal(data.units.length, 7, 'Expected 7 units');
   assert.equal(data.categories.length, 19, 'Expected 19 service-category labels');
@@ -44,6 +44,13 @@ async function main() {
   assert.ok(driverAssistant && driverAssistant.s === null, 'Driver Assistant must not inherit Basic Technician MT-01 scheme');
   const security = data.roles.find((role) => role.n === 'Railway Security Service – Male/Female');
   assert.ok(security && security.g.includes('Grade III'), 'Railway Security Grade III entry missing');
+
+  const electrical = data.roles.find((role) => role.i === 'POST-RTMA-ELEC');
+  assert.ok(electrical, 'MT-02 Railway Technical Management Assistant (Electrical) missing');
+  assert.equal(electrical.c, 'Management Assistant Technical Segment 02');
+  assert.ok(electrical.s.startsWith('MT-02'), 'Electrical recruitment scheme reference missing');
+  assert.ok(electrical.aliases.includes('Railway Technological Assistant (Electrical)'),
+    'Historical Gazette title alias missing');
 
   // Static integration checks: profile fields are wired into save/restore/preview.
   const indexPath = path.join(__dirname, '..', 'www', 'index.html');
@@ -126,6 +133,17 @@ async function main() {
   elements.p_designation.value = 'General Manager of Railways';
   elements.p_designation.dispatch('change');
   assert.equal(elements.p_railwayGrade.value, '', 'Stale auto-filled grade was not cleared');
+
+  // The Electrical designation and its historical Gazette title alias use MT-02.
+  elements.p_designation.value = 'Railway Technical Management Assistant (Electrical)';
+  elements.p_designation.dispatch('change');
+  assert.equal(elements.p_railwayDesignationId.value, 'POST-RTMA-ELEC');
+  assert.equal(elements.p_railwayServiceCategory.value, 'Management Assistant Technical Segment 02');
+  assert.ok(elements.p_railwayRecruitmentSchemeCode.value.startsWith('MT-02'));
+  assert.equal(elements.p_railwayGrade.value, '');
+  elements.p_designation.value = 'Railway Technological Assistant (Electrical)';
+  elements.p_designation.dispatch('change');
+  assert.equal(elements.p_railwayDesignationId.value, 'POST-RTMA-ELEC');
 
   // Duplicate official titles must never map to the first arbitrary row.
   elements.p_designation.value = 'Chief Mechanical Engineer';
