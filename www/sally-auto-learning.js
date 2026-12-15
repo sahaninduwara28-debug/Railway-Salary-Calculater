@@ -9,7 +9,7 @@
  const LAST_ATTEMPT_KEY='salaryProSallyAutoLearningLastAttemptV1';
  const UPDATE_INTERVAL_MS=24*60*60*1000;
  const RETRY_INTERVAL_MS=6*60*60*1000;
- let refreshPromise=null,intervalId=null,installed=false;
+ let refreshPromise=null,intervalId=null,installed=false,activeAutoController=null;
  const originalSaveKnowledge=window.sallySaveKnowledge;
  let activeResearchController=null;
 
@@ -30,6 +30,10 @@
   status(line+'.');
   const t=document.getElementById('sallyAutoLearnToggle');
   if(t){t.checked=autoAllowed();t.disabled=!researchAllowed()}
+  const researchHint=document.getElementById('sallyResearchConsentHint');
+  if(researchHint)researchHint.textContent=researchAllowed()?'Enabled. Sally may fetch approved public sources when you ask or when Automatic Knowledge Updates is enabled. No Salary Pro records are sent.':'Off. Sally will not fetch public sources until you explicitly enable this permission.';
+  const autoHint=document.getElementById('sallyAutoLearnHint');
+  if(autoHint)autoHint.textContent=autoAllowed()?'Enabled. Sally checks approved public sources after app launch or foreground return and about every 24 hours while the app is active. It does not run while the app is closed.':'Off. Enable this separately to allow periodic official-source checks while the app is active.';
  }
 
  function saveOfficial(item,host){
@@ -183,7 +187,7 @@
      if(confirm('Allow Sally to check approved official Railway / Transport / Public Administration sources about once every 24 hours when the app is opened or active, and save public extracts on this device? It will not run continuously while the app is closed. No Salary Pro records are sent.')){
       localStorage.setItem(AUTO_KEY,'1');status('Automatic official-source learning enabled. Starting first update…');void refresh({force:true});
      }else{autoToggle.checked=false;localStorage.removeItem(AUTO_KEY)}
-    }else{localStorage.removeItem(AUTO_KEY);status('Automatic knowledge updates disabled. Existing saved notes remain available.')}
+    }else{localStorage.removeItem(AUTO_KEY);activeAutoController?.abort();status('Automatic knowledge updates disabled. Existing saved notes remain available.')}
     renderStatus();
    });
   }
