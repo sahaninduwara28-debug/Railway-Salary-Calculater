@@ -100,7 +100,8 @@ async function main() {
   await new Promise((resolve) => setImmediate(resolve));
 
   assert.equal(elements.railwayDesignationOptions.children.length,
-    new Set(data.roles.map((role) => role.n)).size, 'Unique designation suggestions not loaded');
+    new Set(data.roles.flatMap((role) => [role.n, ...(Array.isArray(role.aliases) ? role.aliases : [])])).size,
+    'Unique designation suggestions and aliases not loaded');
   elements.p_designation.value = 'Basic Technician (Lineman)';
   elements.p_designation.dispatch('change');
   assert.equal(elements.p_railwayDesignationId.value, 'POST-BT-1');
