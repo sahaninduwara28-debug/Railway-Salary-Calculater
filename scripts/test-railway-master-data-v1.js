@@ -45,6 +45,24 @@ async function main() {
   const security = data.roles.find((role) => role.n === 'Railway Security Service – Male/Female');
   assert.ok(security && security.g.includes('Grade III'), 'Railway Security Grade III entry missing');
 
+  // Static integration checks: profile fields are wired into save/restore/preview.
+  const indexPath = path.join(__dirname, '..', 'www', 'index.html');
+  if (fs.existsSync(indexPath)) {
+    const html = fs.readFileSync(indexPath, 'utf8');
+    for (const id of ['p_railwaySubdepartment', 'p_railwayUnit', 'p_railwayServiceCategory',
+      'p_railwayGrade', 'p_railwayRecruitmentSchemeCode', 'p_railwayDesignationId']) {
+      assert.ok(html.includes('id="' + id + '"'), 'Profile field missing from index.html: ' + id);
+    }
+    assert.ok(html.includes('id="p_designation" list="railwayDesignationOptions"'),
+      'Existing free-text designation field was not preserved with suggestions');
+    assert.ok(html.includes('function profileError(p)'), 'Original profile validation function missing');
+    assert.ok(html.includes('const profileComplete=()=>'), 'Original profile completion gate missing');
+    assert.ok(html.includes('profilePhotoError(p)||profileError(p)||profileDobGenderError(p)'),
+      'Original required profile validation call changed');
+    assert.ok(html.includes('./js/railway-profile-master.js'), 'Profile helper script not loaded');
+    assert.ok(html.includes("['Service Grade',p.railwayGrade]"), 'Profile preview not wired to optional fields');
+  }
+
   // Minimal DOM harness verifies the profile helper's autofill safety behavior.
   function makeElement() {
     return {
