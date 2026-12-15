@@ -1895,7 +1895,7 @@ body.light #profileGate .profile-gate-step{color:#2565bb}
     <p class="subtle text-xs mb-3">Sally can check a fixed list of official Sri Lanka Railways, Transport Ministry and Public Administration sources when you ask. Public extracts can be saved locally for offline reference. No Salary Pro records are sent.</p>
     <label class="flex items-start gap-3 p-3 rounded-xl mb-3" style="background:var(--panel2);border:1px solid var(--line)">
      <input id="sallyResearchConsent" type="checkbox" class="mt-1" style="width:18px;height:18px;accent-color:var(--accent)">
-     <span class="text-xs"><b>Allow official-source research · නිල මූලාශ්‍ර පර්යේෂණයට අවසර දෙන්න</b><span class="block subtle mt-1">Off by default. Only approved public source URLs are fetched when you ask. If you also enable Optional Gemini Cloud AI, your general question and public document extracts may be sent to Google Gemini for a source-cited answer. No Salary Pro records are attached. You can turn this off or clear saved knowledge at any time.</span></span>
+     <span class="text-xs"><b>Allow official-source research · නිල මූලාශ්‍ර පර්යේෂණයට අවසර දෙන්න</b><span class="block subtle mt-1">Off by default. Only approved public source URLs are sent to Jina Reader for text extraction when you ask. If Optional Gemini Cloud AI is separately enabled, your general question and public document extracts may be sent to Google Gemini for a source-cited answer. No Salary Pro records are attached. You can turn this off or clear saved knowledge at any time.</span></span>
     </label>
     <div class="grid grid-cols-2 gap-2">
      <button class="btn" type="button" onclick="sallyQuick('Sri Lanka Railway salary overtime and leave rules')">🚆 Railway rules</button><button class="btn" type="button" onclick="sallyQuick('research online: railway electrification')">🌐 General research</button>
@@ -6203,10 +6203,9 @@ const SALLY_RAILWAY_ALLOWED_HOSTS=Object.freeze(['railway.gov.lk','www.transport
 let sallyRailwayResearchController=null;
 function sallyRailwayRulesIntent(query){
  const q=String(query||'');
- const railway=/sri\s*lanka\s*railways?|railway|දුම්රිය|ශ්‍රී\s*ලංකා\s*දුම්රිය/i.test(q);
  const topic=/salary|pay(?:ment|roll)?|wage|overtime|\bot\b|leave|holiday|allowance|වැටුප්?|පඩි|අතිකාල|නිවාඩු|දීමනා/i.test(q);
- const policy=/rule|regulation|circular|policy|entitle|eligib|rate|calculation|service code|establishments code|official|නීති|රීති|චක්‍රලේඛ|හිමිකම්|අයිතිය|අනුපාත|ගණනය|සේවා ව්‍යවස්ථා/i.test(q);
- return topic&&(railway||policy);
+ const policy=/rule|regulation|circular|policy|entitle|eligib|rate|scale|grade|annual|per year|per annum|calculat|service code|establishments code|official|නීති|රීති|චක්‍රලේඛ|හිමිකම්|අයිතිය|අනුපාත|ගණනය|වාර්ෂික|වසරකට|සේවා කාණ්ඩ|සේවා ව්‍යවස්ථා/i.test(q);
+ return topic&&policy;
 }
 function sallyOfficialRulesQuestionIsSafe(query){
  const q=String(query||'').trim();
