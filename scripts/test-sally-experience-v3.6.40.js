@@ -148,7 +148,7 @@ vm.runInContext(streamSource+'\nglobalThis.testStream=sallyGenerateStreamingRepl
  console.log('PASS Stop cancels pending App Check retry without bypassing App Check');
 
  /* Cloud request progress controls must be visible before an App Check wait. */
- const progressCloudStart=html.indexOf('async function sallyAskCloudAI(question){');
+ const progressCloudStart=html.indexOf('async function sallyAskCloudAI(question,researchContext=null){');
  const progressCloudEnd=html.indexOf('\n// ===== Sally Hybrid ML V1',progressCloudStart);
  const progressCloudSource=html.slice(progressCloudStart,progressCloudEnd);
  const progressIndex=progressCloudSource.indexOf('streamTarget=sallyCreateStreamingMessage()');
@@ -163,7 +163,7 @@ vm.runInContext(streamSource+'\nglobalThis.testStream=sallyGenerateStreamingRepl
  console.log('PASS Cloud progress/Stop controls appear before secure connection waits');
 
  /* Security and existing capabilities remain in their original guarded paths. */
- const cloudStart=html.indexOf('async function sallyAskCloudAI(question){');
+ const cloudStart=html.indexOf('async function sallyAskCloudAI(question,researchContext=null){');
  const cloudEnd=html.indexOf('\n// ===== Sally Hybrid ML V1',cloudStart);
  const cloud=html.slice(cloudStart,cloudEnd);
  assert.ok(cloud.includes('sallyCloudQuestionIsPrivate(question)'),'Cloud questions must still pass the personal-data filter');
