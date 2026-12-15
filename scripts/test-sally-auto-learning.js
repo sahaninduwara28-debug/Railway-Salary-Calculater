@@ -31,7 +31,11 @@ assert.ok(researchBlock.indexOf('sallyOfficialRulesQuestionIsSafe(query)')<resea
 assert.match(js,/useSaved\(query,saved\)/,'saved source knowledge must be reused for answers');
 assert.match(js,/history\.unshift\(/,'previous versions must be retained when source contents change');
 assert.match(js,/sourceType!=='railway-official'.*originalSaveKnowledge/s,'general knowledge saves must keep using the original saver');
-assert.match(js,/originalClearKnowledge\(\)/,'clearing memory must call the original clear handler without recursion');
+assert.match(js,/function clearKnowledgeWithAutoOff\(\)/,'clearing memory must use a non-recursive handler');
+assert.match(js,/Clear all Sally knowledge notes saved on this device/,'clearing memory must ask for confirmation');
+assert.match(js,/SALLY_KNOWLEDGE_KEY,AUTO_KEY,LAST_SUCCESS_KEY,LAST_ATTEMPT_KEY/,'clearing knowledge must also remove auto-learning metadata');
+assert.match(js,/activeAutoController\?\.abort\(\)/,'turning off consent must cancel an active automatic download');
+assert.match(js,/if\(failed===0\)localStorage\.setItem\(LAST_SUCCESS_KEY,done\)/,'partial updates must not be reported as fully successful');
 assert.match(js,/activeResearchController\?\.abort\(\)/,'Stop must cancel an active research fetch');
 assert.match(js,/SALLY_RAILWAY_RULE_SOURCES/,'only the existing approved official source list can be refreshed');
 assert.match(js,/navigator\.onLine===false/,'offline mode must not start network refreshes');
