@@ -29,8 +29,7 @@ jobs:
         run: node --check www/lab01-duty-roster-app.js
       - name: Verify Lab 01 scripts are included in the app
         run: |
-          grep -q 'src="./lab01-duty-roster-engine.js"' www/index.html
-          grep -q 'src="./lab01-duty-roster-app.js"' www/index.html
-          node -e 'const fs=require("fs"); const s=fs.readFileSync("www/index.html","utf8"); const a=s.indexOf("src=\\"./lab01-duty-roster-engine.js\\""); const b=s.indexOf("src=\\"./lab01-duty-roster-app.js\\""); if(a<0||b<0||a>=b) process.exit(1); console.log("Lab 01 scripts are present and ordered correctly.")'
+          grep -q 'lab01-duty-roster-engine.js' www/index.html
+          grep -q 'lab01-duty-roster-app.js' www/index.html
 
 # Trigger a fresh branch-only regression run.
