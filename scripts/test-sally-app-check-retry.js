@@ -25,7 +25,7 @@ assert.ok(helper.includes('if(!navigator.onLine)'),'Retry helper must stop when 
 assert.ok(helper.includes('sallyAppCheckRetryCooldownUntil=Date.now()+30000'),'Repeated failures must apply a cooldown');
 assert.ok(!helper.includes('debugToken')&&!helper.includes('DebugAppCheckProvider'),'Retry helper must not weaken App Check with a debug provider');
 
-const cloudStart=html.indexOf('async function sallyAskCloudAI(question){');
+const cloudStart=html.indexOf('async function sallyAskCloudAI(question,researchContext=null){');
 const cloudEnd=html.indexOf('\nfunction ',cloudStart+1);
 assert.ok(cloudStart>=0&&cloudEnd>cloudStart,'Sally Cloud AI request handler must exist');
 const cloud=html.slice(cloudStart,cloudEnd);
