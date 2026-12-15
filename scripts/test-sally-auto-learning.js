@@ -6,6 +6,7 @@ const assert=require('node:assert/strict');
 const root=path.join(__dirname,'..');
 const html=fs.readFileSync(path.join(root,'www','index.html'),'utf8');
 const js=fs.readFileSync(path.join(root,'www','sally-auto-learning.js'),'utf8');
+require('node:child_process').execFileSync(process.execPath,['--check',path.join(root,'www','sally-auto-learning.js')],{stdio:'pipe'});
 
 assert.match(html,/<input id="sallyAutoLearnToggle" type="checkbox"[^>]*disabled/,'automatic learning must be opt-in and disabled by default');
 assert.match(html,/<script src="\.\/sally-auto-learning\.js"><\/script>/,'auto-learning module must be loaded after the inline app');
@@ -25,6 +26,8 @@ assert.match(js,/document\.addEventListener\('visibilitychange'/,'refresh should
 assert.match(js,/window\.addEventListener\('online'/,'refresh should retry when connectivity returns');
 assert.match(js,/setInterval\(maybeRefresh,6\s*\*\s*60\s*\*\s*60\s*\*\s*1000\)/,'active sessions should periodically check whether a refresh is due');
 assert.match(js,/findSavedForQuestion\(query\)/,'questions must look up saved official knowledge before network retrieval');
+const researchBlock=js.slice(js.indexOf('async function research(query){'),js.indexOf('function init(){'));
+assert.ok(researchBlock.indexOf('sallyOfficialRulesQuestionIsSafe(query)')<researchBlock.indexOf('findSavedForQuestion(query)'),'personal data must be screened before cached memory can reach Cloud AI');
 assert.match(js,/useSaved\(query,saved\)/,'saved source knowledge must be reused for answers');
 assert.match(js,/history\.unshift\(/,'previous versions must be retained when source contents change');
 assert.match(js,/sourceType!=='railway-official'.*originalSaveKnowledge/s,'general knowledge saves must keep using the original saver');
