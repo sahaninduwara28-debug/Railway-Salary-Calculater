@@ -76,7 +76,7 @@
         confirmed:checked('otAdvisorRateConfirmed'),
         countableHours:number('otAdvisorCountableHours'),
         monthlyHoursBefore:number('otAdvisorMonthlyHoursBefore'),
-        standby:checked('otAdvisorStandby'),
+        standby:read('otAdvisorStandby') === 'yes',
         secretaryExceptionConfirmed:checked('otAdvisorSecretaryException')
       });
       const deferred = result.deferred
