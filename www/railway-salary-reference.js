@@ -137,10 +137,9 @@
   function normaliseDesignationName(value) {
     return clean(value).normalize('NFKC').toLocaleLowerCase()
       .replace(/[(){}.,;:_-]+/g, ' ')
-      .replace(/\\//g, ' ')
-      .replace(/\\s+/g, ' ').trim();
+      .replace(/\//g, ' ')
+      .replace(/\s+/g, ' ').trim();
   }
-
   function matchProfileDesignation(database, profile) {
     const p = profile || {};
     const byId = findRole(database, clean(p.railwayDesignationId));
