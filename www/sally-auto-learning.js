@@ -1,4 +1,4 @@
-/* Sally V3.6.43 — opt-in official-source auto-learning.
+/* Sally V3.6.44 — reliable opt-in official-source auto-learning.
  * Runs only while the app page is active or when it is opened/foregrounded.
  * Stores public official extracts locally; never reads or uploads Salary Pro records.
  */
