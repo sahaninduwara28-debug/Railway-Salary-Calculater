@@ -6182,7 +6182,7 @@ function sallyShowKnowledge(q){
  if(!items.length){sallyReply(q,'තවම Sallyගේ දැනුම් මතකයේ සුරැකි සටහන් නැහැ. Internet Research සක්‍රිය කර “අන්තර්ජාලයෙන් [මාතෘකාව] සොයන්න” කියන්න.','Sally has no saved knowledge notes yet. Enable Internet Research and ask “research online: [topic]”.');return}
  const node=sallyAddMessage('assistant',sallyIsSinhala(q)?'Sallyගේ උපාංගයේ සුරැකි දැනුම ('+items.length+')':'Sally’s saved device knowledge ('+items.length+')');
  if(!node)return;
- items.forEach(item=>{const card=document.createElement('div');card.className='sally-knowledge-item p-2 mt-2 rounded-xl';card.style.border='1px solid var(--line)';const title=document.createElement('b');title.textContent=item.title;const body=document.createElement('p');body.className='text-xs mt-1';body.textContent=String(item.extract).slice(0,650);const meta=document.createElement('p');meta.className='sally-meta mt-1';meta.textContent='Wikipedia · '+(item.language||'en')+' · saved '+(item.savedAt?new Date(item.savedAt).toLocaleDateString():'');const link=document.createElement('a');link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open source ↗';link.className='text-xs underline';card.append(title,body,meta,link);node.appendChild(card)})
+ items.forEach(item=>{const card=document.createElement('div');card.className='sally-knowledge-item p-2 mt-2 rounded-xl';card.style.border='1px solid var(--line)';const title=document.createElement('b');title.textContent=item.title;const body=document.createElement('p');body.className='text-xs mt-1';body.textContent=String(item.extract).slice(0,650);const meta=document.createElement('p');meta.className='sally-meta mt-1';meta.textContent=(item.sourceType==='railway-official'?'Sri Lanka official source':'Wikipedia')+' · '+(item.language||'en')+' · saved '+(item.savedAt?new Date(item.savedAt).toLocaleDateString():'');const link=document.createElement('a');link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open source ↗';link.className='text-xs underline';card.append(title,body,meta,link);node.appendChild(card)})
 }
 function sallyFindSavedKnowledge(query){
  const terms=String(query||'').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(x=>x.length>2);
@@ -6196,6 +6196,7 @@ const SALLY_RAILWAY_RULE_SOURCES=Object.freeze([
  {id:'railway-laws',title:'Sri Lanka Railways — Acts, Ordinances, Gazettes and Circulars',url:'https://railway.gov.lk/web/index.php?Itemid=239&id=727&lang=en&option=com_content&view=article',category:'railway',note:'Official Railway legal instruments and circular listing.'},
  {id:'railway-admin',title:'Ministry of Transport — Railway Administration',url:'https://www.transport.gov.lk/web/index.php?Itemid=125&id=11&lang=en&option=com_content&view=article',category:'railway',note:'Official description of Railway Administration responsibilities, including overtime and incentive administration.'},
  {id:'establishments-code',title:'Establishments Code Volume I — updated to 31 December 2022',url:'https://www.pubad.gov.lk/web/images/contents/e_code/establishments-code-volume-i-2013-updated-2022-12-31-e.pdf',category:'salary-overtime-leave',note:'General public-service provisions; applicability to a particular Railway service category must be verified.'},
+ {id:'pubad-establishments-updates',title:'Public Administration — Establishments Code amendments and circulars index',url:'https://pubad.gov.lk/web/index.php?catid=20&id=45%3Aestablishments-code&lang=en&option=com_content&view=article',category:'salary-overtime-leave',note:'Official index for chapter-specific circular amendments; check it for updates after the printed Code edition.'},
  {id:'pa-circular-10-2025',title:'Public Administration Circular 10/2025 — Revision of Salaries of the Public Service',url:'https://pubad.gov.lk/web/images/circulars/2025/E/1742897449-10-2025-e.pdf',category:'salary-overtime',note:'2025 public-service salary revision and overtime-pay provisions; verify the exact applicable Railway salary group and any special approval.'}
 ]);
 const SALLY_RAILWAY_ALLOWED_HOSTS=Object.freeze(['railway.gov.lk','www.transport.gov.lk','www.pubad.gov.lk','pubad.gov.lk']);
@@ -6222,7 +6223,7 @@ function sallyRailwaySourcesForQuestion(query){
  const needsOT=/overtime|\bot\b|අතිකාල/i.test(q);
  const needsLeave=/leave|holiday|නිවාඩු/i.test(q);
  const ids=['railway-laws','railway-admin'];
- if(needsSalary||needsOT||needsLeave)ids.push('establishments-code');
+ if(needsSalary||needsOT||needsLeave)ids.push('establishments-code','pubad-establishments-updates');
  if(needsSalary||needsOT)ids.push('pa-circular-10-2025');
  return SALLY_RAILWAY_RULE_SOURCES.filter(source=>ids.includes(source.id));
 }
