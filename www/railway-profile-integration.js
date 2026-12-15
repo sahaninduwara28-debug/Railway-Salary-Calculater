@@ -76,8 +76,8 @@
     const divWrap=$(prefix+'RailwayDivisionWrap'),roleWrap=$(prefix+'RailwayDesignationWrap');
     if(!org){
       divWrap.innerHTML='';
-      if(s.orgName){
-        roleWrap.innerHTML=field(prefix,'Designation','Designation / තනතුර',s.designationName,'Custom organisation හෝ legacy designation එකක් සඳහා manually ඇතුළත් කරන්න.');
+      if(s.orgName||s.designationName){
+        roleWrap.innerHTML=field(prefix,'Designation','Designation / තනතුර',s.designationName,'Sub Department / Unit එකක් තෝරා නැතිනම් මෙහි පැරණි හෝ custom තනතුර manually ඇතුළත් කළ හැකියි.');
         bind(prefix,'Designation',v=>{s.designationId=v?'CUSTOM':'';s.designationName=v;s.categoryId='';s.categoryName='';s.grade='';setLegacy(prefix,v);renderCategoryGrade(prefix,null)});
       }else{
         roleWrap.innerHTML='<div class="railway-profile-field"><label>Designation / තනතුර</label><input disabled placeholder="Select a Sub Department or Unit first"></div>';
@@ -134,6 +134,7 @@
     s.categoryName=clean(v.railwayServiceCategoryName);
     s.grade=clean(v.railwayGrade);
     if(s.orgId&&!data.organisations.some(x=>x.id===s.orgId))s.orgId='';
+    if(!s.orgId&&s.orgName){const restoredOrg=getOrg(s.orgName);if(restoredOrg){s.orgId=restoredOrg.id;s.orgType=restoredOrg.type;}}
     const orgList=data.organisations.map(x=>({name:x.name+(x.type==='candidate'?' · candidate':x.type==='unit'?' · Unit':'')}));
     const validOrgValues=new Set(orgList.map(x=>x.name));
     const orgField=$(prefix+'RailwayOrg');
