@@ -10,7 +10,7 @@
   const forms = Object.create(null);
   const getProfile = () => { try { return typeof state !== 'undefined' && state.profile || {}; } catch (_) { return {}; } };
   const getState = prefix => forms[prefix] || (forms[prefix] = {
-    orgId:'',orgName:'',orgType:'',division:'',divisionDetail:'',
+    orgId:'',orgName:'',orgType:'',orgQuery:'',division:'',divisionDetail:'',
     designationId:'',designationName:'',designationQuery:'',
     categoryId:'',categoryName:'',categoryManual:false,grade:'',gradeManual:false
   });
@@ -99,10 +99,31 @@
     unmapped.forEach(x=>list.push({value:x.id,label:x.name+' · වෙනම සමූහය'}));
     return list;
   }
+  function filterOrganisationItems(items,query,selectedId){
+    const needle=clean(query).toLocaleLowerCase();
+    if(!needle)return items.slice();
+    const filtered=items.filter(item=>{
+      const org=getOrgById(item.value);
+      const searchText=[item.label,org&&org.name,org&&org.si].filter(Boolean).join(' ').toLocaleLowerCase();
+      return searchText.includes(needle);
+    });
+    if(selectedId&&!filtered.some(item=>item.value===selectedId)){
+      const selected=items.find(item=>item.value===selectedId);
+      if(selected)filtered.unshift({...selected,label:selected.label+' · selected'});
+    }
+    return filtered;
+  }
   function renderOrg(prefix){
     const s=getState(prefix),wrap=$(prefix+'RailwayOrgWrap');
     if(!wrap)return;
-    wrap.innerHTML=selectField(prefix,'Org','Sub Department / Unit / උප දෙපාර්තමේන්තුව',s.orgId,organisationItems(),'නිල ව්‍යුහයේ තහවුරු කළ උප දෙපාර්තමේන්තු සහ Units මෙහි ඇත.','Sub Department / Unit තෝරන්න');
+    const allItems=organisationItems();
+    wrap.innerHTML=field(prefix,'OrgSearch','Search Sub Department / Unit / උප දෙපාර්තමේන්තුව',s.orgQuery,'Type in English or Sinhala to search','search')+
+      selectField(prefix,'Org','Sub Department / Unit / උප දෙපාර්තමේන්තුව',s.orgId,filterOrganisationItems(allItems,s.orgQuery,s.orgId),'නිල ව්‍යුහයේ තහවුරු කළ උප දෙපාර්තමේන්තු සහ Units මෙහි ඇත.','Sub Department / Unit තෝරන්න');
+    const search=$(prefix+'RailwayOrgSearch');
+    if(search)search.addEventListener('input',()=>{
+      s.orgQuery=search.value;
+      setOptions(prefix+'RailwayOrg',filterOrganisationItems(allItems,s.orgQuery,s.orgId),s.orgId,'Sub Department / Unit තෝරන්න');
+    });
     const el=$(prefix+'RailwayOrg');
     if(el)el.addEventListener('change',()=>selectOrg(prefix,el.value));
   }

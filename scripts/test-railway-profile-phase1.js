@@ -66,7 +66,10 @@ assert.equal(storeKeeper.home,'DEP-06','Store Keeper stays in the Stores area on
 const unknownGradeRoles=data.designations.filter(x=>x.evidenceStatus==='category_only'||x.evidenceStatus==='user_suggested_unverified');
 assert.ok(unknownGradeRoles.length>=5,'Keep some roles grade-pending rather than guessing');
 assert.ok(integration.includes("const MANUAL_GRADES = ['Grade V','Grade IV','Grade III','Grade II','Grade I'"),'Manual grade fallback must include Grade V and IV without claiming verification');
-assert.ok(integration.includes("selectField(prefix,'Org'"),'Sub Department must use a styled select box');
+assert.ok(integration.includes("field(prefix,'OrgSearch'"),'Sub Department / Unit must have a dedicated search input');
+assert.ok(integration.includes('function filterOrganisationItems(items,query,selectedId)'), 'Sub Department search must filter its selector');
+assert.ok(integration.includes('org&&org.si'), 'Sub Department search must support Sinhala organisation names');
+assert.ok(integration.includes("selectField(prefix,'Org'"),'Sub Department results must remain selectable in a native select box');
 assert.ok(integration.includes("selectField(prefix,'Division'"),'Office / Depot / Workshop must use a select box');
 assert.ok(integration.includes('DesignationSearch'),'Designation list must have a search field');
 assert.ok(integration.includes('railwayWorkplaceDetail'),'Optional workplace detail must be retained');
