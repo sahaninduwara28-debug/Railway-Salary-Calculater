@@ -143,6 +143,7 @@
  }
 
  async function research(query){
+  if(!sallyOfficialRulesQuestionIsSafe(query)){sallyReply(query,'මෙය පුද්ගලික වැටුප්/සේවා තොරතුරු හෝ හඳුනාගැනීමේ අංක ඇතුළත් විය හැකි නිසා Online Research වෙත යවන්නේ නැහැ. පුද්ගලික වාර්තා Offline Sally තුළම බලන්න.','This may contain personal payroll/service details or identifiers, so it will not be sent for online research. Check personal records using Offline Sally.');return}
   const saved=findSavedForQuestion(query);
   const fresh=saved.length&&saved.every(x=>Date.now()-timestamp(x.lastCheckedAt||x.retrievedAt||x.savedAt)<UPDATE_INTERVAL_MS);
   if(saved.length&&(fresh||autoAllowed()||!researchAllowed()||navigator.onLine===false)){useSaved(query,saved);return}
