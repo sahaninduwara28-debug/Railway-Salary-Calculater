@@ -91,6 +91,8 @@ jobs:
 
       - name: Run Railway Master Data Phase 1 profile cascade regression tests
         run: node scripts/test-railway-profile-phase1.js
+      - name: Run Railway Research Reference regression tests
+        run: node scripts/test-railway-research-reference.js
 
       - name: Run offline NIC profile autofill regression tests
         run: node scripts/test-profile-nic-autofill.js
