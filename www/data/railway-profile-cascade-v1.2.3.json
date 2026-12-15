@@ -135,6 +135,14 @@
       "type": "unit",
       "status": "verified_in_org_chart",
       "divisions": []
+    },
+    {
+      "id": "ORG-UNASSIGNED",
+      "name": "Other / Department Not Confirmed",
+      "si": "වෙනත් / අංශය තහවුරු කර නැත",
+      "type": "unmapped",
+      "status": "department_mapping_pending",
+      "divisions": []
     }
   ],
   "designations": [
@@ -272,8 +280,13 @@
       "category": "Management Assistant Technical Segment 02",
       "grades": [
         "Training Period",
-        "Grade III"
-      ]
+        "Grade III",
+        "Grade II",
+        "Grade I"
+      ],
+      "gradeEvidenceStatus": "base_scheme_ladder_current_amendments_pending",
+      "gradeNote": "The approved 2017 MT-02 base SOR contains Grade III → Grade II → Grade I progression. The current consolidated amended scheme still needs clause-level confirmation; verify the grade from the employee's service record.",
+      "sourceNote": "MT-02 approved SOR 2017; Gazette No.2214 (05.02.2021) for Electrical/Mechanical entry conditions; Gazette No.2514 (06.11.2026) for Mechanical entry; current Electrical amendment attachment not fully verified."
     },
     {
       "id": "POST-RTMA-ELEC",
@@ -283,8 +296,13 @@
       "category": "Management Assistant Technical Segment 02",
       "grades": [
         "Training Period",
-        "Grade III"
-      ]
+        "Grade III",
+        "Grade II",
+        "Grade I"
+      ],
+      "gradeEvidenceStatus": "base_scheme_ladder_current_amendments_pending",
+      "gradeNote": "The approved 2017 MT-02 base SOR contains Grade III → Grade II → Grade I progression. The current consolidated amended scheme still needs clause-level confirmation; verify the grade from the employee's service record.",
+      "sourceNote": "MT-02 approved SOR 2017; Gazette No.2214 (05.02.2021) for Electrical/Mechanical entry conditions; Gazette No.2514 (06.11.2026) for Mechanical entry; current Electrical amendment attachment not fully verified."
     },
     {
       "id": "POST-CHIEF-MECH-ENGINEER",
@@ -431,6 +449,588 @@
       "grades": [
         "Grade III"
       ]
+    },
+    {
+      "id": "POST-BT-1",
+      "name": "Basic Technician (Lineman)",
+      "home": "ORG-UNASSIGNED",
+      "categoryId": "SC-MT-03",
+      "category": "Management Assistant Technical Segment 03",
+      "grades": [
+        "Training Period",
+        "Grade III"
+      ],
+      "evidenceStatus": "gazette_verified",
+      "gradeNote": "Grade III after the training period and successful written/practical assessment.",
+      "sourceNote": "Gazette No.2515, 13.11.2026; MT-01 / Management Assistant Technical Segment 03. Sub-department home is not specified."
+    },
+    {
+      "id": "POST-BT-2",
+      "name": "Basic Technician (Carpenter)",
+      "home": "ORG-UNASSIGNED",
+      "categoryId": "SC-MT-03",
+      "category": "Management Assistant Technical Segment 03",
+      "grades": [
+        "Training Period",
+        "Grade III"
+      ],
+      "evidenceStatus": "gazette_verified",
+      "gradeNote": "Grade III after the training period and successful written/practical assessment.",
+      "sourceNote": "Gazette No.2515, 13.11.2026; MT-01 / Management Assistant Technical Segment 03. Sub-department home is not specified."
+    },
+    {
+      "id": "POST-BT-3",
+      "name": "Basic Technician (Mason)",
+      "home": "ORG-UNASSIGNED",
+      "categoryId": "SC-MT-03",
+      "category": "Management Assistant Technical Segment 03",
+      "grades": [
+        "Training Period",
+        "Grade III"
+      ],
+      "evidenceStatus": "gazette_verified",
+      "gradeNote": "Grade III after the training period and successful written/practical assessment.",
+      "sourceNote": "Gazette No.2515, 13.11.2026; MT-01 / Management Assistant Technical Segment 03. Sub-department home is not specified."
+    },
+    {
+      "id": "POST-BT-4",
+      "name": "Basic Technician (Painter)",
+      "home": "ORG-UNASSIGNED",
+      "categoryId": "SC-MT-03",
+      "category": "Management Assistant Technical Segment 03",
+      "grades": [
+        "Training Period",
+        "Grade III"
+      ],
+      "evidenceStatus": "gazette_verified",
+      "gradeNote": "Grade III after the training period and successful written/practical assessment.",
+      "sourceNote": "Gazette No.2515, 13.11.2026; MT-01 / Management Assistant Technical Segment 03. Sub-department home is not specified."
+    },
+    {
+      "id": "POST-BT-5",
+      "name": "Basic Technician (Tinker)",
+      "home": "ORG-UNASSIGNED",
+      "categoryId": "SC-MT-03",
+      "category": "Management Assistant Technical Segment 03",
+      "grades": [
+        "Training Period",
+        "Grade III"
+      ],
+      "evidenceStatus": "gazette_verified",
+      "gradeNote": "Grade III after the training period and successful written/practical assessment.",
+      "sourceNote": "Gazette No.2515, 13.11.2026; MT-01 / Management Assistant Technical Segment 03. Sub-department home is not specified."
+    },
+    {
+      "id": "POST-BT-6",
+      "name": "Basic Technician (Trimmer)",
+      "home": "ORG-UNASSIGNED",
+      "categoryId": "SC-MT-03",
+      "category": "Management Assistant Technical Segment 03",
+      "grades": [
+        "Training Period",
+        "Grade III"
+      ],
+      "evidenceStatus": "gazette_verified",
+      "gradeNote": "Grade III after the training period and successful written/practical assessment.",
+      "sourceNote": "Gazette No.2515, 13.11.2026; MT-01 / Management Assistant Technical Segment 03. Sub-department home is not specified."
+    },
+    {
+      "id": "POST-BT-7",
+      "name": "Basic Technician (Moulder)",
+      "home": "ORG-UNASSIGNED",
+      "categoryId": "SC-MT-03",
+      "category": "Management Assistant Technical Segment 03",
+      "grades": [
+        "Training Period",
+        "Grade III"
+      ],
+      "evidenceStatus": "gazette_verified",
+      "gradeNote": "Grade III after the training period and successful written/practical assessment.",
+      "sourceNote": "Gazette No.2515, 13.11.2026; MT-01 / Management Assistant Technical Segment 03. Sub-department home is not specified."
+    },
+    {
+      "id": "POST-BT-8",
+      "name": "Basic Technician (Progress)",
+      "home": "ORG-UNASSIGNED",
+      "categoryId": "SC-MT-03",
+      "category": "Management Assistant Technical Segment 03",
+      "grades": [
+        "Training Period",
+        "Grade III"
+      ],
+      "evidenceStatus": "gazette_verified",
+      "gradeNote": "Grade III after the training period and successful written/practical assessment.",
+      "sourceNote": "Gazette No.2515, 13.11.2026; MT-01 / Management Assistant Technical Segment 03. Sub-department home is not specified."
+    },
+    {
+      "id": "POST-BT-9",
+      "name": "Basic Technician (Blacksmith)",
+      "home": "ORG-UNASSIGNED",
+      "categoryId": "SC-MT-03",
+      "category": "Management Assistant Technical Segment 03",
+      "grades": [
+        "Training Period",
+        "Grade III"
+      ],
+      "evidenceStatus": "gazette_verified",
+      "gradeNote": "Grade III after the training period and successful written/practical assessment.",
+      "sourceNote": "Gazette No.2515, 13.11.2026; MT-01 / Management Assistant Technical Segment 03. Sub-department home is not specified."
+    },
+    {
+      "id": "POST-DRAUGHT-1",
+      "name": "Draughtsman (Civil)",
+      "home": "ORG-UNASSIGNED",
+      "categoryId": "SC-MN-03-TECH",
+      "category": "Supervisory Management Assistant – Technical Service Category",
+      "grades": [
+        "Training Grade",
+        "Grade III"
+      ],
+      "evidenceStatus": "gazette_verified",
+      "gradeNote": "Training Grade then Grade III after successful training assessment.",
+      "sourceNote": "Gazette No.2515, 13.11.2026. Department mapping not specified in profile research."
+    },
+    {
+      "id": "POST-DRAUGHT-2",
+      "name": "Draughtsman (Signaling)",
+      "home": "ORG-UNASSIGNED",
+      "categoryId": "SC-MN-03-TECH",
+      "category": "Supervisory Management Assistant – Technical Service Category",
+      "grades": [
+        "Training Grade",
+        "Grade III"
+      ],
+      "evidenceStatus": "gazette_verified",
+      "gradeNote": "Training Grade then Grade III after successful training assessment.",
+      "sourceNote": "Gazette No.2515, 13.11.2026. Department mapping not specified in profile research."
+    },
+    {
+      "id": "POST-DRAUGHT-3",
+      "name": "Draughtsman (Mechanical)",
+      "home": "ORG-UNASSIGNED",
+      "categoryId": "SC-MN-03-TECH",
+      "category": "Supervisory Management Assistant – Technical Service Category",
+      "grades": [
+        "Training Grade",
+        "Grade III"
+      ],
+      "evidenceStatus": "gazette_verified",
+      "gradeNote": "Training Grade then Grade III after successful training assessment.",
+      "sourceNote": "Gazette No.2515, 13.11.2026. Department mapping not specified in profile research."
+    },
+    {
+      "id": "POST-INSTRUCTOR",
+      "name": "Instructor",
+      "home": "ORG-UNASSIGNED",
+      "categoryId": "SC-MN-03-NONTECH",
+      "category": "Supervisory Management Assistant – Non-Technological Service Category",
+      "grades": [
+        "Grade III"
+      ],
+      "evidenceStatus": "gazette_verified",
+      "gradeNote": "Grade III recruitment notice; no wider grade ladder inferred.",
+      "sourceNote": "Sri Lanka Railways / Gazette recruitment evidence; MN-03 non-technological category."
+    },
+    {
+      "id": "POST-WELFARE",
+      "name": "Welfare Officer",
+      "home": "ORG-UNASSIGNED",
+      "categoryId": "SC-MN-01",
+      "category": "Management Assistant Non-Technical Segment 02",
+      "grades": [
+        "Grade III",
+        "Grade II",
+        "Grade I"
+      ],
+      "evidenceStatus": "category_grade_verified",
+      "gradeNote": "Circular crosswalk records Welfare Officer Grades I–III; use appointment record to select the actual grade.",
+      "sourceNote": "Management Assistant Non-Technical Segment 02; PA Circular 10/2025 category crosswalk."
+    },
+    {
+      "id": "POST-OFFICE-WORK-ASSISTANT",
+      "name": "Office Work Assistant",
+      "home": "ORG-UNASSIGNED",
+      "categoryId": "SC-PRIMARY-NONTECH",
+      "category": "Primary Non-Technical Service Category",
+      "grades": [],
+      "evidenceStatus": "category_only",
+      "gradeNote": "Individual grade not verified; enter only the grade shown on the appointment/service record.",
+      "sourceNote": "Official Sri Lanka Railways recruitment procedure index lists this role under Primary Non-Technical."
+    },
+    {
+      "id": "POST-WATCHMAN",
+      "name": "Watchman",
+      "home": "ORG-UNASSIGNED",
+      "categoryId": "SC-PRIMARY-NONTECH",
+      "category": "Primary Non-Technical Service Category",
+      "grades": [],
+      "evidenceStatus": "category_only",
+      "gradeNote": "Individual grade not verified; enter only the grade shown on the appointment/service record.",
+      "sourceNote": "Official Sri Lanka Railways recruitment procedure index lists this role under Primary Non-Technical."
+    },
+    {
+      "id": "POST-BUNGALOW-ASST",
+      "name": "Bungalow Assistant",
+      "home": "ORG-UNASSIGNED",
+      "categoryId": "SC-PRIMARY-NONTECH",
+      "category": "Primary Non-Technical Service Category",
+      "grades": [
+        "Grade III"
+      ],
+      "evidenceStatus": "index_grade_verified",
+      "gradeNote": "Grade III is supported by the official grouped Primary Non-Technical notice; salary mapping remains pending.",
+      "sourceNote": "Sri Lanka Railways official recruitment index; full current approved scheme remains to be checked."
+    },
+    {
+      "id": "POST-RAILWAY-WORK-ASSISTANT",
+      "name": "Railway Work Assistant",
+      "home": "ORG-UNASSIGNED",
+      "categoryId": "SC-PRIMARY-NONTECH",
+      "category": "Primary Non-Technical Service Category",
+      "grades": [
+        "Grade III"
+      ],
+      "evidenceStatus": "index_grade_verified",
+      "gradeNote": "Grade III is supported by the official grouped Primary Non-Technical notice; salary mapping remains pending.",
+      "sourceNote": "Sri Lanka Railways official recruitment index."
+    },
+    {
+      "id": "POST-WOMENS-REST-ROOM-ATTENDANT",
+      "name": "Women's Rest Room Attendant",
+      "home": "ORG-UNASSIGNED",
+      "categoryId": "SC-PRIMARY-NONTECH",
+      "category": "Primary Non-Technical Service Category",
+      "grades": [
+        "Grade III"
+      ],
+      "evidenceStatus": "index_grade_verified",
+      "gradeNote": "Grade III is supported by the official grouped Primary Non-Technical notice; salary mapping remains pending.",
+      "sourceNote": "Sri Lanka Railways official recruitment index."
+    },
+    {
+      "id": "POST-MUSEUM-SUPT",
+      "name": "Museum Superintendent",
+      "home": "ORG-UNASSIGNED",
+      "categoryId": "SC-MN-04",
+      "category": "Associate Officer Service Category",
+      "grades": [],
+      "evidenceStatus": "category_only",
+      "gradeNote": "Grade not verified; do not copy the Procurement Officer grade.",
+      "sourceNote": "Official Railway recruitment procedure index; MN-04 / Associate Officer category."
+    },
+    {
+      "id": "POST-CURATOR",
+      "name": "Curator",
+      "home": "ORG-UNASSIGNED",
+      "categoryId": "SC-MN-04",
+      "category": "Associate Officer Service Category",
+      "grades": [],
+      "evidenceStatus": "category_only",
+      "gradeNote": "Grade not verified; do not copy the Procurement Officer grade.",
+      "sourceNote": "Official Railway recruitment procedure index; MN-04 / Associate Officer category."
+    },
+    {
+      "id": "POST-PROCUREMENT-OFFICER",
+      "name": "Procurement Officer",
+      "home": "ORG-UNASSIGNED",
+      "categoryId": "SC-MN-04",
+      "category": "Associate Officer Service Category",
+      "grades": [
+        "Grade III"
+      ],
+      "evidenceStatus": "gazette_verified",
+      "gradeNote": "Grade III and MN 4 - 2025 are stated in the 2026 recruitment Gazette.",
+      "sourceNote": "Gazette No.2509, 02.10.2026; Associate Officer Service Category."
+    },
+    {
+      "id": "POST-TRANSPORT-COSTING-OFFICER",
+      "name": "Transport Costing Officer",
+      "home": "ORG-UNASSIGNED",
+      "categoryId": "SC-MN-04",
+      "category": "Associate Officer Service Category",
+      "grades": [
+        "Grade III"
+      ],
+      "evidenceStatus": "gazette_verified",
+      "gradeNote": "Grade III recruitment and Associate Officer category confirmed.",
+      "sourceNote": "Gazette No.2502, 14.08.2026, amended by Gazette No.2509, 02.10.2026."
+    },
+    {
+      "id": "POST-TRAFFIC-COSTING-OFFICER",
+      "name": "Traffic Costing Officer",
+      "home": "ORG-UNASSIGNED",
+      "categoryId": null,
+      "category": null,
+      "grades": [],
+      "evidenceStatus": "feeder_post_verified",
+      "gradeNote": "Grade and current salary mapping not verified; do not merge with Transport Costing Officer.",
+      "sourceNote": "Gazette No.2321 (2023) identifies this as a separate feeder post for Assistant Director (Cost)."
+    },
+    {
+      "id": "POST-RP-SECURITY",
+      "name": "Railway Security Service – Male/Female",
+      "home": "ORG-UNASSIGNED",
+      "categoryId": "SC-RAILWAY-SECURITY",
+      "category": "Police and Regulatory Service Category – Railway Security Service",
+      "grades": [
+        "Grade III"
+      ],
+      "evidenceStatus": "gazette_verified",
+      "gradeNote": "Grade III confirmed for entry-level Male/Female roles only.",
+      "sourceNote": "Gazette No.2504, 28.08.2026."
+    },
+    {
+      "id": "POST-RP-SERGEANT",
+      "name": "Railway Security Service Sergeant",
+      "home": "ORG-UNASSIGNED",
+      "categoryId": "SC-RAILWAY-SECURITY",
+      "category": "Police and Regulatory Service Category – Railway Security Service",
+      "grades": [],
+      "evidenceStatus": "category_only",
+      "gradeNote": "Grade/salary mapping not verified for Railway Sergeant.",
+      "sourceNote": "Official Railway recruitment procedure index; keep separate from entry Security Male/Female."
+    },
+    {
+      "id": "POST-RP-SI",
+      "name": "Railway Security Service Sub Inspector",
+      "home": "ORG-UNASSIGNED",
+      "categoryId": "SC-RAILWAY-SECURITY",
+      "category": "Police and Regulatory Service Category – Railway Security Service",
+      "grades": [],
+      "evidenceStatus": "category_only",
+      "gradeNote": "Grade/salary mapping not verified for Railway Sub Inspector.",
+      "sourceNote": "Official Railway recruitment procedure index."
+    },
+    {
+      "id": "POST-ASST-SUPT-COMM-TRANS",
+      "name": "Assistant Superintendent (Commercial / Transportation)",
+      "home": "ORG-UNASSIGNED",
+      "categoryId": "SC-EXECUTIVE",
+      "category": "Executive Service Category – Sri Lanka Railways",
+      "grades": [
+        "Grade III"
+      ],
+      "evidenceStatus": "gazette_verified",
+      "gradeNote": "Grade III recruitment evidence; salary category crosswalk is distinct from a direct scale.",
+      "sourceNote": "Railway Gazette/service-category research; Executive Service Category."
+    },
+    {
+      "id": "POST-ASST-TRANSPORT-ENERGY",
+      "name": "Assistant Transportation Superintendent (Energy Conservation)",
+      "home": "ORG-UNASSIGNED",
+      "categoryId": "SC-EXECUTIVE",
+      "category": "Executive Service Category – Sri Lanka Railways",
+      "grades": [
+        "Grade III"
+      ],
+      "evidenceStatus": "gazette_verified",
+      "gradeNote": "Grade III role-specific Gazette evidence; salary code should follow verified category crosswalk only.",
+      "sourceNote": "Gazette No.2128 (2019) plus current service-category crosswalk research."
+    },
+    {
+      "id": "POST-ASST-TRANSPORT-MECH",
+      "name": "Assistant Transportation Superintendent (Mechanical)",
+      "home": "ORG-UNASSIGNED",
+      "categoryId": "SC-EXECUTIVE",
+      "category": "Executive Service Category – Sri Lanka Railways",
+      "grades": [
+        "Grade III"
+      ],
+      "evidenceStatus": "gazette_verified",
+      "gradeNote": "Grade III role-specific Gazette evidence; salary code should follow verified category crosswalk only.",
+      "sourceNote": "Gazette No.2128 (2019) plus current service-category crosswalk research."
+    },
+    {
+      "id": "POST-LEGAL-OFFICER",
+      "name": "Legal Officer",
+      "home": "ORG-UNASSIGNED",
+      "categoryId": "SC-EXECUTIVE",
+      "category": "Executive Service Category – Sri Lanka Railways",
+      "grades": [],
+      "evidenceStatus": "title_category_pending",
+      "gradeNote": "Do not assume salary category/grade until the Railway-specific scheme is checked.",
+      "sourceNote": "Official Railway recruitment procedure index lists a Legal Officer procedure; grade remains pending."
+    },
+    {
+      "id": "POST-DI-MECHANICAL",
+      "name": "District Inspector (Mechanical)",
+      "home": "ORG-UNASSIGNED",
+      "categoryId": "SC-SMA-TECH-SUPRA",
+      "category": "Supervisory Management Assistant – Technical Supra Grade",
+      "grades": [],
+      "evidenceStatus": "category_only",
+      "gradeNote": "Exact grade and salary crosswalk remain pending.",
+      "sourceNote": "Official examination listing identifies the Supervisory Management Assistant Technical Supra Grade wording."
+    },
+    {
+      "id": "POST-METALLURGIST",
+      "name": "Metallurgist",
+      "home": "ORG-UNASSIGNED",
+      "categoryId": "SC-SCIENTIFIC-SERVICE",
+      "category": "Sri Lanka Scientific Service",
+      "grades": [],
+      "evidenceStatus": "title_only",
+      "gradeNote": "Grade and current salary code not verified.",
+      "sourceNote": "Official Railway recruitment procedure index / Scientific Service scheme title."
+    },
+    {
+      "id": "POST-CHEMIST",
+      "name": "Chemist",
+      "home": "ORG-UNASSIGNED",
+      "categoryId": "SC-SCIENTIFIC-SERVICE",
+      "category": "Sri Lanka Scientific Service",
+      "grades": [],
+      "evidenceStatus": "title_only",
+      "gradeNote": "Grade and current salary code not verified.",
+      "sourceNote": "Official Railway recruitment procedure index / Scientific Service scheme title."
+    },
+    {
+      "id": "POST-CHIEF-SUPERVISORY-MANAGER",
+      "name": "Chief Supervisory Manager",
+      "home": "ORG-UNASSIGNED",
+      "categoryId": "SC-RAILWAY-SUPERVISORY-MANAGEMENT",
+      "category": "Railway Supervisory Management Service",
+      "grades": [
+        "Supra Grade"
+      ],
+      "evidenceStatus": "index_grade_verified",
+      "gradeNote": "Supra Grade is stated in the official procedure title; appointment record should confirm individual status.",
+      "sourceNote": "Official Railway recruitment procedure index."
+    },
+    {
+      "id": "POST-ADDITIONAL-GM",
+      "name": "Additional General Manager",
+      "home": "ORG-UNASSIGNED",
+      "categoryId": "SC-SENIOR-EXECUTIVE",
+      "category": "Senior Executive Service Category",
+      "grades": [],
+      "evidenceStatus": "title_only",
+      "gradeNote": "Individual grade not set from an organisational title.",
+      "sourceNote": "Official Railway recruitment procedure index lists recruitment under Senior Executive Service."
+    },
+    {
+      "id": "POST-SMGR-PERMANENT-WAYS",
+      "name": "Supervisory Manager – Permanent Ways",
+      "home": "ORG-UNASSIGNED",
+      "categoryId": "SC-RAILWAY-SUPERVISORY-MANAGEMENT",
+      "category": "Railway Supervisory Management Service",
+      "grades": [
+        "Grade III"
+      ],
+      "evidenceStatus": "gazette_verified",
+      "gradeNote": "2026 open recruitment is Grade III; any later progression grade must be checked from the approved scheme.",
+      "sourceNote": "Gazette No.2503, 21.08.2026."
+    },
+    {
+      "id": "POST-SMGR-BRIDGES",
+      "name": "Supervisory Manager – Bridges",
+      "home": "ORG-UNASSIGNED",
+      "categoryId": "SC-RAILWAY-SUPERVISORY-MANAGEMENT",
+      "category": "Railway Supervisory Management Service",
+      "grades": [
+        "Grade III"
+      ],
+      "evidenceStatus": "gazette_verified",
+      "gradeNote": "2026 open recruitment is Grade III; any later progression grade must be checked from the approved scheme.",
+      "sourceNote": "Gazette No.2503, 21.08.2026."
+    },
+    {
+      "id": "POST-SMGR-BUILDINGS",
+      "name": "Supervisory Manager – Buildings",
+      "home": "ORG-UNASSIGNED",
+      "categoryId": "SC-RAILWAY-SUPERVISORY-MANAGEMENT",
+      "category": "Railway Supervisory Management Service",
+      "grades": [
+        "Grade III"
+      ],
+      "evidenceStatus": "gazette_verified",
+      "gradeNote": "2026 open recruitment is Grade III; any later progression grade must be checked from the approved scheme.",
+      "sourceNote": "Gazette No.2503, 21.08.2026."
+    },
+    {
+      "id": "POST-SMGR-WORKSHOPS",
+      "name": "Supervisory Manager – Workshops",
+      "home": "ORG-UNASSIGNED",
+      "categoryId": "SC-RAILWAY-SUPERVISORY-MANAGEMENT",
+      "category": "Railway Supervisory Management Service",
+      "grades": [
+        "Grade III"
+      ],
+      "evidenceStatus": "gazette_verified",
+      "gradeNote": "2026 open recruitment is Grade III; any later progression grade must be checked from the approved scheme.",
+      "sourceNote": "Gazette No.2503, 21.08.2026."
+    },
+    {
+      "id": "POST-SMGR-SIGNALS",
+      "name": "Supervisory Manager – Signals & Telecommunication",
+      "home": "ORG-UNASSIGNED",
+      "categoryId": "SC-RAILWAY-SUPERVISORY-MANAGEMENT",
+      "category": "Railway Supervisory Management Service",
+      "grades": [
+        "Grade III"
+      ],
+      "evidenceStatus": "gazette_verified",
+      "gradeNote": "2026 open recruitment is Grade III; any later progression grade must be checked from the approved scheme.",
+      "sourceNote": "Gazette No.2503, 21.08.2026."
+    },
+    {
+      "id": "POST-TECHNICAL-ASSISTANT-III",
+      "name": "Technical Assistant – Grade III",
+      "home": "ORG-UNASSIGNED",
+      "categoryId": null,
+      "category": null,
+      "grades": [
+        "Grade III"
+      ],
+      "evidenceStatus": "historical_only",
+      "gradeNote": "Historical departmental examination reference; confirm current appointment title and service minute.",
+      "sourceNote": "Sri Lanka Railways 2011 Administration Report records a Technical Assistant III examination."
+    },
+    {
+      "id": "POST-TECHNICAL-ASSISTANT-II-WELDING",
+      "name": "Technical Assistant – Grade II (Welding)",
+      "home": "ORG-UNASSIGNED",
+      "categoryId": null,
+      "category": null,
+      "grades": [
+        "Grade II"
+      ],
+      "evidenceStatus": "historical_only",
+      "gradeNote": "Historical workshop promotion-test title; do not assume current recruitment conditions.",
+      "sourceNote": "Sri Lanka Railways 2015 Administration Report mentions Technical Assistant-II (Welding) workshop tests."
+    },
+    {
+      "id": "POST-TECHNICIANS-ASSISTANT-USER",
+      "name": "Technician's Assistant (title to confirm)",
+      "home": "ORG-UNASSIGNED",
+      "categoryId": null,
+      "category": null,
+      "grades": [],
+      "evidenceStatus": "user_suggested_unverified",
+      "gradeNote": "User-suggested title only; match it against the exact designation on the appointment letter/service record.",
+      "sourceNote": "Not verified as an exact current Railway post title."
+    },
+    {
+      "id": "POST-LABOURER-USER",
+      "name": "Labourer (title to confirm)",
+      "home": "ORG-UNASSIGNED",
+      "categoryId": null,
+      "category": null,
+      "grades": [],
+      "evidenceStatus": "user_suggested_unverified",
+      "gradeNote": "User-suggested title only; no Railway-specific grade or service category has been assigned.",
+      "sourceNote": "Not yet verified as an exact current Railway post title."
+    },
+    {
+      "id": "POST-STORE-KEEPER-USER",
+      "name": "Store Keeper (title to confirm)",
+      "home": "DEP-06",
+      "categoryId": null,
+      "category": null,
+      "grades": [],
+      "evidenceStatus": "user_suggested_unverified",
+      "gradeNote": "User-suggested title only; no grade or service category has been assigned.",
+      "sourceNote": "Not yet verified as an exact current Railway post title."
     }
   ],
   "categories": [
@@ -510,5 +1110,16 @@
       "id": "SC-SCIENTIFIC-SERVICE",
       "name": "Sri Lanka Scientific Service"
     }
-  ]
+  ],
+  "researchMetadata": {
+    "rolesExpandedAsOf": "2026-12-15",
+    "note": "Profile-only reference data. It does not determine salary, OT, leave, appointment eligibility or promotion entitlement. Unmapped and user-suggested roles are explicitly labelled and must be checked against appointment/service records.",
+    "sources": [
+      "Sri Lanka Railways official recruitment-procedure index",
+      "Gazette No.2515 (13.11.2026)",
+      "Gazette No.2503 (21.08.2026)",
+      "Gazette No.2509 (02.10.2026)",
+      "Sri Lanka Railways Administration Reports 2011 and 2015"
+    ]
+  }
 }
