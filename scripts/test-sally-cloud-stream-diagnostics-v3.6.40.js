@@ -11,15 +11,19 @@ assert.match(html,/const SALLY_GEMINI_FALLBACK_TIMEOUT_MS=8000;/,'Flash Lite fal
 assert.match(html,/window\._sallyGeminiModel=aiMod\.getGenerativeModel\(geminiAI,\{model:SALLY_GEMINI_MODEL,[\s\S]*?\},\{timeout:SALLY_GEMINI_PRIMARY_TIMEOUT_MS\}\)/,'Primary model must receive the 15-second RequestOptions timeout');
 assert.match(html,/window\._sallyGeminiFallbackModel=aiMod\.getGenerativeModel\(geminiAI,\{model:SALLY_GEMINI_FALLBACK_MODEL,[\s\S]*?\},\{timeout:SALLY_GEMINI_FALLBACK_TIMEOUT_MS\}\)/,'Fallback model must retain the 8-second RequestOptions timeout');
 console.log('PASS Firebase AI RequestOptions use a 15-second primary timeout and 8-second fallback timeout');
+const timeoutHelperStart=html.indexOf('async function sallyGenerateStreamingReplyWithTimeout(');
+const timeoutHelperEnd=html.indexOf('\nasync function sallyGenerateStreamingReply(',timeoutHelperStart);
 const streamStart=html.indexOf('async function sallyGenerateStreamingReply(');
 const streamEnd=html.indexOf('\nasync function sallySpeak',streamStart);
 const retryStart=html.indexOf('function sallyIsRetryableGeminiError(error){');
 const cloudStart=html.indexOf('async function sallyAskCloudAI(question,researchContext=null){',retryStart);
 const cloudEnd=html.indexOf('\n// ===== Sally Hybrid ML V1',cloudStart);
+assert.ok(timeoutHelperStart>=0&&timeoutHelperEnd>timeoutHelperStart,'Real per-stage streaming timeout wrapper must exist');
 assert.ok(streamStart>=0&&streamEnd>streamStart,'Real Firebase AI streaming helper must exist');
 assert.ok(retryStart>=0&&cloudStart>retryStart&&cloudEnd>cloudStart,'Retry classification and cloud request code must exist');
 
 const source=[
+ html.slice(timeoutHelperStart,timeoutHelperEnd),
  html.slice(streamStart,streamEnd),
  html.slice(retryStart,cloudEnd)
 ].join('\n');
@@ -40,7 +44,7 @@ const fallbackModel={
  }
 };
 const context={
- AbortController,AbortSignal,Date,Error,String,console,
+ AbortController,AbortSignal,Date,Error,String,console,setTimeout,clearTimeout,
  SALLY_GEMINI_MODEL:'gemini-3.8-flash',
  SALLY_GEMINI_FALLBACK_MODEL:'gemini-3.5-flash-lite',
  SALLY_GEMINI_PRIMARY_TIMEOUT_MS:15000,
