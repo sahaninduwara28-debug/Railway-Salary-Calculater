@@ -14,7 +14,7 @@ console.log('PASS Firebase AI RequestOptions use a 15-second primary timeout and
 const streamStart=html.indexOf('async function sallyGenerateStreamingReply(');
 const streamEnd=html.indexOf('\nasync function sallySpeak',streamStart);
 const retryStart=html.indexOf('function sallyIsRetryableGeminiError(error){');
-const cloudStart=html.indexOf('async function sallyAskCloudAI(question){',retryStart);
+const cloudStart=html.indexOf('async function sallyAskCloudAI(question,researchContext=null){',retryStart);
 const cloudEnd=html.indexOf('\n// ===== Sally Hybrid ML V1',cloudStart);
 assert.ok(streamStart>=0&&streamEnd>streamStart,'Real Firebase AI streaming helper must exist');
 assert.ok(retryStart>=0&&cloudStart>retryStart&&cloudEnd>cloudStart,'Retry classification and cloud request code must exist');
