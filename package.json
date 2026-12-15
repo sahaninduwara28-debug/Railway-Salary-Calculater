@@ -1,8 +1,8 @@
 {
   "name": "salary-pro-ultimate",
-  "version": "3.6.43",
+  "version": "3.6.44",
   "private": true,
-  "description": "Salary Pro Ultimate V3.6.43 - offline-first salary, attendance, payroll and opt-in Sally official-source auto-learning",
+  "description": "Salary Pro Ultimate V3.6.44 - offline-first salary, attendance, payroll and reliable opt-in Sally official-source auto-learning",
   "scripts": {
     "cap:sync": "cap sync",
     "android": "cap open android",
