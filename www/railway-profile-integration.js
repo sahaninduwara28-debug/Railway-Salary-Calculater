@@ -118,9 +118,12 @@
     ['Office','Depot','Workshop','Other'].forEach(name=>options.push({value:name,label:name==='Other'?'Other / වෙනත්':name}));
     const selected=s.division&&options.some(x=>x.value===s.division)?s.division:'';
     if(s.division&&!selected)options.push({value:s.division,label:s.division+' · previously saved'});
-    wrap.innerHTML=selectField(prefix,'Division','Office / Depot / Workshop / Division',selected||s.division,options,'Office / Depot / Workshop තෝරාගත හැකියි. නිල division තිබේ නම් ඒවාද ලැයිස්තුගත කර ඇත.','ස්ථානය / අංශය තෝරන්න');
+    wrap.innerHTML=selectField(prefix,'Division','Office / Depot / Workshop / Division',selected||s.division,options,'Office / Depot / Workshop තෝරාගත හැකියි. නිල division තිබේ නම් ඒවාද ලැයිස්තුගත කර ඇත.','ස්ථානය / අංශය තෝරන්න')+
+      field(prefix,'DivisionDetail','Office / Depot / Workshop name (optional) / නම (අමතරව)',s.divisionDetail,'උදා: Ratmalana Workshop / Colombo Stores');
     const el=$(prefix+'RailwayDivision');
-    if(el)el.addEventListener('change',()=>{s.division=el.value;s.divisionDetail='';});
+    if(el)el.addEventListener('change',()=>{s.division=el.value;});
+    const detail=$(prefix+'RailwayDivisionDetail');
+    if(detail)detail.addEventListener('input',()=>{s.divisionDetail=detail.value;});
   }
   function roleBadge(role,orgId){
     const status=role.evidenceStatus||'previous_phase';
@@ -189,7 +192,7 @@
     if(!wrap)return;
     wrap.innerHTML=field(prefix,'DesignationCustom','Enter exact job title / පත්වීම් ලිපියේ ඇති තනතුර',s.designationName,'උදා: appointment letter එකේ ඇති සම්පූර්ණ නම');
     const input=$(prefix+'RailwayDesignationCustom');
-    if(input)input.addEventListener('input',()=>{s.designationName=input.value;s.designationId=input.value?'CUSTOM':'';setLegacy(prefix,input.value);});
+    if(input)input.addEventListener('input',()=>{s.designationName=input.value;s.designationId=input.value?'CUSTOM':'';setLegacy(prefix,input.value);renderCategoryGrade(prefix,null);});
   }
   function renderCategoryGrade(prefix,role){
     const s=getState(prefix),cw=$(prefix+'RailwayCategoryWrap'),gw=$(prefix+'RailwayGradeWrap');
