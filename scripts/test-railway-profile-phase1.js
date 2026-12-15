@@ -15,8 +15,8 @@ const roleIds=new Set(data.designations.map(x=>x.id));
 assert.equal(orgIds.size,data.organisations.length);
 assert.equal(roleIds.size,data.designations.length);
 for(const role of data.designations){
-  assert.ok(orgIds.has(role.home),\`Unmapped organisation for \${role.id}\`);
-  if(role.categoryId)assert.ok(data.categories.some(x=>x.id===role.categoryId),\`Missing category for \${role.id}\`);
+  assert.ok(orgIds.has(role.home),'Unmapped organisation for '+role.id);
+  if(role.categoryId)assert.ok(data.categories.some(x=>x.id===role.categoryId),'Missing category for '+role.id);
   assert.deepEqual(Object.keys(role).sort(),['category','categoryId','grades','home','id','name'].sort());
 }
 const mech=data.designations.filter(x=>x.home==='DEP-07');
