@@ -3,7 +3,7 @@
  'use strict';
  const STORE='salaryProLab01RosterV1';
  const mins=t=>{if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(t||''))throw Error('Invalid time');const [h,m]=t.split(':').map(Number);return h*60+m};
- const dateOK=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'')&&!Number.isNaN(Date.parse(d+'T00:00:00'));
+ const dateOK=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||'');if(!m)return false;const y=Number(m[1]),mo=Number(m[2]),day=Number(m[3]),v=new Date(y,mo-1,day);return v.getFullYear()===y&&v.getMonth()===mo-1&&v.getDate()===day};
  function interval(x){
   if(!dateOK(x.date))throw Error('Valid duty date is required');
   const start=mins(x.start),end=mins(x.end);let s=Date.parse(x.date+'T00:00:00')+start*60000,e=Date.parse(x.date+'T00:00:00')+end*60000;
