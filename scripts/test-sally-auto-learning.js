@@ -16,8 +16,8 @@ assert.match(html,/salaryProSallyRailwayResearchConsentV1/,'Railway research mus
 
 assert.match(js,/salaryProSallyAutoLearningV1/,'auto-learning preference must be stored locally');
 assert.match(js,/activeAutoController=null/,'automatic refresh controller must be declared before use');
-assert.match(js,/activeAutoController\\?\\.abort\\(\\)/,'turning off automatic updates must cancel an active download');
-assert.match(js,/activeResearchController\\?\\.abort\\(\\)/,'revoking research consent must cancel active manual research');
+assert.ok(js.includes('activeAutoController?.abort()'),'turning off automatic updates must cancel an active download');
+assert.ok(js.includes('activeResearchController?.abort()'),'revoking research consent must cancel active manual research');
 assert.match(html,/id="sallyResearchConsentHint"/,'research consent hint must reflect the actual saved state');
 assert.match(html,/id="sallyAutoLearnHint"/,'automatic learning hint must reflect the actual saved state');
 assert.match(js,/salaryProSallyAutoLearningLastSuccessV1/,'last successful update time must be stored');
