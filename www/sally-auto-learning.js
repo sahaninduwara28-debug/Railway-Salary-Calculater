@@ -11,7 +11,6 @@
  const RETRY_INTERVAL_MS=6*60*60*1000;
  let refreshPromise=null,intervalId=null,installed=false;
  const originalSaveKnowledge=window.sallySaveKnowledge;
- const originalClearKnowledge=window.sallyClearKnowledge;
  let activeResearchController=null;
 
  const researchAllowed=()=>typeof sallyResearchEnabled==='function'&&sallyResearchEnabled();
@@ -116,7 +115,7 @@
   if(!force&&last&&now-last<UPDATE_INTERVAL_MS)return {skipped:'not-due'};
   if(!force&&attempt&&now-attempt<RETRY_INTERVAL_MS)return {skipped:'retry-backoff'};
   refreshPromise=(async()=>{
-   const controller=new AbortController();let timer=null;
+   const controller=new AbortController();activeAutoController=controller;let timer=null;
    try{
     localStorage.setItem(LAST_ATTEMPT_KEY,new Date().toISOString());
     status('Sally is checking approved official sources and saving new public information…');
@@ -128,8 +127,8 @@
     let saved=0;
     accepted.forEach(source=>{if(saveOfficial({sourceId:source.id,pageid:source.id,title:source.title,extract:source.extract,url:source.url,language:'official',sourceType:'railway-official',note:source.note,sourceNote:source.note,contentHash:source.contentHash,retrievedAt:source.retrievedAt},null))saved++});
     if(!saved)throw new Error('Official information was retrieved but could not be saved on this device.');
-    const done=new Date().toISOString();localStorage.setItem(LAST_SUCCESS_KEY,done);renderStatus();
-    status('Automatic update complete · '+saved+' official source(s) saved · '+failed+' unavailable · '+new Date(done).toLocaleString()+'.');
+    const done=new Date().toISOString();if(failed===0)localStorage.setItem(LAST_SUCCESS_KEY,done);renderStatus();
+    status(failed===0?'Automatic update complete · '+saved+' official source(s) saved · '+new Date(done).toLocaleString()+'.':'Partial automatic update · '+saved+' source(s) saved · '+failed+' unavailable. A retry will be allowed after the backoff period.');
     window.SalaryProDiagnostics?.record('info','sally.railway_rules.auto_learning.completed',{sourcesRetrieved:saved,sourcesUnavailable:failed});
     return {updated:saved,unavailable:failed};
    }catch(e){
@@ -137,7 +136,7 @@
     status(message+' Saved notes are still available.');
     window.SalaryProDiagnostics?.record('warn','sally.railway_rules.auto_learning.failed',{reason:e?.name==='AbortError'?'timeout':'source_unavailable'});
     return {error:message};
-   }finally{if(timer)clearTimeout(timer)}
+   }finally{if(timer)clearTimeout(timer);if(activeAutoController===controller)activeAutoController=null}
   })();
   try{return await refreshPromise}finally{refreshPromise=null}
  }
@@ -198,9 +197,12 @@
  }
  function maybeRefresh(){if(!autoAllowed()||document.hidden||navigator.onLine===false)return;void refresh({force:false})}
  function clearKnowledgeWithAutoOff(){
-  if(typeof originalClearKnowledge==='function')originalClearKnowledge();
-  localStorage.removeItem(AUTO_KEY);localStorage.removeItem(LAST_SUCCESS_KEY);localStorage.removeItem(LAST_ATTEMPT_KEY);
+  if(!confirm('Clear all Sally knowledge notes saved on this device and turn off automatic knowledge updates? This cannot be undone.'))return;
+  activeAutoController?.abort();
+  [SALLY_KNOWLEDGE_KEY,AUTO_KEY,LAST_SUCCESS_KEY,LAST_ATTEMPT_KEY].forEach(key=>localStorage.removeItem(key));
   const t=document.getElementById('sallyAutoLearnToggle');if(t)t.checked=false;
+  status('Saved Sally knowledge cleared. Automatic updates are off.');
+  sallyReply('clear knowledge','මෙම උපාංගයේ සුරැකි Sally දැනුම් සටහන් මකා දැමූ අතර ස්වයංක්‍රීය යාවත්කාලීන ද අක්‍රිය කළා.','Saved Sally knowledge notes were cleared and automatic updates were turned off.');
   renderStatus();
  }
 
