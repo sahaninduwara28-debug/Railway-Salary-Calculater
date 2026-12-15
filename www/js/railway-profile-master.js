@@ -30,7 +30,9 @@
   function findDesignation(value) {
     if (!referenceData || !value) return null;
     const target = normalize(value);
-    return referenceData.roles.find((role) => normalize(role.n) === target) || null;
+    const matches = referenceData.roles.filter((role) => normalize(role.n) === target);
+    if (matches.length > 1) return { ambiguous: true };
+    return matches[0] || null;
   }
   function restoreSavedProfileFields() {
     if (typeof window.loadProfile === 'function') {
@@ -65,7 +67,9 @@
   function applyDesignationMatch(showStatus) {
     const designationInput = byId('p_designation');
     if (!designationInput || !referenceData) return;
-    const role = findDesignation(designationInput.value);
+    const lookup = findDesignation(designationInput.value);
+    const ambiguous = !!(lookup && lookup.ambiguous);
+    const role = ambiguous ? null : lookup;
     const idInput = byId('p_railwayDesignationId');
     const categoryInput = byId('p_railwayServiceCategory');
     const schemeInput = byId('p_railwayRecruitmentSchemeCode');
@@ -96,7 +100,13 @@
       if (showStatus) setStatus('Matched official reference: ' + role.n + '. Unverified fields remain editable. This does not affect salary calculations. / නිල නාමාවලියට ගැළපුණා. තහවුරු නොකළ ක්ෂේත්‍ර වෙනස් කළ හැකියි.', false);
     } else {
       populateDatalist('railwayGradeOptions', referenceData.grades);
-      if (showStatus && designationInput.value.trim()) setStatus('No exact reference match. You can keep the designation as free text. / නිශ්චිත ගැළපීමක් නැත. ඔබට තනතුර අතින් ඇතුළත් කළ හැකියි.', false);
+      if (showStatus && designationInput.value.trim()) {
+        if (ambiguous) {
+          setStatus('This designation appears in multiple official records. No category or grade was auto-selected; please verify manually. / මෙම තනතුරු නාමය නිල වාර්තා කිහිපයක ඇති නිසා කාණ්ඩය හෝ ශ්‍රේණිය ස්වයංක්‍රීයව තෝරා නැත.', false);
+        } else {
+          setStatus('No exact reference match. You can keep the designation as free text. / නිශ්චිත ගැළපීමක් නැත. ඔබට තනතුර අතින් ඇතුළත් කළ හැකියි.', false);
+        }
+      }
     }
   }
   function bindDesignationInput() {
