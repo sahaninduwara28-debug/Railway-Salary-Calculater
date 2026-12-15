@@ -36,11 +36,11 @@ test('allow adjacent shifts', () => assert.doesNotThrow(() => api.validate([row(
 test('split overnight shift by local calendar date', () => {
   const parts = api.splitByDay(row({date:'2026-12-15',start:'22:00',end:'06:00',breakMinutes:0}));
   assert.equal(parts.length, 2);
-  assert.deepEqual(parts.map(p => p.minutes), [120, 360]);
+  assert.equal(JSON.stringify(parts.map(p => p.minutes)), JSON.stringify([120, 360]));
 });
 test('explicit overnight break is deducted in correct interval', () => {
   const parts = api.splitByDay(row({date:'2026-12-15',start:'22:00',end:'06:00',breakMinutes:30,breakStart:'02:00'}));
-  assert.deepEqual(parts.map(p => p.minutes), [120, 330]);
+  assert.equal(JSON.stringify(parts.map(p => p.minutes)), JSON.stringify([120, 330]));
 });
 test('local storage persistence', () => {
   api.save([row()]);
