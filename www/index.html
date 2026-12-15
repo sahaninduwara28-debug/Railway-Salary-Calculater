@@ -2171,6 +2171,7 @@ body.light #profileGate .profile-gate-step{color:#2565bb}
     <button type="button" class="more-link-card" onclick="tab('paysheet')"><span class="more-link-icon">▤</span><span><b>Paysheet Scan</b><small>OCR, verify and compare paysheets</small></span><span class="more-chevron">›</span></button>
     <button type="button" class="more-link-card" onclick="tab('profile')"><span class="more-link-icon">♙</span><span><b>My Profile</b><small>Employee and personal details</small></span><span class="more-chevron">›</span></button>
     <button type="button" class="more-link-card" onclick="tab('syncCenter')"><span class="more-link-icon">☁</span><span><b>Sync Center</b><small>Cloud consent, account and backup</small></span><span class="more-chevron">›</span></button>
+    <button type="button" class="more-link-card" onclick="SalaryProRailwaySalaryTools.open()"><span class="more-link-icon">💰</span><span><b>Railway Salary Reference</b><small>Salary Scale Finder & Paysheet Audit</small></span><span class="more-chevron">›</span></button>
     <button type="button" class="more-link-card" onclick="tab('dutyRoster')"><span class="more-link-icon">◷</span><span><b>Duty Roster Lab</b><small>Record duties and review roster hours</small></span><span class="more-chevron">›</span></button>
     <button type="button" class="more-link-card" onclick="tab('about')"><span class="more-link-icon">ⓘ</span><span><b>About & Legal</b><small>App information and privacy documents</small></span><span class="more-chevron">›</span></button>
   </div>
@@ -2193,6 +2194,88 @@ body.light #profileGate .profile-gate-step{color:#2565bb}
  <div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr><th class="p-2 text-left">Date</th><th class="p-2">Type</th><th class="p-2">Start</th><th class="p-2">End</th><th class="p-2">Break</th><th class="p-2">Net hours</th><th></th></tr></thead><tbody id="lab01Rows"></tbody></table></div><button class="btn text-xs text-rose-300" id="lab01Clear" type="button">Clear Lab 01 data</button></div>
  <div class="card p-3 text-xs subtle">OT pay calculations are intentionally disabled until official Railway eligibility, thresholds, rounding and rates are confirmed. No weekly target or multiplier is assumed.</div>
 </section>
+
+
+<section id="railwaySalaryTools" class="tabview hidden space-y-4">
+  <div class="flex items-start justify-between gap-3 flex-wrap">
+    <div><span class="dashboard-kicker">RAILWAY REFERENCE · PHASE 2</span><h2 class="dashboard-title">Salary Scale Finder & Paysheet Audit</h2><p class="subtle text-sm mt-1">Offline Railway reference data and read-only paysheet comparison.</p></div>
+    <button class="btn" type="button" onclick="tab('more')">← Back to More</button>
+  </div>
+  <div class="card p-3 space-y-1">
+    <div class="flex items-center gap-2"><span class="security-symbol">ⓘ</span><b class="text-sm">Reference-only mode</b></div>
+    <p class="subtle text-xs">Railway Research Database v1.2.3 is not approved for payroll calculation. A scale minimum, grade-entry value or step-1 phased payment is not an employee’s net salary. Pending and candidate mappings will never be applied to Salary Pro calculations.</p>
+    <p id="railwaySalaryLoadStatus" class="subtle text-xs" aria-live="polite">Offline reference data loads when this page opens.</p>
+    <p id="railwaySalaryDataStatus" class="subtle text-xs"></p>
+  </div>
+  <div class="grid lg:grid-cols-2 gap-3">
+    <div class="card p-4 space-y-3">
+      <div><span class="dashboard-kicker">01 · RESEARCH DATABASE</span><h3 class="font-bold text-lg">Salary Scale Finder</h3><p class="subtle text-xs">Search a post, alias, service category or salary code.</p></div>
+      <label class="text-xs subtle" for="railwaySalarySearch">Search / සොයන්න</label>
+      <input id="railwaySalarySearch" class="input w-full" type="search" autocomplete="off" placeholder="e.g. Railway Technical Management Assistant, MT 2 - 2025">
+      <label class="text-xs subtle" for="railwaySalaryCategory">Service category</label>
+      <select id="railwaySalaryCategory" class="input w-full"><option value="">All service categories</option></select>
+      <label class="text-xs subtle" for="railwaySalaryDesignation">Designation</label>
+      <select id="railwaySalaryDesignation" class="input w-full"><option value="">Select a designation</option></select>
+      <div class="flex gap-2 flex-wrap items-center">
+        <button class="btn" id="railwayUseProfile" type="button">Use my saved Profile designation</button>
+        <span id="railwaySalarySearchStatus" class="subtle text-xs" aria-live="polite"></span>
+      </div>
+      <div id="railwaySalaryRoleDetails" class="space-y-3"><div class="railway-empty-state">Select a designation to view its salary reference.</div></div>
+    </div>
+    <div class="card p-4 space-y-3">
+      <div><span class="dashboard-kicker">02 · LOCAL RECORDS ONLY</span><h3 class="font-bold text-lg">Paysheet Audit</h3><p class="subtle text-xs">Compare a saved paysheet against the existing Salary Pro calculation for that month.</p></div>
+      <label class="text-xs subtle" for="railwayAuditMonth">Saved paysheet month</label>
+      <select id="railwayAuditMonth" class="input w-full"><option value="">Select a saved paysheet month</option></select>
+      <p id="railwayAuditStatus" class="subtle text-xs" aria-live="polite">Select one of your saved paysheets.</p>
+      <div class="grid grid-cols-2 gap-2">
+        <button class="btn primary" id="railwayAuditRun" type="button">Run audit</button>
+        <button class="btn" id="railwayOpenPaysheet" type="button">Open Paysheet Scan</button>
+      </div>
+      <button class="btn w-full" id="railwayAuditSally" type="button">Ask Sally to explain this audit</button>
+      <div id="railwayAuditResult" class="space-y-2"><div class="railway-empty-state">No audit has been run yet. Auditing does not edit any saved paysheet or salary setting.</div></div>
+    </div>
+  </div>
+  <div class="card p-4 space-y-3">
+    <div><span class="dashboard-kicker">03 · 2025 SCALES</span><h3 class="font-bold text-lg">Browse salary scale references</h3><p class="subtle text-xs">These are published scale ranges and progression formulas, not take-home pay.</p></div>
+    <div id="railwayAllScales" class="overflow-x-auto"><div class="subtle text-xs">Loading scales…</div></div>
+  </div>
+</section>
+<style id="railwaySalaryToolsStyles">
+#railwaySalaryTools .railway-empty-state{padding:13px;border:1px dashed var(--line);border-radius:14px;color:var(--muted);font-size:12px;line-height:1.5}
+#railwaySalaryTools .railway-role-detail-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#railwaySalaryTools .railway-role-detail-head h3{font-size:16px;font-weight:800;margin-top:4px}
+#railwaySalaryTools .railway-status{display:inline-flex;padding:5px 8px;border-radius:999px;border:1px solid var(--line);font-size:10px;font-weight:750;max-width:100%}
+#railwaySalaryTools .railway-status-good{color:var(--green);border-color:color-mix(in srgb,var(--green) 35%,var(--line));background:color-mix(in srgb,var(--green) 9%,transparent)}
+#railwaySalaryTools .railway-status-warn{color:var(--gold);border-color:color-mix(in srgb,var(--gold) 35%,var(--line));background:color-mix(in srgb,var(--gold) 9%,transparent)}
+#railwaySalaryTools .railway-status-pending{color:var(--muted);background:var(--panel2)}
+#railwaySalaryTools .railway-reference-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#railwaySalaryTools .railway-reference-grid>div{min-width:0;padding:9px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+#railwaySalaryTools .railway-reference-grid small,#railwaySalaryTools .railway-scale-range small{display:block;color:var(--muted);font-size:10px;margin-bottom:4px}
+#railwaySalaryTools .railway-reference-grid b{display:block;font-size:11px;line-height:1.4;overflow-wrap:anywhere}
+#railwaySalaryTools .railway-scale-card{padding:12px;border:1px solid var(--line);border-radius:15px;background:var(--panel2)}
+#railwaySalaryTools .railway-scale-range{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:11px}
+#railwaySalaryTools .railway-scale-range>div{padding:8px;background:var(--panel);border-radius:10px}
+#railwaySalaryTools .railway-scale-range b{font-size:17px;font-variant-numeric:tabular-nums}
+#railwaySalaryTools .railway-grade-entry-list{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+#railwaySalaryTools .railway-grade-entry-list>div,#railwaySalaryTools .railway-phased-pay>div{display:flex;justify-content:space-between;gap:8px;padding:4px 0;font-size:11px}
+#railwaySalaryTools .railway-phased-pay{margin-top:10px;padding:9px;border:1px solid var(--line);border-radius:11px}
+#railwaySalaryTools .railway-candidate-note,#railwaySalaryTools .railway-historical-note{padding:10px;border-radius:12px;border:1px solid var(--gold);background:color-mix(in srgb,var(--gold) 7%,transparent);font-size:11px;line-height:1.5}
+#railwaySalaryTools .railway-candidate-note small,#railwaySalaryTools .railway-historical-note small{display:block;color:var(--muted);margin-top:5px}
+#railwaySalaryTools .railway-evidence-details{padding:10px;border:1px solid var(--line);border-radius:12px;font-size:12px}
+#railwaySalaryTools .railway-evidence-details summary{font-weight:700;cursor:pointer}
+#railwaySalaryTools .railway-evidence-details>p{font-size:11px;line-height:1.55;color:var(--muted);white-space:pre-wrap;margin-top:8px}
+#railwaySalaryTools .railway-source-list{display:grid;gap:8px;margin-top:9px}
+#railwaySalaryTools .railway-source-row{display:flex;align-items:flex-start;gap:7px;font-size:10px}
+#railwaySalaryTools .railway-source-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+#railwaySalaryTools .railway-source-copy small{color:var(--muted)}
+#railwaySalaryTools .railway-source-row a{white-space:nowrap;color:var(--accent);text-decoration:underline}
+#railwaySalaryTools .railway-audit-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#railwaySalaryTools .railway-audit-summary>div{padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
+#railwaySalaryTools .railway-audit-summary small{display:block;color:var(--muted);font-size:9px}
+#railwaySalaryTools .railway-audit-summary b{display:block;font-size:18px;margin-top:3px}
+@media(max-width:640px){#railwaySalaryTools .railway-audit-summary b{font-size:16px}#railwaySalaryTools .railway-scale-range b{font-size:15px}}
+</style>
+
 
 </div>
 <div class="app-footer subtle text-xs text-center pb-3">Salary Pro Ultimate V3.6.41 · Offline-ready app shell · FLAG_SECURE protects screenshots and Recent Apps previews on Android. AES-256-GCM Master Password vault available on supported devices.</div>
@@ -6683,4 +6766,4 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&developerD
 initSally();
 startApp();
 renderAppPreferences();
-</script><script src="./lab01-duty-roster-engine.js"></script><script src="./lab01-duty-roster-app.js"></script><script src="./sally-auto-learning.js"></script><script src="./railway-profile-integration.js"></script></body></html>
+</script><script src="./lab01-duty-roster-engine.js"></script><script src="./lab01-duty-roster-app.js"></script><script src="./sally-auto-learning.js"></script><script src="./railway-profile-integration.js"></script><script src="./railway-salary-reference.js"></script></body></html>

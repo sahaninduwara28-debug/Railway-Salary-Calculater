@@ -93,6 +93,8 @@ jobs:
         run: node scripts/test-railway-profile-phase1.js
       - name: Run Railway Research Reference regression tests
         run: node scripts/test-railway-research-reference.js
+      - name: Run Railway Salary Scale Finder and Paysheet Audit tests
+        run: node scripts/test-railway-salary-reference.js
 
       - name: Run offline NIC profile autofill regression tests
         run: node scripts/test-profile-nic-autofill.js
