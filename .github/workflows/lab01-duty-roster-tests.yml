@@ -1,0 +1,34 @@
+name: Lab 01 Duty Roster Regression Tests
+
+on:
+  push:
+    branches:
+      - feature/lab01-duty-roster-build-758
+  pull_request:
+    branches:
+      - feature/lab01-duty-roster-build-758
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lab01-engine-tests:
+    name: Offline Lab 01 engine tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run Lab 01 duty roster regression tests
+        run: node scripts/test-lab01-duty-roster.js
+      - name: Check Lab 01 app controller JavaScript syntax
+        run: node --check www/lab01-duty-roster-app.js
+      - name: Verify Lab 01 scripts are included in the app
+        run: |
+          grep -q 'src="./lab01-duty-roster-engine.js"' www/index.html
+          grep -q 'src="./lab01-duty-roster-app.js"' www/index.html
+          test "$(grep -n 'src="./lab01-duty-roster-engine.js"' www/index.html | cut -d: -f1)" -lt "$(grep -n 'src="./lab01-duty-roster-app.js"' www/index.html | cut -d: -f1)"
