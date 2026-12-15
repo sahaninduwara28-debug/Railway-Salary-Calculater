@@ -127,6 +127,12 @@ async function main() {
   elements.p_designation.dispatch('change');
   assert.equal(elements.p_railwayGrade.value, '', 'Stale auto-filled grade was not cleared');
 
+  // Duplicate official titles must never map to the first arbitrary row.
+  elements.p_designation.value = 'Chief Mechanical Engineer';
+  elements.p_designation.dispatch('change');
+  assert.equal(elements.p_railwayDesignationId.value, '');
+  assert.ok(elements.p_railwayMasterStatus.textContent.includes('multiple official records'));
+
   console.log(JSON.stringify({
     result: 'PASS', version: data.v, designationCount: data.roles.length,
     serviceCategoryCount: data.categories.length, departmentCount: data.departments.length,
