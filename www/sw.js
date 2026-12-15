@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'salary-pro-v3-5-shell-23';
+const CACHE_NAME = 'salary-pro-v3-5-shell-24';
 
 const APP_SHELL = [
   './',
@@ -9,6 +9,13 @@ const APP_SHELL = [
   './native-auth.js',
   './railway-profile-integration.js',
   './data/railway-profile-cascade-v1.2.3.json',
+  './railway-research-reference.js',
+  './railway-research-reference-bridge.js',
+  './data/railway-reference-v1.2.3.part1.b64',
+  './data/railway-reference-v1.2.3.part2.b64',
+  './data/railway-reference-v1.2.3.part3.b64',
+  './data/railway-reference-v1.2.3.part4.b64',
+  './data/railway-research-reference-core.js.gz.b64',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png'
