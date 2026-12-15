@@ -6258,6 +6258,7 @@ async function sallyHandleMessage(q){
   const date=sallyDateFromText(query);if(type==='ot'){const h=sallyHoursFromText(query);if(!(h>0)){sallyAwaitingOTDate=date;sallyReply(query,'OT පැය ගණන කීයද? උදාහරණයක් ලෙස 2.5 පැය කියන්න.','How many OT hours? For example, 2.5 hours.');return}sallyShowActionPreview({kind:'entry',type,date,hours:h,source:query})}
   else sallyShowActionPreview({kind:'entry',type,date,hours:0,source:query});return;
  }
+  const range=sallyParseMonthRangeFromText(query);if(range){sallyBuildLeaveRangeAnswer(query,range);return;}
  if(/analy[sz]e|insight|විශ්ලේෂණ|සාරාංශයක්|summary|report/i.test(query)){sallyAnalyze(query,sallyMonthFromText(query));return}
  if(/compare|difference|vs|වෙනස|සසඳ|පසුගිය මාස|ගිය මාස/i.test(query)){
   const m=sallyMonthFromText(query),p=sallyPreviousMonth(m),a=sallySalaryData(m),b=sallySalaryData(p),diff=a.net-b.net;
@@ -6276,7 +6277,6 @@ async function sallyHandleMessage(q){
   const m=sallyMonthFromText(query),r=(state.entries||[]).filter(e=>String(e.date||'').startsWith(m)&&e.type==='ot'),h=r.reduce((n,e)=>n+(Number(e.hours)||0),0),rate=Number(state.settings.otRate)||0;
   sallyReply(query,m+' OT විස්තර\nසුරැකි OT records: '+r.length+'\nඑකතුව: '+h.toFixed(2)+' පැය\nHourly rate: '+money(rate)+'\nඇස්තමේන්තු OT pay: '+money(h*rate)+'\nPayout delay: '+Number(state.settings.otDelay||0)+' මාස','OT details for '+m+'\nSaved OT records: '+r.length+'\nTotal: '+h.toFixed(2)+' hours\nHourly rate: '+money(rate)+'\nEstimated OT pay: '+money(h*rate)+'\nPayout delay: '+Number(state.settings.otDelay||0)+' month(s)');return;
  }
-  const range=sallyParseMonthRangeFromText(query);if(range){sallyBuildLeaveRangeAnswer(query,range);return;}
  if(/leave|නිවාඩු|casual|medical/i.test(query)&&(/this year|year to date|annual|yearly|වසරේ|වසරට|අවුරුද්දේ|අවුරුද්දට|මේ වසර|මේ අවුරුද්ද|වාර්ෂික|\b20\d{2}\b/i.test(query))){
   sallyBuildAnnualLeaveAnswer(query,sallyYearFromText(query));return;
  }
