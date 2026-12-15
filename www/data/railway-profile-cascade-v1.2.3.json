@@ -276,6 +276,17 @@
       ]
     },
     {
+      "id": "POST-RTMA-ELEC",
+      "name": "Railway Technical Management Assistant (Electrical)",
+      "home": "DEP-07",
+      "categoryId": "SC-MT-02",
+      "category": "Management Assistant Technical Segment 02",
+      "grades": [
+        "Training Period",
+        "Grade III"
+      ]
+    },
+    {
       "id": "POST-CHIEF-MECH-ENGINEER",
       "name": "Chief Mechanical Engineer",
       "home": "DEP-07",
