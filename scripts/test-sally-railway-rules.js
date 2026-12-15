@@ -24,7 +24,7 @@ vm.runInContext(
 
 const sourceIds = context.sourcesFor('Sri Lanka Railway salary overtime and leave rules').map(x => x.id);
 assert.deepEqual(Array.from(sourceIds), [
-  'railway-laws', 'railway-admin', 'establishments-code', 'pa-circular-10-2025'
+  'railway-laws', 'railway-admin', 'establishments-code', 'pubad-establishments-updates', 'pa-circular-10-2025'
 ]);
 
 assert.equal(context.rulesIntent('Sri Lanka Railway overtime rules'), true);
@@ -42,12 +42,14 @@ assert.equal(context.rulesSafe('Railway OT rate Rs. 2,500'), false);
 assert.equal(context.rulesSafe('Railway salary rules 2025'), true);
 
 const leaveIds = context.sourcesFor('Railway leave rules').map(x => x.id);
-assert.deepEqual(Array.from(leaveIds), ['railway-laws', 'railway-admin', 'establishments-code']);
+assert.deepEqual(Array.from(leaveIds), ['railway-laws', 'railway-admin', 'establishments-code', 'pubad-establishments-updates']);
 const salaryIds = context.sourcesFor('Railway salary revision rules').map(x => x.id);
 assert.ok(salaryIds.includes('pa-circular-10-2025'));
+assert.ok(salaryIds.includes('pubad-establishments-updates'));
 const overtimeIds = context.sourcesFor('Railway overtime rate rules').map(x => x.id);
 assert.ok(overtimeIds.includes('establishments-code'));
 assert.ok(overtimeIds.includes('pa-circular-10-2025'));
+assert.ok(overtimeIds.includes('pubad-establishments-updates'));
 
 const source = context.sourcesFor('Railway overtime rules')[0];
 assert.match(context.readerUrl(source), /^https:\/\/r\.jina\.ai\/https:\/\/railway\.gov\.lk\//);
@@ -68,6 +70,8 @@ assert.match(html, /sallyAskCloudAI\(query,\{type:'railway-official-rules',sourc
 assert.match(html, /if\(!isOfficialRulesResearch&&sallyCloudQuestionIsPrivate\(question\)\)/);
 assert.match(html, /Do not apply general public-service provisions to all Railway employees without evidence/);
 assert.match(html, /No Salary Pro records are attached/);
+assert.match(html, /Establishments Code amendments and circulars index/);
+assert.match(html, /item.sourceType==='railway-official'/);
 
 const router = html.indexOf('if(sallyKnowledgeIntent(query))return;');
 const monthlyHandler = html.indexOf('if(sallyHandleMLIntent(query))return;');
