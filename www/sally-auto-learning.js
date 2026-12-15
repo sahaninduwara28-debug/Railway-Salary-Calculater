@@ -10,6 +10,9 @@
  const UPDATE_INTERVAL_MS=24*60*60*1000;
  const RETRY_INTERVAL_MS=6*60*60*1000;
  let refreshPromise=null,intervalId=null,installed=false;
+ const originalSaveKnowledge=window.sallySaveKnowledge;
+ const originalClearKnowledge=window.sallyClearKnowledge;
+ let activeResearchController=null;
 
  const researchAllowed=()=>typeof sallyResearchEnabled==='function'&&sallyResearchEnabled();
  const autoAllowed=()=>researchAllowed()&&localStorage.getItem(AUTO_KEY)==='1';
@@ -31,6 +34,7 @@
  }
 
  function saveOfficial(item,host){
+  if(item?.sourceType!=='railway-official'&&typeof originalSaveKnowledge==='function')return originalSaveKnowledge(item,host);
   const rows=notes(),key=String(item.sourceId||item.pageid||item.url);
   const previous=rows.find(x=>x.sourceType==='railway-official'&&String(x.sourceId||x.pageid||x.url)===key);
   const currentExtract=String(item.extract||'').slice(0,6200),currentHash=String(item.contentHash||hash(currentExtract));
@@ -145,8 +149,8 @@
   if(!researchAllowed()){sallyReply(query,'Railway Rules Research අක්‍රියයි. Sally tools තුළ Internet Research අවසරය සක්‍රිය කර නැවත අහන්න.','Railway Rules Research is off. Enable the Internet Research consent in Sally tools, then ask again.');return}
   if(!sallyOfficialRulesQuestionIsSafe(query)){sallyReply(query,'මෙය පුද්ගලික වැටුප්/සේවා තොරතුරු හෝ හඳුනාගැනීමේ අංක ඇතුළත් විය හැකි නිසා Online Research වෙත යවන්නේ නැහැ. පුද්ගලික වාර්තා Offline Sally තුළම බලන්න.','This may contain personal payroll/service details or identifiers, so it will not be sent for online research. Check personal records using Offline Sally.');return}
   const sources=sallyRailwaySourcesForQuestion(query);if(!sources.length){sallyReply(query,'මෙම ප්‍රශ්නයට ගැළපෙන අනුමත නිල මූලාශ්‍රයක් සකස් කර නැහැ.','No approved official source is configured for this question yet.');return}
-  if(window.sallyRailwayResearchController)window.sallyRailwayResearchController.abort();
-  const controller=new AbortController();window.sallyRailwayResearchController=controller;
+  if(activeResearchController)activeResearchController.abort();
+  const controller=new AbortController();activeResearchController=controller;
   const stop=document.getElementById('sallyStopBtn');if(stop)stop.classList.remove('hidden');
   sallySetStatus(sallyIsSinhala(query)?'නිල ලේඛන පරීක්ෂා කරමින්…':'Checking approved official sources…');
   let timer=null;
@@ -165,7 +169,7 @@
   }catch(e){
    sallyReply(query,'නිල ලේඛන ලබාගැනීමට නොහැකි වුණා: '+String(e?.message||'Network error')+'\nමුල් නිල පිටු සෘජුවම විවෘත කර බලන්න.','Could not retrieve the official documents: '+String(e?.message||'Network error')+'\nOpen the original official pages directly.');
    sallyRenderRailwayRuleSources(query,sources.map(x=>({...x,extract:'',retrievedAt:''})),false);
-  }finally{if(timer)clearTimeout(timer);window.sallyRailwayResearchController=null;if(stop)stop.classList.add('hidden')}
+  }finally{if(timer)clearTimeout(timer);if(activeResearchController===controller)activeResearchController=null;if(stop)stop.classList.add('hidden')}
  }
 
  function init(){
@@ -185,6 +189,7 @@
   if(researchToggle)researchToggle.addEventListener('change',()=>{if(!researchToggle.checked)localStorage.removeItem(AUTO_KEY);if(autoToggle){autoToggle.disabled=!researchAllowed();autoToggle.checked=autoAllowed()}renderStatus()});
   renderStatus();
   if(installed)return;installed=true;
+  document.getElementById('sallyStopBtn')?.addEventListener('click',()=>activeResearchController?.abort());
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)maybeRefresh()});
   window.addEventListener('online',maybeRefresh);
   intervalId=setInterval(maybeRefresh,6*60*60*1000);
@@ -192,8 +197,7 @@
  }
  function maybeRefresh(){if(!autoAllowed()||document.hidden||navigator.onLine===false)return;void refresh({force:false})}
  function clearKnowledgeWithAutoOff(){
-  const original=window.sallyClearKnowledge;
-  if(typeof original==='function')original();
+  if(typeof originalClearKnowledge==='function')originalClearKnowledge();
   localStorage.removeItem(AUTO_KEY);localStorage.removeItem(LAST_SUCCESS_KEY);localStorage.removeItem(LAST_ATTEMPT_KEY);
   const t=document.getElementById('sallyAutoLearnToggle');if(t)t.checked=false;
   renderStatus();
