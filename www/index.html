@@ -5501,6 +5501,30 @@ function sallyUpdateStreamingMessage(target,text){
 function sallyFinishStreamingMessage(target){
  if(target?.bubble)target.bubble.classList.remove('sally-streaming','sally-thinking');
 }
+async function sallyGenerateStreamingReplyWithTimeout(model,prompt,parentController,timeoutMs,onText){
+ const stageController=new AbortController();
+ const parentSignal=parentController?.signal;
+ const abortFromParent=()=>{try{stageController.abort()}catch{}};
+ if(parentSignal?.aborted)abortFromParent();
+ else parentSignal?.addEventListener('abort',abortFromParent,{once:true});
+ let timeoutId=null;
+ const request=sallyGenerateStreamingReply(model,prompt,stageController,onText);
+ const timeout=new Promise((resolve,reject)=>{
+  timeoutId=setTimeout(()=>{
+   const error=new Error('Sally AI request timed out after '+timeoutMs+' ms.');
+   error.name='TimeoutError';
+   try{stageController.abort()}catch{}
+   reject(error);
+  },timeoutMs);
+ });
+ try{
+  if(parentSignal?.aborted){const error=new Error('Sally request was cancelled.');error.name='AbortError';throw error;}
+  return await Promise.race([request,timeout]);
+ }finally{
+  if(timeoutId!==null)clearTimeout(timeoutId);
+  parentSignal?.removeEventListener('abort',abortFromParent);
+ }
+}
 async function sallyGenerateStreamingReply(model,prompt,controller,onText){
  if(typeof model?.generateContentStream!=='function'){
   const result=await model.generateContent(prompt,{signal:controller.signal});
@@ -5897,7 +5921,7 @@ async function sallyAskCloudAI(question){
   const primaryStarted=Date.now();
   requestDiagnostics.phase='primary';requestDiagnostics.primaryStartedAt=primaryStarted;
   try{
-   reply=await sallyGenerateStreamingReply(model,prompt,controller,text=>{
+   reply=await sallyGenerateStreamingReplyWithTimeout(model,prompt,controller,SALLY_GEMINI_PRIMARY_TIMEOUT_MS,text=>{
     if(text&&primaryFirstTokenLatencyMs===null){primaryFirstTokenLatencyMs=Date.now()-primaryStarted;requestDiagnostics.primaryFirstTokenLatencyMs=primaryFirstTokenLatencyMs;}
     paint(text);
    });
@@ -5931,7 +5955,7 @@ async function sallyAskCloudAI(question){
     model:SALLY_GEMINI_FALLBACK_MODEL,primaryModel:SALLY_GEMINI_MODEL,primaryCategory:category,primaryDurationMs
    });
    try{
-    reply=await sallyGenerateStreamingReply(window._sallyGeminiFallbackModel,prompt,controller,text=>{
+    reply=await sallyGenerateStreamingReplyWithTimeout(window._sallyGeminiFallbackModel,prompt,controller,SALLY_GEMINI_FALLBACK_TIMEOUT_MS,text=>{
      if(text&&fallbackFirstTokenLatencyMs===null){fallbackFirstTokenLatencyMs=Date.now()-fallbackStarted;requestDiagnostics.fallbackFirstTokenLatencyMs=fallbackFirstTokenLatencyMs;}
      paint(text);
     });
