@@ -106,19 +106,19 @@ test('Section 10 requires staff/technical role, not OT eligible, 8 hours, progra
  assert.equal(api.section10Eligibility({...base,daysThisMonth:3,secretaryApproval:true}).eligible,true);
 });
 test('advisor module never writes into Salary Pro payroll or saved records',()=>{
- assert.doesNotMatch(engineSource,/state\\.settings|function\\s+calc\\s*\\(|salaryCalculationEnabled\\s*=|otLedger\\s*=/);
- assert.doesNotMatch(advisorSource,/persist\\(|persistAndConfirm|savePaysheet|state\\.otLedger|state\\.settings/);
+ assert.doesNotMatch(engineSource,/state\.settings|function\s+calc\s*\(|salaryCalculationEnabled\s*=|otLedger\s*=/);
+ assert.doesNotMatch(advisorSource,/persist\(|persistAndConfirm|savePaysheet|state\.otLedger|state\.settings/);
 });
 test('Android app, offline cache, standalone lab and CI regression tests are connected',()=>{
  assert.match(html,/id="railwayOTAdvisor"/);
  assert.match(html,/OT & Holiday Pay Advisor/);
- assert.match(html,/railway-ot-holiday-engine\\.js/);
- assert.match(html,/railway-ot-holiday-advisor\\.js/);
- assert.match(sw,/railway-ot-holiday-engine\\.js/);
- assert.match(sw,/railway-ot-holiday-advisor\\.js/);
+ assert.match(html,/railway-ot-holiday-engine\.js/);
+ assert.match(html,/railway-ot-holiday-advisor\.js/);
+ assert.match(sw,/railway-ot-holiday-engine\.js/);
+ assert.match(sw,/railway-ot-holiday-advisor\.js/);
  assert.match(sw,/salary-pro-v3-5-shell-26/);
  assert.match(lab,/Standalone Phase 3 QA Lab/);
- assert.match(workflow,/test-railway-ot-holiday-advisor\\.js/);
- assert.match(workflow,/test-lab01-duty-roster\\.js/);
+ assert.match(workflow,/test-railway-ot-holiday-advisor\.js/);
+ assert.match(workflow,/test-lab01-duty-roster\.js/);
 });
 process.stdout.write('\\n'+passed+' Railway OT & Holiday Pay regression groups passed.\\n');
