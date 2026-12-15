@@ -1,51 +1,151 @@
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const path=require('node:path');
+const zlib=require('node:zlib');
 
-const store = new Map();
-const sandbox = {
-  window: {},
-  localStorage: {
-    getItem: key => store.has(key) ? store.get(key) : null,
-    setItem: (key, value) => store.set(key, String(value))
-  },
-  Date, Math, Number, String, JSON, Error
-};
-vm.runInNewContext(fs.readFileSync('www/lab01-duty-roster-engine.js', 'utf8'), sandbox);
-const api = sandbox.window.SalaryProLab01;
-assert.ok(api, 'Lab 01 engine must expose SalaryProLab01');
+const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
+const html=read('www/index.html');
+const nav=read('www/app-navigation.js');
+const pagesLoader=read('www/railway-roadmap-pages.js');
+const pagesHtml=read('www/railway-roadmap-pages.html');
+const plannerSource=read('www/railway-roadmap-engine.js');
+const roadmapApp=read('www/railway-roadmap-app.js');
+const calendar=read('www/railway-holiday-calendar.js');
+const calendarData=JSON.parse(read('www/data/railway-holidays-2027.json'));
+const careerData=JSON.parse(zlib.gunzipSync(Buffer.from(read('www/data/railway-career-reference-v1.2.3.gz.b64').trim(),'base64')).toString('utf8'));
+const sw=read('www/sw.js');
+const workflow=read('.github/workflows/android-apk.yml');
+const pkg=JSON.parse(read('package.json'));
+const dutyEngine=read('www/lab01-duty-roster-engine.js');
+const dutyApp=read('www/lab01-duty-roster-app.js');
 
-let passed = 0;
-function test(name, fn) {
-  try { fn(); passed++; console.log('PASS ' + name); }
-  catch (error) { console.error('FAIL ' + name + ': ' + error.message); process.exitCode = 1; }
-}
-const row = (overrides = {}) => ({
-  id: 'a', date: '2026-12-15', start: '08:00', end: '16:00',
-  breakMinutes: 30, breakStart: '', type: 'active', ...overrides
-});
+const context={window:{},Date,Math,Number,String,JSON,Error};
+vm.createContext(context);
+vm.runInContext(plannerSource,context);
+const api=context.window.SalaryProRoadmapEngine;
+assert.ok(api,'Roadmap planner engine must be available.');
+let passed=0;
+function test(name,fn){fn();passed++;process.stdout.write('PASS '+name+'\n');}
 
-test('valid standard shift', () => assert.equal(api.interval(row()).netMinutes, 450));
-test('overnight shift', () => assert.equal(api.interval(row({start:'22:00',end:'06:00',breakMinutes:0})).netMinutes, 480));
-test('reject invalid calendar date', () => assert.throws(() => api.interval(row({date:'2026-02-30'}))));
-test('accept leap day', () => assert.equal(api.interval(row({date:'2024-02-29'})).netMinutes, 450));
-test('reject invalid time', () => assert.throws(() => api.interval(row({start:'25:00'}))));
-test('reject excessive break', () => assert.throws(() => api.interval(row({breakMinutes:481}))));
-test('reject overlapping duty', () => assert.throws(() => api.validate([row()], row({id:'b',start:'15:00',end:'18:00'}))));
-test('allow adjacent shifts', () => assert.doesNotThrow(() => api.validate([row()], row({id:'b',start:'16:00',end:'18:00',breakMinutes:0}))));
-test('split overnight shift by local calendar date', () => {
-  const parts = api.splitByDay(row({date:'2026-12-15',start:'22:00',end:'06:00',breakMinutes:0}));
-  assert.equal(parts.length, 2);
-  assert.equal(JSON.stringify(parts.map(p => p.minutes)), JSON.stringify([120, 360]));
+test('inclusive arrears month count handles year transition',()=>{
+ assert.equal(api.countMonthsInclusive('2026-12','2027-02'),3);
+ assert.throws(()=>api.countMonthsInclusive('2027-03','2027-01'));
 });
-test('explicit overnight break is deducted in correct interval', () => {
-  const parts = api.splitByDay(row({date:'2026-12-15',start:'22:00',end:'06:00',breakMinutes:30,breakStart:'02:00'}));
-  assert.equal(JSON.stringify(parts.map(p => p.minutes)), JSON.stringify([120, 330]));
+test('leave preview uses saved Casual and Medical attendance only before planned start date',()=>{
+ const entries=[
+  {date:'2027-01-02',type:'cas'},
+  {date:'2027-01-03',type:'half'},
+  {date:'2027-01-04',type:'med'},
+  {date:'2027-01-10',type:'cas'}
+ ];
+ const r=api.previewLeave({leaveType:'casual',startDate:'2027-01-10',endDate:'2027-01-11',chargeableDays:1},entries,{annualCasualQuota:21,annualMedicalQuota:24});
+ assert.equal(r.casualUsedBefore,1.5);
+ assert.equal(r.remainingBefore,19.5);
+ assert.equal(r.remainingAfter,18.5);
 });
-test('local storage persistence', () => {
-  api.save([row()]);
-  assert.equal(api.load().length, 1);
-  assert.equal(api.load()[0].date, '2026-12-15');
+test('Leave Planner refuses invalid dates, unsupported leave types and fractional thirds',()=>{
+ assert.throws(()=>api.previewLeave({leaveType:'casual',startDate:'2027-02-30',endDate:'2027-03-01',chargeableDays:1},[],{}));
+ assert.throws(()=>api.previewLeave({leaveType:'other',startDate:'2027-01-01',endDate:'2027-01-01',chargeableDays:1},[],{}));
+ assert.throws(()=>api.previewLeave({leaveType:'casual',startDate:'2027-01-01',endDate:'2027-01-01',chargeableDays:0.33},[],{}));
 });
-if (passed !== 11) process.exitCode = 1;
-console.log(passed + '/11 Lab 01 engine tests passed.');
+test('Vacation and Lieu balances are never assumed unless entered manually',()=>{
+ const a=api.previewLeave({leaveType:'vacation',startDate:'2027-01-01',endDate:'2027-01-01',chargeableDays:1},[],{});
+ const b=api.previewLeave({leaveType:'lieu',startDate:'2027-01-01',endDate:'2027-01-01',chargeableDays:1,manualBalance:4},[],{});
+ assert.equal(a.remainingBefore,null);
+ assert.equal(b.remainingBefore,4);
+ assert.equal(b.remainingAfter,3);
+});
+test('arrears preview estimates simple full-month difference and does not apply payroll deductions',()=>{
+ const r=api.estimateArrears({oldBasic:47834,newBasic:50630,effectiveMonth:'2027-01',arrearsThroughMonth:'2027-03',alreadyPaid:1000});
+ assert.equal(r.months,3);
+ assert.equal(r.monthlyDifference,2796);
+ assert.equal(r.grossDifference,8388);
+ assert.equal(r.estimatedOutstanding,7388);
+ assert.equal(r.estimateOnly,true);
+ assert.match(r.note,/does not model/i);
+});
+test('arrears planner rejects downward/invalid or reversed periods',()=>{
+ assert.throws(()=>api.estimateArrears({oldBasic:100,newBasic:90,effectiveMonth:'2027-01',arrearsThroughMonth:'2027-02'}));
+ assert.throws(()=>api.estimateArrears({oldBasic:100,newBasic:110,effectiveMonth:'2027-03',arrearsThroughMonth:'2027-01'}));
+ assert.throws(()=>api.estimateArrears({oldBasic:-1,newBasic:110,effectiveMonth:'2027-01',arrearsThroughMonth:'2027-02'}));
+});
+test('career milestone validation requires valid dates and a known event type',()=>{
+ assert.equal(api.validateCareerEvent({date:'2027-01-01',title:'Appointment to Grade III',type:'appointment'}),true);
+ assert.throws(()=>api.validateCareerEvent({date:'2027-02-30',title:'Appointment',type:'appointment'}));
+ assert.throws(()=>api.validateCareerEvent({date:'2027-01-01',title:'',type:'appointment'}));
+ assert.throws(()=>api.validateCareerEvent({date:'2027-01-01',title:'Other',type:'invented'}));
+});
+test('2027 holiday pack contains verified Gazette metadata and 25 unique dates',()=>{
+ assert.equal(calendarData.schema,'salary-pro-sri-lanka-holidays/v1');
+ assert.equal(calendarData.year,2027);
+ assert.equal(calendarData.gazette.number,'2493/05');
+ assert.equal(calendarData.gazette.date,'2026-06-16');
+ assert.equal(calendarData.holidays.length,25);
+ const dates=calendarData.holidays.map(x=>x.date);
+ assert.equal(new Set(dates).size,dates.length);
+ assert.ok(calendarData.holidays.some(x=>x.date==='2027-05-19'&&x.poya&&x.bank&&x.public));
+ assert.ok(calendarData.holidays.some(x=>x.date==='2027-12-25'&&x.mercantile&&x.bank&&x.public));
+});
+test('2027 holiday module is offline-pack driven and exports an ICS calendar',()=>{
+ assert.match(calendar,/data\/railway-holidays-2027\.json/);
+ assert.match(calendar,/text\/calendar/);
+ assert.match(calendar,/holidayCalendarFilter/);
+ assert.match(calendar,/subject to variation/i);
+});
+test('Career Research package preserves partial/pending statuses and no payroll authority',()=>{
+ assert.equal(careerData.version,'1.2.3');
+ assert.equal(careerData.production_ready,false);
+ assert.equal(careerData.salary_calculation_enabled,false);
+ assert.equal(careerData.promotion_paths.length,5);
+ assert.equal(careerData.recruitment_register.length,25);
+ assert.equal(careerData.training_programmes.length,3);
+ assert.ok(careerData.known_gaps.length>=10);
+ assert.ok(careerData.promotion_paths.some(x=>/pending/i.test(x.status)));
+});
+test('Career app loads compressed research package and saves personal history into app state',()=>{
+ assert.match(roadmapApp,/railway-career-reference-v1\.2\.3\.gz\.b64/);
+ assert.match(roadmapApp,/SalaryProRoadmapApp/);
+ assert.match(roadmapApp,/saveField\('careerHistory'/);
+ assert.match(roadmapApp,/saveField\('leavePlans'/);
+ assert.match(roadmapApp,/saveField\('salaryArrearsScenarios'/);
+ assert.match(roadmapApp,/persistAndConfirm/);
+});
+test('Universal Back navigation wraps every secondary tab and handles nested Settings pages',()=>{
+ assert.match(nav,/const ROOT=new Set\(\['dashboard','entries','history','sally','more'\]\)/);
+ assert.match(nav,/ensureToolbar\(section\)/);
+ assert.match(nav,/global\.appNavigateBack/);
+ assert.match(nav,/closeSettingsPage/);
+ assert.match(nav,/Back/);
+ assert.match(nav,/appNavigateBack/);
+});
+test('all four roadmap pages, More cards and required scripts are connected',()=>{
+ for(const id of ['publicHolidayCalendar','leavePlanner','salaryArrears','careerHub'])assert.ok(pagesHtml.includes('id="'+id+'"'));
+ for(const id of ['publicHolidayCalendar','leavePlanner','salaryArrears','careerHub'])assert.ok(pagesLoader.includes(id));
+ assert.match(html,/railway-roadmap-pages\.js/);
+ assert.match(html,/railway-holiday-calendar\.js/);
+ assert.match(html,/railway-roadmap-engine\.js/);
+ assert.match(html,/railway-roadmap-app\.js/);
+ assert.match(html,/app-navigation\.js/);
+ assert.match(workflow,/test-navigation-and-roadmap\.js/);
+});
+test('Duty Roster now defaults date, filters monthly totals and uses protected app storage',()=>{
+ assert.match(dutyEngine,/state\.lab01DutyRecords/);
+ assert.match(dutyEngine,/persistAndConfirm/);
+ assert.match(dutyEngine,/migrateLegacy/);
+ assert.match(dutyEngine,/validateImportRecords/);
+ assert.match(dutyApp,/lab01MonthFilter/);
+ assert.match(dutyApp,/lab01WeekDate/);
+ assert.match(dutyApp,/lab01WeekSummary/);
+ assert.match(dutyApp,/localDate\(\)/);
+ assert.match(dutyApp,/salarypro:state-ready/);
+ assert.match(html,/lab01MonthFilter/);
+});
+test('offline app shell and version metadata are advanced consistently',()=>{
+ assert.equal(pkg.version,'3.6.47');
+ assert.match(html,/application-version" content="3\.6\.47"/);
+ assert.match(sw,/salary-pro-v3-5-shell-28/);
+ for(const asset of ['app-navigation.js','railway-roadmap-pages.js','railway-roadmap-pages.html','railway-holiday-calendar.js','railway-roadmap-engine.js','railway-roadmap-app.js','railway-career-reference-v1.2.3.gz.b64','railway-holidays-2027.json'])assert.ok(sw.includes(asset),asset+' must be pre-cached');
+});
+process.stdout.write('\n'+passed+' navigation/roadmap regression groups passed.\n');

@@ -1,0 +1,217 @@
+{
+  "schema": "salary-pro-sri-lanka-holidays/v1",
+  "year": 2027,
+  "packVersion": "2027.1",
+  "issuedBy": "Ministry of Public Administration, Provincial Councils and Local Government",
+  "approvedUnder": "Holidays Act No. 29 of 1971",
+  "gazette": {
+    "number": "2493/05",
+    "date": "2026-06-16"
+  },
+  "generatedAt": "2026-12-15",
+  "subjectToVariation": true,
+  "allSaturdaysAndSundaysAreBankHolidays": true,
+  "sourceUrl": "https://www.moha.gov.lk/web/images/latest_document/government_holidays/2027/2027_E_1793874668.pdf",
+  "holidays": [
+    {
+      "date": "2027-01-15",
+      "name": "Tamil Thai Pongal Day",
+      "public": true,
+      "bank": false,
+      "mercantile": true,
+      "poya": false
+    },
+    {
+      "date": "2027-01-22",
+      "name": "Duruthu Full Moon Poya Day",
+      "public": true,
+      "bank": true,
+      "mercantile": false,
+      "poya": true
+    },
+    {
+      "date": "2027-02-04",
+      "name": "Independence Day",
+      "public": true,
+      "bank": false,
+      "mercantile": true,
+      "poya": false
+    },
+    {
+      "date": "2027-02-20",
+      "name": "Nawam Full Moon Poya Day",
+      "public": true,
+      "bank": true,
+      "mercantile": false,
+      "poya": true
+    },
+    {
+      "date": "2027-03-06",
+      "name": "Maha Sivarathri Day",
+      "public": true,
+      "bank": true,
+      "mercantile": false,
+      "poya": false
+    },
+    {
+      "date": "2027-03-10",
+      "name": "Id-Ul-Fitr (Ramazan Festival Day)",
+      "public": true,
+      "bank": true,
+      "mercantile": true,
+      "poya": false
+    },
+    {
+      "date": "2027-03-22",
+      "name": "Medin Full Moon Poya Day",
+      "public": true,
+      "bank": true,
+      "mercantile": false,
+      "poya": true
+    },
+    {
+      "date": "2027-03-26",
+      "name": "Good Friday",
+      "public": true,
+      "bank": false,
+      "mercantile": true,
+      "poya": false
+    },
+    {
+      "date": "2027-04-13",
+      "name": "Day Prior to Sinhala and Tamil New Year Day",
+      "public": true,
+      "bank": true,
+      "mercantile": true,
+      "poya": false
+    },
+    {
+      "date": "2027-04-14",
+      "name": "Sinhala and Tamil New Year Day",
+      "public": true,
+      "bank": true,
+      "mercantile": true,
+      "poya": false
+    },
+    {
+      "date": "2027-04-20",
+      "name": "Bak Full Moon Poya Day",
+      "public": true,
+      "bank": true,
+      "mercantile": false,
+      "poya": true
+    },
+    {
+      "date": "2027-05-01",
+      "name": "May Day (International Workers’ Day)",
+      "public": true,
+      "bank": true,
+      "mercantile": true,
+      "poya": false
+    },
+    {
+      "date": "2027-05-17",
+      "name": "Id-Ul-Alha (Hadji Festival Day)",
+      "public": true,
+      "bank": true,
+      "mercantile": true,
+      "poya": false
+    },
+    {
+      "date": "2027-05-19",
+      "name": "Vesak Full Moon Poya Day",
+      "public": true,
+      "bank": true,
+      "mercantile": false,
+      "poya": true
+    },
+    {
+      "date": "2027-05-20",
+      "name": "Day Following Vesak Full Moon Poya Day",
+      "public": true,
+      "bank": true,
+      "mercantile": true,
+      "poya": false
+    },
+    {
+      "date": "2027-06-18",
+      "name": "Poson Full Moon Poya Day",
+      "public": true,
+      "bank": true,
+      "mercantile": false,
+      "poya": true
+    },
+    {
+      "date": "2027-07-18",
+      "name": "Esala Full Moon Poya Day",
+      "public": true,
+      "bank": true,
+      "mercantile": false,
+      "poya": true
+    },
+    {
+      "date": "2027-08-15",
+      "name": "Milad-Ul-Nabi (Holy Prophet’s Birthday)",
+      "public": true,
+      "bank": true,
+      "mercantile": true,
+      "poya": false
+    },
+    {
+      "date": "2027-08-16",
+      "name": "Nikini Full Moon Poya Day",
+      "public": true,
+      "bank": true,
+      "mercantile": false,
+      "poya": true
+    },
+    {
+      "date": "2027-09-15",
+      "name": "Binara Full Moon Poya Day",
+      "public": true,
+      "bank": true,
+      "mercantile": false,
+      "poya": true
+    },
+    {
+      "date": "2027-10-15",
+      "name": "Vap Full Moon Poya Day",
+      "public": true,
+      "bank": true,
+      "mercantile": false,
+      "poya": true
+    },
+    {
+      "date": "2027-10-28",
+      "name": "Deepavali Festival Day",
+      "public": true,
+      "bank": true,
+      "mercantile": false,
+      "poya": false
+    },
+    {
+      "date": "2027-11-13",
+      "name": "Il Full Moon Poya Day",
+      "public": true,
+      "bank": true,
+      "mercantile": false,
+      "poya": true
+    },
+    {
+      "date": "2027-12-13",
+      "name": "Unduvap Full Moon Poya Day",
+      "public": true,
+      "bank": true,
+      "mercantile": false,
+      "poya": true
+    },
+    {
+      "date": "2027-12-25",
+      "name": "Christmas Day",
+      "public": true,
+      "bank": true,
+      "mercantile": true,
+      "poya": false
+    }
+  ]
+}

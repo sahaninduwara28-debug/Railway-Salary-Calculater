@@ -50,6 +50,7 @@ on:
       - feature/railway-salary-scale-finder-paysheet-audit
       - feature/railway-ot-holiday-pay-advisor-phase-3
       - fix/profile-save-durability-v3.6.46
+      - feature/back-navigation-roadmap-labs-v3.6.47
 
 jobs:
   build:
@@ -102,6 +103,8 @@ jobs:
         run: node scripts/test-profile-save-durability.js
       - name: Run Railway OT and Holiday Pay Advisor tests
         run: node scripts/test-railway-ot-holiday-advisor.js
+      - name: Run navigation and roadmap feature regression tests
+        run: node scripts/test-navigation-and-roadmap.js
       - name: Re-run existing Lab 01 Duty Roster regression tests
         run: node scripts/test-lab01-duty-roster.js
 

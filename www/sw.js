@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'salary-pro-v3-5-shell-27';
+const CACHE_NAME = 'salary-pro-v3-5-shell-28';
 
 const APP_SHELL = [
   './',
@@ -11,6 +11,17 @@ const APP_SHELL = [
   './railway-salary-reference.js',
   './railway-ot-holiday-engine.js',
   './railway-ot-holiday-advisor.js',
+  './railway-roadmap-pages.js',
+  './railway-roadmap-pages.html',
+  './app-navigation.js',
+  './railway-holiday-calendar.js',
+  './railway-roadmap-engine.js',
+  './railway-roadmap-app.js',
+  './lab01-duty-roster-engine.js',
+  './lab01-duty-roster-app.js',
+  './data/railway-holidays-2027.json',
+  './data/railway-career-reference-v1.2.3.gz.b64',
+
   './data/railway-profile-cascade-v1.2.3.json',
   './railway-research-reference.js',
   './railway-research-reference-bridge.js',
