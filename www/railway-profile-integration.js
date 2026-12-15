@@ -1,29 +1,54 @@
-/* Railway Master Data Phase 1: searchable, offline-only optional profile selectors. */
+/* Railway Master Data: styled profile dropdowns, searchable roles and source-labelled grades. */
 (function () {
   'use strict';
   const DATA_URL = './data/railway-profile-cascade-v1.2.3.json';
   const $ = id => document.getElementById(id);
   const clean = value => String(value == null ? '' : value).trim();
   const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const MANUAL_GRADES = ['Grade V','Grade IV','Grade III','Grade II','Grade I','Training Period','Training Grade','Special Grade','Supra Grade'];
   let data = null;
   const forms = Object.create(null);
   const getProfile = () => { try { return typeof state !== 'undefined' && state.profile || {}; } catch (_) { return {}; } };
-  const getState = prefix => forms[prefix] || (forms[prefix] = {orgId:'',orgName:'',orgType:'',division:'',designationId:'',designationName:'',categoryId:'',categoryName:'',grade:''});
+  const getState = prefix => forms[prefix] || (forms[prefix] = {
+    orgId:'',orgName:'',orgType:'',division:'',divisionDetail:'',
+    designationId:'',designationName:'',designationQuery:'',
+    categoryId:'',categoryName:'',categoryManual:false,grade:'',gradeManual:false
+  });
 
   function installStyles() {
     if ($('railwayMasterProfileStyles')) return;
     const style = document.createElement('style');
     style.id = 'railwayMasterProfileStyles';
-    style.textContent = '.railway-profile-box{grid-column:1/-1;margin:12px 0;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--panel2)}.railway-profile-head{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.railway-profile-head strong{font-size:14px}.railway-profile-head small,.railway-profile-note{font-size:10px;color:var(--muted)}.railway-profile-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}@media(min-width:640px){.railway-profile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}.railway-profile-field{min-width:0}.railway-profile-field label{display:block;margin:0 0 5px;font-size:12px;font-weight:700}.railway-profile-field input{width:100%;min-height:46px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--txt);font:inherit;font-size:13px}.railway-profile-field input:focus{outline:2px solid var(--accent);outline-offset:1px}.railway-profile-note{display:block;line-height:1.5;margin-top:5px}.railway-profile-warning{color:var(--gold)}';
+    style.textContent = [
+      '.railway-profile-box{grid-column:1/-1;margin:12px 0;padding:15px;border:1px solid var(--line);border-radius:18px;background:var(--panel2);box-shadow:0 8px 24px rgba(0,0,0,.06)}',
+      '.railway-profile-head{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.railway-profile-head strong{font-size:14px}.railway-profile-head small,.railway-profile-note{font-size:10px;color:var(--muted)}',
+      '.railway-profile-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}@media(min-width:640px){.railway-profile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}',
+      '.railway-profile-field{min-width:0}.railway-profile-field label{display:block;margin:0 0 6px;font-size:12px;font-weight:750;color:var(--txt)}',
+      '.railway-profile-field input,.railway-profile-field select{box-sizing:border-box;width:100%;min-width:0;min-height:49px;padding:11px 42px 11px 13px;border:1px solid var(--line);border-radius:13px;background-color:var(--panel);color:var(--txt);font:inherit;font-size:13px;line-height:1.35;appearance:none;-webkit-appearance:none}',
+      '.railway-profile-field select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 18px) 21px,calc(100% - 13px) 21px;background-size:5px 5px,5px 5px;background-repeat:no-repeat}',
+      '.railway-profile-field input:focus,.railway-profile-field select:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}',
+      '.railway-profile-field select:disabled,.railway-profile-field input:disabled{opacity:.6}',
+      '.railway-profile-note{display:block;line-height:1.5;margin-top:5px}.railway-profile-warning{color:var(--gold)}',
+      '.railway-profile-search{margin-bottom:6px}.railway-profile-selected{display:block;margin-top:6px;padding:8px 10px;border-radius:10px;background:var(--panel);border:1px solid var(--line);font-size:11px;line-height:1.45;white-space:normal;overflow-wrap:anywhere;color:var(--txt)}',
+      '.railway-profile-tag{display:inline-block;margin-left:5px;padding:2px 6px;border-radius:6px;background:var(--panel);color:var(--muted);font-size:9px;font-weight:700}',
+      '.railway-profile-status{display:flex;align-items:flex-start;gap:7px;padding:9px 10px;margin-top:10px;border:1px solid var(--line);border-radius:11px;background:var(--panel);font-size:10px;line-height:1.5;color:var(--muted)}'
+    ].join('');
     document.head.appendChild(style);
   }
-  function field(prefix,key,label,value,note,listId) {
-    const id=prefix+'Railway'+key, list=listId||id+'Options';
-    return '<div class="railway-profile-field"><label for="'+id+'">'+esc(label)+'</label><input id="'+id+'" list="'+list+'" autocomplete="off" placeholder="Search or enter '+esc(label.toLowerCase())+'" value="'+esc(value)+'"><small class="railway-profile-note">'+esc(note||'')+'</small><datalist id="'+list+'"></datalist></div>';
+  function field(prefix,key,label,value,note,type) {
+    const id=prefix+'Railway'+key;
+    return '<div class="railway-profile-field"><label for="'+id+'">'+esc(label)+'</label><input id="'+id+'" class="'+(type==='search'?'railway-profile-search':'')+'" type="'+(type||'text')+'" autocomplete="off" placeholder="'+esc(note||'')+'" value="'+esc(value)+'"></div>';
   }
-  function options(listId,items) {
-    const list=$(listId); if (!list) return;
-    list.innerHTML=(items||[]).map(item=>'<option value="'+esc(item.name)+'"></option>').join('');
+  function selectField(prefix,key,label,value,items,note,placeholder) {
+    const id=prefix+'Railway'+key;
+    const options=(items||[]).map(item=>'<option value="'+esc(item.value)+'" '+(item.value===value?'selected':'')+(item.disabled?' disabled':'')+'>'+esc(item.label)+'</option>').join('');
+    return '<div class="railway-profile-field"><label for="'+id+'">'+esc(label)+'</label><select id="'+id+'"><option value="">'+esc(placeholder||'Select')+'</option>'+options+'</select><small class="railway-profile-note">'+esc(note||'')+'</small></div>';
+  }
+  function setOptions(id,items,selected,placeholder) {
+    const select=$(id); if(!select)return;
+    const first='<option value="">'+esc(placeholder||'Select')+'</option>';
+    select.innerHTML=first+(items||[]).map(item=>'<option value="'+esc(item.value)+'" '+(item.value===selected?'selected':'')+'>'+esc(item.label)+'</option>').join('');
+    select.value=selected||'';
   }
   function mount(prefix) {
     let root=$(prefix+'RailwayProfileFields');
@@ -39,128 +64,264 @@
       if(legacy&&legacy.parentElement)legacy.parentElement.style.display='none';
     }
     root.className='railway-profile-box';
-    root.innerHTML='<div class="railway-profile-head"><strong>Railway Employment Details / දුම්රිය සේවා තොරතුරු</strong><small>Optional · Profile only</small></div><div class="railway-profile-grid">'+
-      field(prefix,'Org','Sub Department / Unit / උප දෙපාර්තමේන්තුව','', 'මුලින් උප දෙපාර්තමේන්තුව හෝ ඒකකය තෝරන්න. නම type කර search කළ හැකියි.')+
-      '<div id="'+prefix+'RailwayDivisionWrap"></div><div id="'+prefix+'RailwayDesignationWrap"></div><div id="'+prefix+'RailwayCategoryWrap"></div><div id="'+prefix+'RailwayGradeWrap"></div></div><small id="'+prefix+'RailwayStatus" class="railway-profile-note">මෙම තොරතුරු Profile එකට පමණි. Salary / OT / Leave ගණනය කිරීම් වෙනස් නොකරයි.</small>';
+    root.innerHTML='<div class="railway-profile-head"><strong>Railway Employment Details / දුම්රිය සේවා තොරතුරු</strong><small>Optional · Profile only</small></div>'+
+      '<div class="railway-profile-grid">'+
+      '<div id="'+prefix+'RailwayOrgWrap"></div>'+
+      '<div id="'+prefix+'RailwayDivisionWrap"></div>'+
+      '<div id="'+prefix+'RailwayDesignationWrap"></div>'+
+      '<div id="'+prefix+'RailwayCategoryWrap"></div>'+
+      '<div id="'+prefix+'RailwayGradeWrap"></div>'+
+      '</div><div id="'+prefix+'RailwayStatus" class="railway-profile-status">ⓘ මෙම තොරතුරු Profile එකට පමණි. Salary / OT / Leave ගණනය කිරීම් වෙනස් නොකරයි.</div>';
+    renderOrg(prefix);
     return root;
   }
   function setLegacy(prefix,name){const old=$(prefix+'_designation');if(old)old.value=name||'';}
-  function getOrg(value){return data.organisations.find(x=>x.name.toLowerCase()===clean(value).toLowerCase())||null;}
-  function getRole(value,orgId){return data.designations.find(x=>x.home===orgId&&x.name.toLowerCase()===clean(value).toLowerCase())||null;}
-  function bind(prefix,key,handler){const el=$(prefix+'Railway'+key);if(el)el.addEventListener('change',()=>handler(clean(el.value)));return el;}
-  function status(prefix,message,warning){const el=$(prefix+'RailwayStatus');if(el){el.textContent=message||'';el.classList.toggle('railway-profile-warning',!!warning)}}
-
-  function renderCategoryGrade(prefix,role) {
+  function getOrgById(id){return data.organisations.find(x=>x.id===id)||null;}
+  function getOrgByName(value){return data.organisations.find(x=>x.name.toLowerCase()===clean(value).toLowerCase())||null;}
+  function getRoleById(id){return data.designations.find(x=>x.id===id)||null;}
+  function getRoleByName(value,orgId){
+    const q=clean(value).toLowerCase();
+    return data.designations.find(x=>x.name.toLowerCase()===q&&(x.home===orgId||x.home==='ORG-UNASSIGNED'))||null;
+  }
+  function status(prefix,message,warning){
+    const el=$(prefix+'RailwayStatus');
+    if(el){el.textContent=(warning?'⚠ ':'ⓘ ')+(message||'');el.classList.toggle('railway-profile-warning',!!warning);}
+  }
+  function organisationItems(){
+    const verifiedDepartments=data.organisations.filter(x=>x.type==='subDepartment');
+    const units=data.organisations.filter(x=>x.type==='unit');
+    const candidate=data.organisations.filter(x=>x.type==='candidate');
+    const unmapped=data.organisations.filter(x=>x.type==='unmapped');
+    const list=[];
+    verifiedDepartments.forEach(x=>list.push({value:x.id,label:x.name}));
+    units.forEach(x=>list.push({value:x.id,label:x.name+' · Unit'}));
+    candidate.forEach(x=>list.push({value:x.id,label:x.name+' · candidate / තහවුරු කර නැත'}));
+    unmapped.forEach(x=>list.push({value:x.id,label:x.name+' · වෙනම සමූහය'}));
+    return list;
+  }
+  function renderOrg(prefix){
+    const s=getState(prefix),wrap=$(prefix+'RailwayOrgWrap');
+    if(!wrap)return;
+    wrap.innerHTML=selectField(prefix,'Org','Sub Department / Unit / උප දෙපාර්තමේන්තුව',s.orgId,organisationItems(),'නිල ව්‍යුහයේ තහවුරු කළ උප දෙපාර්තමේන්තු සහ Units මෙහි ඇත.','Sub Department / Unit තෝරන්න');
+    const el=$(prefix+'RailwayOrg');
+    if(el)el.addEventListener('change',()=>selectOrg(prefix,el.value));
+  }
+  function renderDivision(prefix,org){
+    const s=getState(prefix),wrap=$(prefix+'RailwayDivisionWrap');
+    if(!wrap)return;
+    if(!org){
+      wrap.innerHTML=selectField(prefix,'Division','Office / Depot / Workshop',s.division,[],'පළමුව Sub Department / Unit තෝරන්න.','Office / Depot / Workshop තෝරන්න');
+      return;
+    }
+    const options=[];
+    (org.divisions||[]).forEach(name=>options.push({value:name,label:name+' · Division'}));
+    ['Office','Depot','Workshop','Other'].forEach(name=>options.push({value:name,label:name==='Other'?'Other / වෙනත්':name}));
+    const selected=s.division&&options.some(x=>x.value===s.division)?s.division:'';
+    if(s.division&&!selected)options.push({value:s.division,label:s.division+' · previously saved'});
+    wrap.innerHTML=selectField(prefix,'Division','Office / Depot / Workshop / Division',selected||s.division,options,'Office / Depot / Workshop තෝරාගත හැකියි. නිල division තිබේ නම් ඒවාද ලැයිස්තුගත කර ඇත.','ස්ථානය / අංශය තෝරන්න');
+    const el=$(prefix+'RailwayDivision');
+    if(el)el.addEventListener('change',()=>{s.division=el.value;s.divisionDetail='';});
+  }
+  function roleBadge(role,orgId){
+    const status=role.evidenceStatus||'previous_phase';
+    if(status==='user_suggested_unverified')return ' · ඔබ සඳහන් කළ නම / තහවුරු කරන්න';
+    if(status==='historical_only')return ' · Historical';
+    if(status==='category_only'||status==='title_category_pending'||status==='title_only'||status==='title_category_pending')return ' · Grade pending';
+    if(role.home==='ORG-UNASSIGNED'&&orgId!=='ORG-UNASSIGNED')return ' · Department not mapped';
+    return '';
+  }
+  function rolesForOrg(org){
+    if(!org)return [];
+    if(org.id==='ORG-UNASSIGNED')return data.designations.filter(x=>x.home==='ORG-UNASSIGNED');
+    return data.designations.filter(x=>x.home===org.id||x.home==='ORG-UNASSIGNED');
+  }
+  function renderDesignation(prefix,org){
+    const s=getState(prefix),wrap=$(prefix+'RailwayDesignationWrap');
+    if(!wrap)return;
+    if(!org){
+      wrap.innerHTML=selectField(prefix,'Designation','Designation / තනතුර',s.designationId,[],'Sub Department / Unit එකක් තෝරන්න.','Designation තෝරන්න');
+      return;
+    }
+    const allRoles=rolesForOrg(org);
+    const filtered=allRoles.filter(role=>(role.name+' '+(role.category||'')).toLowerCase().includes((s.designationQuery||'').toLowerCase()));
+    const items=filtered.map(role=>({value:role.id,label:role.name+roleBadge(role,org.id)}));
+    items.push({value:'__CUSTOM__',label:'My designation is not listed / වෙනත් තනතුරක්'});
+    wrap.innerHTML='<div class="railway-profile-field"><label for="'+prefix+'RailwayDesignationSearch">Search designation / තනතුර සොයන්න</label><input id="'+prefix+'RailwayDesignationSearch" class="railway-profile-search" type="search" autocomplete="off" placeholder="Type to filter jobs / තනතුරේ නම ලියන්න" value="'+esc(s.designationQuery||'')+'"></div>'+
+      selectField(prefix,'Designation','Designation / තනතුර',s.designationId,items,'තෝරාගත් Sub Department එකේ තනතුරු සහ අංශය තහවුරු නොකළ වෙනත් තනතුරු පෙන්වයි.','තනතුර තෝරන්න')+
+      '<div id="'+prefix+'RailwayDesignationDetail"></div>';
+    const search=$(prefix+'RailwayDesignationSearch');
+    if(search)search.addEventListener('input',()=>{
+      s.designationQuery=search.value;
+      const current=s.designationId;
+      const newRoles=allRoles.filter(role=>(role.name+' '+(role.category||'')).toLowerCase().includes(s.designationQuery.toLowerCase()));
+      const newItems=newRoles.map(role=>({value:role.id,label:role.name+roleBadge(role,org.id)}));
+      newItems.push({value:'__CUSTOM__',label:'My designation is not listed / වෙනත් තනතුරක්'});
+      setOptions(prefix+'RailwayDesignation',newItems,current,'තනතුර තෝරන්න');
+    });
+    const select=$(prefix+'RailwayDesignation');
+    if(select)select.addEventListener('change',()=>{
+      const selected=select.value;
+      s.designationId=selected;
+      if(selected==='__CUSTOM__'){
+        s.designationName='';
+        s.categoryId='';s.categoryName='';s.categoryManual=false;s.grade='';s.gradeManual=false;
+        renderCustomDesignation(prefix);
+      }else{
+        const role=getRoleById(selected);
+        s.designationName=role?role.name:'';
+        s.categoryId=role&&role.categoryId||'';
+        s.categoryName=role&&role.category||'';
+        s.categoryManual=false;s.grade='';s.gradeManual=false;
+        setLegacy(prefix,s.designationName);
+      }
+      renderCategoryGrade(prefix,getRoleById(s.designationId));
+    });
+    if(s.designationId==='__CUSTOM__')renderCustomDesignation(prefix);
+    else if(s.designationId&&s.designationName&&!getRoleById(s.designationId)){
+      s.designationId='__CUSTOM__';renderCustomDesignation(prefix);
+    }else{
+      const role=getRoleById(s.designationId);
+      if(role){const detail=$(prefix+'RailwayDesignationDetail');if(detail)detail.innerHTML='<small class="railway-profile-selected">'+esc(role.name)+'</small>';}
+    }
+  }
+  function renderCustomDesignation(prefix){
+    const s=getState(prefix),wrap=$(prefix+'RailwayDesignationDetail');
+    if(!wrap)return;
+    wrap.innerHTML=field(prefix,'DesignationCustom','Enter exact job title / පත්වීම් ලිපියේ ඇති තනතුර',s.designationName,'උදා: appointment letter එකේ ඇති සම්පූර්ණ නම');
+    const input=$(prefix+'RailwayDesignationCustom');
+    if(input)input.addEventListener('input',()=>{s.designationName=input.value;s.designationId=input.value?'CUSTOM':'';setLegacy(prefix,input.value);});
+  }
+  function renderCategoryGrade(prefix,role){
     const s=getState(prefix),cw=$(prefix+'RailwayCategoryWrap'),gw=$(prefix+'RailwayGradeWrap');
-    if(!s.designationName){
-      cw.innerHTML='<div class="railway-profile-field"><label>Service Category / සේවා කාණ්ඩය</label><input disabled placeholder="Select a designation first"></div>';
-      gw.innerHTML='<div class="railway-profile-field"><label>Grade / ශ්‍රේණිය</label><input disabled placeholder="Select a designation first"></div>';
+    if(!cw||!gw)return;
+    if(!s.designationName&&!role){
+      cw.innerHTML=selectField(prefix,'Category','Service Category / සේවා කාණ්ඩය','',[],'තනතුර තෝරන්න.','Service Category තෝරන්න');
+      gw.innerHTML=selectField(prefix,'Grade','Grade / ශ්‍රේණිය','',[],'තනතුර තෝරන්න.','Grade තෝරන්න');
       return;
     }
     const cats=role&&role.categoryId?data.categories.filter(x=>x.id===role.categoryId):data.categories;
-    cw.innerHTML=field(prefix,'Category','Service Category / සේවා කාණ්ඩය',s.categoryName,role&&role.categoryId?'මෙම තනතුරට Master Data හි සම්බන්ධ කළ එකම කාණ්ඩය පෙන්වයි.':'තනතුරට නිශ්චිත category mapping එක තහවුරු කර නැත. මෙහි තේරීම profile detail එකක් පමණි.',prefix+'RailwayCategoryOptions');
-    options(prefix+'RailwayCategoryOptions',cats);
-    bind(prefix,'Category',v=>{const found=cats.find(x=>x.name.toLowerCase()===v.toLowerCase());s.categoryId=found?found.id:(v?'CUSTOM':'');s.categoryName=found?found.name:v});
-    const grades=role&&role.grades||[];
-    if(grades.length){
-      gw.innerHTML=field(prefix,'Grade','Grade / ශ්‍රේණිය',s.grade,'තහවුරු කළ ශ්‍රේණි පමණක් list එකේ ඇත.',prefix+'RailwayGradeOptions');
-      options(prefix+'RailwayGradeOptions',grades.map(x=>({name:x})));
-      bind(prefix,'Grade',v=>{s.grade=grades.find(x=>x.toLowerCase()===v.toLowerCase())||''});
-    }else{
-      gw.innerHTML=field(prefix,'Grade','Grade / ශ්‍රේණිය',s.grade,'මෙම තනතුරට Grade mapping තහවුරු කර නැත; ඔබගේ grade එක manually ඇතුළත් කළ හැකියි.');
-      bind(prefix,'Grade',v=>s.grade=v);
-    }
-  }
-  function renderDependents(prefix) {
-    const s=getState(prefix),org=data.organisations.find(x=>x.id===s.orgId)||null;
-    const divWrap=$(prefix+'RailwayDivisionWrap'),roleWrap=$(prefix+'RailwayDesignationWrap');
-    if(!org){
-      divWrap.innerHTML='';
-      if(s.orgName||s.designationName){
-        roleWrap.innerHTML=field(prefix,'Designation','Designation / තනතුර',s.designationName,'Sub Department / Unit එකක් තෝරා නැතිනම් මෙහි පැරණි හෝ custom තනතුර manually ඇතුළත් කළ හැකියි.');
-        bind(prefix,'Designation',v=>{s.designationId=v?'CUSTOM':'';s.designationName=v;s.categoryId='';s.categoryName='';s.grade='';setLegacy(prefix,v);renderCategoryGrade(prefix,null)});
+    const catItems=cats.map(x=>({value:x.id,label:x.name}));
+    catItems.push({value:'__CUSTOM__',label:'Other / Manual category'});
+    const categorySelected=role&&role.categoryId?role.categoryId:(s.categoryManual?'__CUSTOM__':s.categoryId);
+    cw.innerHTML=selectField(prefix,'Category','Service Category / සේවා කාණ්ඩය',categorySelected,catItems,
+      role&&role.categoryId?'Master Data හි සම්බන්ධ කළ category එක පෙන්වයි.':'තහවුරු කළ category එකක් නොමැති නම් profile එකට පමණක් තෝරන්න.',
+      'Service Category තෝරන්න')+'<div id="'+prefix+'RailwayCategoryDetail"></div>';
+    const catSelect=$(prefix+'RailwayCategory');
+    if(catSelect)catSelect.addEventListener('change',()=>{
+      const found=data.categories.find(x=>x.id===catSelect.value);
+      s.categoryId=found?found.id:(catSelect.value==='__CUSTOM__'?'CUSTOM':'');
+      s.categoryName=found?found.name:'';
+      s.categoryManual=catSelect.value==='__CUSTOM__';
+      if(s.categoryManual){
+        const target=$(prefix+'RailwayCategoryDetail');
+        if(target)target.innerHTML=field(prefix,'CategoryCustom','Enter service category / සේවා කාණ්ඩය ලියන්න','','Manual profile detail only');
+        const input=$(prefix+'RailwayCategoryCustom');
+        if(input)input.addEventListener('input',()=>{s.categoryName=input.value;s.categoryId=input.value?'CUSTOM':'';});
       }else{
-        roleWrap.innerHTML='<div class="railway-profile-field"><label>Designation / තනතුර</label><input disabled placeholder="Select a Sub Department or Unit first"></div>';
+        const target=$(prefix+'RailwayCategoryDetail');if(target)target.innerHTML='';
       }
-      renderCategoryGrade(prefix,null);
-      return;
-    }
-    if(org.divisions&&org.divisions.length){
-      divWrap.innerHTML=field(prefix,'Division','Division / ප්‍රාදේශීය අංශය',s.division,'තහවුරු කළ divisions පමණක් suggestions ලෙස පෙන්වයි.',prefix+'RailwayDivisionOptions');
-      options(prefix+'RailwayDivisionOptions',org.divisions.map(x=>({name:x})));
-      bind(prefix,'Division',v=>{s.division=org.divisions.find(x=>x.toLowerCase()===v.toLowerCase())||v});
-    }else{
-      divWrap.innerHTML=field(prefix,'Division','Office / Depot / Workshop / අංශය',s.division,'නිල division ලැයිස්තුවක් තහවුරු කර නැත; අවශ්‍යනම් manually ඇතුළත් කරන්න.');
-      bind(prefix,'Division',v=>s.division=v);
-    }
-    const roles=data.designations.filter(x=>x.home===org.id);
-    roleWrap.innerHTML=field(prefix,'Designation','Designation / තනතුර',s.designationName,roles.length?'තෝරාගත් උප දෙපාර්තමේන්තුවට / ඒකකයට සම්බන්ධ තනතුරු පමණක් suggestions ලෙස පෙන්වයි.':'මෙම ස්ථානයට designation mapping නොමැත; manually ඇතුළත් කරන්න.',prefix+'RailwayDesignationOptions');
-    options(prefix+'RailwayDesignationOptions',roles);
-    bind(prefix,'Designation',v=>{
-      const role=getRole(v,org.id);
-      s.designationId=role?role.id:(v?'CUSTOM':'');
-      s.designationName=v;
-      s.categoryId=role&&role.categoryId||'';
-      s.categoryName=role&&role.category||'';
-      s.grade='';
-      setLegacy(prefix,v);
-      renderCategoryGrade(prefix,role);
     });
-    renderCategoryGrade(prefix,getRole(s.designationName,org.id));
+    const grades=role&&Array.isArray(role.grades)?role.grades:[];
+    let gradeItems=[];
+    let gradeNote='';
+    if(grades.length){
+      gradeItems=grades.map(x=>({value:x,label:x}));
+      gradeNote=role.gradeNote||'තනතුර සඳහා source research එකේ හමු වූ Grade පමණක් පෙන්වයි.';
+    }else{
+      gradeItems=MANUAL_GRADES.map(x=>({value:x,label:x+' · manual / තහවුරු කරන්න'}));
+      gradeNote=role&&role.gradeNote?role.gradeNote:'මෙම තනතුරට නිල Grade mapping එක තහවුරු කර නැත. ඔබගේ appointment letter / service record අනුව පමණක් තෝරන්න. මෙය salary calculation වෙනස් නොකරයි.';
+    }
+    gradeItems.push({value:'__CUSTOM__',label:'Other grade / වෙනත් ශ්‍රේණියක්'});
+    const gradeSelected=grades.includes(s.grade)?s.grade:(s.grade?'__CUSTOM__':'');
+    gw.innerHTML=selectField(prefix,'Grade','Grade / ශ්‍රේණිය',gradeSelected,gradeItems,gradeNote,'Grade තෝරන්න')+
+      '<div id="'+prefix+'RailwayGradeDetail"></div>';
+    const gradeSelect=$(prefix+'RailwayGrade');
+    if(gradeSelect)gradeSelect.addEventListener('change',()=>{
+      if(gradeSelect.value==='__CUSTOM__'){
+        s.gradeManual=true;
+        const target=$(prefix+'RailwayGradeDetail');
+        if(target)target.innerHTML=field(prefix,'GradeCustom','Enter exact grade / ශ්‍රේණිය ලියන්න',s.grade,'උදා: Grade V / Grade IV / Special Grade');
+        const input=$(prefix+'RailwayGradeCustom');
+        if(input)input.addEventListener('input',()=>{s.grade=input.value;s.gradeManual=true;});
+      }else{
+        s.grade=gradeSelect.value;s.gradeManual=false;
+        const target=$(prefix+'RailwayGradeDetail');if(target)target.innerHTML='';
+      }
+    });
+    if(!grades.length&&s.grade){
+      const target=$(prefix+'RailwayGradeDetail');
+      if(target){target.innerHTML=field(prefix,'GradeCustom','Enter exact grade / ශ්‍රේණිය ලියන්න',s.grade,'Manual grade — confirm against service record');}
+      const input=$(prefix+'RailwayGradeCustom');
+      if(input)input.addEventListener('input',()=>{s.grade=input.value;s.gradeManual=true;});
+    }
   }
-  function selectOrg(prefix,value) {
-    const s=getState(prefix),org=getOrg(value),id=org?org.id:(value?'CUSTOM':'');
-    if(s.orgId!==id||s.orgName!==value){
-      s.division='';s.designationId='';s.designationName='';s.categoryId='';s.categoryName='';s.grade='';
+  function renderDependents(prefix){
+    const s=getState(prefix),org=getOrgById(s.orgId)||null;
+    renderDivision(prefix,org);
+    renderDesignation(prefix,org);
+    renderCategoryGrade(prefix,getRoleById(s.designationId));
+  }
+  function selectOrg(prefix,id){
+    const s=getState(prefix),org=getOrgById(id);
+    if(s.orgId!==id){
+      s.division='';s.divisionDetail='';
+      s.designationId='';s.designationName='';s.designationQuery='';
+      s.categoryId='';s.categoryName='';s.categoryManual=false;s.grade='';s.gradeManual=false;
       setLegacy(prefix,'');
     }
-    s.orgId=id;s.orgName=value;s.orgType=org?org.type:(value?'custom':'');
+    s.orgId=org?org.id:(id?'CUSTOM':'');
+    s.orgName=org?org.name:'';
+    s.orgType=org?org.type:'';
     renderDependents(prefix);
-    if(org&&org.type==='candidate')status(prefix,'Procurement Sub Department එක research source එකේ classification conflict එකක් ලෙස සලකුණු කර ඇත. මෙය confirmed sub-department එකක් ලෙස නොසලකන්න.',true);
-    else if(org)status(prefix,'තෝරාගත් Sub Department / Unit එකට සම්බන්ධ තනතුරු පමණක් පහතින් පෙන්වයි.',false);
-    else if(value)status(prefix,'මෙය organisation chart එකේ තහවුරු කළ entry එකක් නොවේ. ඔබට manually ඇතුළත් කළ හැකියි.',true);
+    if(org&&org.type==='candidate')status(prefix,'Procurement entry එක research source එකේ classification conflict එකක් ලෙස සලකුණු කර ඇත. මෙය confirmed Sub Department එකක් නොවේ.',true);
+    else if(org&&org.type==='unmapped')status(prefix,'මෙම සමූහයේ තනතුරු Department/Sub Department එකකට නිශ්චිතව සම්බන්ධ කර නැත. Appointment / service record එක අනුව තහවුරු කරන්න.',true);
+    else if(org)status(prefix,'තෝරාගත් Sub Department / Unit එකේ තනතුරු සහ අංශය තෝරන්න. Unmapped roles තෝරාගතහොත් ඒවා වෙනම සලකුණු කර ඇත.',false);
     else status(prefix,'');
   }
-  function hydrate(prefix,p) {
+  function hydrate(prefix,p){
     if(!data||!mount(prefix))return;
     const s=getState(prefix),v=p||{};
     s.orgId=clean(v.railwayOrganisationId);
     s.orgName=clean(v.railwayOrganisationName);
     s.orgType=clean(v.railwayOrganisationType);
     s.division=clean(v.railwayDivision);
+    s.divisionDetail=clean(v.railwayWorkplaceDetail);
+    if(s.division.includes(' — ')){
+      const parts=s.division.split(' — ');
+      s.division=parts.shift();s.divisionDetail=s.divisionDetail||parts.join(' — ');
+    }
     s.designationId=clean(v.railwayDesignationId);
     s.designationName=clean(v.railwayDesignationName||v.designation);
     s.categoryId=clean(v.railwayServiceCategoryId);
     s.categoryName=clean(v.railwayServiceCategoryName);
     s.grade=clean(v.railwayGrade);
-    if(s.orgId&&!data.organisations.some(x=>x.id===s.orgId))s.orgId='';
-    if(!s.orgId&&s.orgName){const restoredOrg=getOrg(s.orgName);if(restoredOrg){s.orgId=restoredOrg.id;s.orgType=restoredOrg.type;}}
-    const orgList=data.organisations.map(x=>({name:x.name+(x.type==='candidate'?' · candidate':x.type==='unit'?' · Unit':'')}));
-    const validOrgValues=new Set(orgList.map(x=>x.name));
-    const orgField=$(prefix+'RailwayOrg');
-    if(orgField){
-      const list=$(prefix+'RailwayOrgOptions');
-      if(list)list.innerHTML=orgList.map(x=>'<option value="'+esc(x.name)+'"></option>').join('');
-      // The displayed candidate suffix is informational; the stored organisation name remains canonical.
-      orgField.value=s.orgName;
-      const onOrgChange=()=>selectOrg(prefix,orgField.value.replace(/ · candidate$| · Unit$/,''));
-      orgField.addEventListener('change',onOrgChange);
-      orgField.addEventListener('blur',onOrgChange);
+    if(s.orgId&&!getOrgById(s.orgId))s.orgId='';
+    if(!s.orgId&&s.orgName){const restored=getOrgByName(s.orgName);if(restored){s.orgId=restored.id;s.orgType=restored.type;}}
+    if(!s.orgId&&s.orgName)s.orgId='ORG-UNASSIGNED';
+    const org=getOrgById(s.orgId);
+    if(org){
+      const orgSelect=$(prefix+'RailwayOrg');
+      if(orgSelect)orgSelect.value=org.id;
     }
+    if(!s.designationId&&s.designationName){
+      const match=getRoleByName(s.designationName,s.orgId);
+      if(match)s.designationId=match.id;else s.designationId='__CUSTOM__';
+    }
+    if(s.designationId==='CUSTOM')s.designationId='__CUSTOM__';
     renderDependents(prefix);
-    if(s.orgName&&s.orgId)selectOrg(prefix,s.orgName);
-    else if(s.orgName)renderDependents(prefix);
     setLegacy(prefix,s.designationName);
-    if(s.orgId&&data.organisations.find(x=>x.id===s.orgId)?.type==='candidate')status(prefix,'Procurement Sub Department එක candidate classification එකක් පමණි.',true);
+    if(org&&org.type==='candidate')status(prefix,'Procurement Sub Department entry එක candidate classification එකක් පමණි.',true);
+    else if(org&&org.type==='unmapped')status(prefix,'Department/Sub Department mapping එක තහවුරු නොකළ තනතුරු තෝරාගෙන තිබිය හැකියි.',true);
   }
-  function capture(prefix) {
+  function capture(prefix){
     const s=getState(prefix);
     return {
       designation:s.designationName,
       railwayOrganisationId:s.orgId,
       railwayOrganisationName:s.orgName,
       railwayOrganisationType:s.orgType,
-      railwayDivision:s.division,
+      railwayDivision:s.divisionDetail?s.division+' — '+s.divisionDetail:s.division,
+      railwayWorkplaceDetail:s.divisionDetail,
       railwayDesignationId:s.designationId,
       railwayDesignationName:s.designationName,
       railwayServiceCategoryId:s.categoryId,
@@ -168,9 +329,9 @@
       railwayGrade:s.grade
     };
   }
-  function initialise() {
+  function initialise(){
     installStyles();
-    fetch(DATA_URL,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('Reference data unavailable: '+r.status);return r.json()})
+    fetch(DATA_URL,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('Reference data unavailable: '+r.status);return r.json();})
       .then(d=>{
         if(d.version!=='1.2.3'||!Array.isArray(d.organisations)||!Array.isArray(d.designations)||!Array.isArray(d.categories))throw new Error('Unsupported reference data format');
         data=d;
@@ -181,6 +342,10 @@
         ['g','p'].forEach(prefix=>status(prefix,'Railway Master Data could not be loaded. Existing profile fields remain available.',true));
       });
   }
-  window.SalaryProRailwayProfile={ready:false,hydrate,capture,getDesignationsForOrganisation:id=>data?data.designations.filter(x=>x.home===id):[],getData:()=>data};
+  window.SalaryProRailwayProfile={
+    ready:false,hydrate,capture,
+    getDesignationsForOrganisation:id=>data?data.designations.filter(x=>x.home===id||x.home==='ORG-UNASSIGNED'):[],
+    getData:()=>data
+  };
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initialise,{once:true});else initialise();
 })();
