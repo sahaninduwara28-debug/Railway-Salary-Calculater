@@ -2171,6 +2171,7 @@ body.light #profileGate .profile-gate-step{color:#2565bb}
     <button type="button" class="more-link-card" onclick="tab('paysheet')"><span class="more-link-icon">▤</span><span><b>Paysheet Scan</b><small>OCR, verify and compare paysheets</small></span><span class="more-chevron">›</span></button>
     <button type="button" class="more-link-card" onclick="tab('profile')"><span class="more-link-icon">♙</span><span><b>My Profile</b><small>Employee and personal details</small></span><span class="more-chevron">›</span></button>
     <button type="button" class="more-link-card" onclick="tab('syncCenter')"><span class="more-link-icon">☁</span><span><b>Sync Center</b><small>Cloud consent, account and backup</small></span><span class="more-chevron">›</span></button>
+    <button type="button" class="more-link-card" onclick="tab('railwayOTAdvisor')"><span class="more-link-icon">⏱</span><span><b>OT & Holiday Pay Advisor</b><small>Official overtime and holiday-work guidance</small></span><span class="more-chevron">›</span></button>
     <button type="button" class="more-link-card" onclick="SalaryProRailwaySalaryTools.open()"><span class="more-link-icon">💰</span><span><b>Railway Salary Reference</b><small>Salary Scale Finder & Paysheet Audit</small></span><span class="more-chevron">›</span></button>
     <button type="button" class="more-link-card" onclick="tab('dutyRoster')"><span class="more-link-icon">◷</span><span><b>Duty Roster Lab</b><small>Record duties and review roster hours</small></span><span class="more-chevron">›</span></button>
     <button type="button" class="more-link-card" onclick="tab('about')"><span class="more-link-icon">ⓘ</span><span><b>About & Legal</b><small>App information and privacy documents</small></span><span class="more-chevron">›</span></button>
@@ -2274,6 +2275,155 @@ body.light #profileGate .profile-gate-step{color:#2565bb}
 #railwaySalaryTools .railway-audit-summary small{display:block;color:var(--muted);font-size:9px}
 #railwaySalaryTools .railway-audit-summary b{display:block;font-size:18px;margin-top:3px}
 @media(max-width:640px){#railwaySalaryTools .railway-audit-summary b{font-size:16px}#railwaySalaryTools .railway-scale-range b{font-size:15px}}
+</style>
+
+
+<section id="railwayOTAdvisor" class="tabview hidden space-y-4 railway-ot-advisor">
+  <div class="flex items-start justify-between gap-3 flex-wrap">
+    <div><span class="dashboard-kicker">RAILWAY REFERENCE · PHASE 3</span><h2 class="dashboard-title">OT & Holiday Pay Advisor</h2><p class="subtle text-sm mt-1">Overtime time checks, approved-rate references and Public Holiday guidance.</p></div>
+    <button class="btn" type="button" onclick="tab('more')">← Back to More</button>
+  </div>
+  <div class="card p-3 space-y-2">
+    <div class="flex items-center gap-2"><span class="security-symbol">ⓘ</span><b class="text-sm">Railway applicability – read before using</b></div>
+    <p class="subtle text-xs">The Research ZIP v1.2.3 does not provide a confirmed Railway-specific OT approval/rate for every post. This Advisor does not assume that an Electrical/Technical designation is automatically OT-eligible. Confirm the applicable Scheme of Recruitment, department order, OT eligibility, approved hourly method and any later Railway instructions. No estimate is copied to Salary Pro payroll, paysheet or OT ledger.</p>
+    <p class="subtle text-xs">PA Circular 10/2025’s 1/80–1/240 table revises hourly charges that were already approved; it is not a universal rate table to assign automatically. Paragraph 5.3 also contains a conditional/deferred payment statement for amounts under paragraphs 5.1 and 5.2.</p>
+    <button class="btn" type="button" id="otAdvisorAskSally">Ask Sally about official Railway OT rules</button>
+  </div>
+
+  <div class="card p-4 space-y-3">
+    <div><span class="dashboard-kicker">01 · DAILY TIME CHECK</span><h3 class="font-bold text-lg">Countable overtime stretches</h3><p class="subtle text-xs">Enter each separate continuous stretch in minutes. Example: 45, 60, 30.</p></div>
+    <label class="text-xs subtle" for="otAdvisorStretches">Continuous stretches (minutes)</label>
+    <input id="otAdvisorStretches" class="input w-full" type="text" inputmode="numeric" value="60" placeholder="45, 60, 30">
+    <div class="grid sm:grid-cols-2 gap-2">
+      <div><label class="text-xs subtle" for="otAdvisorTimeLost">Late attendance / leave to set off (minutes)</label><input id="otAdvisorTimeLost" class="input w-full" type="number" min="0" value="0"></div>
+      <div><label class="text-xs subtle" for="otAdvisorCountableHours">Countable hours for amount preview</label><input id="otAdvisorCountableHours" class="input w-full" type="number" min="0" step="0.25" value="0"></div>
+    </div>
+    <label class="flex gap-2 items-start text-xs"><input id="otAdvisorFullTurn" type="checkbox" class="mt-0.5"><span>Full normal duty turn completed for this day / සම්පූර්ණ සාමාන්‍ය රාජකාරි වාරය ඉටු කළා.</span></label>
+    <div class="grid grid-cols-2 gap-2"><button class="btn primary" id="otAdvisorTimePreview" type="button">Preview time</button><button class="btn" id="otAdvisorCopyTime" type="button">Use preview hours</button></div>
+    <div id="otAdvisorTimeResult" class="railway-advisor-output" aria-live="polite"><p class="subtle text-xs">No time preview run yet.</p></div>
+    <p class="subtle text-xs">Chapter VIII 5:2–5:3: full normal duty, late/leave set-off, 30-minute continuous minimum, one-hour daily aggregate minimum and 15-minute fractions. These are general-code checks, not confirmation of Railway post eligibility or claim approval.</p>
+  </div>
+
+  <div class="card p-4 space-y-3">
+    <div><span class="dashboard-kicker">02 · FIXED WEEKLY ROSTER</span><h3 class="font-bold text-lg">Weekly-hours comparison</h3><p class="subtle text-xs">Use only when hours are fixed by a weekly roster/shift rule.</p></div>
+    <div class="grid grid-cols-2 gap-2">
+      <div><label class="text-xs subtle" for="otWeeklyActualHours">Actual hours this week</label><input id="otWeeklyActualHours" class="input w-full" type="number" min="0" step="0.25" value="0"></div>
+      <div><label class="text-xs subtle" for="otWeeklyPrescribedHours">Prescribed weekly hours</label><input id="otWeeklyPrescribedHours" class="input w-full" type="number" min="0" step="0.25" value="0"></div>
+    </div>
+    <button class="btn" id="otWeeklyRosterCalculate" type="button">Compare weekly hours</button>
+    <div id="otWeeklyRosterResult" class="railway-advisor-output" aria-live="polite"><p class="subtle text-xs">No weekly comparison run yet.</p></div>
+    <p class="subtle text-xs">Establishments Code Chapter VIII 5:6. The prescribed weekly total must come from the employee’s applicable roster/instructions; the Advisor does not assume a generic 40/42-hour week.</p>
+  </div>
+
+  <div class="card p-4 space-y-3">
+    <div><span class="dashboard-kicker">03 · HOURLY RATE PREVIEW</span><h3 class="font-bold text-lg">Approved OT hourly charge</h3><p class="subtle text-xs">The Advisor will not calculate an amount until you confirm the applicable written method.</p></div>
+    <div class="grid sm:grid-cols-2 gap-2">
+      <div><label class="text-xs subtle" for="otAdvisorEligibility">Is this post confirmed OT-eligible?</label><select id="otAdvisorEligibility" class="input w-full"><option value="">Not confirmed</option><option value="yes">Yes – confirmed</option><option value="no">No / not eligible</option></select></div>
+      <div><label class="text-xs subtle" for="otAdvisorOrdered">Specifically ordered by authority?</label><select id="otAdvisorOrdered" class="input w-full"><option value="">Not confirmed</option><option value="yes">Yes</option><option value="no">No</option></select></div>
+      <div><label class="text-xs subtle" for="otAdvisorOutsideHours">Outside normal working hours?</label><select id="otAdvisorOutsideHours" class="input w-full"><option value="">Not confirmed</option><option value="yes">Yes</option><option value="no">No</option></select></div>
+      <div><label class="text-xs subtle" for="otAdvisorUrgentWork">Urgent/special work not performable in normal hours?</label><select id="otAdvisorUrgentWork" class="input w-full"><option value="">Not confirmed</option><option value="yes">Yes</option><option value="no">No</option></select></div>
+    </div>
+    <label class="text-xs subtle" for="otAdvisorRateMethod">Rate method</label>
+    <select id="otAdvisorRateMethod" class="input w-full">
+      <option value="">Select confirmed written method</option>
+      <option value="pa105_51">PA Circular 10/2025 · 5.1 – already approved 1/x charge</option>
+      <option value="pa105_54">PA Circular 10/2025 · 5.4 – all other officers (1/240)</option>
+      <option value="transitional_last_rate">Existing last-approved transitional rate</option>
+    </select>
+    <div id="otAdvisorFractionFields" class="hidden space-y-2">
+      <label class="text-xs subtle" for="otAdvisorScheduleIISalary">Schedule II salary basis (Rs.)</label><input id="otAdvisorScheduleIISalary" class="input w-full" type="number" min="0" step="0.01">
+      <label class="text-xs subtle" for="otAdvisorDenominator">Previously approved charge</label>
+      <select id="otAdvisorDenominator" class="input w-full"><option value="">Choose approved denominator</option><option value="80">1/80</option><option value="120">1/120</option><option value="160">1/160</option><option value="200">1/200</option><option value="240">1/240</option></select>
+      <p class="subtle text-xs">This selection must match an existing written approval/pay record. The circular revises the relevant previously approved charge from 01.04.2025.</p>
+    </div>
+    <div id="otAdvisorGeneralFields" class="hidden space-y-2">
+      <label class="text-xs subtle" for="otAdvisorConsolidatedSalary">Consolidated monthly salary excluding COLA (Rs.)</label><input id="otAdvisorConsolidatedSalary" class="input w-full" type="number" min="0" step="0.01">
+      <p class="subtle text-xs">Only after confirming paragraph 5.4 applies and no other institution-approved rate method exists.</p>
+    </div>
+    <div id="otAdvisorTransitionFields" class="hidden space-y-2">
+      <label class="text-xs subtle" for="otAdvisorLastRate">Last approved hourly amount (Rs.)</label><input id="otAdvisorLastRate" class="input w-full" type="number" min="0" step="0.01">
+      <p class="subtle text-xs">Manually enter the amount from the last existing approval/pay record; the Advisor cannot infer the historic salary or method.</p>
+    </div>
+    <div class="grid sm:grid-cols-2 gap-2">
+      <div><label class="text-xs subtle" for="otAdvisorMonthlyHoursBefore">OT hours already counted this month</label><input id="otAdvisorMonthlyHoursBefore" class="input w-full" type="number" min="0" step="0.25" value="0"></div>
+      <div><label class="text-xs subtle" for="otAdvisorStandby">Stand-by work?</label><select id="otAdvisorStandby" class="input w-full"><option value="no">No – normal rate</option><option value="yes">Yes – half rate (if the Code definition applies)</option></select></div>
+    </div>
+    <label class="flex gap-2 items-start text-xs"><input id="otAdvisorRateConfirmed" type="checkbox" class="mt-0.5"><span>I have checked the exact post eligibility, rate method, denominator and salary basis against applicable written approval / official pay record.</span></label>
+    <label class="flex gap-2 items-start text-xs"><input id="otAdvisorSecretaryException" type="checkbox" class="mt-0.5"><span>Written Secretary-level exception for more than 20 OT hours this month is confirmed.</span></label>
+    <button class="btn primary w-full" id="otAdvisorCalculateAmount" type="button">Preview estimated amount</button>
+    <div id="otAdvisorAmountResult" class="railway-advisor-output" aria-live="polite"><p class="subtle text-xs">No hourly amount will be estimated before eligibility, work conditions and rate method are confirmed.</p></div>
+    <p class="subtle text-xs">Chapter VIII 6:1 excludes Cost of Living Allowance from the normal hourly-rate calculation. Stand-by is half the normal rate under 6:2. Chapter VIII 7:1–7:2 sets the 20-hour monthly limit and Secretary exception.</p>
+  </div>
+
+  <div class="card p-4 space-y-3">
+    <div><span class="dashboard-kicker">04 · PUBLIC HOLIDAY GUIDE</span><h3 class="font-bold text-lg">Holiday Pay / Lieu Leave</h3><p class="subtle text-xs">Daily-paid and monthly-paid officers have different rules. Choose the actual service conditions.</p></div>
+    <label class="text-xs subtle" for="holidayAdvisorDayType">Day type</label>
+    <select id="holidayAdvisorDayType" class="input w-full"><option value="">Select day type</option><option value="public_holiday">Public Holiday / Poya / declared holiday</option><option value="weekly_off">Normal weekly off-day</option><option value="saturday">Saturday (not automatically a Public Holiday)</option><option value="sunday">Sunday</option><option value="normal">Normal working day</option></select>
+    <label class="flex gap-2 items-start text-xs"><input id="holidayAdvisorAlsoOff" type="checkbox" class="mt-0.5"><span>This Public Holiday also falls on my normal rostered weekly off-day.</span></label>
+    <div class="grid sm:grid-cols-2 gap-2">
+      <div><label class="text-xs subtle" for="holidayAdvisorPayBasis">Pay basis</label><select id="holidayAdvisorPayBasis" class="input w-full"><option value="unknown">Not confirmed</option><option value="monthly">Monthly-paid</option><option value="daily">Daily-paid</option></select></div>
+      <div><label class="text-xs subtle" for="holidayAdvisorRequired">Required by conditions of service to work?</label><select id="holidayAdvisorRequired" class="input w-full"><option value="unknown">Not confirmed</option><option value="required">Yes</option><option value="not_required">No</option></select></div>
+    </div>
+    <label class="flex gap-2 items-start text-xs"><input id="holidayAdvisorStaffField" type="checkbox" class="mt-0.5"><span>Staff Officer, Field Officer or another category confirmed ineligible for OT.</span></label>
+    <label class="flex gap-2 items-start text-xs"><input id="holidayAdvisorRoster" type="checkbox" class="mt-0.5"><span>Roster / relief / substitute appointment within the Chapter VIII 8:3 exclusion.</span></label>
+    <label class="flex gap-2 items-start text-xs"><input id="holidayAdvisorPartTime" type="checkbox" class="mt-0.5"><span>Part-time officer.</span></label>
+    <div class="space-y-2">
+      <label class="text-xs subtle" for="holidayAdvisorAdjacentAttendance">For daily-paid officer required to work: attendance on adjacent working day before or after?</label>
+      <select id="holidayAdvisorAdjacentAttendance" class="input w-full"><option value="unknown">Not confirmed</option><option value="yes">Yes – at least one adjacent working day</option><option value="no">No</option></select>
+      <label class="flex gap-2 items-start text-xs"><input id="holidayAdvisorAbsentBothSides" type="checkbox" class="mt-0.5"><span>On sick/medical/no-pay leave on both the working day before and the working day after.</span></label>
+    </div>
+    <label class="text-xs subtle" for="holidayAdvisorDailyChoice">Daily-paid officer – chosen concession (when not required to work)</label>
+    <select id="holidayAdvisorDailyChoice" class="input w-full"><option value="">No choice selected</option><option value="lieu">Paid leave in lieu</option><option value="pay">Additional day’s pay at normal rate</option></select>
+    <label class="text-xs subtle" for="holidayAdvisorMonthlyChoice">Monthly-paid eligible officer – chosen concession (when not required)</label>
+    <select id="holidayAdvisorMonthlyChoice" class="input w-full"><option value="">No choice selected</option><option value="lieu">Lieu leave</option><option value="pay">Additional day’s pay (1/30)</option></select>
+    <label class="text-xs subtle" for="holidayAdvisorConsolidatedSalary">Consolidated monthly salary excluding COLA (Rs.) – for 1/30 reference only</label>
+    <input id="holidayAdvisorConsolidatedSalary" class="input w-full" type="number" min="0" step="0.01">
+    <button class="btn primary w-full" id="holidayAdvisorCalculate" type="button">Check Public Holiday guidance</button>
+    <div id="holidayAdvisorResult" class="railway-advisor-output" aria-live="polite"><p class="subtle text-xs">No holiday guidance generated yet.</p></div>
+    <p class="subtle text-xs">Chapter VIII 8:1–8:3 and 9:1–9:9. Lieu leave under 9:5 should be taken within one year. Partial-day, travel and extra-hours cases require separate checks.</p>
+  </div>
+
+  <div class="card p-4 space-y-3">
+    <div><span class="dashboard-kicker">05 · SEPARATE SECTION 10 ROUTE</span><h3 class="font-bold text-lg">Staff / Technical Officer Holiday Pay</h3><p class="subtle text-xs">This is not the normal OT rate. It is a separate eligibility route for staff/technical officers not entitled to overtime.</p></div>
+    <div class="grid sm:grid-cols-2 gap-2">
+      <div><label class="text-xs subtle" for="section10DayType">Work day</label><select id="section10DayType" class="input w-full"><option value="">Select</option><option value="saturday">Saturday</option><option value="sunday">Sunday</option><option value="public_holiday">Public Holiday</option></select></div>
+      <div><label class="text-xs subtle" for="section10Role">Staff / Technical Officer?</label><select id="section10Role" class="input w-full"><option value="">Not confirmed</option><option value="yes">Yes</option><option value="no">No</option></select></div>
+      <div><label class="text-xs subtle" for="section10OTEligibility">Not entitled to OT?</label><select id="section10OTEligibility" class="input w-full"><option value="">Not confirmed</option><option value="yes">Yes</option><option value="no">No</option></select></div>
+      <div><label class="text-xs subtle" for="section10ProgramType">Programme type</label><select id="section10ProgramType" class="input w-full"><option value="">Select</option><option value="priority_continuous">Priority and continuous (not routine)</option><option value="emergency">Emergency work</option><option value="routine">Routine departmental work</option></select></div>
+      <div><label class="text-xs subtle" for="section10ProgrammeMonths">Programme duration (months, priority programme only)</label><input id="section10ProgrammeMonths" class="input w-full" type="number" min="0" step="1" value="0"></div>
+      <div><label class="text-xs subtle" for="section10Hours">Hours worked on this day</label><input id="section10Hours" class="input w-full" type="number" min="0" step="0.25" value="0"></div>
+      <div><label class="text-xs subtle" for="section10Days">Qualifying days this calendar month</label><input id="section10Days" class="input w-full" type="number" min="0" step="1" value="0"></div>
+      <div><label class="text-xs subtle" for="section10Salary">Consolidated monthly salary / Schedule II basis excluding COLA (Rs.)</label><input id="section10Salary" class="input w-full" type="number" min="0" step="0.01"></div>
+    </div>
+    <label class="flex gap-2 items-start text-xs"><input id="section10HODApproval" type="checkbox" class="mt-0.5"><span>Prior Head of Department approval confirmed (up to 2 days/month).</span></label>
+    <label class="flex gap-2 items-start text-xs"><input id="section10SecretaryApproval" type="checkbox" class="mt-0.5"><span>Prior personal Secretary approval confirmed (more than 2 days/month).</span></label>
+    <button class="btn primary w-full" id="section10Calculate" type="button">Check Section 10 conditions</button>
+    <div id="section10Result" class="railway-advisor-output" aria-live="polite"><p class="subtle text-xs">No Section 10 check run yet.</p></div>
+    <p class="subtle text-xs">Establishments Code Chapter VIII 10:1 as amended by PA Circular 21/2013; PA Circular 10/2025 paragraphs 5.2–5.3. The 2/3 reference amount is conditional/deferred under paragraph 5.3; budget and departmental approvals still apply.</p>
+  </div>
+
+  <div class="card p-4 space-y-2">
+    <h3 class="font-bold">Official source documents</h3>
+    <a class="block text-sm underline" href="https://pubad.gov.lk/web/images/circulars/2025/E/1742897449-10-2025-e.pdf" target="_blank" rel="noopener noreferrer">Public Administration Circular 10/2025 – paragraphs 5.1–5.4</a>
+    <a class="block text-sm underline" href="https://pubad.gov.lk/web/images/circulars/2013/E/21-2013%28e%29.pdf" target="_blank" rel="noopener noreferrer">Public Administration Circular 21/2013 – Section 10 approval limits</a>
+    <a class="block text-sm underline" href="https://www.pubad.gov.lk/web/images/contents/e_code/establishments-code-volume-i-2013-updated-2022-12-31-e.pdf" target="_blank" rel="noopener noreferrer">Establishments Code Volume I – Chapter VIII (PDF reference copy)</a>
+    <a class="block text-sm underline" href="https://pubad.gov.lk/web/index.php?catid=20&id=45%3Aestablishments-code-ta&lang=en&option=com_content&view=article" target="_blank" rel="noopener noreferrer">Public Administration – Establishments Code amendment index</a>
+    <p class="subtle text-xs">The linked PDF is updated to 31.12.2022. The Ministry’s current Volume I page offers a soft copy as at 31.10.2023 and lists Chapter VIII amendment PA Circular 21/2013. Check any later Railway-specific orders before relying on this guidance.</p>
+  </div>
+</section>
+<style id="railwayOTAdvisorStyles">
+#railwayOTAdvisor .railway-advisor-output{padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--panel2);font-size:12px;line-height:1.55}
+#railwayOTAdvisor .railway-advisor-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:10px}
+#railwayOTAdvisor .railway-advisor-stats>div{min-width:0;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+#railwayOTAdvisor .railway-advisor-stats small{display:block;font-size:9px;color:var(--muted);margin-bottom:3px}
+#railwayOTAdvisor .railway-advisor-stats b{display:block;font-size:14px;overflow-wrap:anywhere}
+#railwayOTAdvisor .railway-advisor-state{display:inline-flex;padding:5px 8px;border:1px solid var(--line);border-radius:9px;font-size:11px;font-weight:750}
+#railwayOTAdvisor .railway-advisor-state.good{color:var(--green);border-color:color-mix(in srgb,var(--green) 40%,var(--line))}
+#railwayOTAdvisor .railway-advisor-state.warn{color:var(--gold);border-color:color-mix(in srgb,var(--gold) 40%,var(--line))}
+#railwayOTAdvisor .railway-advisor-deferred{padding:8px 10px;border:1px solid rgba(245,196,100,.25);border-radius:10px;background:rgba(234,177,66,.08);color:var(--gold);font-size:11px;line-height:1.45}
+#railwayOTAdvisor a{color:var(--accent)}
+#railwayOTAdvisor input[type="checkbox"]{width:18px;height:18px;flex:none;accent-color:var(--accent)}
+@media(max-width:640px){#railwayOTAdvisor .railway-advisor-stats b{font-size:12px}}
 </style>
 
 
@@ -6766,4 +6916,4 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&developerD
 initSally();
 startApp();
 renderAppPreferences();
-</script><script src="./lab01-duty-roster-engine.js"></script><script src="./lab01-duty-roster-app.js"></script><script src="./sally-auto-learning.js"></script><script src="./railway-profile-integration.js"></script><script src="./railway-salary-reference.js"></script></body></html>
+</script><script src="./lab01-duty-roster-engine.js"></script><script src="./lab01-duty-roster-app.js"></script><script src="./sally-auto-learning.js"></script><script src="./railway-profile-integration.js"></script><script src="./railway-salary-reference.js"></script><script src="./railway-ot-holiday-engine.js"></script><script src="./railway-ot-holiday-advisor.js"></script></body></html>
