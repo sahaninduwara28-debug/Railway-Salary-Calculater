@@ -136,7 +136,8 @@
 
   function normaliseDesignationName(value) {
     return clean(value).normalize('NFKC').toLocaleLowerCase()
-      .replace(/[()[\\]{}.,;:_/\\-]+/g, ' ')
+      .replace(/[(){}.,;:_-]+/g, ' ')
+      .replace(/\\//g, ' ')
       .replace(/\\s+/g, ' ').trim();
   }
 
@@ -401,10 +402,18 @@
     }
   }
 
-  function setCurrentProfileDesignation(database) {
+  function setCurrentProfileDesignation(database, manual = false) {
     const stateData = getAppState();
     const profile = stateData && stateData.profile || {};
     const name = clean(profile.railwayDesignationName || profile.designation);
+    const id = clean(profile.railwayDesignationId);
+    if (!id && !name) {
+      if (manual) {
+        const panel = $('railwaySalaryRoleDetails');
+        if (panel) panel.innerHTML = '<div class="railway-empty-state">No designation is saved in My Profile yet. Add and save your Railway designation in My Profile, or choose a reference manually.</div>';
+      }
+      return;
+    }
     const role = matchProfileDesignation(database, profile);
     if (!role) {
       const panel = $('railwaySalaryRoleDetails');
@@ -432,7 +441,7 @@
     $('railwaySalaryCategory')?.addEventListener('change', () => renderRoleOptions(database));
     $('railwaySalaryDesignation')?.addEventListener('change', event =>
       renderSelectedRole(database, event.target.value));
-    $('railwayUseProfile')?.addEventListener('click', () => setCurrentProfileDesignation(database));
+    $('railwayUseProfile')?.addEventListener('click', () => setCurrentProfileDesignation(database, true));
     $('railwayAuditRun')?.addEventListener('click', runAudit);
     $('railwayAuditMonth')?.addEventListener('change', () => {
       const panel = $('railwayAuditResult');
