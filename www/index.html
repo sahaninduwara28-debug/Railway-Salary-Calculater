@@ -6277,12 +6277,11 @@ function sallyRenderRailwayRuleSources(query,sources,showExtracts){
   const card=document.createElement('div');card.className='sally-knowledge-item p-3 mt-2 rounded-xl';card.style.border='1px solid var(--line)';
   const title=document.createElement('b');title.textContent='[S'+(index+1)+'] '+source.title;
   const note=document.createElement('p');note.className='subtle text-xs mt-1';note.textContent=source.note;
-  const body=document.createElement('p');body.className='text-xs mt-2';body.textContent=showExtracts?String(source.extract||'').slice(0,1100):'Retrieved '+new Date(source.retrievedAt).toLocaleString()+'.';
+  const body=document.createElement('p');body.className='text-xs mt-2';body.textContent=showExtracts?(String(source.extract||'').slice(0,1100)||'No text extract available. Open the official page directly.'):source.retrievedAt?('Retrieved '+new Date(source.retrievedAt).toLocaleString()+'.'):'Reader extraction unavailable; open the official page directly.';
   const actions=document.createElement('div');actions.className='flex gap-3 mt-2 items-center flex-wrap';
-  const save=document.createElement('button');save.type='button';save.className='btn';save.textContent='＋ Save official note offline';
-  save.addEventListener('click',()=>sallySaveKnowledge({pageid:source.id,title:source.title,extract:String(source.extract||'').slice(0,3500),url:source.url,language:'official',sourceType:'railway-official',retrievedAt:source.retrievedAt},save));
+  if(String(source.extract||'').length>=120){const save=document.createElement('button');save.type='button';save.className='btn';save.textContent='＋ Save official note offline';save.addEventListener('click',()=>sallySaveKnowledge({pageid:source.id,title:source.title,extract:String(source.extract||'').slice(0,3500),url:source.url,language:'official',sourceType:'railway-official',retrievedAt:source.retrievedAt},save));actions.append(save);}
   const link=document.createElement('a');link.href=source.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open original source ↗';link.className='text-xs underline';
-  actions.append(save,link);card.append(title,note,body,actions);node.appendChild(card);
+  actions.append(link);card.append(title,note,body,actions);node.appendChild(card);
  });
 }
 async function sallyResearchRailwayRules(query){
@@ -6326,7 +6325,8 @@ async function sallyResearchRailwayRules(query){
    if(error?.message!=='Research stopped or timed out.')sallyReply(query,'පර්යේෂණය නතර කළා. අවශ්‍ය නම් නැවත උත්සාහ කරන්න.','Research was stopped. You can try again.'); 
   }else{
    console.warn('Sally Railway rules research failed:',error);
-   sallyReply(query,'නිල ලේඛන ලබාගැනීමට නොහැකි වුණා: '+String(error?.message||'Network error')+'\nSaved notes සහ original links තවම බලන්න පුළුවන්.','Could not retrieve the official documents: '+String(error?.message||'Network error')+'\nSaved notes and original links remain available.');
+   sallyReply(query,'නිල ලේඛන ලබාගැනීමට නොහැකි වුණා: '+String(error?.message||'Network error')+'\nපහත නිල පිටු සෘජුවම විවෘත කර බලන්න.','Could not retrieve the official documents: '+String(error?.message||'Network error')+'\nOpen the official pages below directly.');
+   sallyRenderRailwayRuleSources(query,sources.map(source=>({...source,retrievedAt:'',extract:''})),false);
   }
  }finally{
   if(timer)clearTimeout(timer);
