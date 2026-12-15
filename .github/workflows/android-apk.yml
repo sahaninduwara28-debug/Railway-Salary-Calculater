@@ -49,6 +49,7 @@ on:
       - feature/railway-master-data-phase-1-profile
       - feature/railway-salary-scale-finder-paysheet-audit
       - feature/railway-ot-holiday-pay-advisor-phase-3
+      - fix/profile-save-durability-v3.6.46
 
 jobs:
   build:
@@ -97,6 +98,8 @@ jobs:
         run: node scripts/test-railway-research-reference.js
       - name: Run Railway Salary Scale Finder and Paysheet Audit tests
         run: node scripts/test-railway-salary-reference.js
+      - name: Run profile save durability and restore regression tests
+        run: node scripts/test-profile-save-durability.js
       - name: Run Railway OT and Holiday Pay Advisor tests
         run: node scripts/test-railway-ot-holiday-advisor.js
       - name: Re-run existing Lab 01 Duty Roster regression tests

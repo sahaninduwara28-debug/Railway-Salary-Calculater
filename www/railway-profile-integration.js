@@ -338,6 +338,7 @@
     else if(org&&org.type==='unmapped')status(prefix,'Department/Sub Department mapping එක තහවුරු නොකළ තනතුරු තෝරාගෙන තිබිය හැකියි.',true);
   }
   function capture(prefix){
+    if(!data)return {};
     const s=getState(prefix);
     return {
       designation:s.designationName,
@@ -381,8 +382,13 @@
         ['g','p'].forEach(prefix=>status(prefix,'Railway Master Data could not be loaded. Existing profile fields remain available.',true));
       });
   }
+  function hydrateFromCurrentState(prefix){
+    if(!data)return false;
+    hydrate(prefix,getProfile());
+    return true;
+  }
   window.SalaryProRailwayProfile={
-    ready:false,hydrate,capture,
+    ready:false,hydrate,hydrateFromCurrentState,capture,
     getDesignationsForOrganisation:id=>data?data.designations.filter(x=>x.home===id||x.home==='ORG-UNASSIGNED'):[],
     getData:()=>data
   };

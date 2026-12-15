@@ -134,6 +134,29 @@
     return database.designations.find(role => role.id === id) || null;
   }
 
+  function normaliseDesignationName(value) {
+    return clean(value).normalize('NFKC').toLocaleLowerCase()
+      .replace(/[()[\\]{}.,;:_/\\-]+/g, ' ')
+      .replace(/\\s+/g, ' ').trim();
+  }
+
+  function matchProfileDesignation(database, profile) {
+    const p = profile || {};
+    const byId = findRole(database, clean(p.railwayDesignationId));
+    if (byId) return byId;
+    const names = [
+      p.railwayDesignationName, p.designation, p.designationName, p.jobTitle
+    ].map(normaliseDesignationName).filter(Boolean);
+    if (!names.length) return null;
+    return database.designations.find(role => {
+      const roleNames = [
+        role.name_en, role.name, role.title, role.designation,
+        ...(Array.isArray(role.aliases_en) ? role.aliases_en : [])
+      ].map(normaliseDesignationName).filter(Boolean);
+      return roleNames.some(name => names.includes(name));
+    }) || null;
+  }
+
   function renderScaleSummary(database) {
     const summary = database.data_quality || {};
     const counts = summary.salary_mapping_status_counts || {};
@@ -381,13 +404,13 @@
   function setCurrentProfileDesignation(database) {
     const stateData = getAppState();
     const profile = stateData && stateData.profile || {};
-    const id = clean(profile.railwayDesignationId);
     const name = clean(profile.railwayDesignationName || profile.designation);
-    const role = findRole(database, id) ||
-      database.designations.find(item => clean(item.name_en).toLocaleLowerCase() === name.toLocaleLowerCase());
+    const role = matchProfileDesignation(database, profile);
     if (!role) {
       const panel = $('railwaySalaryRoleDetails');
-      if (panel) panel.innerHTML = '<div class="railway-empty-state">No matching designation is saved in your Profile. Select one manually; the Profile will not be changed.</div>';
+      if (panel) panel.innerHTML = '<div class="railway-empty-state">No Research Database match was found for the saved Profile designation: <b>' + escapeHtml(name || 'not set') + '</b>. Check and save the Designation in My Profile, or choose a reference manually. Your saved Profile will not be changed.</div>';
+      const status = $('railwaySalarySearchStatus');
+      if (status) status.textContent = 'No exact Research Database match for the saved Profile designation.';
       return;
     }
     const search = $('railwaySalarySearch');
@@ -397,6 +420,8 @@
     renderRoleOptions(database);
     const select = $('railwaySalaryDesignation');
     if (select) select.value = role.id;
+    const status = $('railwaySalarySearchStatus');
+    if (status) status.textContent = 'Loaded saved Profile designation: ' + (role.name_en || role.name || role.id) + '.';
     renderSelectedRole(database, role.id);
   }
 
@@ -432,6 +457,7 @@
       renderCategoryFilter(database);
       wire(database);
       renderRoleOptions(database);
+      setCurrentProfileDesignation(database);
       renderAuditMonths();
       if (status) status.textContent = 'Offline Research Database v' + database.version + ' loaded successfully. Read-only reference mode.';
       return true;
@@ -456,6 +482,7 @@
     loadDatabase,
     buildPaysheetAudit,
     mappingLabel,
+    matchProfileDesignation,
     getScale,
     findRole
   };

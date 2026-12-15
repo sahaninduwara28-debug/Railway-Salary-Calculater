@@ -52,6 +52,20 @@ assert.equal(audit.missingFields, 0);
 assert.equal(audit.rows.find(row => row.key === 'ded').expected, 1000);
 assert.equal(api.mappingLabel(role('POST-RP-SERGEANT')).startsWith('Pending'), true);
 assert.equal(api.mappingLabel(role('POST-DI-TRANS-COMM')).startsWith('Category crosswalk'), true);
+const matchingRole = role('POST-RTMA-ELEC');
+assert.equal(api.matchProfileDesignation(data, {
+  railwayDesignationId: 'PROFILE-ROLE-ID-DIFFERENT',
+  railwayDesignationName: matchingRole.name_en
+}).id, matchingRole.id, 'Profile designation name should bridge different master-data IDs');
+assert.equal(api.matchProfileDesignation(data, {
+  railwayDesignationId: matchingRole.id,
+  railwayDesignationName: 'unrelated text'
+}).id, matchingRole.id, 'Stable Research Database ID must take priority');
+assert.equal(api.matchProfileDesignation(data, {
+  railwayDesignationId: 'NO-MATCH',
+  railwayDesignationName: 'Unrelated non-Railway title'
+}), null, 'Do not fuzzy-match an unrelated title');
+
 assert.equal(api.getScale(data, 'MT 2 - 2025').step_1_paid_amount_2027_01_01_rs, 50630);
 assert.equal(api.getScale(data, 'RS 2 - 2025').code, 'RS 2 - 2025');
 
