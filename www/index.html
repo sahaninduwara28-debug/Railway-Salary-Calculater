@@ -5665,7 +5665,7 @@ function sallyMonthFromText(q){
 function sallyParseMonthRangeFromText(q){
  const text=String(q||'').toLowerCase();
  const monthNames=[
-  {n:1,en:['january','jan'],si:['ජනවාරි']},{n:2,en:['february','feb'],si:['පෙබරවාරි']},
+  {n:1,en:['january','jan'],si:['ජනවාரி']},{n:2,en:['february','feb'],si:['පෙබරවාரி']},
   {n:3,en:['march','mar'],si:['මාර්තු']},{n:4,en:['april','apr'],si:['අප්‍රේල්','අප්රේල්']},
   {n:5,en:['may'],si:['මැයි']},{n:6,en:['june','jun'],si:['ජූනි','ජුනි']},
   {n:7,en:['july','jul'],si:['ජූලි','ජුලි']},{n:8,en:['august','aug'],si:['අගෝස්තු']},
@@ -5675,17 +5675,16 @@ function sallyParseMonthRangeFromText(q){
  ];
  const found=[];
  monthNames.forEach(item=>[...item.en,...item.si].forEach(name=>{
-  const escaped=name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-  const re=new RegExp(item.en.includes(name)?'\\b'+escaped+'\\b':escaped,'gi');
+  const re=new RegExp(item.en.includes(name)?'\\b'+name+'\\b':name,'gi');
   let m;while((m=re.exec(text))!==null)found.push({month:item.n,index:m.index});
  }));
- const numeric=[...text.matchAll(/\\b(20\\d{2})[-/](0?[1-9]|1[0-2])\\b/g)].map(m=>({month:Number(m[2]),year:Number(m[1]),index:m.index}));
+ const numeric=[...text.matchAll(/\b(20\d{2})[-/](0?[1-9]|1[0-2])\b/g)].map(m=>({month:Number(m[2]),year:Number(m[1]),index:m.index}));
  const matches=[...found,...numeric].sort((a,b)=>a.index-b.index),unique=[];
  matches.forEach(m=>{if(!unique.some(x=>x.month===m.month&&x.index===m.index))unique.push(m)});
  if(unique.length<2)return null;
- const first=unique[0],last=unique[unique.length-1],years=[...text.matchAll(/\\b(20\\d{2})\\b/g)].map(m=>Number(m[1]));
- const now=month().split('-').map(Number),currentYear=now[0],currentMonth=now[1];
- let endYear=last.year||(years.length?years[years.length-1]:currentYear);
+ const first=unique[0],last=unique[unique.length-1],years=[...text.matchAll(/\b(20\d{2})\b/g)].map(m=>Number(m[1]));
+ const now=month().split('-').map(Number),currentMonth=now[1];
+ let endYear=last.year||(years.length?years[years.length-1]:now[0]);
  let startYear=first.year||(years.length>1?years[0]:endYear);
  if(!first.year&&!last.year&&!years.length){
   if(last.month>currentMonth&&!/next|upcoming|ඊළඟ|ඉදිරි/i.test(text))endYear--;
@@ -5703,8 +5702,8 @@ function sallyBuildLeaveRangeAnswer(q,range){
  const count=type=>rows.filter(e=>e.type===type).length;
  const casual=count('cas'),medical=count('med'),half=count('half'),short=count('short'),casualDays=casual+half*.5;
  const period=range.startMonth+' to '+range.endMonth;
- const si='නිවාඩු සාරාංශය: '+period+' ('+range.start+' සිට '+range.end+' දක්වා)\\nමුළු නිවාඩු සටහන්: '+rows.length+'\\nCasual: '+casual+' ('+casualDays.toFixed(1)+' දින, Half-day ඇතුළුව)\\nMedical: '+medical+'\\nHalf-day: '+half+'\\nShort leave: '+short+'\\n\\nමෙම කාල පරාසය තුළ Salary Pro හි සුරැකි වාර්තා පමණක් ගණනය කර ඇත.';
- const en='Leave summary: '+period+' ('+range.start+' through '+range.end+')\\nTotal leave entries: '+rows.length+'\\nCasual: '+casual+' ('+casualDays.toFixed(1)+' days including half-days)\\nMedical: '+medical+'\\nHalf-days: '+half+'\\nShort leave: '+short+'\\n\\nCounts include only records saved in Salary Pro within this date range.';
+ const si='නිවාඩු සාරාංශය: '+period+' ('+range.start+' සිට '+range.end+' දක්වා)\nමුළු නිවාඩු සටහන්: '+rows.length+'\nCasual: '+casual+' ('+casualDays.toFixed(1)+' දින, Half-day ඇතුළුව)\nMedical: '+medical+'\nHalf-day: '+half+'\nShort leave: '+short+'\n\nමෙම කාල පරාසය තුළ Salary Pro හි සුරැකි වාර්තා පමණක් ගණනය කර ඇත.';
+ const en='Leave summary: '+period+' ('+range.start+' through '+range.end+')\nTotal leave entries: '+rows.length+'\nCasual: '+casual+' ('+casualDays.toFixed(1)+' days including half-days)\nMedical: '+medical+'\nHalf-days: '+half+'\nShort leave: '+short+'\n\nCounts include only records saved in Salary Pro within this date range.';
  sallyReply(q,si,en);
 }
 function sallyYearFromText(q){
