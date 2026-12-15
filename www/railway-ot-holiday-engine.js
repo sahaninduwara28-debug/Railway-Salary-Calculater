@@ -205,6 +205,10 @@
 
   function holidayGuidance(input) {
     const value = input || {};
+    if (value.dayType === 'weekly_off' || value.publicHolidayAlsoWeeklyOff === true) {
+      return { code:'WEEKLY_OFF', heading:'Normal weekly off-day',
+        advice:'Chapter VIII 9:9 says that where a Public Holiday falls on the officer’s normal weekly off-day, weekly-off concessions apply instead of Public Holiday concessions. Check the officer’s actual roster/off-day rule; the advisor does not assume the applicable off-day payment.' };
+    }
     if (value.partTime === true) {
       return { code:'PART_TIME_SCOPE', heading:'Part-time officer – public holiday scope warning',
         advice:'Establishments Code Chapter VIII 8:3 says part-time officers are not eligible for the general Public Holiday provisions described there. Check the specific Railway appointment/service conditions.' };
@@ -212,10 +216,6 @@
     if (value.rosterRelief === true) {
       return { code:'ROSTER_RELIEF_SCOPE', heading:'Roster / relief / substitute scope warning',
         advice:'Chapter VIII 8:3 excludes officers employed on roster or as relief/substitutes for a few days from the general Public Holiday provision described there. Check the applicable Railway roster and departmental instructions; do not infer an entitlement.' };
-    }
-    if (value.dayType === 'weekly_off' || value.publicHolidayAlsoWeeklyOff === true) {
-      return { code:'WEEKLY_OFF', heading:'Normal weekly off-day',
-        advice:'Chapter VIII 9:9 says that where a Public Holiday falls on the officer’s normal weekly off-day, weekly-off concessions apply instead of Public Holiday concessions. Check the officer’s actual roster/off-day rule; the advisor does not assume the applicable off-day payment.' };
     }
     if (value.dayType === 'saturday') {
       return { code:'SATURDAY_SCOPE', heading:'Saturday / weekend work',
@@ -240,11 +240,11 @@
           advice:'Chapter VIII 9:1 states that a monthly-paid officer required by the conditions of service to work on a Public Holiday is not entitled to additional remuneration under that general rule. Check any separate Section 10 or Railway-specific approved instruction.' };
       }
       if (value.payBasis === 'daily') {
-        if (value.adjacentAttendance !== 'yes') {
+        if (value.adjacentAttendance === 'unknown') {
           return { code:'DAILY_ATTENDANCE_UNKNOWN', heading:'Daily-paid officer – adjacent attendance not confirmed',
             advice:'Under Chapter VIII 9:1, a daily-paid officer must have one day’s attendance on the working day immediately before or after the holiday. If on sick/medical/no-pay leave on both adjacent working days, the day’s pay is not available under this rule. Confirm the attendance record.' };
         }
-        if (value.absentBothSides === true) {
+        if (value.adjacentAttendance === 'no' || value.absentBothSides === true) {
           return { code:'DAILY_NOT_ELIGIBLE', heading:'Adjacent attendance condition not met',
             advice:'Chapter VIII 9:1 says a daily-paid officer on sick/medical/no-pay leave on both the working day before and after the Public Holiday is not eligible for the day’s pay under this rule.' };
         }
