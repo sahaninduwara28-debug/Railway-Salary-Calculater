@@ -31,6 +31,6 @@ jobs:
         run: |
           grep -q 'src="./lab01-duty-roster-engine.js"' www/index.html
           grep -q 'src="./lab01-duty-roster-app.js"' www/index.html
-          test "$(grep -n 'src="./lab01-duty-roster-engine.js"' www/index.html | cut -d: -f1)" -lt "$(grep -n 'src="./lab01-duty-roster-app.js"' www/index.html | cut -d: -f1)"
+          node -e 'const fs=require("fs"); const s=fs.readFileSync("www/index.html","utf8"); const a=s.indexOf("src=\\"./lab01-duty-roster-engine.js\\""); const b=s.indexOf("src=\\"./lab01-duty-roster-app.js\\""); if(a<0||b<0||a>=b) process.exit(1); console.log("Lab 01 scripts are present and ordered correctly.")'
 
 # Trigger a fresh branch-only regression run.
