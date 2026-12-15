@@ -122,6 +122,8 @@ jobs:
         run: node scripts/test-sally-month-parser.js
       - name: Run Sally internet knowledge safety tests
         run: node scripts/test-sally-knowledge.js
+      - name: Run Sally official Railway salary, overtime and leave research tests
+        run: node scripts/test-sally-railway-rules.js
       - name: Run encrypted restore safety tests
         run: node scripts/test-vault-restore.js
       - name: Run encrypted durable-save safety tests
