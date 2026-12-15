@@ -6194,7 +6194,9 @@ function sallyFindSavedKnowledge(query){
 // Fixed official-source allowlist only. Public source URLs and extracts are never mixed with Salary Pro records.
 const SALLY_RAILWAY_RULE_SOURCES=Object.freeze([
  {id:'railway-laws',title:'Sri Lanka Railways — Acts, Ordinances, Gazettes and Circulars',url:'https://railway.gov.lk/web/index.php?Itemid=239&id=727&lang=en&option=com_content&view=article',category:'railway',note:'Official Railway legal instruments and circular listing.'},
- {id:'railway-admin',title:'Ministry of Transport — Railway Administration',url:'https://www.transport.gov.lk/web/index.php?Itemid=125&id=11&lang=en&option=com_content&view=article',category:'railway',note:'Official description of Railway Administration responsibilities, including overtime and incentive administration.'},
+ {id:'railway-admin',title:'Ministry of Transport — Railway Administration',url:'https://www.transport.gov.lk/web/index.php?Itemid=150&catid=19&id=11%3Arailway-administration&lang=en&option=com_content&view=article',category:'railway',note:'Official list of Railway service categories and administration responsibilities, including overtime, incentive payments and duty hours.'},
+ {id:'railway-dept-circulars',title:'Sri Lanka Railways — Departmental Circulars',url:'https://railway.gov.lk/web/index.php?Itemid=246&id=63&lang=en&option=com_content&view=category',category:'railway',note:'Official Railway departmental circular notice board. Use only the specific circulars actually listed; the current list does not itself establish general salary or leave entitlements.'},
+ {id:'railway-dept-notices',title:'Sri Lanka Railways — Departmental Notices',url:'https://railway.gov.lk/web/index.php?Itemid=206&id=54&lang=en&option=com_content&view=category',category:'railway',note:'Official departmental notices, including staff notices and historical administrative items; check each notice date and scope.'},
  {id:'establishments-code',title:'Establishments Code Volume I — updated to 31 December 2022',url:'https://www.pubad.gov.lk/web/images/contents/e_code/establishments-code-volume-i-2013-updated-2022-12-31-e.pdf',category:'salary-overtime-leave',note:'General public-service provisions; applicability to a particular Railway service category must be verified.'},
  {id:'pubad-establishments-updates',title:'Public Administration — Establishments Code amendments and circulars index',url:'https://pubad.gov.lk/web/index.php?catid=20&id=45%3Aestablishments-code&lang=en&option=com_content&view=article',category:'salary-overtime-leave',note:'Official index for chapter-specific circular amendments; check it for updates after the printed Code edition.'},
  {id:'pa-circular-10-2025',title:'Public Administration Circular 10/2025 — Revision of Salaries of the Public Service',url:'https://pubad.gov.lk/web/images/circulars/2025/E/1742897449-10-2025-e.pdf',category:'salary-overtime',note:'2025 public-service salary revision and overtime-pay provisions; verify the exact applicable Railway salary group and any special approval.'}
@@ -6221,9 +6223,10 @@ function sallyRailwaySourcesForQuestion(query){
  const needsSalary=/salary|pay|wage|වැටුප්?|පඩි/i.test(q);
  const needsOT=/overtime|\bot\b|අතිකාල/i.test(q);
  const needsLeave=/leave|holiday|නිවාඩු/i.test(q);
- const ids=['railway-laws','railway-admin'];
+ const ids=['railway-admin','railway-dept-circulars','railway-dept-notices'];
  if(needsSalary||needsOT||needsLeave)ids.push('establishments-code','pubad-establishments-updates');
  if(needsSalary||needsOT)ids.push('pa-circular-10-2025');
+ if(/ordinance|act|statute|නීති පනත|ආඥා පනත/i.test(q))ids.push('railway-laws');
  return SALLY_RAILWAY_RULE_SOURCES.filter(source=>ids.includes(source.id));
 }
 function sallyRailwayReaderUrl(source){
