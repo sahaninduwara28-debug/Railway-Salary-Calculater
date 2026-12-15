@@ -30,7 +30,10 @@
   function findDesignation(value) {
     if (!referenceData || !value) return null;
     const target = normalize(value);
-    const matches = referenceData.roles.filter((role) => normalize(role.n) === target);
+    const matches = referenceData.roles.filter((role) =>
+      normalize(role.n) === target ||
+      (Array.isArray(role.aliases) && role.aliases.some((alias) => normalize(alias) === target))
+    );
     if (matches.length > 1) return { ambiguous: true };
     return matches[0] || null;
   }
@@ -144,7 +147,7 @@
       const data = await response.json();
       validateReferenceData(data);
       referenceData = data;
-      populateDatalist('railwayDesignationOptions', data.roles.map((role) => role.n));
+      populateDatalist('railwayDesignationOptions', data.roles.flatMap((role) => [role.n, ...(Array.isArray(role.aliases) ? role.aliases : [])]));
       populateDatalist('railwaySubdepartmentOptions', data.departments);
       populateDatalist('railwayUnitOptions', data.units);
       populateDatalist('railwayServiceCategoryOptions', data.categories);
