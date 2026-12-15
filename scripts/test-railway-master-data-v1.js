@@ -19,8 +19,8 @@ async function main() {
   ]);
   const data = JSON.parse(fs.readFileSync(dataPath, 'utf8'));
 
-  assert.equal(data.v, '1.0.1', 'Unexpected reference data version');
-  assert.equal(data.roles.length, 92, 'Expected 92 designation records including MT-02 Electrical');
+  assert.equal(data.v, '1.0.2', 'Unexpected reference data version');
+  assert.equal(data.roles.length, 93, 'Expected 93 designation records including MT-02 Electrical and Assistant Director (Cost)');
   assert.equal(data.departments.length, 8, 'Expected 8 confirmed sub-departments');
   assert.equal(data.units.length, 7, 'Expected 7 units');
   assert.equal(data.categories.length, 19, 'Expected 19 service-category labels');
@@ -44,6 +44,10 @@ async function main() {
   assert.ok(driverAssistant && driverAssistant.s === null, 'Driver Assistant must not inherit Basic Technician MT-01 scheme');
   const security = data.roles.find((role) => role.n === 'Railway Security Service – Male/Female');
   assert.ok(security && security.g.includes('Grade III'), 'Railway Security Grade III entry missing');
+
+  const costDirector = data.roles.find((role) => role.i === 'POST-ASST-DIRECTOR-COST');
+  assert.ok(costDirector, 'Assistant Director (Cost) profile reference missing');
+  assert.equal(costDirector.c, 'Executive Service Category – Sri Lanka Railways');
 
   const electrical = data.roles.find((role) => role.i === 'POST-RTMA-ELEC');
   assert.ok(electrical, 'MT-02 Railway Technical Management Assistant (Electrical) missing');
