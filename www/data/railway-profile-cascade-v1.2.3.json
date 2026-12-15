@@ -1,0 +1,503 @@
+{
+  "version": "1.2.3",
+  "asOf": "2026-12-15",
+  "organisations": [
+    {
+      "id": "DEP-01",
+      "name": "Chief Accountant's Sub Department",
+      "si": "ප්‍රධාන ගණකාධිකාරී උප දෙපාර්තමේන්තුව",
+      "type": "subDepartment",
+      "status": "verified_in_org_chart",
+      "divisions": []
+    },
+    {
+      "id": "DEP-02",
+      "name": "Commercial Superintendent's Sub Department",
+      "si": "වාණිජ අධිකාරී උප දෙපාර්තමේන්තුව",
+      "type": "subDepartment",
+      "status": "verified_in_org_chart",
+      "divisions": []
+    },
+    {
+      "id": "DEP-03",
+      "name": "Chief Engineer – Motive Power Sub Department",
+      "si": "එන්ජින් බල ප්‍රධාන ඉංජිනේරු උප දෙපාර්තමේන්තුව",
+      "type": "subDepartment",
+      "status": "verified_in_org_chart",
+      "divisions": []
+    },
+    {
+      "id": "DEP-04",
+      "name": "Chief Engineer – Way & Works Sub Department",
+      "si": "මාර්ග හා වැඩ ප්‍රධාන ඉංජිනේරු උප දෙපාර්තමේන්තුව",
+      "type": "subDepartment",
+      "status": "verified_in_org_chart",
+      "divisions": []
+    },
+    {
+      "id": "DEP-05",
+      "name": "Chief Engineer – Signal & Telecommunication Sub Department",
+      "si": "සංඥා හා විදුලි සංදේශ ප්‍රධාන ඉංජිනේරු උප දෙපාර්තමේන්තුව",
+      "type": "subDepartment",
+      "status": "verified_in_org_chart",
+      "divisions": [
+        "Central",
+        "Southern",
+        "Headquarters",
+        "Northern",
+        "Upper"
+      ]
+    },
+    {
+      "id": "DEP-06",
+      "name": "Superintendent of Railway Stores Sub Department",
+      "si": "දුම්රිය ගබඩා අධිකාරී උප දෙපාර්තමේන්තුව",
+      "type": "subDepartment",
+      "status": "verified_in_org_chart",
+      "divisions": []
+    },
+    {
+      "id": "DEP-07",
+      "name": "Chief Mechanical Engineer's Sub Department",
+      "si": "ප්‍රධාන යාන්ත්‍රික ඉංජිනේරු උප දෙපාර්තමේන්තුව",
+      "type": "subDepartment",
+      "status": "verified_in_org_chart",
+      "divisions": []
+    },
+    {
+      "id": "DEP-08",
+      "name": "Transportation Sub Department",
+      "si": "ප්‍රවාහන උප දෙපාර්තමේන්තුව",
+      "type": "subDepartment",
+      "status": "verified_in_org_chart",
+      "divisions": []
+    },
+    {
+      "id": "DEP-09",
+      "name": "Procurement Sub Department",
+      "si": "ප්‍රසම්පාදන උප දෙපාර්තමේන්තුව",
+      "type": "candidate",
+      "status": "classification_conflict_pending",
+      "divisions": []
+    },
+    {
+      "id": "UNIT-01",
+      "name": "Railway Protection Service Unit",
+      "si": "දුම්රිය ආරක්ෂක සේවා ඒකකය",
+      "type": "unit",
+      "status": "verified_in_org_chart",
+      "divisions": []
+    },
+    {
+      "id": "UNIT-02",
+      "name": "Principal Costing Officer's Unit",
+      "si": "ප්‍රධාන පිරිවැය නිලධාරී ඒකකය",
+      "type": "unit",
+      "status": "verified_in_org_chart",
+      "divisions": []
+    },
+    {
+      "id": "UNIT-03",
+      "name": "Sales & Marketing Unit",
+      "si": "විකුණුම් හා අලෙවි ඒකකය",
+      "type": "unit",
+      "status": "verified_in_org_chart",
+      "divisions": []
+    },
+    {
+      "id": "UNIT-04",
+      "name": "Planning Unit",
+      "si": "සැලසුම් ඒකකය",
+      "type": "unit",
+      "status": "verified_in_org_chart",
+      "divisions": []
+    },
+    {
+      "id": "UNIT-05",
+      "name": "Internal Audit Unit",
+      "si": "අභ්‍යන්තර විගණන ඒකකය",
+      "type": "unit",
+      "status": "verified_in_org_chart",
+      "divisions": []
+    },
+    {
+      "id": "UNIT-06",
+      "name": "Sri Lanka Railway – German Technical Training Centre",
+      "si": "ශ්‍රී ලංකා දුම්රිය – ජර්මානු තාක්ෂණික පුහුණු මධ්‍යස්ථානය",
+      "type": "unit",
+      "status": "verified_in_org_chart",
+      "divisions": []
+    },
+    {
+      "id": "UNIT-07",
+      "name": "Railway Operations & Transport Management Institute (ROTMI)",
+      "si": "දුම්රිය මෙහෙයුම් හා ප්‍රවාහන කළමනාකරණ ආයතනය (ROTMI)",
+      "type": "unit",
+      "status": "verified_in_org_chart",
+      "divisions": []
+    }
+  ],
+  "designations": [
+    {
+      "id": "POST-STATION-MASTER",
+      "name": "Station Master",
+      "home": "DEP-08",
+      "categoryId": null,
+      "category": null,
+      "grades": [
+        "Grade III",
+        "Grade II",
+        "Grade I"
+      ]
+    },
+    {
+      "id": "POST-GUARD",
+      "name": "Railway Guard",
+      "home": "DEP-08",
+      "categoryId": "SC-OPERATING-SUPERVISORY",
+      "category": "Operating Management / Supervisory Management Service",
+      "grades": [
+        "Grade III",
+        "Grade II",
+        "Grade I"
+      ]
+    },
+    {
+      "id": "POST-TRAIN-CONTROLLER",
+      "name": "Train Controller",
+      "home": "DEP-08",
+      "categoryId": null,
+      "category": null,
+      "grades": []
+    },
+    {
+      "id": "POST-SENIOR-STATION-MASTER",
+      "name": "Senior Station Master",
+      "home": "DEP-08",
+      "categoryId": "SC-MN-07",
+      "category": "Departmental Management Assistant Supra Grade (Technical / Non-Technical)",
+      "grades": [
+        "Supra Grade"
+      ]
+    },
+    {
+      "id": "POST-DI-TRANS-COMM",
+      "name": "District Inspector (Transportation & Commercial)",
+      "home": "DEP-08",
+      "categoryId": "SC-MN-07",
+      "category": "Departmental Management Assistant Supra Grade (Technical / Non-Technical)",
+      "grades": [
+        "Supra Grade"
+      ]
+    },
+    {
+      "id": "POST-DRIVER-OPS-OFFICER",
+      "name": "Driver Operations Officer",
+      "home": "DEP-08",
+      "categoryId": "SC-SMA-TECH-SUPRA",
+      "category": "Supervisory Management Assistant – Technical Supra Grade",
+      "grades": [
+        "Supra Grade"
+      ]
+    },
+    {
+      "id": "POST-TRANSPORT-SUPT",
+      "name": "Superintendent – Transportation",
+      "home": "DEP-08",
+      "categoryId": null,
+      "category": null,
+      "grades": []
+    },
+    {
+      "id": "POST-ASST-TRANSPORT-SUPT",
+      "name": "Assistant Superintendent – Transportation",
+      "home": "DEP-08",
+      "categoryId": null,
+      "category": null,
+      "grades": []
+    },
+    {
+      "id": "POST-ENGINE-DRIVER",
+      "name": "Railway Engine Driver",
+      "home": "DEP-03",
+      "categoryId": null,
+      "category": null,
+      "grades": [
+        "Grade III",
+        "Grade II",
+        "Grade I"
+      ]
+    },
+    {
+      "id": "POST-CHIEF-ENGINEER-MP",
+      "name": "Chief Engineer – Motive Power",
+      "home": "DEP-03",
+      "categoryId": null,
+      "category": null,
+      "grades": []
+    },
+    {
+      "id": "POST-ENGINEER-MP",
+      "name": "Engineer – Motive Power",
+      "home": "DEP-03",
+      "categoryId": null,
+      "category": null,
+      "grades": []
+    },
+    {
+      "id": "POST-SMGR-RUNNING-SHEDS",
+      "name": "Supervisory Manager – Running Sheds",
+      "home": "DEP-03",
+      "categoryId": "SC-RAILWAY-SUPERVISORY-MANAGEMENT",
+      "category": "Railway Supervisory Management Service",
+      "grades": [
+        "Grade III"
+      ]
+    },
+    {
+      "id": "POST-ENGINE-DRIVER-ASSISTANT",
+      "name": "Railway Engine Driver Assistant",
+      "home": "DEP-03",
+      "categoryId": "SC-MT-03",
+      "category": "Management Assistant Technical Segment 03",
+      "grades": [
+        "Grade III"
+      ]
+    },
+    {
+      "id": "POST-RTMA-MECH",
+      "name": "Railway Technical Management Assistant (Mechanical)",
+      "home": "DEP-07",
+      "categoryId": "SC-MT-02",
+      "category": "Management Assistant Technical Segment 02",
+      "grades": [
+        "Training Period",
+        "Grade III"
+      ]
+    },
+    {
+      "id": "POST-CHIEF-MECH-ENGINEER",
+      "name": "Chief Mechanical Engineer",
+      "home": "DEP-07",
+      "categoryId": null,
+      "category": null,
+      "grades": []
+    },
+    {
+      "id": "POST-ENGINEER-MECH",
+      "name": "Engineer – Mechanical",
+      "home": "DEP-07",
+      "categoryId": null,
+      "category": null,
+      "grades": []
+    },
+    {
+      "id": "POST-CHIEF-ACCOUNTANT",
+      "name": "Chief Accountant",
+      "home": "DEP-01",
+      "categoryId": null,
+      "category": null,
+      "grades": []
+    },
+    {
+      "id": "POST-ACCOUNTANT",
+      "name": "Accountant",
+      "home": "DEP-01",
+      "categoryId": null,
+      "category": null,
+      "grades": []
+    },
+    {
+      "id": "POST-COMM-SUPT",
+      "name": "Commercial Superintendent",
+      "home": "DEP-02",
+      "categoryId": null,
+      "category": null,
+      "grades": []
+    },
+    {
+      "id": "POST-DEPUTY-COMM-SUPT",
+      "name": "Deputy Commercial Superintendent",
+      "home": "DEP-02",
+      "categoryId": null,
+      "category": null,
+      "grades": []
+    },
+    {
+      "id": "POST-ASST-COMM-SUPT",
+      "name": "Assistant Commercial Superintendent",
+      "home": "DEP-02",
+      "categoryId": null,
+      "category": null,
+      "grades": []
+    },
+    {
+      "id": "POST-CHIEF-ENGINEER-WW",
+      "name": "Chief Engineer – Way & Works",
+      "home": "DEP-04",
+      "categoryId": null,
+      "category": null,
+      "grades": []
+    },
+    {
+      "id": "POST-ENGINEER-WW",
+      "name": "Engineer – Way & Works",
+      "home": "DEP-04",
+      "categoryId": null,
+      "category": null,
+      "grades": []
+    },
+    {
+      "id": "POST-SURVEYOR",
+      "name": "Surveyor",
+      "home": "DEP-04",
+      "categoryId": null,
+      "category": null,
+      "grades": []
+    },
+    {
+      "id": "POST-CHIEF-ENGINEER-ST",
+      "name": "Chief Engineer – Signal & Telecommunication",
+      "home": "DEP-05",
+      "categoryId": null,
+      "category": null,
+      "grades": []
+    },
+    {
+      "id": "POST-ENGINEER-ST",
+      "name": "Engineer – Signal & Telecommunication",
+      "home": "DEP-05",
+      "categoryId": null,
+      "category": null,
+      "grades": []
+    },
+    {
+      "id": "POST-SUPT-STORES",
+      "name": "Superintendent – Railway Stores",
+      "home": "DEP-06",
+      "categoryId": null,
+      "category": null,
+      "grades": []
+    },
+    {
+      "id": "POST-SUPT-PROCUREMENT",
+      "name": "Superintendent – Procurement",
+      "home": "DEP-09",
+      "categoryId": "SC-EXECUTIVE",
+      "category": "Executive Service Category – Sri Lanka Railways",
+      "grades": []
+    },
+    {
+      "id": "POST-ASST-SUPT-PROCUREMENT",
+      "name": "Assistant Superintendent – Procurement",
+      "home": "DEP-09",
+      "categoryId": "SC-EXECUTIVE",
+      "category": "Executive Service Category – Sri Lanka Railways",
+      "grades": []
+    },
+    {
+      "id": "POST-SUPT-SECURITY",
+      "name": "Superintendent – Railway Security Service",
+      "home": "UNIT-01",
+      "categoryId": "SC-EXECUTIVE-RAILWAY-PROTECTION",
+      "category": "Executive Service Category – Railway Protection",
+      "grades": []
+    },
+    {
+      "id": "POST-ASST-SUPT-SECURITY",
+      "name": "Assistant Superintendent – Railway Security Service",
+      "home": "UNIT-01",
+      "categoryId": null,
+      "category": null,
+      "grades": []
+    },
+    {
+      "id": "POST-ASST-DIRECTOR-COST",
+      "name": "Assistant Director (Cost)",
+      "home": "UNIT-02",
+      "categoryId": "SC-EXECUTIVE",
+      "category": "Executive Service Category – Sri Lanka Railways",
+      "grades": [
+        "Grade III"
+      ]
+    }
+  ],
+  "categories": [
+    {
+      "id": "SC-OPERATING-SUPERVISORY",
+      "name": "Operating Management / Supervisory Management Service"
+    },
+    {
+      "id": "SC-MT-03",
+      "name": "Management Assistant Technical Segment 03"
+    },
+    {
+      "id": "SC-MT-02",
+      "name": "Management Assistant Technical Segment 02"
+    },
+    {
+      "id": "SC-MT-01",
+      "name": "Management Assistant Technical Segment 01"
+    },
+    {
+      "id": "SC-MN-03-TECH",
+      "name": "Supervisory Management Assistant – Technical Service Category"
+    },
+    {
+      "id": "SC-MN-03-NONTECH",
+      "name": "Supervisory Management Assistant – Non-Technological Service Category"
+    },
+    {
+      "id": "SC-MN-04",
+      "name": "Associate Officer Service Category"
+    },
+    {
+      "id": "SC-MN-07",
+      "name": "Departmental Management Assistant Supra Grade (Technical / Non-Technical)"
+    },
+    {
+      "id": "SC-MN-01",
+      "name": "Management Assistant Non-Technical Segment 02"
+    },
+    {
+      "id": "SC-PRIMARY-NONTECH",
+      "name": "Primary Non-Technical Service Category"
+    },
+    {
+      "id": "SC-RAILWAY-SECURITY",
+      "name": "Police and Regulatory Service Category – Railway Security Service"
+    },
+    {
+      "id": "SC-OFFICE-EMPLOYEES",
+      "name": "Office Employees' Service"
+    },
+    {
+      "id": "SC-COMBINED-DRIVERS",
+      "name": "Combined Drivers' Service"
+    },
+    {
+      "id": "SC-RAILWAY-SUPERVISORY-MANAGEMENT",
+      "name": "Railway Supervisory Management Service"
+    },
+    {
+      "id": "SC-SMA-TECH-SUPRA",
+      "name": "Supervisory Management Assistant – Technical Supra Grade"
+    },
+    {
+      "id": "SC-EXECUTIVE",
+      "name": "Executive Service Category – Sri Lanka Railways"
+    },
+    {
+      "id": "SC-EXECUTIVE-RAILWAY-PROTECTION",
+      "name": "Executive Service Category – Railway Protection"
+    },
+    {
+      "id": "SC-SENIOR-EXECUTIVE",
+      "name": "Senior Executive Service Category"
+    },
+    {
+      "id": "SC-SCIENTIFIC-SERVICE",
+      "name": "Sri Lanka Scientific Service"
+    }
+  ]
+}

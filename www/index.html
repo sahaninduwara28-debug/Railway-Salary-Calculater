@@ -2961,7 +2961,7 @@ async function saveGate(){
  const saveButton=document.querySelector('#profileGate button[onclick="saveGate()"]');
  const g=id=>(document.getElementById(id)?.value||'').trim();
  const rawNic=document.getElementById('g_nic')?.value||'';
- const p={...(state.profile||{}),name:g('g_name'),nic:rawNic.toUpperCase(),dob:g('g_dob'),gender:g('g_gender'),phone:g('g_phone'),employeeId:g('g_emp'),email:(user&&user.email)||g('g_email')};
+ const p={...(state.profile||{}),...((window.SalaryProRailwayProfile&&window.SalaryProRailwayProfile.capture('g'))||{}),name:g('g_name'),nic:rawNic.toUpperCase(),dob:g('g_dob'),gender:g('g_gender'),phone:g('g_phone'),employeeId:g('g_emp'),email:(user&&user.email)||g('g_email')};
  if(pendingPhoto)p.photo=pendingPhoto;
  const err=profilePhotoError(p,pendingPhoto)||(/\s/.test(rawNic)?'NIC අංකයේ හිස්තැන් තිබිය නොහැකියි.':(profileError(p)||profileDobGenderError(p)));
  if(err){if(errorEl)errorEl.textContent=err;return}
@@ -3025,7 +3025,7 @@ async function saveProfile(){
  if(/\s/.test(rawProfileNic))return alert('NIC අංකයේ හිස්තැන් තිබිය නොහැකියි. / NIC number cannot contain spaces.');
  let p={...(state.profile||{})};
  ['name','nic','dob','gender','phone','employeeId','workplace','designation','address'].forEach(k=>p[k]=document.getElementById('p_'+k).value.trim());
- p.nic=p.nic.toUpperCase();p.email=(user&&user.email)||(state.profile&&state.profile.email)||'';
+ p.nic=p.nic.toUpperCase();p.email=(user&&user.email)||(state.profile&&state.profile.email)||'';Object.assign(p,(window.SalaryProRailwayProfile&&window.SalaryProRailwayProfile.capture('p'))||{});
  const err=profilePhotoError(p)||profileError(p)||profileDobGenderError(p);if(err)return alert(err);
  const previous=state.profile;profileSaveBusy=true;state.profile=p;
  try{
@@ -3041,7 +3041,7 @@ async function clearProfile(){
  if(!await persistAndConfirm()){state.profile=previous;return alert('The profile could not be cleared from secure storage.');}
  loadProfile();enforceProfile();
 }
-function renderProfile(){let p=state.profile||{},name=p.name||'User';avatarInto(document.getElementById('profileAvatar'),p);let lines=[['Name',p.name],['NIC',p.nic],['Date of Birth',p.dob],['Gender',p.gender],['Phone',p.phone],['Employee ID',p.employeeId],['Workplace',p.workplace],['Designation',p.designation],['Address',p.address],['Email',p.email]].filter(x=>x[1]);document.getElementById('profilePreview').innerHTML=lines.length?lines.map(([k,v])=>`<div class="flex flex-wrap gap-2 justify-between border-b border-[var(--line)] py-2"><span class="subtle">${k}</span><b>${esc(v)}</b></div>`).join(''):'No personal details saved yet.';renderHomeChip();if(lang==='si'&&typeof applyLanguage==='function')applyLanguage() }
+function renderProfile(){let p=state.profile||{},name=p.name||'User';avatarInto(document.getElementById('profileAvatar'),p);let lines=[['Name',p.name],['NIC',p.nic],['Date of Birth',p.dob],['Gender',p.gender],['Phone',p.phone],['Employee ID',p.employeeId],['Workplace',p.workplace],['Railway Sub Department / Unit',p.railwayOrganisationName],['Division / Office',p.railwayDivision],['Designation',p.designation],['Service Category',p.railwayServiceCategoryName],['Grade',p.railwayGrade],['Address',p.address],['Email',p.email]].filter(x=>x[1]);document.getElementById('profilePreview').innerHTML=lines.length?lines.map(([k,v])=>`<div class="flex flex-wrap gap-2 justify-between border-b border-[var(--line)] py-2"><span class="subtle">${k}</span><b>${esc(v)}</b></div>`).join(''):'No personal details saved yet.';renderHomeChip();if(lang==='si'&&typeof applyLanguage==='function')applyLanguage() }
 
 function toggleTheme(){document.body.classList.toggle('light');localStorage.salaryProTheme=document.body.classList.contains('light')?'light':'dark'}if(localStorage.salaryProTheme==='light')document.body.classList.add('light');
 // Robust bilingual UI: translate exact UI text nodes, including dynamically rendered rows.
@@ -6683,4 +6683,4 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&developerD
 initSally();
 startApp();
 renderAppPreferences();
-</script><script src="./lab01-duty-roster-engine.js"></script><script src="./lab01-duty-roster-app.js"></script><script src="./sally-auto-learning.js"></script></body></html>
+</script><script src="./lab01-duty-roster-engine.js"></script><script src="./lab01-duty-roster-app.js"></script><script src="./sally-auto-learning.js"></script><script src="./railway-profile-integration.js"></script></body></html>

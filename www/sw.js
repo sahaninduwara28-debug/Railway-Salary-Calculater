@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'salary-pro-v3-5-shell-22';
+const CACHE_NAME = 'salary-pro-v3-5-shell-23';
 
 const APP_SHELL = [
   './',
@@ -7,6 +7,8 @@ const APP_SHELL = [
   './vault.js',
   './vault-public-key.pem',
   './native-auth.js',
+  './railway-profile-integration.js',
+  './data/railway-profile-cascade-v1.2.3.json',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png'
