@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Regression tests for Sally's opt-in official-source automatic learning.
+// V3.6.44 regression tests for Sally's opt-in official-source automatic learning.
 const fs=require('node:fs');
 const path=require('node:path');
 const assert=require('node:assert/strict');
