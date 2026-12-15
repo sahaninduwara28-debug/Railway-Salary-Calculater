@@ -15,6 +15,11 @@ assert.match(html,/salaryProSallyResearchConsent/,'official research must retain
 assert.match(html,/salaryProSallyRailwayResearchConsentV1/,'Railway research must retain its second consent gate');
 
 assert.match(js,/salaryProSallyAutoLearningV1/,'auto-learning preference must be stored locally');
+assert.match(js,/activeAutoController=null/,'automatic refresh controller must be declared before use');
+assert.match(js,/activeAutoController\\?\\.abort\\(\\)/,'turning off automatic updates must cancel an active download');
+assert.match(js,/activeResearchController\\?\\.abort\\(\\)/,'revoking research consent must cancel active manual research');
+assert.match(html,/id="sallyResearchConsentHint"/,'research consent hint must reflect the actual saved state');
+assert.match(html,/id="sallyAutoLearnHint"/,'automatic learning hint must reflect the actual saved state');
 assert.match(js,/salaryProSallyAutoLearningLastSuccessV1/,'last successful update time must be stored');
 assert.match(js,/24\s*\*\s*60\s*\*\s*60\s*\*\s*1000/,'automatic updates should be limited to about once every 24 hours');
 assert.match(js,/6\s*\*\s*60\s*\*\s*60\s*\*\s*1000/,'failed updates need a retry backoff');
