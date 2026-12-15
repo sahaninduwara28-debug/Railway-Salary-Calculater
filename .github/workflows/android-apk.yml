@@ -46,6 +46,7 @@ on:
       - feature/tecno-notification-troubleshooting-guide
       - feature/real-duty-reminder-v3.6.27
       - feature/sally-ux-performance-capabilities
+      - feature/railway-master-data-phase-1-profile
 
 jobs:
   build:
@@ -87,6 +88,9 @@ jobs:
 
       - name: Check inline JavaScript syntax
         run: python3 scripts/check-inline-js.py
+
+      - name: Run Railway Master Data Phase 1 profile cascade regression tests
+        run: node scripts/test-railway-profile-phase1.js
 
       - name: Run offline NIC profile autofill regression tests
         run: node scripts/test-profile-nic-autofill.js
