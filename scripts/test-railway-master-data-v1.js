@@ -82,6 +82,10 @@ async function main() {
   assert.equal(elements.p_railwayServiceCategory.value, 'Management Assistant Technical Segment 03');
   assert.equal(elements.p_railwayRecruitmentSchemeCode.value, 'MT-01');
 
+  // Simulate an app restart: persisted ID remains, but JS markers are gone.
+  delete elements.p_railwayServiceCategory.dataset.railwayAutoValue;
+  delete elements.p_railwayRecruitmentSchemeCode.dataset.railwayAutoValue;
+
   // Switching designation must clear only the previous automatic mapping.
   elements.p_designation.value = 'Station Master';
   elements.p_designation.dispatch('change');
