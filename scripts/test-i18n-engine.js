@@ -213,6 +213,12 @@ async function main() {
   assert.ok(html.includes("const dictionary=lang==='si'"), 'Both locale directions must resolve a translation dictionary.');
   assert.ok(html.includes("state={original:node.nodeValue,rendered:node.nodeValue}"), 'Dynamic DOM text changes must refresh the original text before translation.');
 
+
+  const finalModulePhrases = ["not yet","official source(s)","Jina Reader","returned HTTP","returned no readable text","could not be retrieved","No approved official source is configured for this question yet.","saved knowledge note(s) · local device only","saved paysheet month(s) available on this device.","designation(s) found","· showing first 100","Audit could not run:","No exact Research Database match for the saved Profile designation.","Loaded saved Profile designation:","Loading offline Railway salary reference…","Offline Research Database v","loaded successfully. Read-only reference mode.","Could not load offline salary reference:","marked dates","· Pack","(subject to variation)","Holiday pack unavailable:","Unsupported holiday pack.","Public Holiday Calendar:","The offline holiday pack could not be loaded. Check for an app update.","Automatic update complete ·","official source(s) saved ·","Partial automatic update ·","source(s) saved ·","unavailable. A retry will be allowed after the backoff period.","source(s) retrieved ·","clear knowledge","Internet research is off. Enable official-source research first.","Sri Lanka Railway salary overtime leave rules","Official information was retrieved but could not be saved on this device."];
+  for (const phrase of finalModulePhrases) {
+    assert.ok(Object.hasOwn(enLegacy, phrase), 'Missing English module phrase: ' + phrase);
+    assert.ok(Object.hasOwn(siLegacy, phrase), 'Missing Sinhala module phrase: ' + phrase);
+  }
   const locale = new Intl.NumberFormat('si-LK').format(12345);
   assert.ok(locale.length > 0, 'The runtime must support locale-aware number formatting.');
 
