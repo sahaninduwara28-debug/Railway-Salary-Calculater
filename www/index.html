@@ -1756,15 +1756,15 @@ body.light #profileGate .profile-gate-step{color:#2565bb}
 <section id="dashboard" class="tabview dashboard-view">
   <div class="dashboard-header">
     <div class="dashboard-heading">
-      <span class="dashboard-kicker">RAILWAY PAYROLL · MONTHLY OVERVIEW</span>
-      <h2 class="dashboard-title" data-en="Monthly overview" data-si="මාසික සාරාංශය">Monthly overview</h2>
-      <p class="subtle text-sm">Your salary, attendance and overtime at a glance.</p>
+      <span class="dashboard-kicker" data-i18n="dashboard.kicker">RAILWAY PAYROLL · MONTHLY OVERVIEW</span>
+      <h2 class="dashboard-title" data-i18n="dashboard.title" data-en="Monthly overview" data-si="මාසික සාරාංශය">Monthly overview</h2>
+      <p class="subtle text-sm" data-i18n="dashboard.description">Your salary, attendance and overtime at a glance.</p>
     </div>
     <div class="dashboard-month-actions">
-      <label for="monthPick" class="dashboard-month-label">Salary month</label>
-      <input class="input" type="month" id="monthPick" onchange="render()" aria-label="Select dashboard month">
+      <label for="monthPick" class="dashboard-month-label" data-i18n="dashboard.salaryMonth">Salary month</label>
+      <input class="input" type="month" id="monthPick" onchange="render()" aria-label="Select dashboard month" data-i18n-aria-label="dashboard.selectMonth">
       <button id="dashboardCalendarDone" class="btn primary dashboard-calendar-done" type="button" onclick="importDashboardCalendar()" aria-label="Import Google Calendar events for selected month">
-        <span aria-hidden="true">↻</span> Import Calendar
+        <span aria-hidden="true">↻</span> <span data-i18n="dashboard.importCalendar">Import Calendar</span>
       </button>
     </div>
   </div>
@@ -1772,71 +1772,71 @@ body.light #profileGate .profile-gate-step{color:#2565bb}
 
   <div class="dashboard-summary-grid">
     <div class="card stat dashboard-stat dashboard-stat-primary">
-      <div class="dashboard-stat-top"><span class="dashboard-stat-label">Net salary / අතට ලැබෙන</span><span class="dashboard-stat-icon" aria-hidden="true">◈</span></div>
+      <div class="dashboard-stat-top"><span class="dashboard-stat-label" data-i18n="dashboard.netSalary">Net salary / අතට ලැබෙන</span><span class="dashboard-stat-icon" aria-hidden="true">◈</span></div>
       <div class="value" id="net">Rs. 0</div>
-      <div class="hint">Take-home after deductions</div>
+      <div class="hint" data-i18n="dashboard.takeHomeHint">Take-home after deductions</div>
     </div>
     <div class="card stat dashboard-stat dashboard-stat-ot">
-      <div class="dashboard-stat-top"><span class="dashboard-stat-label">Overtime / OT</span><span class="dashboard-stat-icon" aria-hidden="true">◷</span></div>
+      <div class="dashboard-stat-top"><span class="dashboard-stat-label" data-i18n="dashboard.overtime">Overtime / OT</span><span class="dashboard-stat-icon" aria-hidden="true">◷</span></div>
       <div class="value" id="otTotal">Rs. 0</div>
-      <div class="hint" id="otHint">OT recorded</div>
+      <div class="hint" id="otHint" data-i18n="dashboard.otRecorded">OT recorded</div>
     </div>
     <div class="card stat dashboard-stat dashboard-stat-incentive">
-      <div class="dashboard-stat-top"><span class="dashboard-stat-label">Incentive</span><span class="dashboard-stat-icon" aria-hidden="true">✧</span></div>
+      <div class="dashboard-stat-top"><span class="dashboard-stat-label" data-i18n="dashboard.incentive">Incentive</span><span class="dashboard-stat-icon" aria-hidden="true">✧</span></div>
       <div class="value" id="incentive">Rs. 0</div>
-      <div class="hint">Attendance based</div>
+      <div class="hint" data-i18n="dashboard.attendanceBased">Attendance based</div>
     </div>
     <div class="card stat dashboard-stat dashboard-stat-leave">
-      <div class="dashboard-stat-top"><span class="dashboard-stat-label">Leave count</span><span class="dashboard-stat-icon" aria-hidden="true">▦</span></div>
+      <div class="dashboard-stat-top"><span class="dashboard-stat-label" data-i18n="dashboard.leaveCount">Leave count</span><span class="dashboard-stat-icon" aria-hidden="true">▦</span></div>
       <div class="value" id="leaveCount">0</div>
-      <div class="hint">Weighted leave total</div>
+      <div class="hint" data-i18n="dashboard.weightedLeave">Weighted leave total</div>
     </div>
   </div>
 
-  <div class="dashboard-quick-actions" aria-label="Quick actions">
-    <button type="button" class="dashboard-quick-action" onclick="openEntry()"><span>＋</span><b>Add Entry</b><small>Attendance or OT</small></button>
-    <button type="button" class="dashboard-quick-action" onclick="tab('entries')"><span>▦</span><b>Calendar</b><small>View this month</small></button>
-    <button type="button" class="dashboard-quick-action" onclick="tab('paysheet')"><span>▤</span><b>Paysheet</b><small>Scan and compare</small></button>
-    <button type="button" class="dashboard-quick-action" onclick="tab('syncCenter')"><span>☁</span><b>Cloud Sync</b><small>Backup status</small></button>
+  <div class="dashboard-quick-actions" aria-label="Quick actions" data-i18n-aria-label="dashboard.quickActions">
+    <button type="button" class="dashboard-quick-action" onclick="openEntry()"><span>＋</span><b data-i18n="dashboard.addEntry">Add Entry</b><small data-i18n="dashboard.attendanceOrOt">Attendance or OT</small></button>
+    <button type="button" class="dashboard-quick-action" onclick="tab('entries')"><span>▦</span><b data-i18n="dashboard.calendar">Calendar</b><small data-i18n="dashboard.viewThisMonth">View this month</small></button>
+    <button type="button" class="dashboard-quick-action" onclick="tab('paysheet')"><span>▤</span><b data-i18n="dashboard.paysheet">Paysheet</b><small data-i18n="dashboard.scanCompare">Scan and compare</small></button>
+    <button type="button" class="dashboard-quick-action" onclick="tab('syncCenter')"><span>☁</span><b data-i18n="dashboard.cloudSync">Cloud Sync</b><small data-i18n="dashboard.backupStatus">Backup status</small></button>
   </div>
 
   <div class="card p-4 mb-4 dashboard-panel" id="smartInsightsCard">
     <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-      <div><span class="dashboard-kicker">PERSONAL SNAPSHOT</span><h3 class="font-bold dashboard-panel-title">Smart insights</h3><p class="subtle text-xs">A live overview from your saved records</p></div>
-      <span class="pill">Live</span>
+      <div><span class="dashboard-kicker" data-i18n="dashboard.personalSnapshot">PERSONAL SNAPSHOT</span><h3 class="font-bold dashboard-panel-title" data-i18n="dashboard.smartInsights">Smart insights</h3><p class="subtle text-xs" data-i18n="dashboard.savedRecordsOverview">A live overview from your saved records</p></div>
+      <span class="pill" data-i18n="dashboard.live">Live</span>
     </div>
     <div id="smartInsightsGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-2" aria-live="polite"></div>
   </div>
 
   <div id="startupWarning" class="hidden card p-4 mb-4 border border-amber-400/50">
-    <b class="text-amber-400">Saved data needs recovery</b>
+    <b class="text-amber-400" data-i18n="dashboard.savedDataRecovery">Saved data needs recovery</b>
     <p id="startupWarningText" class="subtle text-sm mt-1"></p>
-    <button class="btn mt-2" onclick="downloadRawRecovery()">Download raw recovery copy</button>
+    <button class="btn mt-2" onclick="downloadRawRecovery()" data-i18n="dashboard.downloadRecovery">Download raw recovery copy</button>
   </div>
 
   <div class="card p-4 mb-4 dashboard-panel" id="annualLeaveCard">
     <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-      <div><span class="dashboard-kicker">TIME OFF</span><h3 class="font-bold dashboard-panel-title">Annual paid leave balance / වාර්ෂික වැටුප් සහිත නිවාඩු</h3></div>
+      <div><span class="dashboard-kicker" data-i18n="dashboard.timeOff">TIME OFF</span><h3 class="font-bold dashboard-panel-title" data-i18n="dashboard.annualPaidLeave">Annual paid leave balance / වාර්ෂික වැටුප් සහිත නිවාඩු</h3></div>
       <span class="pill" id="annualLeaveQuotaLabel">21 Casual + 24 Medical</span>
     </div>
-    <div id="annualLeaveSummary" class="grid sm:grid-cols-2 gap-3"><div class="subtle">Loading leave balances…</div></div>
-    <p class="subtle text-xs mt-3">Half-day counts as 0.5 Casual day. Salary is not reduced within each annual entitlement; only the excess is treated as unpaid. Incentive tiers remain a separate attendance rule.</p>
+    <div id="annualLeaveSummary" class="grid sm:grid-cols-2 gap-3"><div class="subtle" data-i18n="dashboard.loadingLeave">Loading leave balances…</div></div>
+    <p class="subtle text-xs mt-3" data-i18n="dashboard.halfDayPolicy">Half-day counts as 0.5 Casual day. Salary is not reduced within each annual entitlement; only the excess is treated as unpaid. Incentive tiers remain a separate attendance rule.</p>
   </div>
 
   <div class="dashboard-content-grid">
-    <div class="card p-4 dashboard-panel dashboard-breakdown-panel"><span class="dashboard-kicker">PAY COMPONENTS</span><h3 class="font-bold mb-3 dashboard-panel-title">Salary breakdown</h3><div class="grid sm:grid-cols-2 gap-2 text-sm" id="breakdown"></div></div>
-    <div class="card p-4 dashboard-panel dashboard-trend-panel"><span class="dashboard-kicker">MONTHLY PERFORMANCE</span><h3 class="font-bold mb-3 dashboard-panel-title">Monthly salary trend</h3><canvas id="salaryChart" height="220"></canvas></div>
+    <div class="card p-4 dashboard-panel dashboard-breakdown-panel"><span class="dashboard-kicker" data-i18n="dashboard.payComponents">PAY COMPONENTS</span><h3 class="font-bold mb-3 dashboard-panel-title" data-i18n="dashboard.salaryBreakdown">Salary breakdown</h3><div class="grid sm:grid-cols-2 gap-2 text-sm" id="breakdown"></div></div>
+    <div class="card p-4 dashboard-panel dashboard-trend-panel"><span class="dashboard-kicker" data-i18n="dashboard.monthlyPerformance">MONTHLY PERFORMANCE</span><h3 class="font-bold mb-3 dashboard-panel-title" data-i18n="dashboard.salaryTrend">Monthly salary trend</h3><canvas id="salaryChart" height="220"></canvas></div>
     <div class="card p-4 dashboard-panel dashboard-wide-panel">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-3"><div><span class="dashboard-kicker">PAYMENT FOLLOW-UP</span><h3 class="font-bold dashboard-panel-title">OT payout tracking / ගෙවිය යුතු OT</h3></div><span class="subtle text-xs">Mark each month as paid when received</span></div>
-      <div class="overflow-x-auto"><table><thead><tr><th>OT earned month</th><th>Hours</th><th>Amount</th><th>Expected payout</th><th>Status</th><th></th></tr></thead><tbody id="otLedgerRows"></tbody></table></div>
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3"><div><span class="dashboard-kicker" data-i18n="dashboard.paymentFollowUp">PAYMENT FOLLOW-UP</span><h3 class="font-bold dashboard-panel-title" data-i18n="dashboard.otPayoutTracking">OT payout tracking / ගෙවිය යුතු OT</h3></div><span class="subtle text-xs" data-i18n="dashboard.markPaidHint">Mark each month as paid when received</span></div>
+      <div class="overflow-x-auto"><table><thead><tr><th data-i18n="dashboard.otEarnedMonth">OT earned month</th><th data-i18n="dashboard.hours">Hours</th><th data-i18n="dashboard.amount">Amount</th><th data-i18n="dashboard.expectedPayout">Expected payout</th><th data-i18n="dashboard.status">Status</th><th></th></tr></thead><tbody id="otLedgerRows"></tbody></table></div>
     </div>
     <div class="card p-4 dashboard-panel dashboard-wide-panel">
-      <div class="flex justify-between items-center gap-2 mb-2"><div><span class="dashboard-kicker">RECENT ACTIVITY</span><h3 class="font-bold dashboard-panel-title">This month's entries</h3></div><button class="btn primary" onclick="openEntry()">＋ Add Entry</button></div>
+      <div class="flex justify-between items-center gap-2 mb-2"><div><span class="dashboard-kicker" data-i18n="dashboard.recentActivity">RECENT ACTIVITY</span><h3 class="font-bold dashboard-panel-title" data-i18n="dashboard.thisMonthEntries">This month's entries</h3></div><button class="btn primary" onclick="openEntry()">＋ <span data-i18n="dashboard.addEntry">Add Entry</span></button></div>
       <div class="overflow-x-auto"><table><thead><tr><th>Date</th><th>Type</th><th>Hours</th><th>Notes</th><th></th></tr></thead><tbody id="dashEntries"></tbody></table></div>
     </div>
   </div>
 </section>
-<section id="entries" class="tabview hidden entries-view"><div class="card p-4 mb-3"><div class="flex flex-wrap items-center justify-between gap-2 mb-3"><h2 class="font-bold text-lg">Attendance calendar / පැමිණීමේ දින දර්ශනය</h2><span id="calendarMonthLabel" class="subtle text-sm"></span></div><div id="attendanceCalendarWeekdays" class="calendar-grid calendar-weekdays"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div><div id="attendanceCalendar" class="calendar-grid" aria-label="Monthly attendance calendar"></div><div class="flex flex-wrap gap-3 subtle text-xs mt-3"><span>C = Casual</span><span>M = Medical</span><span>½ = Half-day</span><span>OT = Overtime</span><span>B = Bata</span><span>D = Duty</span><span>S = Short leave</span></div></div><div class="card p-4"><div class="flex justify-between items-center gap-2 flex-wrap mb-3"><div><h2 class="font-bold text-lg">Attendance & OT entries</h2><p class="subtle text-sm">Edit or remove records any time</p></div><button class="btn primary" onclick="openEntry()">＋ Add entry</button></div><div class="overflow-x-auto"><table><thead><tr><th>Date</th><th>Type</th><th>Hours</th><th>Note</th><th>Actions</th></tr></thead><tbody id="allEntries"></tbody></table></div></div></section>
+<section id="entries" class="tabview hidden entries-view"><div class="card p-4 mb-3"><div class="flex flex-wrap items-center justify-between gap-2 mb-3"><h2 class="font-bold text-lg" data-i18n="attendance.title">Attendance calendar / පැමිණීමේ දින දර්ශනය</h2><span id="calendarMonthLabel" class="subtle text-sm"></span></div><div id="attendanceCalendarWeekdays" class="calendar-grid calendar-weekdays"><span data-i18n="attendance.weekdays.sun">Sun</span><span data-i18n="attendance.weekdays.mon">Mon</span><span data-i18n="attendance.weekdays.tue">Tue</span><span data-i18n="attendance.weekdays.wed">Wed</span><span data-i18n="attendance.weekdays.thu">Thu</span><span data-i18n="attendance.weekdays.fri">Fri</span><span data-i18n="attendance.weekdays.sat">Sat</span></div><div id="attendanceCalendar" class="calendar-grid" aria-label="Monthly attendance calendar" data-i18n-aria-label="attendance.monthlyCalendar"></div><div class="flex flex-wrap gap-3 subtle text-xs mt-3"><span data-i18n="attendance.legend.casual">C = Casual</span><span data-i18n="attendance.legend.medical">M = Medical</span><span data-i18n="attendance.legend.half">½ = Half-day</span><span data-i18n="attendance.legend.ot">OT = Overtime</span><span data-i18n="attendance.legend.bata">B = Bata</span><span data-i18n="attendance.legend.duty">D = Duty</span><span data-i18n="attendance.legend.short">S = Short leave</span></div></div><div class="card p-4"><div class="flex justify-between items-center gap-2 flex-wrap mb-3"><div><h2 class="font-bold text-lg" data-i18n="attendance.entriesTitle">Attendance & OT entries</h2><p class="subtle text-sm" data-i18n="attendance.entriesDescription">Edit or remove records any time</p></div><button class="btn primary" onclick="openEntry()" data-i18n="attendance.addEntry">＋ Add entry</button></div><div class="overflow-x-auto"><table><thead><tr><th data-i18n="attendance.date">Date</th><th data-i18n="attendance.type">Type</th><th data-i18n="attendance.hours">Hours</th><th data-i18n="attendance.note">Note</th><th data-i18n="attendance.actions">Actions</th></tr></thead><tbody id="allEntries"></tbody></table></div></div></section>
 <section id="history" class="tabview hidden salary-history-view"><div class="card p-4"><div class="flex justify-between items-center flex-wrap gap-2 mb-3"><div><h2 class="font-bold text-lg">Saved salary months</h2><p class="subtle text-sm">Save monthly snapshots to keep historical values</p></div><button class="btn primary" onclick="saveMonth()">Save current month</button></div><div class="overflow-x-auto"><table><thead><tr><th>Month</th><th>Net</th><th>OT</th><th>Incentive</th><th>Leave</th><th>Actions</th></tr></thead><tbody id="historyRows"></tbody></table></div></div></section>
 
 <section id="sally" class="tabview hidden space-y-4 sally-view" data-sally-assistant="1">
@@ -2470,7 +2470,7 @@ body.light #profileGate .profile-gate-step{color:#2565bb}
 <dialog id="mfaSetupDialog"><div class="dialog-content"><div class="flex justify-between items-center gap-3"><h2 id="mfaSetupTitle" class="font-bold text-lg">Two-factor setup</h2><button class="btn" type="button" onclick="document.getElementById('mfaSetupDialog').close()">✕</button></div><div id="mfaSetupBody" class="subtle text-sm mt-3"></div><div id="mfaQrCode" class="flex justify-center mt-3"></div><label id="mfaCodeLabel" class="block text-xs subtle mt-3" for="mfaCodeInput">Verification code</label><input id="mfaCodeInput" class="input mt-1" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000"><div id="mfaRecaptchaContainer" class="mt-2"></div><button id="mfaSendButton" class="btn w-full mt-3" type="button" onclick="sendMfaSmsCode()">Send SMS code</button><button id="mfaConfirmButton" class="btn primary w-full mt-3" type="button" onclick="confirmMfaSetup()">Verify & Enable</button><p id="mfaSetupStatus" class="subtle text-xs mt-3" aria-live="polite"></p></div></dialog>
 <dialog id="vaultTotpSetupDialog"><div class="dialog-content"><div class="flex justify-between items-center gap-3"><h2 class="font-bold text-lg">Authenticator Vault Recovery</h2><button class="btn" type="button" onclick="document.getElementById('vaultTotpSetupDialog').close()">✕</button></div><p class="subtle text-xs mt-2">Scan this QR code with Google Authenticator, Microsoft Authenticator or Aegis. The secret is shown once; keep it private.</p><div id="vaultTotpQr" class="flex justify-center mt-3"></div><label class="block text-xs subtle mt-3" for="vaultTotpManualSecret">Manual setup key</label><code id="vaultTotpManualSecret" class="block break-all rounded-xl p-3 mt-1 text-xs" style="background:var(--panel2)"></code><label class="block text-xs subtle mt-3" for="vaultTotpConfirmCode">Enter current 6-digit code</label><input id="vaultTotpConfirmCode" class="input mt-1" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000"><button class="btn primary w-full mt-3" type="button" onclick="confirmVaultTotpRecovery()">Verify & Enable Authenticator Recovery</button><p id="vaultTotpSetupStatus" class="subtle text-xs mt-3" aria-live="polite"></p></div></dialog>
 <dialog id="recoveryOtpDialog"><div class="dialog-content"><div class="flex justify-between items-center gap-3"><h2 id="recoveryOtpTitle" class="font-bold text-lg">Vault recovery</h2><button class="btn" type="button" onclick="document.getElementById('recoveryOtpDialog').close()">✕</button></div><p id="recoveryOtpDescription" class="subtle text-xs mt-2">Verify your account to recover the encrypted vault key.</p><button id="recoveryOtpSendButton" class="btn primary w-full mt-3" type="button" onclick="sendRecoveryOtp()">Send one-time code</button><label class="block text-xs subtle mt-3" for="recoveryOtpCode">6-digit code</label><input class="input mt-1" id="recoveryOtpCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000"><button class="btn w-full mt-3" type="button" onclick="verifyRecoveryOtp()">Verify code & recover vault</button><div id="recoveryOtpStatus" class="subtle text-xs mt-3" aria-live="polite"></div></div></dialog>
-<dialog id="entryDialog"><form method="dialog" class="p-4" onsubmit="return false"><div class="flex justify-between mb-3"><h2 class="font-bold text-lg" id="entryTitle">Add entry</h2><button class="btn" onclick="entryDialog.close()">✕</button></div><input id="editId" type="hidden"><div class="grid grid-cols-2 gap-3"><div><label class="subtle text-xs">Date</label><input class="input" id="entryDate" type="date"></div><div><label class="subtle text-xs">Type</label><select class="input" id="entryType" onchange="entryTypeChanged()"><option value="med">Medical leave</option><option value="cas">Casual leave</option><option value="half">Half day</option><option value="short">Short leave</option><option value="duty">Duty leave</option><option value="ot">Overtime</option><option value="bata">Bata</option></select></div><div id="hoursBox"><label class="subtle text-xs">Hours</label><input class="input" type="number" min="0" step="0.25" id="entryHours" value="1"></div><div id="otCategoryBox" class="hidden"><label class="subtle text-xs">OT category</label><select class="input" id="entryOTCategory"><option value="ot125">OT 1.25 / 1.0</option><option value="ot150">OT 1.5</option><option value="legacy">Legacy OT rate</option></select></div><div><label class="subtle text-xs">Note</label><input class="input" id="entryNote" placeholder="Optional"></div></div><button class="btn primary w-full mt-4" onclick="saveEntry()">Save entry</button></form></dialog>
+<dialog id="entryDialog"><form method="dialog" class="p-4" onsubmit="return false"><div class="flex justify-between mb-3"><h2 class="font-bold text-lg" id="entryTitle" data-i18n="attendance.dialog.add">Add entry</h2><button class="btn" onclick="entryDialog.close()">✕</button></div><input id="editId" type="hidden"><div class="grid grid-cols-2 gap-3"><div><label class="subtle text-xs" for="entryDate" data-i18n="attendance.dialog.date">Date</label><input class="input" id="entryDate" type="date"></div><div><label class="subtle text-xs" for="entryType" data-i18n="attendance.dialog.type">Type</label><select class="input" id="entryType" onchange="entryTypeChanged()"><option value="med" data-i18n="attendance.types.medical">Medical leave</option><option value="cas" data-i18n="attendance.types.casual">Casual leave</option><option value="half" data-i18n="attendance.types.half">Half day</option><option value="short" data-i18n="attendance.types.short">Short leave</option><option value="duty" data-i18n="attendance.types.duty">Duty leave</option><option value="ot" data-i18n="attendance.types.overtime">Overtime</option><option value="bata" data-i18n="attendance.types.bata">Bata</option></select></div><div id="hoursBox"><label class="subtle text-xs" for="entryHours" data-i18n="attendance.dialog.hours">Hours</label><input class="input" type="number" min="0" step="0.25" id="entryHours" value="1"></div><div id="otCategoryBox" class="hidden"><label class="subtle text-xs" for="entryOTCategory" data-i18n="attendance.dialog.otCategory">OT category</label><select class="input" id="entryOTCategory"><option value="ot125" data-i18n="attendance.otRate125">OT 1.25 / 1.0</option><option value="ot150" data-i18n="attendance.otRate150">OT 1.5</option><option value="legacy" data-i18n="attendance.legacyOtRate">Legacy OT rate</option></select></div><div><label class="subtle text-xs" for="entryNote" data-i18n="attendance.dialog.note">Note</label><input class="input" id="entryNote" placeholder="Optional" data-i18n-placeholder="attendance.dialog.optional"></div></div><button class="btn primary w-full mt-4" onclick="saveEntry()" data-i18n="attendance.dialog.save">Save entry</button></form></dialog>
 <dialog id="securitySetupDialog"><form method="dialog" class="p-4" onsubmit="return false"><div class="flex items-center justify-between gap-3"><h3 id="securityDialogTitle" class="font-bold text-lg">Security setup</h3><button class="btn" type="button" onclick="document.getElementById('securitySetupDialog').close()">✕</button></div><div id="securityDialogBody" class="subtle text-sm mt-3"></div><button class="btn primary w-full mt-4" type="button" onclick="document.getElementById('securitySetupDialog').close()">Close</button></form></dialog>
 <dialog id="legalDocumentDialog"><form method="dialog" class="p-4" onsubmit="return false"><div class="flex items-center justify-between gap-3"><h3 id="legalDocumentTitle" class="font-bold text-lg">Privacy Policy</h3><button class="btn" type="button" onclick="document.getElementById('legalDocumentDialog').close()">✕</button></div><div id="legalDocumentBody" class="subtle text-xs leading-relaxed mt-3 space-y-2"></div><button class="btn primary w-full mt-4" type="button" onclick="document.getElementById('legalDocumentDialog').close()">Close</button></form></dialog>
 <div id="firstRunOnboarding" class="hidden fixed inset-0 z-[60] overflow-y-auto onboarding-shell" style="z-index:60">
