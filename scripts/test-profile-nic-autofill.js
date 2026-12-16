@@ -4,7 +4,7 @@ const html=fs.readFileSync(path.join(__dirname,'..','www','index.html'),'utf8');
 const start=html.indexOf('function isProfileGregorianLeapYear('),end=html.indexOf('\nfunction profileError(',start);
 assert.ok(start>=0&&end>start,'NIC decoder block not found');
 const elements={},mk=(value='')=>({value,dataset:{},textContent:'',className:'',listeners:{},addEventListener(k,fn){this.listeners[k]=fn}});
-const sandbox={document:{getElementById:id=>elements[id]||null},user:null};
+const sandbox={document:{getElementById:id=>elements[id]||null},user:null,profileStartupAuthOfflineFallback:false};
 const api=vm.runInNewContext(html.slice(start,end)+'\n({decodeProfileNIC,bindProfileNICAutofill,profileDobGenderError,profilePhotoError})',sandbox);
 const p0=html.indexOf('function profileError('),p1=html.indexOf('\n',p0),profileError=vm.runInNewContext(html.slice(p0,p1)+'\nprofileError');
 function ok(n,d,g){const r=api.decodeProfileNIC(n);assert.equal(r.ok,true,n);assert.equal(r.dob,d,n);assert.equal(r.gender,g,n);return r}
@@ -23,6 +23,11 @@ assert.notEqual(api.profileDobGenderError({dob:String(new Date().getFullYear()+1
 assert.notEqual(api.profilePhotoError({}),'','Profile photo must be required');
 assert.equal(api.profilePhotoError({photo:'data:image/jpeg;base64,AA=='}),'','Saved photo should pass');
 assert.equal(api.profilePhotoError({},'data:image/jpeg;base64,AA=='),'','Selected photo should pass');
+ sandbox.user={photoURL:'https://example.test/google-avatar.jpg'};
+ assert.equal(api.profilePhotoError({}),'','Google photo URL should pass before offline fallback');
+ sandbox.profileStartupAuthOfflineFallback=true;
+ assert.notEqual(api.profilePhotoError({}),'','Late Google photo must not auto-complete a gate after offline fallback');
+ sandbox.profileStartupAuthOfflineFallback=false;
 elements.nic=mk();elements.dob=mk();elements.gender=mk();elements.status=mk();api.bindProfileNICAutofill('nic','dob','gender','status');
 elements.nic.value='200130202939';elements.nic.listeners.input();assert.equal(elements.dob.value,'2001-10-28');assert.equal(elements.gender.value,'Male');
 assert.match(elements.status.textContent,/detected offline/i);elements.nic.value='850140010Q';elements.nic.listeners.change();assert.match(elements.status.textContent,/provisionally interpreted as 19YY/i);
