@@ -4,6 +4,18 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const html = fs.readFileSync(path.join(__dirname, '..', 'www', 'index.html'), 'utf8');
+// UI readiness must not wait for optional auth restoration or notification-plugin work.
+const completeStart = html.indexOf('async function completeAppStartup(){');
+const completeEnd = html.indexOf('async function startApp(){', completeStart);
+assert(completeStart >= 0 && completeEnd > completeStart, 'Could not locate completeAppStartup');
+const completeBody = html.slice(completeStart, completeEnd);
+assert(!/await\\s+refreshNotificationScheduleOnStartup\\s*\\(/.test(completeBody), 'Notification refresh must not block the first usable UI');
+assert.match(completeBody, /Promise\\.resolve\\(\\)\\.then\\(\\(\\)=>refreshNotificationScheduleOnStartup\\(\\)\\)/, 'Notification refresh must run in the background');
+assert.match(completeBody, /app\\.startup\\.notification_refresh\\.failed/, 'Background notification failures must be diagnosed');
+assert.match(completeBody, /app\\.startup\\.ui_ready/, 'UI readiness timing must be recorded');
+assert.doesNotMatch(completeBody, /if\\(profileStartupAuthWait&&!authStateInitialized\\)\\{if\\(appShell\\)appShell\\.style\\.visibility='hidden'/, 'Profile auth wait must not hide the local app shell');
+assert.match(completeBody, /appShell\\.style\\.visibility=lockPending\\?'hidden':'visible'/, 'App Lock must still control shell visibility');
+
 const start = html.indexOf('async function startApp(){');
 const end = html.indexOf('async function unlockVaultAtStartup()', start);
 assert(start >= 0 && end > start, 'Could not locate startApp');
