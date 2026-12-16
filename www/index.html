@@ -3011,7 +3011,7 @@ function compareAppVersions(left,right){
 function trustedReleaseUrl(value){
  try{const u=new URL(value);return u.protocol==='https:'&&(u.hostname==='github.com'||u.hostname.endsWith('.githubusercontent.com'))?u.href:''}catch{return ''}
 }
-function updateUiText(id,value){const el=document.getElementById(id);if(el)el.textContent=value}
+function updateUiText(id,value){const el=document.getElementById(id);if(el){el.removeAttribute('data-i18n');el.textContent=value}}
 function currentSalaryProVersion(){return document.querySelector('meta[name="application-version"]')?.content||'unknown'}
 function setAppUpdateActionVisibility(id,visible){document.getElementById(id)?.classList.toggle('hidden',!visible)}
 async function startInAppSalaryProUpdate(){
