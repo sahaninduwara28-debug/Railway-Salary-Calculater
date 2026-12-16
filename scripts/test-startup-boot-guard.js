@@ -11,7 +11,7 @@ const app = fs.readFileSync(path.join(root, 'www', 'index.html'), 'utf8');
 const vaultSource = fs.readFileSync(path.join(root, 'www', 'vault.js'), 'utf8');
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 
-assert.equal(packageJson.version, '3.6.56', 'package version must match startup fix');
+assert.equal(packageJson.version, '3.6.57', 'package version must match startup fix');
 assert.ok(app.trimEnd().endsWith("</html>"), 'HTML must not contain appended source text after the document.');
 for (const scriptPath of [
   "./lab01-duty-roster-engine.js", "./lab01-duty-roster-app.js",
@@ -45,8 +45,10 @@ const startupEnd = mainScript.indexOf('async function unlockVaultAtStartup()', s
 assert(startupStart >= 0 && startupEnd > startupStart, 'could not locate startApp');
 const startup = mainScript.slice(startupStart, startupEnd);
 assert.match(startup, /await window\.SalaryProVault\.isEnabled\(\)/);
-assert.match(startup, /showStartupStorageRecovery\(e\)/, 'uncertain vault state must show a retry gate');
-assert.doesNotMatch(startup, /try\{await completeAppStartup\(\)\}catch\(renderError\)/, 'do not bypass an uncertain encrypted-vault state');
+assert.match(startup, /if\(vaultMarker\)[\s\S]*?vaultBootPending=true/, 'a marked encrypted vault must remain locked when storage verification fails');
+assert.match(startup, /legacy_local_fallback/, 'an unmarked legacy local app must use the device-confirmed startup fallback');
+assert.match(startup, /await completeAppStartup\(\)/, 'a failed optional vault probe must not strand an unencrypted local app at the boot gate');
+assert.match(startup, /Encrypted vault data was not changed/, 'fallback must clearly preserve encrypted vault data');
 assert.match(mainScript, /function showStartupStorageRecovery\(/);
 assert.match(mainScript, /function retrySalaryProStartup\(/);
 assert.match(mainScript, /Retry secure storage check/);
