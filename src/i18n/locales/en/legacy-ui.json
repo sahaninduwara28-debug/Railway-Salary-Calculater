@@ -733,5 +733,13 @@
   "Jina Reader": "Jina Reader",
   "(Schedule II salary ÷ {{denominator}}) × {{factor}}": "(Schedule II salary ÷ {{denominator}}) × {{factor}}",
   "Schedule II salary ÷ {{denominator}}": "Schedule II salary ÷ {{denominator}}",
-  "{{count}} official source(s) saved ·": "{{count}} official source(s) saved ·"
+  "{{count}} official source(s) saved ·": "{{count}} official source(s) saved ·",
+  "Confirm that paragraph 5.4 applies to this officer and that no other institution-approved hourly method is in force.": "Confirm that paragraph 5.4 applies to this officer and that no other institution-approved hourly method is in force.",
+  "Enter the applicable consolidated monthly salary, excluding COLA.": "Enter the applicable consolidated monthly salary, excluding COLA.",
+  "Confirm the last payable hourly charge from the existing written approval / pay record.": "Confirm the last payable hourly charge from the existing written approval / pay record.",
+  "Enter the actual last-approved hourly amount from the pay record.": "Enter the actual last-approved hourly amount from the pay record.",
+  "Check service conditions": "Check service conditions",
+  "Allow Sally to check approved official Railway / Transport / Public Administration sources about once every 24 hours when the app is opened or active, and save public extracts on this device? It will not run continuously while the app is closed. No Salary Pro records are sent.": "Allow Sally to check approved official Railway / Transport / Public Administration sources about once every 24 hours when the app is opened or active, and save public extracts on this device? It will not run continuously while the app is closed. No Salary Pro records are sent.",
+  "Automatic official-source learning enabled. Starting first update…": "Automatic official-source learning enabled. Starting first update…",
+  "Open the original official pages directly.": "Open the original official pages directly."
 }
