@@ -8,7 +8,12 @@
   },
   "plugins": {
     "FirebaseAuthentication": {
-      "providers": ["google.com"]
+      "providers": [
+        "google.com"
+      ]
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_salarypro_train"
     }
   }
 }

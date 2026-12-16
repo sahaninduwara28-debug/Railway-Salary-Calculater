@@ -47,6 +47,7 @@ def build_message(release_tag: str, release_url: str) -> dict:
             "notification": {
                 "channel_id": ANDROID_CHANNEL_ID,
                 "sound": "salarypro_notification_chime",
+                "icon": "ic_stat_salarypro_train",
                 "tag": f"salary-pro-update-{version}",
             },
         },

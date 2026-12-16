@@ -30,6 +30,7 @@ assert message["data"] == {
 assert message["android"]["priority"] == "HIGH"
 assert message["android"]["notification"]["channel_id"] == "salary_pro_updates_custom_sound_v3"
 assert message["android"]["notification"]["sound"] == "salarypro_notification_chime"
+assert message["android"]["notification"]["icon"] == "ic_stat_salarypro_train"
 
 for bad_tag in ("latest", "v3.6", "3.6.24-beta", "v3.6.24/extra"):
     try:

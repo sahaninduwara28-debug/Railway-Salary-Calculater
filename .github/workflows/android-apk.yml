@@ -1,4 +1,5 @@
 name: Build Android APK
+# V3.6.49: use the railway-front small icon for local and Firebase notifications.
 # V3.6.40 r1: expose privacy-safe Sally model timing, phases and Stop/cancel diagnostics.
 # V3.6.35: revalidate Sally compact chat and cancellable App Check startup.
 # V3.6.15: test local reminder and FCM update channels independently.
@@ -171,6 +172,8 @@ jobs:
         run: node scripts/test-app-updates.js
       - name: Run release push-notification regression tests
         run: python3 scripts/test-release-update-notification.py
+      - name: Test railway notification train icon configuration
+        run: python3 scripts/test-android-notification-train-icon.py
       - name: Run native Android updater and notification sound regression tests
         run: python3 scripts/test-android-native-updates.py
       - name: Run scheduled Android notification diagnostics regression tests
@@ -218,6 +221,9 @@ jobs:
 
       - name: Sync Capacitor Android plugins
         run: npx cap sync android
+
+      - name: Install Salary Pro railway notification icon
+        run: python3 scripts/prepare-android-notification-icon.py
 
       - name: Install read-only scheduled notification diagnostics
         run: python3 scripts/patch-android-local-notification-diagnostics.py
