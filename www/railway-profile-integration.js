@@ -395,9 +395,10 @@
       return {
         id:role.id,name:role.name_en||role.id,home:old.home||role.organisation_home_id||'ORG-UNASSIGNED',
         categoryId:role.service_category_id||null,category:category?.name_en||category?.name||null,
-        grades:Array.isArray(role.verified_grades)?role.verified_grades:[],
+        grades:Array.isArray(old.grades)&&old.grades.length?old.grades:(Array.isArray(role.verified_grades)?role.verified_grades:[]),
+        gradeEvidenceStatus:old.gradeEvidenceStatus||role.verification_status||'pending',
         evidenceStatus,salaryMappingStatus:role.salary_mapping_status||'pending',
-        gradeNote:role.classification_notes||role.notes||'Verify grade against the employee service record.',
+        gradeNote:old.gradeNote||role.classification_notes||role.notes||'Verify grade against the employee service record.',
         sourceNote:(role.source_ids||[]).join(', '),aliases:Array.isArray(role.aliases_en)?role.aliases_en:[]
       };
     });
