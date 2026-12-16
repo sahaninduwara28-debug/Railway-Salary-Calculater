@@ -7,7 +7,9 @@
     "cap:sync": "cap sync",
     "android": "cap open android",
     "ios": "cap open ios",
-    "build:native-auth": "esbuild src/native-auth.js --bundle --format=iife --platform=browser --outfile=www/native-auth.js"
+    "build:native-auth": "esbuild src/native-auth.js --bundle --format=iife --platform=browser --outfile=www/native-auth.js",
+    "build:i18n": "esbuild src/i18n/browser-entry.js --bundle --minify --format=iife --platform=browser --target=es2020 --outfile=www/i18n.js",
+    "test:i18n": "node scripts/test-i18n-engine.js"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",
@@ -21,7 +23,8 @@
     "@capacitor-community/speech-recognition": "7.0.1",
     "@capacitor-community/text-to-speech": "6.1.0",
     "@capacitor-firebase/app-check": "7.5.0",
-    "@shardev/capacitor-google-auth": "1.0.6"
+    "@shardev/capacitor-google-auth": "1.0.6",
+    "i18next": "27.2.13"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.0.0",
