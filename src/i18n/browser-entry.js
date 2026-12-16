@@ -53,7 +53,14 @@ function applyElement(element) {
 
   for (const [dataAttribute, targetAttribute] of attributes) {
     const key = element.getAttribute(dataAttribute);
-    if (key) element.setAttribute(targetAttribute, i18n.t(key));
+    if (key) {
+      const translated = i18n.t(key);
+      // The observer watches these attributes. Avoid writing an unchanged value,
+      // otherwise each observer pass can schedule another identical pass forever.
+      if (element.getAttribute(targetAttribute) !== translated) {
+        element.setAttribute(targetAttribute, translated);
+      }
+    }
   }
 }
 
