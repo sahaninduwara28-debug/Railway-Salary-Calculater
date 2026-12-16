@@ -219,6 +219,10 @@ async function main() {
     assert.ok(Object.hasOwn(enLegacy, phrase), 'Missing English module phrase: ' + phrase);
     assert.ok(Object.hasOwn(siLegacy, phrase), 'Missing Sinhala module phrase: ' + phrase);
   }
+
+  assert.ok(html.includes("for(const [pattern,translated] of Object.entries(dictionary))"), 'Translation supports dynamic placeholders.');
+  assert.ok(enLegacy['(Schedule II salary ÷ {{denominator}}) × {{factor}}']);
+  assert.ok(siLegacy['(Schedule II salary ÷ {{denominator}}) × {{factor}}'].includes('{{denominator}}'));
   const locale = new Intl.NumberFormat('si-LK').format(12345);
   assert.ok(locale.length > 0, 'The runtime must support locale-aware number formatting.');
 
