@@ -171,6 +171,20 @@ async function main() {
   assert.ok(html.includes("parent.closest('[data-i18n-dynamic=\"true\"]')"),
     'The legacy Sinhala text walker must leave dynamic update values untouched.');
 
+
+  const enLegacy = JSON.parse(fs.readFileSync(path.join(root, 'src/i18n/locales/en/legacy-ui.json'), 'utf8'));
+  const siLegacy = JSON.parse(fs.readFileSync(path.join(root, 'src/i18n/locales/si/legacy-ui.json'), 'utf8'));
+  assert.deepEqual(Object.keys(siLegacy).sort(), Object.keys(enLegacy).sort(), 'Legacy locale keys must match.');
+  assert.ok(Object.keys(enLegacy).length >= 200, 'The legacy dictionary must cover the major Salary Pro screens.');
+  assert.equal(siLegacy['Chat with Sally'], 'සැලි සමඟ කතා කරන්න');
+  assert.equal(siLegacy['Cloud Data Privacy & Consent'], 'Cloud දත්ත පෞද්ගලිකත්වය සහ එකඟතාව');
+  assert.equal(siLegacy['Duty Roster & Smart OT'], 'රාජකාරි ලේඛනය සහ Smart OT');
+  assert.equal(siLegacy['Salary Scale Finder & Paysheet Audit'], 'වැටුප් පරිමාණ සෙවුම සහ වැටුප් පත්‍රිකා විගණනය');
+  assert.ok(i18nEntry.includes('window.applyLanguage?.(root)'), 'Dynamic modules must invoke the legacy translator.');
+  assert.ok(i18nEntry.includes('legacyDictionary: language =>'), 'Legacy phrase resources must be accessible.');
+  assert.ok(html.includes('function applyLanguage(root=document.body)'), 'Legacy translator must support subtree updates.');
+  assert.ok(html.includes('window.applyLanguage=applyLanguage'), 'The runtime must expose the translator for dynamically added UI.');
+
   const locale = new Intl.NumberFormat('si-LK').format(12345);
   assert.ok(locale.length > 0, 'The runtime must support locale-aware number formatting.');
 
@@ -178,6 +192,8 @@ async function main() {
   console.log('PASS: i18next switches both languages and resolves Settings translations.');
   console.log('PASS: navigation and Settings screens are connected to stable translation keys.');
   console.log('PASS: locally bundled translation runtime is included in the offline shell.');
+  console.log('PASS: legacy phrase dictionaries cover the major app screens in both languages.');
+  console.log('PASS: dynamically rendered module content is retranslated.');
   console.log('PASS: Sinhala locale formatting is available through Intl.');
 }
 
