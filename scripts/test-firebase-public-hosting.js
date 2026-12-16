@@ -14,6 +14,7 @@ const required = [
   'vault.js',
   'vault-public-key.pem',
   'native-auth.js',
+  'i18n.js',
   'icon-192.png',
   'icon-512.png',
   'about.html',
