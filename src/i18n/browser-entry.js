@@ -1,6 +1,8 @@
 import i18next from 'i18next';
 import enCommon from './locales/en/common.json';
 import siCommon from './locales/si/common.json';
+import enLegacyUi from './locales/en/legacy-ui.json';
+import siLegacyUi from './locales/si/legacy-ui.json';
 
 const i18n = i18next.createInstance();
 const STORAGE_KEY = 'salaryProLanguage';
@@ -14,8 +16,8 @@ function readSavedLanguage() {
 }
 
 const resources = {
-  en: { translation: enCommon },
-  si: { translation: siCommon }
+  en: { translation: { ...enCommon, legacyUi: enLegacyUi } },
+  si: { translation: { ...siCommon, legacyUi: siLegacyUi } }
 };
 
 const ready = i18n.init({
@@ -104,16 +106,29 @@ function observeDynamicContent() {
   const observer = new MutationObserver(records => {
     if (!i18n.isInitialized) return;
     for (const record of records) {
-      for (const node of record.addedNodes) {
-        if (node instanceof Element) apply(node);
+      const legacyRoots = new Set();
+      if (record.type === 'attributes') {
+        apply(record.target);
+        legacyRoots.add(record.target);
+      } else if (record.type === 'characterData' && record.target.parentElement) {
+        legacyRoots.add(record.target);
+      }
+      for (const node of record.addedNodes || []) {
+        if (node instanceof Element) {
+          apply(node);
+          legacyRoots.add(node);
+        } else if (node.nodeType === 3 && node.parentElement) {
+          legacyRoots.add(node);
+        }
         const parent = node.parentElement;
         const keyedParent = parent?.closest?.('[data-i18n], [data-i18n-placeholder], [data-i18n-title], [data-i18n-aria-label]');
         if (keyedParent) apply(keyedParent);
       }
+      for (const root of legacyRoots) window.applyLanguage?.(root);
     }
   });
 
-  observer.observe(document.body, { childList: true, subtree: true });
+  observer.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['placeholder', 'title', 'aria-label'] });
 }
 
 ready.then(() => {
@@ -131,5 +146,6 @@ window.SalaryProI18n = Object.freeze({
   get language() { return languageCode(); },
   locale,
   formatNumber,
-  formatDate
+  formatDate,
+  legacyDictionary: language => i18n.getResource(language === 'si' ? 'si' : 'en', 'translation', 'legacyUi') || {}
 });
