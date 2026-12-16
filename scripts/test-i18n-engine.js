@@ -149,7 +149,7 @@ async function main() {
 
   assert.ok(i18nEntry.includes('if (element.textContent !== translated) element.textContent = translated;'),
     'Translation application must be idempotent to prevent MutationObserver loops.');
-  assert.ok(i18nEntry.includes('const parent = node.parentElement;') && i18nEntry.includes('if (keyedParent) apply(keyedParent);'),
+  assert.ok(i18nEntry.includes('const parent = node.parentElement;') && i18nEntry.includes('legacyRoots.add(keyedParent);'),
     'Dynamic text-node updates inside keyed elements must be translated.');
 
   assert.ok(html.includes('<script src="./i18n.js"></script>'),
@@ -166,9 +166,9 @@ async function main() {
     'The existing language toggle must update the i18next runtime.');
   assert.match(html, /function updateUiText\(id,value\)[\s\S]*?removeAttribute\('data-i18n'\)[\s\S]*?setAttribute\('data-i18n-dynamic','true'\)/,
     'Dynamic update status and release-note values must not be overwritten by the static translation layer.');
-  assert.ok(html.includes("node.parentElement?.closest?.('[data-i18n-dynamic=\"true\"]')"),
+  assert.ok(html.includes("node.parentElement?.closest?.('[data-i18n-dynamic=\"true\", [data-i18n]]')"),
     'The legacy English text restoration must leave dynamic update values untouched.');
-  assert.ok(html.includes("parent.closest('[data-i18n-dynamic=\"true\"]')"),
+  assert.ok(html.includes("parent.closest('[data-i18n-dynamic=\"true\", [data-i18n]]')"),
     'The legacy Sinhala text walker must leave dynamic update values untouched.');
 
 
