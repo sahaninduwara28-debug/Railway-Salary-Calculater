@@ -3579,32 +3579,39 @@ function applyLanguage(root=document.body){
   const nodes=[];
   if(scope.nodeType===3)nodes.push(scope);
   else{const walker=document.createTreeWalker(scope,NodeFilter.SHOW_TEXT);let node;while((node=walker.nextNode()))nodes.push(node);}
-  if(lang==='en'){
-   nodes.forEach(node=>{
-    if(LANG_NODE_ORIGINAL.has(node)&&!node.parentElement?.closest?.('[data-i18n-dynamic="true"], [data-i18n]')){
-     const original=LANG_NODE_ORIGINAL.get(node);if(node.nodeValue!==original)node.nodeValue=original;
-    }
-   });
-   elements.forEach(el=>{
-    if(el.matches?.('[data-i18n], [data-i18n-placeholder], [data-i18n-title], [data-i18n-aria-label]'))return;
-    const saved=LANG_ATTR_ORIGINAL.get(el);if(saved)Object.keys(saved).forEach(attr=>{if(el.getAttribute(attr)!==saved[attr])el.setAttribute(attr,saved[attr]);});
-   });
-  }else{
-   const legacy=window.SalaryProI18n?.legacyDictionary?.('si')||{},target={...SI_TEXT,...legacy};
-   const translate=value=>{const key=String(value??'').trim().replace(/\s+/g,' ');return Object.prototype.hasOwnProperty.call(target,key)?target[key]:undefined;};
-   nodes.forEach(node=>{
+  const dictionary=lang==='si'
+    ? {...SI_TEXT,...(window.SalaryProI18n?.legacyDictionary?.('si')||{})}
+    : (window.SalaryProI18n?.legacyDictionary?.('en')||{});
+  const translate=value=>{
+    const key=String(value??'').trim().replace(/\s+/g,' ');
+    return Object.prototype.hasOwnProperty.call(dictionary,key)?dictionary[key]:undefined;
+  };
+  nodes.forEach(node=>{
     const parent=node.parentElement;
-    if(!parent||['SCRIPT','STYLE','TEXTAREA','INPUT'].includes(parent.tagName)||parent.closest('[data-i18n-dynamic="true"], [data-i18n]'))return;
-    if(!LANG_NODE_ORIGINAL.has(node))LANG_NODE_ORIGINAL.set(node,node.nodeValue);
-    const original=LANG_NODE_ORIGINAL.get(node),translated=translate(original);
-    if(translated!==undefined){const leading=original.match(/^\s*/)?.[0]||'',trailing=original.match(/\s*$/)?.[0]||'',next=leading+translated+trailing;if(node.nodeValue!==next)node.nodeValue=next;}
-   });
-   elements.forEach(el=>attrs.forEach(attr=>{
+    if(!parent||['SCRIPT','STYLE','TEXTAREA','INPUT'].includes(parent.tagName)||
+       parent.closest('[data-i18n-dynamic="true"], [data-i18n]'))return;
+    let state=LANG_NODE_ORIGINAL.get(node);
+    if(!state||node.nodeValue!==state.rendered){
+      state={original:node.nodeValue,rendered:node.nodeValue};
+      LANG_NODE_ORIGINAL.set(node,state);
+    }
+    const original=state.original,translated=translate(original);
+    const next=translated===undefined?original:translated;
+    if(node.nodeValue!==next)node.nodeValue=next;
+    state.rendered=next;
+  });
+  elements.forEach(el=>attrs.forEach(attr=>{
     if(!el.hasAttribute(attr)||el.matches?.('[data-i18n], [data-i18n-placeholder], [data-i18n-title], [data-i18n-aria-label]'))return;
-    let saved=LANG_ATTR_ORIGINAL.get(el);if(!saved){saved={};LANG_ATTR_ORIGINAL.set(el,saved);}if(!(attr in saved))saved[attr]=el.getAttribute(attr);
-    const translated=translate(saved[attr]);if(translated!==undefined&&el.getAttribute(attr)!==translated)el.setAttribute(attr,translated);
-   }));
-  }
+    let saved=LANG_ATTR_ORIGINAL.get(el);
+    if(!saved){saved={};LANG_ATTR_ORIGINAL.set(el,saved);}
+    if(!(attr in saved))saved[attr]={original:el.getAttribute(attr),rendered:el.getAttribute(attr)};
+    const state=saved[attr];
+    if(el.getAttribute(attr)!==state.rendered)state.original=el.getAttribute(attr);
+    const translated=translate(state.original);
+    const next=translated===undefined?state.original:translated;
+    if(el.getAttribute(attr)!==next)el.setAttribute(attr,next);
+    state.rendered=next;
+  }));
   document.documentElement.lang=lang;
   const b=document.getElementById('langBtn');if(b)b.textContent=lang==='en'?'සිංහල':'English';
  }finally{applyingLanguage=false}
