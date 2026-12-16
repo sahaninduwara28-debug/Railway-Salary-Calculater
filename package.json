@@ -30,5 +30,8 @@
     "@capacitor/cli": "^7.0.0",
     "@capacitor/ios": "^7.0.0",
     "esbuild": "^0.25.0"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "^1.14.7"
   }
 }
