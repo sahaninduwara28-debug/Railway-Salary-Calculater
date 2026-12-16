@@ -54,7 +54,14 @@ async function main() {
     'settings.items.calendar', 'settings.items.security',
     'settings.items.reminders', 'settings.items.data',
     'settings.items.developer', 'settings.items.updates',
-    'settings.pages.minutes5', 'settings.heroDesc', 'about.openSourceLicense'
+    'settings.pages.minutes5', 'settings.heroDesc', 'about.openSourceLicense',
+    'settings.pages.updates', 'settings.pages.updatesDesc', 'settings.pages.softwareUpdate',
+    'settings.pages.updatesPublishedBy', 'settings.pages.installedVersion', 'settings.pages.latestVersion',
+    'settings.pages.notChecked', 'settings.pages.tapCheckForUpdates', 'settings.pages.checkForUpdates',
+    'settings.pages.downloadInstall', 'settings.pages.allowInstallPermission', 'settings.pages.continueInstallation',
+    'settings.pages.downloadApkUpdate', 'settings.pages.viewReleaseDetails', 'settings.pages.releaseNotes',
+    'settings.pages.noReleaseChecked', 'settings.pages.releaseNotesAppear', 'settings.pages.beforeInstalling',
+    'settings.pages.beforeInstallSteps', 'settings.pages.signatureConflict', 'settings.pages.updatesOfflineInfo'
   ];
   for (const key of expectedKeys) {
     assert.ok(instance.exists(key, { lng: 'en' }), 'Missing English key: ' + key);
