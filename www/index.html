@@ -3588,13 +3588,21 @@ function applyLanguage(root=document.body){
     for(const [pattern,translated] of Object.entries(dictionary)){
       if(!pattern.includes('{{'))continue;
       const names=[...pattern.matchAll(/{{\s*([\w.-]+)\s*}}/g)].map(match=>match[1]);
-      const escaped=pattern.split(/({{\s*[\w.-]+\s*}})/g).map(part=>
-        /^{{/.test(part)?'([\s\S]+?)':part.replace(/[\.\*\+\?\^\$\{\}\(\)\|\[\]\\]/g,'\\const translate=value=>{
-    const key=String(value??'').trim().replace(/\s+/g,' ');
-    return Object.prototype.hasOwnProperty.call(dictionary,key)?dictionary[key]:undefined;
-  };')
-      ).join('');
-      const match=key.match(new RegExp('^'+escaped+'
+      const escaped=pattern.split(/({{\s*[\w.-]+\s*}})/g).map(part=>{
+        if(/^{{/.test(part))return '([\s\S]+?)';
+        return Array.from(part).map(char=>'\\.^$|?*+()[]{}'.includes(char)?'\\'+char:char).join('');
+      }).join('');
+      const match=key.match(new RegExp('^'+escaped+'$'));
+      if(match){
+        let output=String(translated);
+        names.forEach((name,index)=>{
+          output=output.replace(new RegExp('{{\\s*'+name+'\\s*}}','g'),match[index+1]);
+        });
+        return output;
+      }
+    }
+    return undefined;
+  };
   nodes.forEach(node=>{
     const parent=node.parentElement;
     if(!parent||['SCRIPT','STYLE','TEXTAREA','INPUT'].includes(parent.tagName)||
