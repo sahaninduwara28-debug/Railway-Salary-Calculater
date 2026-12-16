@@ -12,7 +12,7 @@ const vaultSource = fs.readFileSync(path.join(root, 'www', 'vault.js'), 'utf8');
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 
 assert.equal(packageJson.version, '3.6.55', 'package version must match startup fix');
-assert.ok(html.trimEnd().endsWith("</html>"), 'HTML must not contain appended source text after the document.');
+assert.ok(app.trimEnd().endsWith("</html>"), 'HTML must not contain appended source text after the document.');
 for (const scriptPath of [
   "./lab01-duty-roster-engine.js", "./lab01-duty-roster-app.js",
   "./sally-auto-learning.js", "./railway-profile-integration.js",
@@ -21,11 +21,10 @@ for (const scriptPath of [
   "./railway-holiday-calendar.js", "./railway-roadmap-engine.js",
   "./railway-roadmap-app.js", "./app-navigation.js"
 ]) {
-  const matches = html.match(new RegExp('<script src="' + scriptPath.replace(/[.*+?^$()|[\]\\]/g, '\\assert.equal(packageJson.version, '3.6.55', 'package version must match startup fix');') + '"', 'g')) || [];
-  assert.equal(matches.length, 1, 'App module must be loaded exactly once: ' + scriptPath);
+  const count = app.split('<script src="' + scriptPath + '"').length - 1;
+  assert.equal(count, 1, 'App module must be loaded exactly once: ' + scriptPath);
 }
-
-assert.match(app, /application-version" content="3\.6\.54"/, 'HTML metadata must match package version');
+assert.match(app, /application-version" content="3\\.6\\.55"/, 'HTML metadata must match package version');
 assert.match(vaultSource, /DB_OPEN_TIMEOUT_MS\s*=\s*\d+/);
 assert.match(vaultSource, /DB_READ_TIMEOUT_MS\s*=\s*\d+/);
 assert.match(vaultSource, /request\.onblocked\s*=/, 'blocked database opens must be observed');
