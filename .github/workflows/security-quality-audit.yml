@@ -68,6 +68,9 @@ jobs:
       - name: Check salary calculation regression
         run: node scripts/test-salary-calculations.js
 
+      - name: Validate local MobSF scanner syntax
+        run: python3 -m py_compile scripts/run-mobsf-scan.py
+
   dependency-audit:
     name: Dependency vulnerability baseline
     runs-on: ubuntu-latest
