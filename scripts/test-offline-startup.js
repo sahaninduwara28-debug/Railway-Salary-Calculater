@@ -23,7 +23,7 @@ assert.ok(!html.includes('https://cdn.tailwindcss.com') && !html.includes('https
   'core UI CSS and charts must not depend on remote CDNs');
 assert.ok(html.includes('href="./tailwind.css"'), 'compiled Tailwind CSS must load from the local offline bundle');
 assert.ok(html.includes('src="./chart.js"'), 'Chart.js must load from the local offline bundle');
-assert.ok(html.includes('application-version" content="3.6.57"'), 'HTML app version must match the package version');
+assert.ok(html.includes('application-version" content="3.6.58"'), 'HTML app version must match the package version');
 const serviceWorker = fs.readFileSync(path.join(__dirname, '..', 'www', 'sw.js'), 'utf8');
 assert.ok(serviceWorker.includes("'./tailwind.css'") && serviceWorker.includes("'./chart.js'"),
   'offline shell must cache local CSS and chart bundles');
