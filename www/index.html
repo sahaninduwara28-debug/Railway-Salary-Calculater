@@ -3175,7 +3175,7 @@ function applyProfileNICAutofill(nicId,dobId,genderId,statusId,overwrite){
 }
 function bindProfileNICAutofill(nicId,dobId,genderId,statusId){const nic=document.getElementById(nicId);if(!nic||nic.dataset.profileNicAutofillBound==='1')return;nic.dataset.profileNicAutofillBound='1';nic.addEventListener('input',()=>applyProfileNICAutofill(nicId,dobId,genderId,statusId,true));nic.addEventListener('change',()=>applyProfileNICAutofill(nicId,dobId,genderId,statusId,true));}
 function profileDobGenderError(p){const dob=String(p.dob||''),gender=String(p.gender||'');if(!dob||!gender)return 'Date of birth and Gender are required. / උපන් දිනය සහ ස්ත්‍රී පුරුෂභාවය අනිවාර්යයි.';if(!isValidProfileDateOnly(dob))return 'වලංගු උපන් දිනයක් තෝරන්න.';if(dob>new Date().toISOString().slice(0,10))return 'අනාගත උපන් දිනයක් පිළිගත නොහැකියි.';if(!['Male','Female'].includes(gender))return 'Gender අගය වලංගු නැහැ.';return '';}
-function profilePhotoError(p,photoCandidate){const photo=String(photoCandidate||(p&&p.photo)||(typeof user!=='undefined'&&user&&user.photoURL)||'');return photo?'':'Profile photo is required. / පැතිකඩ ඡායාරූපයක් එක් කරන්න.';}
+function profilePhotoError(p,photoCandidate){const lateGooglePhoto=!profileStartupAuthOfflineFallback&&typeof user!=='undefined'&&user&&user.photoURL;const photo=String(photoCandidate||(p&&p.photo)||lateGooglePhoto||'');return photo?'':'Profile photo is required. / පැතිකඩ ඡායාරූපයක් එක් කරන්න.';}
 function profileError(p){const n=(p.name||'').trim(),nic=(p.nic||'').trim().toUpperCase(),ph=(p.phone||'').replace(/[\s-]/g,''),id=(p.employeeId||'').trim();if(n.length<2)return 'Enter your full name';if(!/^(\d{9}[VQX]|\d{12})$/.test(nic))return 'Enter a valid NIC number (9 digits + V/Q/X, or 12 digits)';if(!/^(0\d{9}|\+94\d{9})$/.test(ph))return 'Enter a valid phone number (07XXXXXXXX)';if(!id)return 'Enter your employee ID';return ''}
 const profileComplete=()=>{const p=state.profile||{};return !profileError(p)&&!profileDobGenderError(p)&&!profilePhotoError(p)};
 let pendingPhoto=null,profileSaveBusy=false;
@@ -3187,8 +3187,10 @@ function shouldWaitForProfileAuth(configText,authReady){
  catch(_){return false;}
 }
 let profileStartupAuthWait=false,profileStartupAuthTimer=null;
+let profileStartupAuthOfflineFallback=false;
 function releaseProfileStartupAuthWait(reason='auth-ready'){
  if(!profileStartupAuthWait)return;
+ if(reason==='auth-timeout-offline-fallback'||reason==='firebase-unavailable-offline-fallback')profileStartupAuthOfflineFallback=true;
  profileStartupAuthWait=false;
  clearTimeout(profileStartupAuthTimer);profileStartupAuthTimer=null;
  if(!appReady)return;
