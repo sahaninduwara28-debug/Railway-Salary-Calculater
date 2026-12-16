@@ -152,6 +152,9 @@
     if(status==='historical_only')return ' · Historical';
     if(status==='category_only'||status==='title_category_pending'||status==='title_only'||status==='title_category_pending')return ' · Grade pending';
     if(role.home==='ORG-UNASSIGNED'&&orgId!=='ORG-UNASSIGNED')return ' · Department not mapped';
+    if(role.salaryMappingStatus==='pending')return ' · Salary mapping pending';
+    if(role.salaryMappingStatus==='category_crosswalk'||role.salaryMappingStatus==='direct_category_crosswalk')return ' · Category salary crosswalk';
+    if(role.salaryMappingStatus==='category_scale_verified_grade_pending')return ' · Grade pending';
     return '';
   }
   function rolesForOrg(org){
@@ -368,19 +371,59 @@
       (document.body||document.head||document.documentElement).appendChild(script);
     });
   }
+  function buildProfileDataFromCanonical(master,legacy){
+    const legacyRoles=new Map((legacy?.designations||[]).map(role=>[role.id,role]));
+    const categoryMap=new Map((master.service_categories||[]).map(category=>[category.id,category]));
+    const organisations=[];
+    const org=master.organisation||{};
+    (org.sub_departments||[]).forEach(item=>organisations.push({
+      id:item.id,name:item.name_en,si:item.name_si_working||'',type:item.status==='classification_conflict_pending'?'candidate':'subDepartment',
+      status:item.status||'unverified',divisions:Array.isArray(item.divisions)?item.divisions:[]
+    }));
+    (org.units||[]).forEach(item=>organisations.push({
+      id:item.id,name:item.name_en,si:item.name_si_working||'',type:'unit',status:item.status||'listed_in_research',divisions:[]
+    }));
+    organisations.push({id:'ORG-UNASSIGNED',name:'Other / Department Not Confirmed',si:'වෙනත් / අංශය තහවුරු කර නැත',type:'unmapped',status:'department_mapping_pending',divisions:[]});
+    const designations=(master.designations||[]).map(role=>{
+      const old=legacyRoles.get(role.id)||{};
+      const verification=String(role.verification_status||'').toLowerCase();
+      let evidenceStatus='research_reference';
+      if(/user_suggested/.test(verification))evidenceStatus='user_suggested_unverified';
+      else if(/histor/.test(verification))evidenceStatus='historical_only';
+      else if(/category.*pending|salary.*pending|grade.*pending|official_scheme_title_index_only|title_only/.test(verification))evidenceStatus=role.service_category_id?'category_only':'title_only';
+      const category=categoryMap.get(role.service_category_id);
+      return {
+        id:role.id,name:role.name_en||role.id,home:old.home||role.organisation_home_id||'ORG-UNASSIGNED',
+        categoryId:role.service_category_id||null,category:category?.name_en||category?.name||null,
+        grades:Array.isArray(role.verified_grades)?role.verified_grades:[],
+        evidenceStatus,salaryMappingStatus:role.salary_mapping_status||'pending',
+        gradeNote:role.classification_notes||role.notes||'Verify grade against the employee service record.',
+        sourceNote:(role.source_ids||[]).join(', '),aliases:Array.isArray(role.aliases_en)?role.aliases_en:[]
+      };
+    });
+    return {version:master.version,asOf:master.verified_as_of||'2026-12-15',organisations,designations,categories:(master.service_categories||[]).map(x=>({id:x.id,name:x.name_en||x.name||x.id})),researchMetadata:{source:'Canonical Railway Master Research Database',profileOnly:true}};
+  }
   function initialise(){
     installStyles();
     installResearchReference();
-    fetch(DATA_URL,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('Reference data unavailable: '+r.status);return r.json();})
-      .then(d=>{
-        if(d.version!=='1.2.3'||!Array.isArray(d.organisations)||!Array.isArray(d.designations)||!Array.isArray(d.categories))throw new Error('Unsupported reference data format');
-        data=d;
-        ['g','p'].forEach(prefix=>hydrate(prefix,getProfile()));
-        window.SalaryProRailwayProfile.ready=true;
-      }).catch(error=>{
-        console.error('Railway Master Data profile selectors:',error);
-        ['g','p'].forEach(prefix=>status(prefix,'Railway Master Data could not be loaded. Existing profile fields remain available.',true));
-      });
+    Promise.all([
+      fetch(DATA_URL,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('Legacy profile fallback unavailable: '+r.status);return r.json();}),
+      window.SalaryProRailwaySalaryTools?.loadDatabase?.()
+    ]).then(([legacy,master])=>{
+      if(!legacy||!Array.isArray(legacy.designations))throw new Error('Legacy profile fallback is invalid.');
+      if(master&&master.version==='1.2.3'&&Array.isArray(master.designations)&&master.designations.length===94){
+        data=buildProfileDataFromCanonical(master,legacy);
+        window.SalaryProDiagnostics?.record?.('info','railway_profile.canonical_master_loaded',{version:master.version,designations:data.designations.length,categories:data.categories.length});
+      }else{
+        data=legacy;
+        window.SalaryProDiagnostics?.record?.('warn','railway_profile.legacy_fallback_used',{reason:'Canonical research database unavailable'});
+      }
+      ['g','p'].forEach(prefix=>hydrate(prefix,getProfile()));
+      window.SalaryProRailwayProfile.ready=true;
+    }).catch(error=>{
+      console.error('Railway Master Data profile selectors:',error);
+      ['g','p'].forEach(prefix=>status(prefix,'Railway Master Data could not be loaded. Existing profile fields remain available.',true));
+    });
   }
   function hydrateFromCurrentState(prefix){
     if(!data)return false;
