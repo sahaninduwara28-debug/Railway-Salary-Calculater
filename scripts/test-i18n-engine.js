@@ -192,6 +192,13 @@ async function main() {
     assert.ok(Object.prototype.hasOwnProperty.call(siLegacy, phrase), 'Missing Sinhala legacy phrase: ' + phrase);
     assert.ok(typeof siLegacy[phrase] === 'string' && siLegacy[phrase].trim().length > 0, 'Empty Sinhala legacy translation: ' + phrase);
   }
+
+  const additionalPhrases = ["PERSONAL PROFILE SETUP","Use a clear photo so your profile is easy to recognise.","🔒 NIC, DOB and Gender are processed on this device. No DRP lookup is used.","Verify your account to recover the encrypted vault key.","Send one-time code","Verify code & recover vault","Overtime time checks, approved-rate references and Public Holiday guidance.","Chapter VIII 5:2–5:3: full normal duty, late/leave set-off, 30-minute continuous minimum, one-hour daily aggregate minimum and 15-minute fractions. These are general-code checks, not confirmation of Railway post eligibility or claim approval.","The Research ZIP v1.2.3 does not provide a confirmed Railway-specific OT approval/rate for every post.","Holiday Pay / Lieu Leave","Staff / Technical Officer Holiday Pay","When enabled, Android FLAG_SECURE blocks screenshots, screen recording and Recent Apps previews. Turn it off only when you need to capture the app screen, then turn it on again. It cannot block an external camera photograph."];
+  for (const phrase of additionalPhrases) {
+    assert.ok(Object.prototype.hasOwnProperty.call(enLegacy, phrase), 'Missing English app phrase: ' + phrase);
+    assert.ok(Object.prototype.hasOwnProperty.call(siLegacy, phrase), 'Missing Sinhala app phrase: ' + phrase);
+    assert.ok(siLegacy[phrase].trim(), 'Empty Sinhala app translation: ' + phrase);
+  }
   const locale = new Intl.NumberFormat('si-LK').format(12345);
   assert.ok(locale.length > 0, 'The runtime must support locale-aware number formatting.');
 
