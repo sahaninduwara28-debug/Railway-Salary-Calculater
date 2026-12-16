@@ -23,6 +23,12 @@ let passed = 0;
 function check(name, fn) { fn(); passed++; process.stdout.write('PASS ' + name + '\\n'); }
 function denied(fn) { assert.throws(fn, /Cloud Sync consent or signed-in account changed|Automatic Cloud Sync is disabled/); }
 
+check('Admin collection-group reads are scoped to Sally usage metadata only', () => {
+  assert.doesNotMatch(firestoreRules, /match \/\{path=\*\*\}\/daily\//,
+    'A broad recursive daily rule could grant Admin access to unrelated collections');
+  assert.match(firestoreRules, /match \/sallyAiUsage\/\{userId\}\/daily\/\{dayId\}[\s\S]*?allow read: if isAdmin\(\)/,
+    'Admin reads must be granted only on the Sally AI usage collection');
+});
 check('Sally AI usage rule matches the shared model constant used by app generation and telemetry', () => {
   const appModel = html.match(/const SALLY_GEMINI_MODEL='([^']+)'/);
   const fallbackModel = html.match(/const SALLY_GEMINI_FALLBACK_MODEL='([^']+)'/);
