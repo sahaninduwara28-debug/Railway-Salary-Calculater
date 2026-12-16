@@ -61,7 +61,10 @@ async function main() {
     'settings.pages.downloadInstall', 'settings.pages.allowInstallPermission', 'settings.pages.continueInstallation',
     'settings.pages.downloadApkUpdate', 'settings.pages.viewReleaseDetails', 'settings.pages.releaseNotes',
     'settings.pages.noReleaseChecked', 'settings.pages.releaseNotesAppear', 'settings.pages.beforeInstalling',
-    'settings.pages.beforeInstallSteps', 'settings.pages.signatureConflict', 'settings.pages.updatesOfflineInfo'
+    'settings.pages.beforeInstallSteps', 'settings.pages.signatureConflict', 'settings.pages.updatesOfflineInfo',
+    'settings.badges.ready', 'settings.badges.offline', 'settings.badges.checking',
+    'settings.badges.noRelease', 'settings.badges.updateAvailable', 'settings.badges.apkMissing',
+    'settings.badges.upToDate', 'settings.badges.checkRelease', 'settings.badges.checkFailed'
   ];
   for (const key of expectedKeys) {
     assert.ok(instance.exists(key, { lng: 'en' }), 'Missing English key: ' + key);
