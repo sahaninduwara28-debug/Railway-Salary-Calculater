@@ -18,6 +18,15 @@ assert(uiStart > vaultCheck, 'Local UI startup must follow the local vault check
 assert.match(body, /Promise\.resolve\(\)\.then\(\(\)=>loadFirebase\(\)\)/, 'Firebase must be started as a non-blocking background task');
 assert.match(body, /vaultBootPending=true/, 'Encrypted vault must remain locked pending password unlock');
 assert.match(body, /Optional Firebase startup failed/, 'Optional Firebase failure must be non-fatal');
+assert.match(body, /legacy_local_fallback/, 'local app must continue when the optional vault probe fails and no vault marker exists');
+assert.doesNotMatch(html, /https:\\/\\/cdn\\.tailwindcss\\.com|https:\\/\\/cdn\\.jsdelivr\\.net\\/npm\\/chart\\.js/, 'core UI CSS and charts must not depend on remote CDNs');
+assert.match(html, /href="\\.\\/tailwind\\.css"/, 'compiled Tailwind CSS must load from the local offline bundle');
+assert.match(html, /src="\\.\\/chart\\.js"/, 'Chart.js must load from the local offline bundle');
+assert.match(html, /application-version" content="3\\.6\\.57"/, 'HTML app version must match the package version');
+assert.match(fs.readFileSync(path.join(__dirname, '..', 'www', 'sw.js'), 'utf8'), /'\\.\\/tailwind\\.css'[\\s\\S]*?'\\.\\/chart\\.js'/, 'offline shell must cache local CSS and chart bundles');
+const packageJson = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
+assert.match(packageJson.scripts['build:offline-assets'], /tailwindcss[\\s\\S]*esbuild/, 'offline UI bundles must be reproducibly built');
+
 process.stdout.write('PASS local vault is checked before optional network initialization\n');
 process.stdout.write('PASS app UI starts without awaiting Firebase SDK downloads\n');
 process.stdout.write('PASS Firebase startup failures do not block offline app launch\n');
