@@ -741,5 +741,7 @@
   "Check service conditions": "සේවා කොන්දේසි පරීක්ෂා කරන්න",
   "Allow Sally to check approved official Railway / Transport / Public Administration sources about once every 24 hours when the app is opened or active, and save public extracts on this device? It will not run continuously while the app is closed. No Salary Pro records are sent.": "යෙදුම විවෘත කරන විට හෝ සක්‍රියව පවතින විට සෑම පැය 24කට පමණ වරක් අනුමත දුම්රිය / ප්‍රවාහන / රාජ්‍ය පරිපාලන නිල මූලාශ්‍ර පරීක්ෂා කර පොදු ලේඛන කොටස් මෙම උපාංගයේ සුරැකීමට Sallyට අවසර දෙන්නද? යෙදුම වසා ඇති විට එය අඛණ්ඩව ක්‍රියාත්මක නොවේ. Salary Pro වාර්තා කිසිවක් යවන්නේ නැත.",
   "Automatic official-source learning enabled. Starting first update…": "නිල මූලාශ්‍රවලින් ස්වයංක්‍රීය දැනුම් ඉගෙනීම සක්‍රියයි. පළමු යාවත්කාලීනය ආරම්භ කරමින්…",
-  "Open the original official pages directly.": "මුල් නිල වෙබ් පිටු සෘජුවම විවෘත කරන්න."
+  "Open the original official pages directly.": "මුල් නිල වෙබ් පිටු සෘජුවම විවෘත කරන්න.",
+  "Research module could not be executed.": "Research module ක්‍රියාත්මක කළ නොහැකි විය.",
+  "Salary Pro Railway Research loader:": "Salary Pro Railway Research දත්ත පූරකය:"
 }
