@@ -50,6 +50,9 @@ jobs:
       - name: Check Android FLAG_SECURE hardening
         run: python3 scripts/test-android-security-hardening.py
 
+      - name: Check Android Release manifest security controls
+        run: python3 scripts/test-android-release-security.py
+
       - name: Check account deletion protections
         run: node scripts/test-account-deletion.js
 
