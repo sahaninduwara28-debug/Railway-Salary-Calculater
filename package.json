@@ -1,8 +1,8 @@
 {
   "name": "salary-pro-ultimate",
-  "version": "3.6.55",
+  "version": "3.6.56",
   "private": true,
-  "description": "Salary Pro Ultimate V3.6.55 - restore known-good startup order and defer translations",
+  "description": "Salary Pro Ultimate V3.6.56 - restore onboarding button actions in Android WebView",
   "scripts": {
     "cap:sync": "cap sync",
     "android": "cap open android",
