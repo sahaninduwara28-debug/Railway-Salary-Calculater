@@ -13,6 +13,7 @@ const source = html.slice(start, end) + '\nglobalThis.__guard = assertCloudSyncA
 const store = new Map();
 const context = {
   user: { uid: 'user-A' },
+  startupStorageUnverified: false,
   localStorage: { getItem: key => store.get(key) ?? null },
   isCloudConsentAccepted: uid => store.get('consent:' + uid) === true
 };
@@ -53,6 +54,11 @@ check('Sally AI usage rule matches the shared model constant used by app generat
 store.set('consent:user-A', true);
 store.set('salaryProAutoSync', '1');
 check('valid active account and consent are accepted', () => guard('user-A'));
+check('uncertain local storage blocks cloud reads and writes', () => {
+  context.startupStorageUnverified = true;
+  assert.throws(() => guard('user-A'), /secure local storage is verified/);
+  context.startupStorageUnverified = false;
+});
 check('another account cannot use this consent', () => denied(() => guard('user-B')));
 check('missing consent blocks cloud operations', () => {
   store.delete('consent:user-A');
