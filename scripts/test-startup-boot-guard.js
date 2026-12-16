@@ -108,7 +108,7 @@ async function verifyStartupFallback(markerValue) {
     clearTimeout
   };
   vm.createContext(sandbox);
-  vm.runInContext(startup + '\\nglobalThis.__startApp = startApp;', sandbox);
+  vm.runInContext(startup + '\nglobalThis.__startApp = startApp;', sandbox);
   await sandbox.__startApp();
   return { completed, vaultDialogShown, status: status.textContent };
 }
