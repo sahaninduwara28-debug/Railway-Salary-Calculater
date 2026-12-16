@@ -174,8 +174,8 @@ async function main() {
   assert.ok(html.includes('href="./licenses/i18next-MIT.txt"'),
     'The About screen must link to the i18next license notice.');
   assert.ok(serviceWorker.includes("salary-pro-v3-6-shell-32"));
-  assert.ok(packageJson.version === '3.6.53');
-  assert.ok(html.includes('3.6.53') && !html.includes('3.6.52'),
+  assert.ok(packageJson.version === '3.6.54');
+  assert.ok(html.includes('3.6.54') && !html.includes('3.6.53'),
     'All visible app shell version references must be updated.');
   assert.ok(html.includes("window.__salaryProLocalizedNativeDialogs"),
     'Native dialog localization must be installed only once.');
