@@ -1,6 +1,7 @@
 name: MobSF APK Static Security Scan
 
 on:
+  # Manual dispatch is retained for use if this workflow is later added to the default branch.
   workflow_dispatch:
     inputs:
       source_run_id:
@@ -13,6 +14,13 @@ on:
         required: true
         type: string
         default: "Salary-Pro-Android-Debug-V3.6.50"
+  # This branch-scoped push trigger works without changing main or the protected baseline.
+  push:
+    branches:
+      - feature/security-testing-build-930
+    paths:
+      - ".github/workflows/mobsf-static-analysis.yml"
+      - "scripts/run-mobsf-scan.py"
 
 permissions:
   contents: read
@@ -30,7 +38,7 @@ jobs:
       - name: Validate source Android build
         env:
           GH_TOKEN: ${{ github.token }}
-          SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+          SOURCE_RUN_ID: ${{ inputs.source_run_id || '49830524664' }}
         run: |
           set -euo pipefail
           RUN_JSON="$(gh run view "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" --json conclusion,headBranch,headSha,number)"
@@ -50,8 +58,8 @@ jobs:
       - name: Download the APK artifact from the selected run
         env:
           GH_TOKEN: ${{ github.token }}
-          SOURCE_RUN_ID: ${{ inputs.source_run_id }}
-          ARTIFACT_NAME: ${{ inputs.artifact_name }}
+          SOURCE_RUN_ID: ${{ inputs.source_run_id || '49830524664' }}
+          ARTIFACT_NAME: ${{ inputs.artifact_name || 'Salary-Pro-Android-Debug-V3.6.50' }}
         run: |
           set -euo pipefail
           mkdir -p mobsf-input
