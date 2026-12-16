@@ -1,15 +1,16 @@
 {
   "name": "salary-pro-ultimate",
-  "version": "3.6.53",
+  "version": "3.6.54",
   "private": true,
-  "description": "Salary Pro Ultimate V3.6.52 - complete offline Sinhala and English UI translation across static and dynamic screens",
+  "description": "Salary Pro Ultimate V3.6.54 - bounded secure-storage startup checks and safe retry recovery",
   "scripts": {
     "cap:sync": "cap sync",
     "android": "cap open android",
     "ios": "cap open ios",
     "build:native-auth": "esbuild src/native-auth.js --bundle --format=iife --platform=browser --outfile=www/native-auth.js",
     "build:i18n": "esbuild src/i18n/browser-entry.js --bundle --minify --format=iife --platform=browser --target=es2020 --outfile=www/i18n.js",
-    "test:i18n": "node scripts/test-i18n-engine.js"
+    "test:i18n": "node scripts/test-i18n-engine.js",
+    "test:startup": "node scripts/test-startup-boot-guard.js"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",
