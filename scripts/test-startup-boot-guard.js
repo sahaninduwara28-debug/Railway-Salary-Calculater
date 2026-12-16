@@ -53,6 +53,15 @@ assert.match(startup, /await completeAppStartup\(\)/, 'a failed optional vault p
 assert.match(startup, /Encrypted vault data was not changed/, 'fallback must clearly preserve encrypted vault data');
 assert.match(mainScript, /function showStartupStorageRecovery\(/);
 assert.match(mainScript, /function retrySalaryProStartup\(/);
+assert.match(mainScript, /if\(startupStorageUnverified\)throw new Error/,
+  'salary record writes must be blocked while the secure storage state is uncertain');
+assert.match(mainScript, /if\(startupStorageUnverified\)return false/,
+  'local-only record writes must be blocked while storage verification is pending');
+assert.match(mainScript, /async function backup\(\)[\s\S]*?if\(startupStorageUnverified\)/,
+  'backup export must not claim to include an unverified encrypted vault');
+assert.match(mainScript, /function restoreBackup\(ev\)[\s\S]*?if\(startupStorageUnverified\)/,
+  'restore must be blocked while secure storage is unverified');
+
 assert.match(mainScript, /Retry secure storage check/);
 const startupCall = mainScript.lastIndexOf('startApp();');
 const sallyCall = mainScript.lastIndexOf('initSally();');
