@@ -89,7 +89,7 @@ function bodyOf(source, start, end) {
   assert.match(profileModule, /ready:false,hydrate,hydrateFromCurrentState,capture/);
   assert.match(salaryModule, /function matchProfileDesignation\(database, profile\)/);
   assert.match(salaryModule, /setCurrentProfileDesignation\(database\)/);
-  assert.match(sw, /salary-pro-v3-5-shell-28/);
+  assert.match(sw, /salary-pro-v3-5-shell-29/);
   assert.match(workflow, /test-profile-save-durability\.js/);
 
   console.log('PASS: local profile save is read back and verified');
