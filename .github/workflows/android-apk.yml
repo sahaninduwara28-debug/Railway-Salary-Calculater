@@ -60,6 +60,7 @@ on:
       - fix/startup-known-good-html-v3.6.55
       - fix/onboarding-global-actions-v3.6.56
       - fix/startup-and-audit-v3.6.57
+      - fix/startup-v3.6.58-admin-preserved
 
 jobs:
   build:
