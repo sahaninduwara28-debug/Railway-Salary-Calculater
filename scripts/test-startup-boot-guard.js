@@ -20,21 +20,28 @@ assert.match(vaultSource, /db\.onversionchange\s*=/, 'old database connections m
 assert.match(vaultSource, /tx\.onerror\s*=/, 'transaction errors must reject the read');
 assert.match(vaultSource, /tx\.onabort\s*=/, 'transaction aborts must reject the read');
 
-const startupStart = app.indexOf('async function startApp(){');
-const startupEnd = app.indexOf('async function unlockVaultAtStartup()', startupStart);
+const inlineScripts = [...app.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+  .filter(match => !/\bsrc\s*=/.test(match[1]))
+  .map(match => match[2]);
+const mainScript = inlineScripts.find(source =>
+  source.includes('async function startApp(){') && source.includes('function initSally(){')
+);
+assert(mainScript, 'could not locate the executable main app script');
+const startupStart = mainScript.indexOf('async function startApp(){');
+const startupEnd = mainScript.indexOf('async function unlockVaultAtStartup()', startupStart);
 assert(startupStart >= 0 && startupEnd > startupStart, 'could not locate startApp');
-const startup = app.slice(startupStart, startupEnd);
+const startup = mainScript.slice(startupStart, startupEnd);
 assert.match(startup, /await window\.SalaryProVault\.isEnabled\(\)/);
 assert.match(startup, /showStartupStorageRecovery\(e\)/, 'uncertain vault state must show a retry gate');
 assert.doesNotMatch(startup, /try\{await completeAppStartup\(\)\}catch\(renderError\)/, 'do not bypass an uncertain encrypted-vault state');
-assert.match(app, /function showStartupStorageRecovery\(/);
-assert.match(app, /function retrySalaryProStartup\(/);
-assert.match(app, /Retry secure storage check/);
-const startupCall = app.lastIndexOf('startApp();');
-const sallyCall = app.lastIndexOf('initSally();');
+assert.match(mainScript, /function showStartupStorageRecovery\(/);
+assert.match(mainScript, /function retrySalaryProStartup\(/);
+assert.match(mainScript, /Retry secure storage check/);
+const startupCall = mainScript.lastIndexOf('startApp();');
+const sallyCall = mainScript.lastIndexOf('initSally();');
 assert(startupCall >= 0 && sallyCall > startupCall, 'core startup must run before optional Sally initialization');
-assert.match(app, /sally\.initialization\.failed/, 'Sally startup errors must be isolated');
-assert.match(app, /app\.preferences\.initialization\.failed/, 'preference startup errors must be isolated');
+assert.match(mainScript, /sally\.initialization\.failed/, 'Sally startup errors must be isolated');
+assert.match(mainScript, /app\.preferences\.initialization\.failed/, 'preference startup errors must be isolated');
 
 function loadVault(fakeIndexedDB) {
   const fastSource = vaultSource
