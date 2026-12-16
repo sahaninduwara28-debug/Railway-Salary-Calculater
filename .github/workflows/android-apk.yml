@@ -58,6 +58,7 @@ on:
       - fix/startup-boot-gate-v3.6.53
       - fix/startup-storage-timeout-v3.6.54
       - fix/startup-known-good-html-v3.6.55
+      - fix/onboarding-global-actions-v3.6.56
 
 jobs:
   build:
