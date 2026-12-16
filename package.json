@@ -1,8 +1,8 @@
 {
   "name": "salary-pro-ultimate",
-  "version": "3.6.54",
+  "version": "3.6.55",
   "private": true,
-  "description": "Salary Pro Ultimate V3.6.54 - bounded secure-storage startup checks and safe retry recovery",
+  "description": "Salary Pro Ultimate V3.6.55 - restore known-good startup order and defer translations",
   "scripts": {
     "cap:sync": "cap sync",
     "android": "cap open android",
