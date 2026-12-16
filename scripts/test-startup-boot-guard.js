@@ -11,7 +11,7 @@ const app = fs.readFileSync(path.join(root, 'www', 'index.html'), 'utf8');
 const vaultSource = fs.readFileSync(path.join(root, 'www', 'vault.js'), 'utf8');
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 
-assert.equal(packageJson.version, '3.6.55', 'package version must match startup fix');
+assert.equal(packageJson.version, '3.6.56', 'package version must match startup fix');
 assert.ok(app.trimEnd().endsWith("</html>"), 'HTML must not contain appended source text after the document.');
 for (const scriptPath of [
   "./lab01-duty-roster-engine.js", "./lab01-duty-roster-app.js",
@@ -25,6 +25,7 @@ for (const scriptPath of [
   assert.equal(count, 1, 'App module must be loaded exactly once: ' + scriptPath);
 }
 assert.match(app, /application-version" content="3\.6\.55"/, 'HTML metadata must match package version');
+assert.match(app, /Object\.assign\(window,\{[\s\S]*?onboardingShowStep[\s\S]*?finishPremiumOnboarding[\s\S]*?showLegalDocument[\s\S]*?\}\)/, 'onboarding inline handlers must be exposed on window for Android WebView');
 assert.match(vaultSource, /DB_OPEN_TIMEOUT_MS\s*=\s*\d+/);
 assert.match(vaultSource, /DB_READ_TIMEOUT_MS\s*=\s*\d+/);
 assert.match(vaultSource, /request\.onblocked\s*=/, 'blocked database opens must be observed');
