@@ -15,6 +15,7 @@ const required = [
   'vault-public-key.pem',
   'native-auth.js',
   'i18n.js',
+  'licenses/i18next-MIT.txt',
   'icon-192.png',
   'icon-512.png',
   'about.html',
