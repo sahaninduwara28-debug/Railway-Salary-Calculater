@@ -7,6 +7,7 @@
   const ITERATIONS = 310000;
   const DB_OPEN_TIMEOUT_MS = 6000;
   const DB_READ_TIMEOUT_MS = 6000;
+  const DB_WRITE_TIMEOUT_MS = 10000;
   let dataKey = null;
   let envelopeCache = null;
 
@@ -96,11 +97,30 @@
     const db = await openDb();
     try {
       await new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE, 'readwrite');
-        tx.objectStore(STORE).put(value, RECORD_KEY);
-        tx.oncomplete = resolve;
-        tx.onerror = () => reject(tx.error || new Error('Secure storage write failed'));
-        tx.onabort = () => reject(tx.error || new Error('Secure storage write was aborted'));
+        let settled = false;
+        let timer = null;
+        let tx;
+        const finish = (callback, result) => {
+          if (settled) return;
+          settled = true;
+          if (timer !== null) clearTimeout(timer);
+          callback(result);
+        };
+        try {
+          tx = db.transaction(STORE, 'readwrite');
+          tx.objectStore(STORE).put(value, RECORD_KEY);
+        } catch (error) {
+          finish(reject, error);
+          return;
+        }
+        timer = setTimeout(() => {
+          if (settled) return;
+          try { tx.abort(); } catch (_) {}
+          finish(reject, new Error('Secure storage write did not finish in time. The previous saved vault record was kept; retry the save.'));
+        }, DB_WRITE_TIMEOUT_MS);
+        tx.oncomplete = () => finish(resolve, true);
+        tx.onerror = () => finish(reject, tx.error || new Error('Secure storage write failed'));
+        tx.onabort = () => finish(reject, tx.error || new Error('Secure storage write was aborted'));
       });
     } finally { db.close(); }
   }
