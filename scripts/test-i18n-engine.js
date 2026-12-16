@@ -64,7 +64,7 @@ async function main() {
     'attendance.title','attendance.weekdays.sun','attendance.weekdays.mon','attendance.weekdays.tue',
     'attendance.weekdays.wed','attendance.weekdays.thu','attendance.weekdays.fri','attendance.weekdays.sat',
     'attendance.legend.casual','attendance.legend.medical','attendance.legend.half','attendance.legend.ot',
-    'attendance.legend.bata','attendance.legend.duty','attendance.legend.short','attendance.entriesTitle',
+    'attendance.legend.bata','attendance.legend.duty','attendance.legend.short','attendance.notes','attendance.entriesTitle',
     'attendance.entriesDescription','attendance.addEntry','attendance.date','attendance.type','attendance.hours',
     'attendance.note','attendance.actions','attendance.dialog.add','attendance.dialog.date','attendance.dialog.type',
     'attendance.types.medical','attendance.types.casual','attendance.types.half','attendance.types.short',
