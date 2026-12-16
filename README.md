@@ -9,3 +9,5 @@ The upgraded project includes an optional AES-256-GCM encrypted vault, PBKDF2-SH
 
 
 V3.6.48 Research integration work is isolated on `feature/research-centre-full-integration-v1.2.3`; it remains a development branch until all CI checks pass.
+
+CI follow-up: V3.6.48 profile durability assertions aligned with the updated app version.
