@@ -5,6 +5,7 @@ const APP_SHELL = [
   './',
   './index.html',
   './i18n.js',
+  './licenses/i18next-MIT.txt',
   './vault.js',
   './vault-public-key.pem',
   './native-auth.js',
