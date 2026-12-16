@@ -7,6 +7,7 @@ const i18next = require('i18next');
 
 const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'www', 'index.html'), 'utf8');
+const i18nEntry = fs.readFileSync(path.join(root, 'src/i18n/browser-entry.js'), 'utf8');
 const serviceWorker = fs.readFileSync(path.join(root, 'www', 'sw.js'), 'utf8');
 const bundlePath = path.join(root, 'www', 'i18n.js');
 assert.ok(fs.existsSync(bundlePath), 'The offline i18next bundle must be generated before tests.');
@@ -89,6 +90,11 @@ async function main() {
   for (const state of ['ready','offline','checking','noRelease','updateAvailable','apkMissing','upToDate','checkRelease','checkFailed']) {
     assert.ok(html.includes("'" + state + "'"), 'App Updates badge state is not wired: ' + state);
   }
+
+  assert.ok(i18nEntry.includes('if (element.textContent !== translated) element.textContent = translated;'),
+    'Translation application must be idempotent to prevent MutationObserver loops.');
+  assert.ok(i18nEntry.includes('const parent = node.parentElement;') && i18nEntry.includes('if (keyedParent) apply(keyedParent);'),
+    'Dynamic text-node updates inside keyed elements must be translated.');
 
   assert.ok(html.includes('<script src="./i18n.js"></script>'),
     'The locally bundled translation runtime must be loaded by the app.');
