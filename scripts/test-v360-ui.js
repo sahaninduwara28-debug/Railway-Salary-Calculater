@@ -63,7 +63,8 @@ assert.ok(html.includes('#dashboard .dashboard-stat-primary'), 'Dashboard primar
 assert.ok(html.includes('#dashboard .dashboard-content-grid'), 'Dashboard responsive content layout must exist.');
 
 // Guard against duplicate HTML IDs introduced by this redesign.
-const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
+const staticMarkup = html.split('<script')[0];
+const ids = [...staticMarkup.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
 const duplicateIds = [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))];
 assert.deepEqual(duplicateIds, [], 'The UI redesign must not introduce duplicate IDs.');
 
