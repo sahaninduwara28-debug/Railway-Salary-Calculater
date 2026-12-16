@@ -16,7 +16,7 @@ function extract(startMarker, endMarker) {
   return html.slice(start, end);
 }
 
-const normalizerSource = extract('const DEFAULT_PAY_ITEMS=', "let startupDataError='';") + '\nglobalThis.__normalizeState = normalizeState;';
+const normalizerSource = extract('const DEFAULT_PAY_ITEMS=', "let startupDataError='',startupStorageUnverified=false;") + '\nglobalThis.__normalizeState = normalizeState;';
 const calculatorSource = extract('function annualLeaveUsage(m)', 'function render(){');
 const snapshotSource = extract('async function saveMonth(){', 'function payoutMonthFor(m)');
 const normalizerContext = {};
