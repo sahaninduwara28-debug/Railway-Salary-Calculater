@@ -77,11 +77,17 @@ async function main() {
     assert.ok(nav.includes('data-i18n="' + key + '"'), 'Navigation is missing key: ' + key);
   }
 
-  for (const key of expectedKeys.filter(key => key.startsWith('settings.'))) {
+  for (const key of expectedKeys.filter(key => key.startsWith('settings.') && !key.startsWith('settings.badges.'))) {
     assert.ok(html.includes('data-i18n="' + key + '"') ||
       html.includes('data-i18n-placeholder="' + key + '"') ||
       html.includes('data-i18n-aria-label="' + key + '"'),
       'Settings UI is not wired to translation key: ' + key);
+  }
+
+  assert.ok(html.includes("const key='settings.badges.'+salaryProUpdateBadgeState"),
+    'App Updates status badges must resolve their localized keys through i18next.');
+  for (const state of ['ready','offline','checking','noRelease','updateAvailable','apkMissing','upToDate','checkRelease','checkFailed']) {
+    assert.ok(html.includes("'" + state + "'"), 'App Updates badge state is not wired: ' + state);
   }
 
   assert.ok(html.includes('<script src="./i18n.js"></script>'),
