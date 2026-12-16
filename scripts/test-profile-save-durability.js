@@ -21,9 +21,9 @@ function bodyOf(source, start, end) {
 }
 
 (async () => {
-  assert.equal(packageJson.version, '3.6.50');
-  assert.match(html, /application-version" content="3\.6\.50"/);
-  assert.match(html, /V3\.6\.50/);
+  assert.equal(packageJson.version, '3.6.51');
+  assert.match(html, /application-version" content="3\.6\.51"/);
+  assert.match(html, /V3\.6\.51/);
 
   const confirm = bodyOf(html, 'async function persistAndConfirm(){', 'let cloudTimer=');
   assert.match(confirm, /localStorage\.getItem\('salaryProUltimate'\)/);
@@ -99,7 +99,7 @@ function bodyOf(source, start, end) {
   console.log('PASS: Railway selectors re-hydrate after vault restore and Profile Gate refresh');
   console.log('PASS: early/unready Railway selector capture cannot blank saved employment details');
   console.log('PASS: Salary Scale Finder supports exact Profile ID/name bridge and auto-loads saved designation');
-  console.log('PASS: app shell cache and V3.6.50 metadata are updated');
+  console.log('PASS: app shell cache and V3.6.51 metadata are updated');
 })().catch(error => {
   console.error(error);
   process.exitCode = 1;
