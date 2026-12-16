@@ -150,6 +150,8 @@ async function main() {
     'Newly rendered module text must pass through the legacy language translator.');
   assert.ok(entry.includes('characterData: true') && entry.includes('attributes: true'),
     'Dynamic text, placeholders, titles and accessibility attributes must be observed.');
+  assert.match(entry, /if \(element\.getAttribute\(targetAttribute\) !== translated\) \{\s*element\.setAttribute\(targetAttribute, translated\);/,
+    'Observed translation attributes must only be written when their translated value actually changes, preventing a MutationObserver feedback loop.');
 
   assert.ok(html.includes('<script src="./i18n.js" defer></script>'),
     'The locally bundled translation runtime must be deferred so core startup is not blocked.');
