@@ -54,7 +54,7 @@ async function main() {
     'settings.items.calendar', 'settings.items.security',
     'settings.items.reminders', 'settings.items.data',
     'settings.items.developer', 'settings.items.updates',
-    'settings.pages.minutes5'
+    'settings.pages.minutes5', 'settings.heroDesc', 'about.openSourceLicense'
   ];
   for (const key of expectedKeys) {
     assert.ok(instance.exists(key, { lng: 'en' }), 'Missing English key: ' + key);
@@ -78,6 +78,12 @@ async function main() {
     'The locally bundled translation runtime must be loaded by the app.');
   assert.ok(serviceWorker.includes("'./i18n.js'"),
     'The translation runtime must be included in the offline app shell.');
+  assert.ok(serviceWorker.includes("'./licenses/i18next-MIT.txt'"),
+    'The i18next license notice must be available in the offline app shell.');
+  assert.ok(html.includes('href="./licenses/i18next-MIT.txt"'),
+    'The About Us screen must link to the third-party license notice.');
+  assert.ok(html.includes("SalaryProI18n?.locale?.()"),
+    'The calendar and live clock must use the selected app language locale.');
   assert.ok(html.includes('SalaryProI18n?.changeLanguage(lang)'),
     'The existing language toggle must update the i18next runtime.');
 
