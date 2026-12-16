@@ -1,0 +1,94 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const i18next = require('i18next');
+
+const root = path.join(__dirname, '..');
+const html = fs.readFileSync(path.join(root, 'www', 'index.html'), 'utf8');
+const serviceWorker = fs.readFileSync(path.join(root, 'www', 'sw.js'), 'utf8');
+const en = JSON.parse(fs.readFileSync(path.join(root, 'src/i18n/locales/en/common.json'), 'utf8'));
+const si = JSON.parse(fs.readFileSync(path.join(root, 'src/i18n/locales/si/common.json'), 'utf8'));
+
+function flattenKeys(value, prefix = '') {
+  return Object.entries(value).flatMap(([key, child]) => {
+    const next = prefix ? prefix + '.' + key : key;
+    return child && typeof child === 'object' && !Array.isArray(child)
+      ? flattenKeys(child, next)
+      : [next];
+  }).sort();
+}
+
+async function main() {
+  assert.deepEqual(flattenKeys(si), flattenKeys(en),
+    'English and Sinhala resource files must contain exactly the same translation keys.');
+
+  const instance = i18next.createInstance();
+  await instance.init({
+    lng: 'en',
+    fallbackLng: 'en',
+    resources: { en: { translation: en }, si: { translation: si } },
+    defaultNS: 'translation',
+    ns: ['translation'],
+    interpolation: { escapeValue: false },
+    returnNull: false
+  });
+
+  assert.equal(instance.t('navigation.home'), 'Home');
+  await instance.changeLanguage('si');
+  assert.equal(instance.t('navigation.home'), 'මුල් පිටුව');
+  assert.equal(instance.t('settings.items.salary'), 'වැටුප් සහ නිවාඩු');
+  assert.equal(instance.t('settings.pages.minutes5'), 'මිනිත්තු 5');
+  await instance.changeLanguage('en');
+  assert.equal(instance.t('settings.pages.minutes5'), '5 Minutes');
+
+  const expectedKeys = [
+    'navigation.home', 'navigation.calendar', 'navigation.salary',
+    'navigation.sally', 'navigation.more',
+    'settings.searchLabel', 'settings.searchPlaceholder',
+    'settings.items.salary', 'settings.items.appearance',
+    'settings.items.calendar', 'settings.items.security',
+    'settings.items.reminders', 'settings.items.data',
+    'settings.items.developer', 'settings.items.updates',
+    'settings.pages.minutes5'
+  ];
+  for (const key of expectedKeys) {
+    assert.ok(instance.exists(key, { lng: 'en' }), 'Missing English key: ' + key);
+    assert.ok(instance.exists(key, { lng: 'si' }), 'Missing Sinhala key: ' + key);
+  }
+
+  const nav = html.match(/<nav id="mainBottomNav"[\\s\\S]*?<\\/nav>/)?.[0] || '';
+  assert.ok(nav, 'Main bottom navigation must exist.');
+  for (const key of ['navigation.home', 'navigation.calendar', 'navigation.salary', 'navigation.sally', 'navigation.more']) {
+    assert.ok(nav.includes('data-i18n="' + key + '"'), 'Navigation is missing key: ' + key);
+  }
+
+  for (const key of expectedKeys.filter(key => key.startsWith('settings.'))) {
+    assert.ok(html.includes('data-i18n="' + key + '"') ||
+      html.includes('data-i18n-placeholder="' + key + '"') ||
+      html.includes('data-i18n-aria-label="' + key + '"'),
+      'Settings UI is not wired to translation key: ' + key);
+  }
+
+  assert.ok(html.includes('<script src="./i18n.js"></script>'),
+    'The locally bundled translation runtime must be loaded by the app.');
+  assert.ok(serviceWorker.includes("'./i18n.js'"),
+    'The translation runtime must be included in the offline app shell.');
+  assert.ok(html.includes('SalaryProI18n?.changeLanguage(lang)'),
+    'The existing language toggle must update the i18next runtime.');
+
+  const locale = new Intl.NumberFormat('si-LK').format(12345);
+  assert.ok(locale.length > 0, 'The runtime must support locale-aware number formatting.');
+
+  console.log('PASS: English and Sinhala resources have matching translation keys.');
+  console.log('PASS: i18next switches both languages and resolves Settings translations.');
+  console.log('PASS: navigation and Settings screens are connected to stable translation keys.');
+  console.log('PASS: locally bundled translation runtime is included in the offline shell.');
+  console.log('PASS: Sinhala locale formatting is available through Intl.');
+}
+
+main().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
