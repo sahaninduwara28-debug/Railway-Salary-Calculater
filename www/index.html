@@ -2788,7 +2788,7 @@ function normalizeState(raw,{requireEntries=false}={}){
  for(const key of ['salary','patterns','anomaly','recommendations']){const item=isPlainObject(byFeature[key])?byFeature[key]:{};n.sallyLearning.feedback.byFeature[key]={positive:Math.max(0,Math.min(100000,Math.floor(Number(item.positive)||0))),negative:Math.max(0,Math.min(100000,Math.floor(Number(item.negative)||0)))}}
  return n;
 }
-let startupDataError='';function readInitialState(){let raw=null;try{raw=localStorage.getItem('salaryProUltimate');return raw?normalizeState(JSON.parse(raw)):normalizeState({entries:[],history:[],profile:{}})}catch(e){startupDataError='The existing local data could not be read. A raw recovery copy was saved when browser storage allowed it. Download that copy before making new changes.';console.error('Salary Pro saved data could not be loaded:',e);try{if(raw)localStorage.setItem('salaryProRecoveryRaw',raw)}catch{}return normalizeState({entries:[],history:[],profile:{}})}}
+let startupDataError='',startupStorageUnverified=false;function readInitialState(){let raw=null;try{raw=localStorage.getItem('salaryProUltimate');return raw?normalizeState(JSON.parse(raw)):normalizeState({entries:[],history:[],profile:{}})}catch(e){startupDataError='The existing local data could not be read. A raw recovery copy was saved when browser storage allowed it. Download that copy before making new changes.';console.error('Salary Pro saved data could not be loaded:',e);try{if(raw)localStorage.setItem('salaryProRecoveryRaw',raw)}catch{}return normalizeState({entries:[],history:[],profile:{}})}}
 let state=readInitialState();
 let monthNow=(d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`)(new Date());
 function localDateString(d=new Date()){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
@@ -2798,6 +2798,7 @@ let sallyAppCheckRetryBusy=false,sallyAppCheckRetryCooldownUntil=0;
 let appReady=false,vaultBootPending=false,vaultSaveQueue=Promise.resolve(),calendarConnectBusy=false,pendingTotpSecret=null,pendingSmsVerificationId=null,pendingSmsRecaptcha=null,mfaResolver=null,mfaChallengeHint=null,mfaMode='enroll',recoveryChannel='email',recoveryToken=null;
 function persist(){
  try{
+  if(startupStorageUnverified)throw new Error('Local storage is in safe read-only mode until the secure storage check succeeds. Restart Salary Pro and retry before editing records.');
   state.appVersion='3.6.57';state.migratedAt=state.migratedAt||new Date().toISOString();
   if(localStorage.getItem('salaryProVaultEnabled')==='1'){
    if(!window.SalaryProVault?.isUnlocked())throw new Error('The secure vault is locked. Unlock it before saving changes.');
@@ -2881,6 +2882,7 @@ function queueCloudSync(){
 }
 function persistLocalOnly(){
  try{
+  if(startupStorageUnverified)return false;
   state.appVersion='3.6.57';state.migratedAt=state.migratedAt||new Date().toISOString();
   if(localStorage.getItem('salaryProVaultEnabled')==='1'){
    if(!window.SalaryProVault?.isUnlocked())return false;
@@ -5096,7 +5098,8 @@ async function startApp(){
   // Match the last device-confirmed startup behavior: if the optional IndexedDB
   // probe fails but no vault marker exists, keep the existing localStorage app usable.
   // Do not clear, migrate or overwrite the encrypted IndexedDB store in this fallback.
-  startupDataError='Secure storage could not be verified on this device. Salary Pro has opened using the existing local data. Encrypted vault data was not changed. Retry the secure-storage check before enabling or changing encryption.';
+  startupStorageUnverified=true;
+  startupDataError='Secure storage could not be verified on this device. Salary Pro has opened in safe read-only mode using the existing local data. Encrypted vault data was not changed. Restart and retry the secure-storage check before editing records or changing encryption.';
   window.SalaryProDiagnostics?.record('warning','app.startup.legacy_local_fallback',{reason:e?.name||'Error'});
   try{
    await completeAppStartup();
