@@ -141,6 +141,8 @@ jobs:
         run: node scripts/test-backup-restore.js
       - name: Run Cloud Sync and Sally AI usage-rule tests
         run: node scripts/test-cloud-consent.js
+      - name: Run Admin Sally analytics access-scope tests
+        run: node scripts/test-admin-sally-analytics-scope.js
       - name: Run Sally Play Integrity network retry regression tests
         run: node scripts/test-sally-app-check-retry.js
       - name: Run Sally V3.6.40 UI, streaming, privacy and performance regression tests
