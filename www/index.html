@@ -3610,10 +3610,7 @@ function applyLanguage(root=document.body){
     }
     return undefined;
   };
-  window.salaryProTranslateText=value=>{
-    const source=String(value??'').trim().replace(/\s+/g,' ');
-    return translate(source)??value;
-  };
+
   nodes.forEach(node=>{
     const parent=node.parentElement;
     if(!parent||['SCRIPT','STYLE','TEXTAREA','INPUT'].includes(parent.tagName)||
@@ -3647,8 +3644,25 @@ function applyLanguage(root=document.body){
 window.applyLanguage=applyLanguage;
 window.salaryProTranslateText=value=>{
  const source=String(value??'').trim().replace(/\s+/g,' ');
- const dictionary=lang==='si'?{...SI_TEXT,...(window.SalaryProI18n?.legacyDictionary?.('si')||{})}:(window.SalaryProI18n?.legacyDictionary?.('en')||{});
- return Object.prototype.hasOwnProperty.call(dictionary,source)?dictionary[source]:value;
+ const dictionary=lang==='si'
+   ? {...SI_TEXT,...(window.SalaryProI18n?.legacyDictionary?.('si')||{})}
+   : (window.SalaryProI18n?.legacyDictionary?.('en')||{});
+ if(Object.prototype.hasOwnProperty.call(dictionary,source))return dictionary[source];
+ for(const [pattern,translated] of Object.entries(dictionary)){
+  if(!pattern.includes('{{'))continue;
+  const names=[...pattern.matchAll(/{{\s*([\w.-]+)\s*}}/g)].map(match=>match[1]);
+  const escaped=pattern.split(/({{\s*[\w.-]+\s*}})/g).map(part=>{
+   if(/^{{/.test(part))return '([\s\S]+?)';
+   return Array.from(part).map(char=>'\\.^$|?*+()[]{}'.includes(char)?'\\'+char:char).join('');
+  }).join('');
+  const match=source.match(new RegExp('^'+escaped+'$'));
+  if(match){
+   let output=String(translated);
+   names.forEach((name,index)=>{output=output.replace(new RegExp('{{\\s*'+name+'\\s*}}','g'),match[index+1]);});
+   return output;
+  }
+ }
+ return value;
 };
 if(!window.__salaryProLocalizedNativeDialogs){
  window.__salaryProLocalizedNativeDialogs=true;
