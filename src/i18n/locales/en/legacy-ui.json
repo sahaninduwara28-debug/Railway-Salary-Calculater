@@ -729,5 +729,9 @@
   "Chapter VIII 9:2 states an additional day’s pay at 1/30 of monthly salary for a monthly-paid officer who is not a Staff Officer, Field Officer or otherwise OT-ineligible, and was not required by service conditions to work.": "Chapter VIII 9:2 states an additional day’s pay at 1/30 of monthly salary for a monthly-paid officer who is not a Staff Officer, Field Officer or otherwise OT-ineligible, and was not required by service conditions to work.",
   "Monthly-paid officer – choose a concession": "Monthly-paid officer – choose a concession",
   "Chapter VIII 9:2 permits an eligible monthly-paid officer to choose leave in lieu or additional day’s pay at 1/30 of monthly salary. Confirm the classification and conditions before selecting.": "Chapter VIII 9:2 permits an eligible monthly-paid officer to choose leave in lieu or additional day’s pay at 1/30 of monthly salary. Confirm the classification and conditions before selecting.",
-  "The available information does not establish the applicable public holiday concession.": "The available information does not establish the applicable public holiday concession."
+  "The available information does not establish the applicable public holiday concession.": "The available information does not establish the applicable public holiday concession.",
+  "Jina Reader": "Jina Reader",
+  "(Schedule II salary ÷ {{denominator}}) × {{factor}}": "(Schedule II salary ÷ {{denominator}}) × {{factor}}",
+  "Schedule II salary ÷ {{denominator}}": "Schedule II salary ÷ {{denominator}}",
+  "{{count}} official source(s) saved ·": "{{count}} official source(s) saved ·"
 }
