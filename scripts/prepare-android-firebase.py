@@ -96,13 +96,21 @@ if not variables.exists():
     sys.exit(1)
 var_text = variables.read_text()
 
-# Google Play Services authorization APIs require Android API 24 or newer.
+# MobSF identified Android 7.x (API 24/25) as an unpatched legacy runtime.
+# Salary Pro stores sensitive payroll data, so the supported floor is Android 8.0 (API 26).
+# This intentionally drops Android 7.x devices; Android 8.0+ remains supported.
+ANDROID_MIN_SDK = 26
 if re.search(r'(?m)^\s*minSdkVersion\s*=\s*\d+', var_text):
-    var_text = re.sub(r'(?m)^(\s*minSdkVersion\s*=\s*)\d+', r'\g<1>24', var_text, count=1)
+    var_text = re.sub(
+        r'(?m)^(\s*minSdkVersion\s*=\s*)\d+',
+        lambda match: match.group(1) + str(ANDROID_MIN_SDK),
+        var_text,
+        count=1,
+    )
 else:
-    var_text += "\next.minSdkVersion = 24\n"
+    var_text += f"\next.minSdkVersion = {ANDROID_MIN_SDK}\n"
 
 if 'rgcfaIncludeGoogle' not in var_text:
     var_text += "\n\next {\n    rgcfaIncludeGoogle = true\n    androidxCredentialsVersion = '1.3.0'\n}\n"
 variables.write_text(var_text)
-print(f'Android Firebase setup applied. APK versionName={version_text}, versionCode={version_code}.')
+print(f'Android Firebase setup applied. APK versionName={version_text}, versionCode={version_code}, minSdkVersion={ANDROID_MIN_SDK}.')
