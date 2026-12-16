@@ -2840,13 +2840,13 @@ async function persistAndConfirm(){
 let cloudTimer=null,cloudSyncBusy=false;function localStateHasUserData(){return !!((state.entries||[]).length||(state.history||[]).length||(state.paysheets||[]).length||Object.keys(state.payrollInputs||{}).length||profileComplete()||Object.keys(state.otLedger||{}).length)}const CLOUD_CONSENT_VERSION='salarypro-cloud-consent-v1';
 function cloudConsentKey(uid=user?.uid){return uid?'salaryProCloudConsent:'+uid:null}
 function isCloudConsentAccepted(uid=user?.uid){const key=cloudConsentKey(uid);if(!key)return false;try{const c=JSON.parse(localStorage.getItem(key)||'null');return !!(c&&c.accepted===true&&c.version===CLOUD_CONSENT_VERSION&&c.uid===uid)}catch{return false}}
-function assertCloudSyncAllowed(uid,requireAutoSync=false){if(!uid||!user||user.uid!==uid||!isCloudConsentAccepted(uid))throw new Error('Cloud Sync consent or signed-in account changed. No cloud action was performed.');if(requireAutoSync&&localStorage.getItem('salaryProAutoSync')==='0')throw new Error('Automatic Cloud Sync is disabled.');}
+function assertCloudSyncAllowed(uid,requireAutoSync=false){if(startupStorageUnverified)throw new Error('Cloud Sync is paused until secure local storage is verified.');if(!uid||!user||user.uid!==uid||!isCloudConsentAccepted(uid))throw new Error('Cloud Sync consent or signed-in account changed. No cloud action was performed.');if(requireAutoSync&&localStorage.getItem('salaryProAutoSync')==='0')throw new Error('Automatic Cloud Sync is disabled.');}
 function renderCloudConsent(){const accepted=isCloudConsentAccepted(),check=document.getElementById('cloudConsentCheck'),status=document.getElementById('cloudConsentStatus'),auto=document.getElementById('autoSyncToggle');if(check){check.checked=accepted;check.disabled=accepted;}if(status)status.textContent=!user?'Sign in first, then review and accept this notice to enable Cloud Sync.':accepted?'Consent accepted for this account on this device. Cloud Sync may be enabled.':'Not accepted. App data stays on this device; Cloud Sync is blocked.';if(auto){auto.disabled=!accepted;if(!accepted)auto.checked=false;else auto.checked=localStorage.getItem('salaryProAutoSync')!=='0'}const label=document.getElementById('autoSyncLabel');if(label)label.textContent=accepted&&localStorage.getItem('salaryProAutoSync')!=='0'?'On':'Off'}
 function acceptCloudConsent(){if(!user){alert('Please sign in first. Your consent is linked to your account.');return}const check=document.getElementById('cloudConsentCheck');if(!check||!check.checked){alert('Please tick the consent checkbox after reading the notice.');return}const key=cloudConsentKey();localStorage.setItem(key,JSON.stringify({accepted:true,version:CLOUD_CONSENT_VERSION,uid:user.uid,acceptedAt:new Date().toISOString()}));localStorage.setItem('salaryProAutoSync','1');renderCloudConsent();renderSyncSettings();const status=document.getElementById('cloudStatus');if(status)status.textContent='Consent accepted. Cloud Sync is enabled for this account on this device.';queueCloudSync()}
 function revokeCloudConsent(){if(!user){alert('Sign in first to manage consent for your account.');return}if(!confirm('Revoke Cloud Sync consent on this device? Future uploads and restores will be blocked. Previously uploaded cloud data will NOT be deleted automatically.'))return;const key=cloudConsentKey();if(key)localStorage.removeItem(key);localStorage.setItem('salaryProAutoSync','0');clearTimeout(cloudTimer);renderCloudConsent();renderSyncSettings();const status=document.getElementById('cloudStatus');if(status)status.textContent='Cloud consent revoked. Local-only mode is active. Previously uploaded cloud data remains in Firebase.'}
 function queueCloudSync(){
  const scheduledUid=user?.uid;
- if(!appReady||!isCloudConsentAccepted(scheduledUid)||localStorage.getItem('salaryProAutoSync')==='0'||!scheduledUid||!db)return;
+ if(startupStorageUnverified||!appReady||!isCloudConsentAccepted(scheduledUid)||localStorage.getItem('salaryProAutoSync')==='0'||!scheduledUid||!db)return;
  clearTimeout(cloudTimer);
  cloudTimer=setTimeout(async()=>{
   if(!appReady||!user||user.uid!==scheduledUid||!db||cloudSyncBusy)return;
@@ -3691,6 +3691,7 @@ if(document.readyState==='loading'){
 }else{applyLanguage();window.SalaryProI18n?.changeLanguage(lang)?.then?.(()=>renderSalaryProUpdateBadge());}
 function downloadRawRecovery(){const raw=localStorage.getItem('salaryProRecoveryRaw');if(!raw)return alert('No raw recovery copy is available in this browser.');downloadBlob(new Blob([raw],{type:'application/octet-stream'}),'salary-pro-raw-recovery.txt')}
 async function backup(){
+ if(startupStorageUnverified)return alert('Backup is paused until secure local storage is verified. Restart Salary Pro and retry first.');
  try{
   if(localStorage.getItem('salaryProVaultEnabled')==='1'){
    await vaultSaveQueue;const envelope=await window.SalaryProVault.getEnvelope();
@@ -3703,6 +3704,7 @@ async function backup(){
   let blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(),state},null,2)],{type:'application/json'});downloadBlob(blob,'salary-pro-backup-'+month()+'.json');window.SalaryProDiagnostics?.record('info','backup.exported',{encrypted:false,operation:'download'});
  }catch(e){alert('Backup failed: '+e.message);}
 }function restoreBackup(ev){
+ if(startupStorageUnverified){if(ev?.target)ev.target.value='';return alert('Restore is paused until secure local storage is verified. Restart Salary Pro and retry first.');}
  const f=ev.target.files?.[0];if(!f)return;
  if(Number.isFinite(f.size)&&f.size>10*1024*1024){ev.target.value='';return alert('Backup file is too large (maximum 10 MB)');}
  const rd=new FileReader();
