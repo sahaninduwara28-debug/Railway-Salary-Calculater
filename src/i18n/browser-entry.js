@@ -38,7 +38,10 @@ function applyElement(element) {
   if (!(element instanceof Element)) return;
 
   const textKey = element.getAttribute('data-i18n');
-  if (textKey) element.textContent = i18n.t(textKey);
+  if (textKey) {
+    const translated = i18n.t(textKey);
+    if (element.textContent !== translated) element.textContent = translated;
+  }
 
   const attributes = [
     ['data-i18n-placeholder', 'placeholder'],
@@ -103,6 +106,9 @@ function observeDynamicContent() {
     for (const record of records) {
       for (const node of record.addedNodes) {
         if (node instanceof Element) apply(node);
+        const parent = node instanceof Element ? node.parentElement : node.parentElement;
+        const keyedParent = parent?.closest?.('[data-i18n], [data-i18n-placeholder], [data-i18n-title], [data-i18n-aria-label]');
+        if (keyedParent) apply(keyedParent);
       }
     }
   });
