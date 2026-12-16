@@ -1946,55 +1946,55 @@ body.light #profileGate .profile-gate-step{color:#2565bb}
       <span class="settings-version-mark"></span>
     </div>
     <div class="settings-search-wrap">
-      <label class="subtle text-xs block mb-1" for="settingsSearch">Find a setting</label>
-      <input id="settingsSearch" class="input" type="search" placeholder="Search settings…" oninput="filterSettings(this.value)" autocomplete="off">
+      <label class="subtle text-xs block mb-1" for="settingsSearch" data-i18n="settings.searchLabel">Find a setting</label>
+      <input id="settingsSearch" class="input" type="search" data-i18n-placeholder="settings.searchPlaceholder" placeholder="Search settings…" oninput="filterSettings(this.value)" autocomplete="off">
     </div>
     <div class="settings-home-group">
-      <div class="settings-group-title">Personal</div>
+      <div class="settings-group-title" data-i18n="settings.groups.personal">Personal</div>
       <button type="button" class="settings-home-item" data-settings-key="salary" onclick="openSettingsPage('salary')">
-        <span class="settings-app-icon salary">💰</span><span class="settings-item-copy"><strong>Salary & Leave</strong><small>Basic pay, overtime, allowances and leave rules</small></span><span class="settings-chevron">›</span>
+        <span class="settings-app-icon salary">💰</span><span class="settings-item-copy"><strong data-i18n="settings.items.salary">Salary & Leave</strong><small data-i18n="settings.items.salaryDesc">Basic pay, overtime, allowances and leave rules</small></span><span class="settings-chevron">›</span>
       </button>
       <button type="button" class="settings-home-item" data-settings-key="appearance" onclick="openSettingsPage('appearance')">
-        <span class="settings-app-icon appearance">◐</span><span class="settings-item-copy"><strong>Appearance & Language</strong><small>Theme, display and app language</small></span><span class="settings-chevron">›</span>
+        <span class="settings-app-icon appearance">◐</span><span class="settings-item-copy"><strong data-i18n="settings.items.appearance">Appearance & Language</strong><small data-i18n="settings.items.appearanceDesc">Theme, display and app language</small></span><span class="settings-chevron">›</span>
       </button>
     </div>
     <div class="settings-home-group">
-      <div class="settings-group-title">Connected Services</div>
+      <div class="settings-group-title" data-i18n="settings.groups.connected">Connected Services</div>
       <button type="button" class="settings-home-item" data-settings-key="calendar" onclick="openSettingsPage('calendar')">
-        <span class="settings-app-icon calendar">▦</span><span class="settings-item-copy"><strong>Google Calendar</strong><small>Connect, import events and choose months</small></span><span class="settings-chevron">›</span>
+        <span class="settings-app-icon calendar">▦</span><span class="settings-item-copy"><strong data-i18n="settings.items.calendar">Google Calendar</strong><small data-i18n="settings.items.calendarDesc">Connect, import events and choose months</small></span><span class="settings-chevron">›</span>
       </button>
     </div>
     <div class="settings-home-group">
-      <div class="settings-group-title">Security & Privacy</div>
+      <div class="settings-group-title" data-i18n="settings.groups.security">Security & Privacy</div>
       <button type="button" class="settings-home-item" data-settings-key="security" onclick="openSettingsPage('security')">
-        <span class="settings-app-icon security">🔐</span><span class="settings-item-copy"><strong>Security & Privacy</strong><small>App Lock, biometrics, OTP and encryption</small></span><span class="settings-chevron">›</span>
+        <span class="settings-app-icon security">🔐</span><span class="settings-item-copy"><strong data-i18n="settings.items.security">Security & Privacy</strong><small data-i18n="settings.items.securityDesc">App Lock, biometrics, OTP and encryption</small></span><span class="settings-chevron">›</span>
       </button>
     </div>
     <div class="settings-home-group">
-      <div class="settings-group-title">Daily Use</div>
+      <div class="settings-group-title" data-i18n="settings.groups.daily">Daily Use</div>
       <button type="button" class="settings-home-item" data-settings-key="reminders" onclick="openSettingsPage('reminders')">
-        <span class="settings-app-icon reminders">🔔</span><span class="settings-item-copy"><strong>Smart Reminders</strong><small>Attendance, salary and OT notifications</small></span><span class="settings-chevron">›</span>
+        <span class="settings-app-icon reminders">🔔</span><span class="settings-item-copy"><strong data-i18n="settings.items.reminders">Smart Reminders</strong><small data-i18n="settings.items.remindersDesc">Attendance, salary and OT notifications</small></span><span class="settings-chevron">›</span>
       </button>
     </div>
     <div class="settings-home-group">
-      <div class="settings-group-title">Storage</div>
+      <div class="settings-group-title" data-i18n="settings.groups.storage">Storage</div>
       <button type="button" class="settings-home-item" data-settings-key="data" onclick="openSettingsPage('data')">
-        <span class="settings-app-icon data">☁</span><span class="settings-item-copy"><strong>Data & Backup</strong><small>Backup, restore, export and print</small></span><span class="settings-chevron">›</span>
+        <span class="settings-app-icon data">☁</span><span class="settings-item-copy"><strong data-i18n="settings.items.data">Data & Backup</strong><small data-i18n="settings.items.dataDesc">Backup, restore, export and print</small></span><span class="settings-chevron">›</span>
       </button>
     </div>
     <div class="settings-home-group">
-      <div class="settings-group-title">Developer</div>
+      <div class="settings-group-title" data-i18n="settings.groups.developer">Developer</div>
       <button type="button" class="settings-home-item" data-settings-key="developer" onclick="openSettingsPage('developer')">
-        <span class="settings-app-icon developer">⚙</span><span class="settings-item-copy"><strong>Developer Diagnostics</strong><small>Local technical logs and troubleshooting</small></span><span class="settings-chevron">›</span>
+        <span class="settings-app-icon developer">⚙</span><span class="settings-item-copy"><strong data-i18n="settings.items.developer">Developer Diagnostics</strong><small data-i18n="settings.items.developerDesc">Local technical logs and troubleshooting</small></span><span class="settings-chevron">›</span>
       </button>
     </div>
     <div class="settings-home-group">
-      <div class="settings-group-title">System</div>
+      <div class="settings-group-title" data-i18n="settings.groups.system">System</div>
       <button type="button" class="settings-home-item" data-settings-key="updates" onclick="openSettingsPage('updates')">
-        <span class="settings-app-icon updates">⬆</span><span class="settings-item-copy"><strong>App Updates</strong><small>Check the latest version and install official updates</small></span><span class="settings-chevron">›</span>
+        <span class="settings-app-icon updates">⬆</span><span class="settings-item-copy"><strong data-i18n="settings.items.updates">App Updates</strong><small data-i18n="settings.items.updatesDesc">Check the latest version and install official updates</small></span><span class="settings-chevron">›</span>
       </button>
     </div>
-    <p class="settings-footer-note">Salary Pro Ultimate · Settings</p>
+    <p class="settings-footer-note" data-i18n="settings.footer">Salary Pro Ultimate · Settings</p>
   </div>
 
   <div id="settingsPage-salary" class="settings-subpage hidden space-y-4">
