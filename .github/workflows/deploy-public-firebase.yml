@@ -1,6 +1,9 @@
 name: Deploy Salary Pro Public Firebase Website
 
 on:
+  push:
+    branches:
+      - feature/bilingual-engine-i18next
   pull_request:
     branches:
       - release/v3.6.1
@@ -29,6 +32,17 @@ jobs:
         with:
           ref: ${{ github.ref }}
 
+      - name: Set up Node.js for static app bundle
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install app dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build offline translation runtime
+        run: npm run build:i18n
+
       - name: Assemble public Firebase Hosting directory
         shell: bash
         run: |
@@ -43,12 +57,6 @@ jobs:
 
       - name: Validate complete public Hosting bundle
         run: node scripts/test-firebase-public-hosting.js public-deploy
-
-      - name: Set up Node.js
-        if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/release/v3.6.1' }}
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
 
       - name: Install Firebase CLI
         if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/release/v3.6.1' }}
