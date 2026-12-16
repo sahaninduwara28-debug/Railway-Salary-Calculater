@@ -5,6 +5,8 @@
   const STORE = 'vault';
   const RECORD_KEY = 'main';
   const ITERATIONS = 310000;
+  const DB_OPEN_TIMEOUT_MS = 6000;
+  const DB_READ_TIMEOUT_MS = 6000;
   let dataKey = null;
   let envelopeCache = null;
 
@@ -23,23 +25,70 @@
 
   function openDb() {
     return new Promise((resolve, reject) => {
+      let settled = false;
+      let blocked = false;
       const request = indexedDB.open(DB_NAME, 1);
+      const finish = (callback, value) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        callback(value);
+      };
+      const timer = setTimeout(() => {
+        const message = blocked
+          ? 'Secure storage is blocked by another open session. Close other Salary Pro tabs and retry.'
+          : 'Secure storage did not respond in time. Your saved data is unchanged; retry app startup.';
+        finish(reject, new Error(message));
+      }, DB_OPEN_TIMEOUT_MS);
       request.onupgradeneeded = () => {
         const db = request.result;
         if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE);
       };
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error || new Error('Secure storage could not be opened'));
+      request.onblocked = () => { blocked = true; };
+      request.onsuccess = () => {
+        const db = request.result;
+        if (settled) {
+          db.close();
+          return;
+        }
+        db.onversionchange = () => db.close();
+        finish(resolve, db);
+      };
+      request.onerror = () => finish(reject, request.error || new Error('Secure storage could not be opened'));
     });
   }
   async function idbGet() {
     const db = await openDb();
     try {
       return await new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE, 'readonly');
-        const req = tx.objectStore(STORE).get(RECORD_KEY);
-        req.onsuccess = () => resolve(req.result || null);
-        req.onerror = () => reject(req.error);
+        let settled = false;
+        let timer = null;
+        const finish = (callback, value) => {
+          if (settled) return;
+          settled = true;
+          if (timer !== null) clearTimeout(timer);
+          callback(value);
+        };
+        let tx;
+        let req;
+        try {
+          tx = db.transaction(STORE, 'readonly');
+          req = tx.objectStore(STORE).get(RECORD_KEY);
+        } catch (error) {
+          finish(reject, error);
+          return;
+        }
+        timer = setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          if (timer !== null) clearTimeout(timer);
+          try { tx.abort(); } catch (_) {}
+          reject(new Error('Secure storage read did not finish in time. Your saved data is unchanged; retry app startup.'));
+        }, DB_READ_TIMEOUT_MS);
+        req.onsuccess = () => finish(resolve, req.result || null);
+        req.onerror = () => finish(reject, req.error || new Error('Secure storage read failed'));
+        tx.onerror = () => finish(reject, tx.error || req.error || new Error('Secure storage transaction failed'));
+        tx.onabort = () => finish(reject, tx.error || new Error('Secure storage transaction was aborted'));
       });
     } finally { db.close(); }
   }
