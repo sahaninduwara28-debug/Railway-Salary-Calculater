@@ -151,8 +151,8 @@ async function main() {
   assert.ok(entry.includes('characterData: true') && entry.includes('attributes: true'),
     'Dynamic text, placeholders, titles and accessibility attributes must be observed.');
 
-  assert.ok(html.includes('<script src="./i18n.js"></script>'),
-    'The locally bundled translation runtime must be loaded by the app.');
+  assert.ok(html.includes('<script src="./i18n.js" defer></script>'),
+    'The locally bundled translation runtime must be deferred so core startup is not blocked.');
   assert.ok(html.includes('function applyLanguage(root=document.body)'));
   assert.ok(html.includes("const dictionary=lang==='si'"));
   assert.ok(html.includes('window.applyLanguage=applyLanguage'));
@@ -174,8 +174,8 @@ async function main() {
   assert.ok(html.includes('href="./licenses/i18next-MIT.txt"'),
     'The About screen must link to the i18next license notice.');
   assert.ok(serviceWorker.includes("salary-pro-v3-6-shell-32"));
-  assert.ok(packageJson.version === '3.6.54');
-  assert.ok(html.includes('3.6.54') && !html.includes('3.6.53'),
+  assert.ok(packageJson.version === '3.6.55');
+  assert.ok(html.includes('3.6.55') && !html.includes('3.6.54'),
     'All visible app shell version references must be updated.');
   assert.ok(html.includes("window.__salaryProLocalizedNativeDialogs"),
     'Native dialog localization must be installed only once.');
