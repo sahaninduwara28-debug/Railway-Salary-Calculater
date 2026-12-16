@@ -3634,6 +3634,17 @@ function applyLanguage(root=document.body){
  }finally{applyingLanguage=false}
 }
 window.applyLanguage=applyLanguage;
+window.salaryProTranslateText=value=>{
+ const source=String(value??'').trim().replace(/\s+/g,' ');
+ const dictionary=lang==='si'?{...SI_TEXT,...(window.SalaryProI18n?.legacyDictionary?.('si')||{})}:(window.SalaryProI18n?.legacyDictionary?.('en')||{});
+ return Object.prototype.hasOwnProperty.call(dictionary,source)?dictionary[source]:value;
+};
+if(!window.__salaryProLocalizedNativeDialogs){
+ window.__salaryProLocalizedNativeDialogs=true;
+ const nativeAlert=window.alert.bind(window),nativeConfirm=window.confirm.bind(window);
+ window.alert=message=>nativeAlert(window.salaryProTranslateText?.(message)??message);
+ window.confirm=message=>nativeConfirm(window.salaryProTranslateText?.(message)??message);
+}
 function toggleLang(){
  lang=lang==='en'?'si':'en';
  try{localStorage.setItem('salaryProLanguage',lang)}catch(e){}
