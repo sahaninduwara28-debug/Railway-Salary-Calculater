@@ -270,7 +270,8 @@
     "paid": "Paid",
     "pending": "Pending",
     "undoPaid": "Undo paid",
-    "markPaid": "Mark paid"
+    "markPaid": "Mark paid",
+    "noSalaryData": "No salary data available"
   },
   "attendance": {
     "title": "Attendance calendar / පැමිණීමේ දින දර්ශනය",
