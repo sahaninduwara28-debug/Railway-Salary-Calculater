@@ -106,7 +106,7 @@ function observeDynamicContent() {
     for (const record of records) {
       for (const node of record.addedNodes) {
         if (node instanceof Element) apply(node);
-        const parent = node instanceof Element ? node.parentElement : node.parentElement;
+        const parent = node.parentElement;
         const keyedParent = parent?.closest?.('[data-i18n], [data-i18n-placeholder], [data-i18n-title], [data-i18n-aria-label]');
         if (keyedParent) apply(keyedParent);
       }
