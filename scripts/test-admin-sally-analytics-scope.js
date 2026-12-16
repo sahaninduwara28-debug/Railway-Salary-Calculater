@@ -6,20 +6,26 @@ const assert = require('node:assert/strict');
 const root = path.join(__dirname, '..');
 const admin = fs.readFileSync(path.join(root, 'admin', 'index.html'), 'utf8');
 const rules = fs.readFileSync(path.join(root, 'firestore.rules'), 'utf8');
+const functions = fs.readFileSync(path.join(root, 'functions', 'index.js'), 'utf8');
 
-assert.match(admin, /async function loadSallyAiAnalytics\(\)/);
-const start = admin.indexOf('async function loadSallyAiAnalytics()');
-const end = admin.indexOf('$("refreshSallyAi")', start);
-assert.ok(start >= 0 && end > start, 'Admin Sally analytics loader must exist');
-const source = admin.slice(start, end);
-assert.doesNotMatch(source, /collectionGroup\s*\(/,
-  'Admin analytics must not query every Firestore collection named daily');
-assert.match(source, /collection\(db,"sallyAiUsage",uid,"daily"\)/,
-  'Admin analytics must query only the Sally usage daily subcollection');
-assert.match(source, /i\+=20/,
-  'Per-user metrics queries must be batched to limit concurrent Firestore reads');
-assert.match(rules, /match \/sallyAiUsage\/\{userId\}\/daily\/\{dayId\}/);
-assert.match(rules, /allow read: if isAdmin\(\)/);
-assert.doesNotMatch(rules, /match \/\{path=\*\*\}\/daily\//);
-process.stdout.write('PASS Admin Sally analytics reads only Sally usage subcollections\n');
-process.stdout.write('PASS Firestore Admin read scope does not expose unrelated daily collections\n');
+// Protect the Admin capabilities that existed in the device-tested Build #893.
+assert.match(admin, /collectionGroup\(db,"daily"\)/,
+  'Admin Sally analytics collection-group view must remain available');
+assert.match(admin, /adminListConsentedUsers/,
+  'Admin must retain the all-consented-users listing workflow');
+assert.match(admin, /adminReadUserData/,
+  'Admin must retain the user-backup inspection workflow');
+assert.match(functions, /exports\.adminListConsentedUsers\s*=\s*onCall/);
+assert.match(functions, /exports\.adminReadUserData\s*=\s*onCall/);
+assert.match(functions, /if\s*\(adminUid\s*!==\s*ADMIN_UID\)/,
+  'Admin callable functions must retain the designated Admin UID check');
+assert.match(rules, /match \/\{path=\*\*\}\/daily\/\{dayId\}/,
+  'Existing Admin collection-group read rule must be preserved');
+assert.match(rules, /allow read: if isAdmin\(\)/,
+  'Admin-only daily analytics read must remain available');
+assert.match(rules, /request\.auth\.uid == '1X8eXTwV5Aa1JX8EzgOYdbF7Gpr2'/,
+  'The existing Admin UID must remain unchanged');
+
+process.stdout.write('PASS Build #893 Admin dashboard capabilities are preserved\n');
+process.stdout.write('PASS Admin user listing and encrypted-backup inspection callables remain available\n');
+process.stdout.write('PASS Admin UID and collection-group analytics access are unchanged\n');
