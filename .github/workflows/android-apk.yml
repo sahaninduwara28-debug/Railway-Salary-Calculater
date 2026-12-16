@@ -56,6 +56,7 @@ on:
       - feature/bilingual-engine-i18next
       - feature/bilingual-ui-complete-v3.6.52
       - fix/startup-boot-gate-v3.6.53
+      - fix/startup-storage-timeout-v3.6.54
 
 jobs:
   build:
@@ -159,6 +160,8 @@ jobs:
         run: node scripts/test-vault-durable-save.js
       - name: Run offline-first startup safety tests
         run: node scripts/test-offline-startup.js
+      - name: Run bounded secure startup and retry regression tests
+        run: node scripts/test-startup-boot-guard.js
       - name: Run Developer Diagnostics privacy and storage tests
         run: node scripts/test-developer-diagnostics.js
       - name: Run Developer Diagnostics JSON export regression tests
