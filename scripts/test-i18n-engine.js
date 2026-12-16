@@ -242,6 +242,11 @@ main().catch(error => {
   process.exitCode = 1;
 });
 )"), 'Template translation matches dynamic value placeholders.');
+
+  assert.ok(html.includes('window.salaryProTranslateText=value=>'), 'Native dialog text uses the current locale translator.');
+  assert.ok(html.includes('window.confirm=message=>nativeConfirm'), 'Browser confirmations are translated before display.');
+  assert.ok(html.includes('window.alert=message=>nativeAlert'), 'Browser alerts are translated before display.');
+  assert.equal(siLegacy['Allow Sally to check approved official Railway / Transport / Public Administration sources about once every 24 hours when the app is opened or active, and save public extracts on this device? It will not run continuously while the app is closed. No Salary Pro records are sent.'].includes('Sallyට අවසර'), true);
   const locale = new Intl.NumberFormat('si-LK').format(12345);
   assert.ok(locale.length > 0, 'The runtime must support locale-aware number formatting.');
 
