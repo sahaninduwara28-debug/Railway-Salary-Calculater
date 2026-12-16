@@ -73,7 +73,7 @@ async function main() {
     assert.ok(instance.exists(key, { lng: 'si' }), 'Missing Sinhala i18next key: ' + key);
   }
 
-  const nav = html.match(/<nav id="mainBottomNav"[\s\S]*?<\/nav>/)?.[0] || '';
+  const nav = html.match(/<nav\b[^>]*id=["']mainBottomNav["'][^>]*>[\s\S]*?<\/nav>/)?.[0] || '';
   assert.ok(nav, 'Main bottom navigation must exist.');
   for (const key of ['navigation.home', 'navigation.calendar', 'navigation.salary', 'navigation.sally', 'navigation.more']) {
     assert.ok(nav.includes('data-i18n="' + key + '"'), 'Navigation is missing key: ' + key);
