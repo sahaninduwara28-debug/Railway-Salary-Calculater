@@ -3011,7 +3011,7 @@ function compareAppVersions(left,right){
 function trustedReleaseUrl(value){
  try{const u=new URL(value);return u.protocol==='https:'&&(u.hostname==='github.com'||u.hostname.endsWith('.githubusercontent.com'))?u.href:''}catch{return ''}
 }
-function updateUiText(id,value){const el=document.getElementById(id);if(el){el.removeAttribute('data-i18n');el.textContent=value}}
+function updateUiText(id,value){const el=document.getElementById(id);if(el){el.removeAttribute('data-i18n');el.setAttribute('data-i18n-dynamic','true');el.textContent=value}}
 function currentSalaryProVersion(){return document.querySelector('meta[name="application-version"]')?.content||'unknown'}
 let salaryProUpdateBadgeState='ready';
 function renderSalaryProUpdateBadge(){
@@ -3501,7 +3501,7 @@ if(lang==='en'){
   const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
   let node;
   while((node=walker.nextNode())){
-    if(LANG_NODE_ORIGINAL.has(node)){
+    if(LANG_NODE_ORIGINAL.has(node)&&!node.parentElement?.closest?.('[data-i18n-dynamic="true"]')){
       node.nodeValue=LANG_NODE_ORIGINAL.get(node);
     }
   }
@@ -3526,7 +3526,7 @@ if(lang==='en'){
   let node;
   while((node=walker.nextNode())){
    const parent=node.parentElement;
-   if(!parent||['SCRIPT','STYLE','TEXTAREA','INPUT','OPTION'].includes(parent.tagName))continue;
+   if(!parent||['SCRIPT','STYLE','TEXTAREA','INPUT','OPTION'].includes(parent.tagName)||parent.closest('[data-i18n-dynamic="true"]'))continue;
    if(!LANG_NODE_ORIGINAL.has(node))LANG_NODE_ORIGINAL.set(node,node.nodeValue);
    const original=LANG_NODE_ORIGINAL.get(node);
    const key=original.trim().replace(/\s+/g,' ');
