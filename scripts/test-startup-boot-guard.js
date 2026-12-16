@@ -11,7 +11,7 @@ const app = fs.readFileSync(path.join(root, 'www', 'index.html'), 'utf8');
 const vaultSource = fs.readFileSync(path.join(root, 'www', 'vault.js'), 'utf8');
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 
-assert.equal(packageJson.version, '3.6.57', 'package version must match startup fix');
+assert.equal(packageJson.version, '3.6.58', 'package version must match startup fix');
 assert.ok(app.trimEnd().endsWith("</html>"), 'HTML must not contain appended source text after the document.');
 for (const scriptPath of [
   "./lab01-duty-roster-engine.js", "./lab01-duty-roster-app.js",
