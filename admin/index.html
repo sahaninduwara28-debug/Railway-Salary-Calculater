@@ -325,19 +325,9 @@ async function loadSallyAiAnalytics(){
  const statusEl=$("sallyAiStatus");
  try{
   const since=new Date(Date.now()-30*86400000);
-  // Query only the known Sally usage subcollection for each consented user.
-  // This allows Firestore rules to grant Admin access to Sally metrics without
-  // granting access to every unrelated collection named "daily".
-  const userIds=[...new Set((users||[]).map(u=>String(u.__uid||"")).filter(Boolean))];
-  const snapshots=[];
-  for(let i=0;i<userIds.length;i+=20){
-   const batch=userIds.slice(i,i+20);
-   const results=await Promise.all(batch.map(uid=>
-    getDocs(query(collection(db,"sallyAiUsage",uid,"daily"),where("updatedAt",">=",Timestamp.fromDate(since))))
-   ));
-   results.forEach((snap,index)=>snapshots.push({uid:batch[index],snap}));
-  }
-  const rows=snapshots.flatMap(({uid,snap})=>snap.docs.map(d=>({...d.data(),__userId:uid})));
+  const usageQuery=query(collectionGroup(db,"daily"),where("updatedAt",">=",Timestamp.fromDate(since)));
+  const snap=await getDocs(usageQuery);
+  const rows=snap.docs.map(d=>({...d.data(),__userId:d.ref.parent.parent?.id||""}));
   const total=rows.reduce((n,x)=>n+number(x.totalRequests),0);
   const successes=rows.reduce((n,x)=>n+number(x.successCount),0);
   const errors=rows.reduce((n,x)=>n+number(x.errorCount),0);
