@@ -24,7 +24,7 @@ for (const scriptPath of [
   const count = app.split('<script src="' + scriptPath + '"').length - 1;
   assert.equal(count, 1, 'App module must be loaded exactly once: ' + scriptPath);
 }
-assert.match(app, /application-version" content="3\\.6\\.55"/, 'HTML metadata must match package version');
+assert.match(app, /application-version" content="3\.6\.55"/, 'HTML metadata must match package version');
 assert.match(vaultSource, /DB_OPEN_TIMEOUT_MS\s*=\s*\d+/);
 assert.match(vaultSource, /DB_READ_TIMEOUT_MS\s*=\s*\d+/);
 assert.match(vaultSource, /request\.onblocked\s*=/, 'blocked database opens must be observed');
