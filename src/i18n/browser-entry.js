@@ -107,7 +107,13 @@ function observeDynamicContent() {
     if (!i18n.isInitialized) return;
     for (const record of records) {
       const legacyRoots = new Set();
-      for (const node of record.addedNodes) {
+      if (record.type === 'attributes') {
+        apply(record.target);
+        legacyRoots.add(record.target);
+      } else if (record.type === 'characterData' && record.target.parentElement) {
+        legacyRoots.add(record.target.parentElement);
+      }
+      for (const node of record.addedNodes || []) {
         if (node instanceof Element) {
           apply(node);
           legacyRoots.add(node);
@@ -125,7 +131,7 @@ function observeDynamicContent() {
     }
   });
 
-  observer.observe(document.body, { childList: true, subtree: true });
+  observer.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['placeholder', 'title', 'aria-label'] });
 }
 
 ready.then(() => {
