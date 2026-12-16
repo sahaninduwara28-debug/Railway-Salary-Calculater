@@ -63,16 +63,19 @@ function base32Decode(value) {
 function encryptTotpSecret(secret, uid, pepper) {
   const key = crypto.createHmac('sha256', pepper).update('salarypro-vault-totp-v1').digest();
   const iv = crypto.randomBytes(12);
-  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv, { authTagLength: 16 });
   cipher.setAAD(Buffer.from(uid));
   const ciphertext = Buffer.concat([cipher.update(secret, 'utf8'), cipher.final()]);
   return { secretIv: iv.toString('base64'), secretCiphertext: ciphertext.toString('base64'), secretTag: cipher.getAuthTag().toString('base64') };
 }
 function decryptTotpSecret(record, uid, pepper) {
   const key = crypto.createHmac('sha256', pepper).update('salarypro-vault-totp-v1').digest();
-  const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(record.secretIv, 'base64'));
+  const iv = Buffer.from(record.secretIv, 'base64');
+  const tag = Buffer.from(record.secretTag, 'base64');
+  if (iv.length !== 12 || tag.length !== 16) throw new Error('Invalid Authenticator ciphertext parameters.');
+  const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv, { authTagLength: 16 });
   decipher.setAAD(Buffer.from(uid));
-  decipher.setAuthTag(Buffer.from(record.secretTag, 'base64'));
+  decipher.setAuthTag(tag);
   return Buffer.concat([decipher.update(Buffer.from(record.secretCiphertext, 'base64')), decipher.final()]).toString('utf8');
 }
 function matchingTotpCounter(secret, code, now = Date.now(), lastCounter = -1) {
@@ -128,10 +131,14 @@ function decryptDataKey(envelope, privatePem) {
 function decryptEnvelope(envelope, key) {
   const ciphertext = Buffer.from(envelope.ciphertext, 'base64');
   if (ciphertext.length < 17) throw new HttpsError('data-loss', 'Encrypted backup is incomplete.');
+  const keyBytes = Buffer.from(key);
   const iv = Buffer.from(envelope.dataIv, 'base64');
+  if (keyBytes.length !== 32 || iv.length !== 12) {
+    throw new HttpsError('data-loss', 'Encrypted backup parameters are invalid.');
+  }
   const tag = ciphertext.subarray(ciphertext.length - 16);
   const body = ciphertext.subarray(0, ciphertext.length - 16);
-  const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
+  const decipher = crypto.createDecipheriv('aes-256-gcm', keyBytes, iv, { authTagLength: 16 });
   decipher.setAuthTag(tag);
   try {
     return JSON.parse(Buffer.concat([decipher.update(body), decipher.final()]).toString('utf8'));

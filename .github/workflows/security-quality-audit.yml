@@ -32,6 +32,9 @@ jobs:
       - name: Check Firestore security policy invariants
         run: node scripts/test-firestore-security-rules.js
 
+      - name: Test Cloud Functions AES-GCM integrity and parameter validation
+        run: node functions/test-crypto.js
+
       - name: Check Cloud Sync consent and Sally privacy
         run: node scripts/test-cloud-consent.js
 
@@ -82,7 +85,18 @@ jobs:
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
 
       - name: Verify patched gRPC dependency resolution
-        run: npm ls @grpc/grpc-js --all
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const lock = JSON.parse(fs.readFileSync('package-lock.json', 'utf8'));
+          const installed = lock.packages?.['node_modules/@grpc/grpc-js']?.version;
+          if (!installed) throw new Error('@grpc/grpc-js was not resolved into the temporary lockfile.');
+          const [major, minor, patch] = installed.split('.').map(Number);
+          const patched = major > 1 ||
+            (major === 1 && (minor > 14 || (minor === 14 && patch >= 5) || (minor === 13 && patch >= 6)));
+          console.log('Resolved @grpc/grpc-js:', installed);
+          if (!patched) throw new Error('Resolved @grpc/grpc-js is below a security-fixed version.');
+          NODE
 
       - name: Report production dependency advisories
         continue-on-error: true
