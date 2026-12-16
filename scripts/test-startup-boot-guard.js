@@ -1,0 +1,123 @@
+#!/usr/bin/env node
+// Regression tests for bounded IndexedDB startup and safe app boot recovery.
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+const { TextEncoder, TextDecoder } = require('node:util');
+
+const root = path.join(__dirname, '..');
+const app = fs.readFileSync(path.join(root, 'www', 'index.html'), 'utf8');
+const vaultSource = fs.readFileSync(path.join(root, 'www', 'vault.js'), 'utf8');
+const packageJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+
+assert.equal(packageJson.version, '3.6.54', 'package version must match startup fix');
+assert.match(app, /application-version" content="3\.6\.54"/, 'HTML metadata must match package version');
+assert.match(vaultSource, /DB_OPEN_TIMEOUT_MS\s*=\s*\d+/);
+assert.match(vaultSource, /DB_READ_TIMEOUT_MS\s*=\s*\d+/);
+assert.match(vaultSource, /request\.onblocked\s*=/, 'blocked database opens must be observed');
+assert.match(vaultSource, /db\.onversionchange\s*=/, 'old database connections must close during upgrades');
+assert.match(vaultSource, /tx\.onerror\s*=/, 'transaction errors must reject the read');
+assert.match(vaultSource, /tx\.onabort\s*=/, 'transaction aborts must reject the read');
+
+const startupStart = app.indexOf('async function startApp(){');
+const startupEnd = app.indexOf('async function unlockVaultAtStartup()', startupStart);
+assert(startupStart >= 0 && startupEnd > startupStart, 'could not locate startApp');
+const startup = app.slice(startupStart, startupEnd);
+assert.match(startup, /await window\.SalaryProVault\.isEnabled\(\)/);
+assert.match(startup, /showStartupStorageRecovery\(e\)/, 'uncertain vault state must show a retry gate');
+assert.doesNotMatch(startup, /try\{await completeAppStartup\(\)\}catch\(renderError\)/, 'do not bypass an uncertain encrypted-vault state');
+assert.match(app, /function showStartupStorageRecovery\(/);
+assert.match(app, /function retrySalaryProStartup\(/);
+assert.match(app, /Retry secure storage check/);
+const startupCall = app.lastIndexOf('startApp();');
+const sallyCall = app.lastIndexOf('initSally();');
+assert(startupCall >= 0 && sallyCall > startupCall, 'core startup must run before optional Sally initialization');
+assert.match(app, /sally\.initialization\.failed/, 'Sally startup errors must be isolated');
+assert.match(app, /app\.preferences\.initialization\.failed/, 'preference startup errors must be isolated');
+
+function loadVault(fakeIndexedDB) {
+  const fastSource = vaultSource
+    .replace(/const DB_OPEN_TIMEOUT_MS = \d+;/, 'const DB_OPEN_TIMEOUT_MS = 25;')
+    .replace(/const DB_READ_TIMEOUT_MS = \d+;/, 'const DB_READ_TIMEOUT_MS = 25;');
+  const values = new Map();
+  const sandbox = {
+    window: {},
+    indexedDB: fakeIndexedDB,
+    localStorage: {
+      getItem(key) { return values.has(key) ? values.get(key) : null; },
+      setItem(key, value) { values.set(key, String(value)); },
+      removeItem(key) { values.delete(key); }
+    },
+    TextEncoder, TextDecoder, setTimeout, clearTimeout, console,
+    Uint8Array, ArrayBuffer, Date, structuredClone,
+    btoa(value) { return Buffer.from(value, 'binary').toString('base64'); },
+    atob(value) { return Buffer.from(value, 'base64').toString('binary'); }
+  };
+  vm.runInNewContext(fastSource, sandbox, { filename: 'vault.js' });
+  return { vault: sandbox.window.SalaryProVault, values };
+}
+
+async function main() {
+  const blocked = loadVault({
+    open() {
+      const request = {};
+      setTimeout(() => request.onblocked?.(), 0);
+      return request;
+    }
+  });
+  await assert.rejects(blocked.vault.isEnabled(), /blocked by another open session/);
+
+  const stalledOpen = loadVault({ open() { return {}; } });
+  await assert.rejects(stalledOpen.vault.isEnabled(), /did not respond in time/);
+
+  let dbClosed = false;
+  const stalledRead = loadVault({
+    open() {
+      const readRequest = {};
+      const tx = {
+        objectStore() { return { get() { return readRequest; } }; },
+        abort() { this.onabort?.(); }
+      };
+      const db = {
+        objectStoreNames: { contains() { return true; } },
+        transaction() { return tx; },
+        close() { dbClosed = true; }
+      };
+      const openRequest = { result: db };
+      setTimeout(() => openRequest.onsuccess?.(), 0);
+      return openRequest;
+    }
+  });
+  await assert.rejects(stalledRead.vault.isEnabled(), /read did not finish in time/);
+  assert.equal(dbClosed, true, 'database connection must close after a timed-out read');
+
+  const saved = loadVault({
+    open() {
+      const readRequest = {};
+      const db = {
+        objectStoreNames: { contains() { return true; } },
+        transaction() { return { objectStore() { return { get() { return readRequest; } }; } }; },
+        close() {}
+      };
+      const openRequest = { result: db };
+      setTimeout(() => {
+        readRequest.result = { format: 'salarypro-vault-v1' };
+        readRequest.onsuccess?.();
+        openRequest.onsuccess?.();
+      }, 0);
+      return openRequest;
+    }
+  });
+  // Open success must be delivered before its transaction read is used.
+  await assert.rejects(saved.vault.isEnabled(), /read did not finish in time|did not respond in time/);
+  process.stdout.write('PASS blocked/open/read IndexedDB operations fail within bounded time\n');
+  process.stdout.write('PASS a timed-out read closes its database connection\n');
+  process.stdout.write('PASS startup never bypasses an uncertain encrypted-vault state\n');
+  process.stdout.write('PASS optional Sally and preferences cannot prevent core startup\n');
+}
+
+main().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
