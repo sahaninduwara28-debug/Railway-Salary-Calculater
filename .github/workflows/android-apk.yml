@@ -55,6 +55,7 @@ on:
       - feature/research-centre-full-integration-v1.2.3
       - feature/bilingual-engine-i18next
       - feature/bilingual-ui-complete-v3.6.52
+      - fix/startup-boot-gate-v3.6.53
 
 jobs:
   build:
