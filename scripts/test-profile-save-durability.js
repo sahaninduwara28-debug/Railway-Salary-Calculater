@@ -84,6 +84,22 @@ function bodyOf(source, start, end) {
   assert.match(saveProfile, /if\(!p\.photo&&user&&user\.photoURL\)p\.photo=user\.photoURL/);
   assert.match(saveGate, /if\(!p\.photo&&user&&user\.photoURL\)p\.photo=user\.photoURL/);
 
+  // A Google photo may satisfy the required-photo rule before startup falls back.
+  // Once the profile gate appears after an auth timeout, a late photo must not
+  // dismiss it without an explicit Save; an already saved local photo remains valid.
+  assert.match(html, /profileStartupAuthOfflineFallback=true/);
+  const photoValidation = bodyOf(html, 'function profilePhotoError(p,photoCandidate){', '\nfunction profileError(p)');
+  const photoSandbox = {
+    user: { photoURL: 'https://example.test/google-profile.jpg' },
+    profileStartupAuthOfflineFallback: false
+  };
+  vm.createContext(photoSandbox);
+  const validatePhoto = vm.runInContext(photoValidation + '\\nprofilePhotoError;', photoSandbox);
+  assert.equal(validatePhoto({}), '', 'Google photo is accepted before offline startup fallback');
+  photoSandbox.profileStartupAuthOfflineFallback = true;
+  assert.match(validatePhoto({}), /Profile photo is required/, 'Late Google photo must not auto-complete the gate after fallback');
+  assert.equal(validatePhoto({ photo: 'data:image/jpeg;base64,local-photo' }), '', 'A saved local photo remains valid after fallback');
+
   assert.match(profileModule, /if\(!data\)return \{\}/);
   assert.match(profileModule, /function hydrateFromCurrentState\(prefix\)/);
   assert.match(profileModule, /ready:false,hydrate,hydrateFromCurrentState,capture/);
