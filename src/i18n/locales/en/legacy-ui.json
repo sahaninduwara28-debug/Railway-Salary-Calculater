@@ -741,5 +741,7 @@
   "Check service conditions": "Check service conditions",
   "Allow Sally to check approved official Railway / Transport / Public Administration sources about once every 24 hours when the app is opened or active, and save public extracts on this device? It will not run continuously while the app is closed. No Salary Pro records are sent.": "Allow Sally to check approved official Railway / Transport / Public Administration sources about once every 24 hours when the app is opened or active, and save public extracts on this device? It will not run continuously while the app is closed. No Salary Pro records are sent.",
   "Automatic official-source learning enabled. Starting first update…": "Automatic official-source learning enabled. Starting first update…",
-  "Open the original official pages directly.": "Open the original official pages directly."
+  "Open the original official pages directly.": "Open the original official pages directly.",
+  "Research module could not be executed.": "Research module could not be executed.",
+  "Salary Pro Railway Research loader:": "Salary Pro Railway Research loader:"
 }
