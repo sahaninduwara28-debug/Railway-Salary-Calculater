@@ -5,7 +5,7 @@
  const safe=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const money=v=>'Rs. '+Number(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
  const uid=()=>global.crypto?.randomUUID?.()||('road-'+Date.now()+'-'+Math.random().toString(36).slice(2,9));
- let careerData=null,lastLeave=null,lastArrears=null;
+ let careerData=null,masterData=null,lastLeave=null,lastArrears=null;
  function appState(){try{return typeof state!=='undefined'?state:null;}catch(_){return null;}}
  async function saveField(field,rows){
   const s=appState();if(!s)throw new Error('Salary Pro data is not ready yet.');
@@ -73,6 +73,10 @@
   const stream=new Blob([binary]).stream().pipeThrough(new DecompressionStream('gzip'));
   careerData=JSON.parse(await new Response(stream).text());
   if(careerData.version!=='1.2.3'||!Array.isArray(careerData.promotion_paths)||!Array.isArray(careerData.recruitment_register))throw new Error('Unsupported Career Research data package.');
+  const salaryTools=global.SalaryProRailwaySalaryTools;
+  if(!salaryTools||typeof salaryTools.loadDatabase!=='function')throw new Error('Canonical Railway Research Database is not available.');
+  masterData=await salaryTools.loadDatabase();
+  if(masterData.version!=='1.2.3'||!Array.isArray(masterData.historical_role_register)||!Array.isArray(masterData.staffing_snapshot_2024_12_31))throw new Error('Canonical Railway Research Database is missing historical or staffing records.');
   return careerData;
  }
  function renderCareerEvents(){
@@ -113,12 +117,18 @@
   }else if(type==='training'){
    rows=careerData.training_programmes.filter(r=>JSON.stringify(r).toLowerCase().includes(q));
    html=rows.map(r=>card(r.programme_name+' · '+r.year,r.institution,r.status,r.limitations,r.source_ids)).join('');
+  }else if(type==='historical'){
+   rows=(masterData?.historical_role_register||[]).filter(r=>JSON.stringify(r).toLowerCase().includes(q));
+   html=rows.map(r=>card(r.name_en||r.name,'Historical evidence · '+(r.evidence_year||'Year not stated'),r.status,(r.notes||'Historical record only. Not proof of current cadre, grade or salary.')+(r.grade?' · Grade recorded: '+r.grade:''),r.source_ids)).join('');
+  }else if(type==='staffing'){
+   rows=(masterData?.staffing_snapshot_2024_12_31||[]).filter(r=>JSON.stringify(r).toLowerCase().includes(q));
+   html=rows.map(r=>card(r.department, 'Staffing snapshot · 31 December 2024', 'Historical headcount', Number(r.employees||0).toLocaleString('en-US')+' employees. This is a historical staffing figure, not current vacancies or current headcount.', ['S04'])).join('');
   }else{
    rows=careerData.known_gaps.filter(r=>JSON.stringify(r).toLowerCase().includes(q));
    html=rows.map(r=>card(r.topic,r.gap_id+' · '+(r.related_posts||''),r.priority,(r.current_evidence||'')+' Next: '+(r.next_action||''),[])).join('');
   }
   host.innerHTML=html||'<p class="subtle text-sm">No matching reference records.</p>';
-  if($('careerResearchStatus'))$('careerResearchStatus').textContent='Research v'+careerData.version+' · verified as of '+careerData.verified_as_of+' · '+rows.length+' record(s) · reference only.';
+  if($('careerResearchStatus'))$('careerResearchStatus').textContent='Research v'+careerData.version+' · verified as of '+careerData.verified_as_of+' · '+rows.length+' record(s) · reference only. Historical/staffing data comes from the canonical database.';
  }
  async function initCareerReference(){
   renderCareerEvents();
