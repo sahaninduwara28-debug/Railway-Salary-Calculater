@@ -8,6 +8,9 @@ const i18next = require('i18next');
 const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'www', 'index.html'), 'utf8');
 const serviceWorker = fs.readFileSync(path.join(root, 'www', 'sw.js'), 'utf8');
+const bundlePath = path.join(root, 'www', 'i18n.js');
+assert.ok(fs.existsSync(bundlePath), 'The offline i18next bundle must be generated before tests.');
+assert.ok(fs.statSync(bundlePath).size > 1000, 'The offline i18next bundle must not be empty or truncated.');
 const en = JSON.parse(fs.readFileSync(path.join(root, 'src/i18n/locales/en/common.json'), 'utf8'));
 const si = JSON.parse(fs.readFileSync(path.join(root, 'src/i18n/locales/si/common.json'), 'utf8'));
 
@@ -58,7 +61,7 @@ async function main() {
     assert.ok(instance.exists(key, { lng: 'si' }), 'Missing Sinhala key: ' + key);
   }
 
-  const nav = html.match(/<nav id="mainBottomNav"[\\s\\S]*?<\\/nav>/)?.[0] || '';
+  const nav = html.match(/<nav id="mainBottomNav"[\s\S]*?<\/nav>/)?.[0] || '';
   assert.ok(nav, 'Main bottom navigation must exist.');
   for (const key of ['navigation.home', 'navigation.calendar', 'navigation.salary', 'navigation.sally', 'navigation.more']) {
     assert.ok(nav.includes('data-i18n="' + key + '"'), 'Navigation is missing key: ' + key);
