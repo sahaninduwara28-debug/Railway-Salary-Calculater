@@ -2118,35 +2118,35 @@ body.light #profileGate .profile-gate-step{color:#2565bb}
   </dialog>
   </div>
   <div id="settingsPage-updates" class="settings-subpage hidden space-y-4">
-    <div class="settings-subpage-header"><button class="settings-back-button" type="button" onclick="closeSettingsPage()">‹ <span>Settings</span></button><div><h2 class="settings-subpage-title">App Updates</h2><p class="subtle text-xs">Check and install official Salary Pro releases</p></div></div>
+    <div class="settings-subpage-header"><button class="settings-back-button" type="button" onclick="closeSettingsPage()">‹ <span>Settings</span></button><div><h2 class="settings-subpage-title" data-i18n="settings.pages.updates">App Updates</h2><p class="subtle text-xs" data-i18n="settings.pages.updatesDesc">Check and install official Salary Pro releases</p></div></div>
     <div class="card p-4 settings-search-item space-y-3">
       <div class="flex items-center gap-3">
         <span class="security-symbol">⬆️</span>
-        <div class="flex-1 min-w-0"><h3 class="font-bold">Software Update</h3><p class="subtle text-xs">Official updates published by Salary Pro Admin</p></div>
+        <div class="flex-1 min-w-0"><h3 class="font-bold" data-i18n="settings.pages.softwareUpdate">Software Update</h3><p class="subtle text-xs" data-i18n="settings.pages.updatesPublishedBy">Official updates published by Salary Pro Admin</p></div>
         <span id="appUpdateBadge" class="security-badge">READY</span>
       </div>
       <div class="grid grid-cols-2 gap-2">
-        <div class="security-card"><p class="subtle text-xs">Installed version</p><strong id="appUpdateCurrentVersion" class="text-sm">3.6.49</strong></div>
-        <div class="security-card"><p class="subtle text-xs">Latest version</p><strong id="appUpdateLatestVersion" class="text-sm">Not checked</strong></div>
+        <div class="security-card"><p class="subtle text-xs" data-i18n="settings.pages.installedVersion">Installed version</p><strong id="appUpdateCurrentVersion" class="text-sm">3.6.49</strong></div>
+        <div class="security-card"><p class="subtle text-xs" data-i18n="settings.pages.latestVersion">Latest version</p><strong id="appUpdateLatestVersion" class="text-sm" data-i18n="settings.pages.notChecked">Not checked</strong></div>
       </div>
-      <p id="appUpdateStatus" class="subtle text-sm" role="status" aria-live="polite">Tap Check for Updates to check the official release channel.</p>
-      <button id="appUpdateCheckButton" class="btn primary w-full" type="button" onclick="checkForAppUpdates(true)">Check for Updates</button>
-      <button id="appUpdateInstallButton" class="btn primary w-full hidden" type="button" onclick="startInAppSalaryProUpdate()">Download &amp; Install Update</button>
-      <button id="appUpdatePermissionButton" class="btn w-full hidden" type="button" onclick="openSalaryProInstallPermissionSettings()">Allow Install Permission</button>
-      <button id="appUpdateContinueInstallButton" class="btn primary w-full hidden" type="button" onclick="continueSalaryProUpdateInstall()">Continue Installation</button>
-      <a id="appUpdateDownloadLink" class="btn primary w-full hidden text-center" href="#" target="_blank" rel="noopener noreferrer">Download APK Update</a>
-      <a id="appUpdateReleaseLink" class="btn w-full hidden text-center" href="#" target="_blank" rel="noopener noreferrer">View Release Details</a>
+      <p id="appUpdateStatus" class="subtle text-sm" role="status" aria-live="polite" data-i18n="settings.pages.tapCheckForUpdates">Tap Check for Updates to check the official release channel.</p>
+      <button id="appUpdateCheckButton" class="btn primary w-full" type="button" onclick="checkForAppUpdates(true)" data-i18n="settings.pages.checkForUpdates">Check for Updates</button>
+      <button id="appUpdateInstallButton" class="btn primary w-full hidden" type="button" onclick="startInAppSalaryProUpdate()" data-i18n="settings.pages.downloadInstall">Download &amp; Install Update</button>
+      <button id="appUpdatePermissionButton" class="btn w-full hidden" type="button" onclick="openSalaryProInstallPermissionSettings()" data-i18n="settings.pages.allowInstallPermission">Allow Install Permission</button>
+      <button id="appUpdateContinueInstallButton" class="btn primary w-full hidden" type="button" onclick="continueSalaryProUpdateInstall()" data-i18n="settings.pages.continueInstallation">Continue Installation</button>
+      <a id="appUpdateDownloadLink" class="btn primary w-full hidden text-center" href="#" target="_blank" rel="noopener noreferrer" data-i18n="settings.pages.downloadApkUpdate">Download APK Update</a>
+      <a id="appUpdateReleaseLink" class="btn w-full hidden text-center" href="#" target="_blank" rel="noopener noreferrer" data-i18n="settings.pages.viewReleaseDetails">View Release Details</a>
     </div>
     <div class="card p-4 settings-search-item space-y-2">
-      <h3 class="font-bold">Release Notes</h3>
-      <p id="appUpdatePublishedAt" class="subtle text-xs">No release checked yet.</p>
-      <pre id="appUpdateReleaseNotes" class="update-release-notes subtle text-xs">Release notes will appear here after checking.</pre>
+      <h3 class="font-bold" data-i18n="settings.pages.releaseNotes">Release Notes</h3>
+      <p id="appUpdatePublishedAt" class="subtle text-xs" data-i18n="settings.pages.noReleaseChecked">No release checked yet.</p>
+      <pre id="appUpdateReleaseNotes" class="update-release-notes subtle text-xs" data-i18n="settings.pages.releaseNotesAppear">Release notes will appear here after checking.</pre>
     </div>
     <div class="card p-4 settings-search-item space-y-2">
-      <h3 class="font-bold">Before Installing</h3>
-      <p class="subtle text-xs">1. Create a Salary Pro backup first. 2. Download the APK. 3. Open the downloaded APK on Android and approve the update. Keep the existing app installed; do not uninstall it.</p>
-      <p class="subtle text-xs">The APK must be signed with the same Salary Pro signing key. If Android reports a signature conflict, stop and contact the administrator rather than uninstalling the app.</p>
-      <p class="subtle text-xs">Updates are checked only when you open this page or tap Check for Updates. Salary Pro remains usable offline; update checks need an internet connection.</p>
+      <h3 class="font-bold" data-i18n="settings.pages.beforeInstalling">Before Installing</h3>
+      <p class="subtle text-xs" data-i18n="settings.pages.beforeInstallSteps">1. Create a Salary Pro backup first. 2. Download the APK. 3. Open the downloaded APK on Android and approve the update. Keep the existing app installed; do not uninstall it.</p>
+      <p class="subtle text-xs" data-i18n="settings.pages.signatureConflict">The APK must be signed with the same Salary Pro signing key. If Android reports a signature conflict, stop and contact the administrator rather than uninstalling the app.</p>
+      <p class="subtle text-xs" data-i18n="settings.pages.updatesOfflineInfo">Updates are checked only when you open this page or tap Check for Updates. Salary Pro remains usable offline; update checks need an internet connection.</p>
     </div>
   </div>
 </section>
