@@ -185,6 +185,13 @@ async function main() {
   assert.ok(html.includes('function applyLanguage(root=document.body)'), 'Legacy translator must support subtree updates.');
   assert.ok(html.includes('window.applyLanguage=applyLanguage'), 'The runtime must expose the translator for dynamically added UI.');
 
+
+  const criticalUiPhrases = ["RAILWAY REFERENCE · PHASE 3","The Research ZIP v1.2.3 does not provide a confirmed Railway-specific OT approval/rate for every post.","01 · DAILY TIME CHECK","Countable overtime stretches","03 · HOURLY RATE PREVIEW","Approved OT hourly charge","04 · PUBLIC HOLIDAY GUIDE","Holiday Pay / Lieu Leave","05 · SEPARATE SECTION 10 ROUTE","Staff / Technical Officer Holiday Pay","You are deleting the account","Unlock Salary Pro Vault","Authenticator Vault Recovery","Protection is enabled by default on Android.","Cloud Data Privacy & Consent","Duty Roster & Smart OT"];
+  for (const phrase of criticalUiPhrases) {
+    assert.ok(Object.prototype.hasOwnProperty.call(enLegacy, phrase), 'Missing English legacy phrase: ' + phrase);
+    assert.ok(Object.prototype.hasOwnProperty.call(siLegacy, phrase), 'Missing Sinhala legacy phrase: ' + phrase);
+    assert.ok(typeof siLegacy[phrase] === 'string' && siLegacy[phrase].trim().length > 0, 'Empty Sinhala legacy translation: ' + phrase);
+  }
   const locale = new Intl.NumberFormat('si-LK').format(12345);
   assert.ok(locale.length > 0, 'The runtime must support locale-aware number formatting.');
 
