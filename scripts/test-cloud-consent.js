@@ -24,12 +24,15 @@ let passed = 0;
 function check(name, fn) { fn(); passed++; process.stdout.write('PASS ' + name + '\\n'); }
 function denied(fn) { assert.throws(fn, /Cloud Sync consent or signed-in account changed|Automatic Cloud Sync is disabled/); }
 
-check('Admin collection-group reads are scoped to Sally usage metadata only', () => {
-  assert.ok(!firestoreRules.includes('match /{path=**}/daily/'),
-    'A broad recursive daily rule could grant Admin access to unrelated collections');
-  assert.ok(firestoreRules.includes('match /sallyAiUsage/{userId}/daily/{dayId}') &&
-    /allow read: if isAdmin\(\)/.test(firestoreRules),
-    'Admin reads must be granted only on the Sally AI usage collection');
+check('Build #893 Admin collection-group analytics access is preserved and restricted to the Admin UID', () => {
+  assert.ok(firestoreRules.includes('match /{path=**}/daily/{dayId}'),
+    'The established Admin collectionGroup(db, "daily") capability must remain available');
+  assert.ok(/function isAdmin\(\)\s*\{[\s\S]*?request\.auth\.uid == '1X8eXTwV5Aa1JX8EzgOYdbF7Gpr2'/.test(firestoreRules),
+    'The recursive analytics read must remain restricted to the established Admin UID');
+  assert.ok(/match \/\{path=\*\*\}\/daily\/\{dayId\}\s*\{\s*allow read: if isAdmin\(\);\s*\}/.test(firestoreRules),
+    'The preserved collection-group rule must grant read-only access to Admin');
+  assert.ok(firestoreRules.includes('match /sallyAiUsage/{userId}/daily/{dayId}'),
+    'Sally usage data must retain its explicit collection rules');
 });
 check('Sally AI usage rule matches the shared model constant used by app generation and telemetry', () => {
   const appModel = html.match(/const SALLY_GEMINI_MODEL='([^']+)'/);
