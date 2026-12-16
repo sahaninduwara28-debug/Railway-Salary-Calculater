@@ -47,6 +47,62 @@ async function main() {
   await instance.changeLanguage('en');
   assert.equal(instance.t('settings.pages.minutes5'), '5 Minutes');
 
+  const dashboardStaticKeys = [
+    'dashboard.kicker','dashboard.title','dashboard.description','dashboard.salaryMonth','dashboard.importCalendar',
+    'dashboard.netSalary','dashboard.takeHomeHint','dashboard.overtime','dashboard.otRecorded','dashboard.incentive',
+    'dashboard.attendanceBased','dashboard.leaveCount','dashboard.weightedLeave','dashboard.quickActions',
+    'dashboard.addEntry','dashboard.attendanceOrOt','dashboard.calendar','dashboard.viewThisMonth','dashboard.paysheet',
+    'dashboard.scanCompare','dashboard.cloudSync','dashboard.backupStatus','dashboard.personalSnapshot',
+    'dashboard.smartInsights','dashboard.savedRecordsOverview','dashboard.live','dashboard.savedDataRecovery',
+    'dashboard.downloadRecovery','dashboard.timeOff','dashboard.annualPaidLeave','dashboard.loadingLeave',
+    'dashboard.halfDayPolicy','dashboard.payComponents','dashboard.salaryBreakdown','dashboard.monthlyPerformance',
+    'dashboard.salaryTrend','dashboard.paymentFollowUp','dashboard.otPayoutTracking','dashboard.markPaidHint',
+    'dashboard.otEarnedMonth','dashboard.hours','dashboard.amount','dashboard.expectedPayout','dashboard.status',
+    'dashboard.recentActivity','dashboard.thisMonthEntries'
+  ];
+  const attendanceStaticKeys = [
+    'attendance.title','attendance.weekdays.sun','attendance.weekdays.mon','attendance.weekdays.tue',
+    'attendance.weekdays.wed','attendance.weekdays.thu','attendance.weekdays.fri','attendance.weekdays.sat',
+    'attendance.legend.casual','attendance.legend.medical','attendance.legend.half','attendance.legend.ot',
+    'attendance.legend.bata','attendance.legend.duty','attendance.legend.short','attendance.entriesTitle',
+    'attendance.entriesDescription','attendance.addEntry','attendance.date','attendance.type','attendance.hours',
+    'attendance.note','attendance.actions','attendance.dialog.add','attendance.dialog.date','attendance.dialog.type',
+    'attendance.types.medical','attendance.types.casual','attendance.types.half','attendance.types.short',
+    'attendance.types.duty','attendance.types.overtime','attendance.types.bata','attendance.dialog.hours',
+    'attendance.dialog.otCategory','attendance.otRate125','attendance.otRate150','attendance.legacyOtRate',
+    'attendance.dialog.note','attendance.dialog.optional','attendance.dialog.save'
+  ];
+  for (const key of [...dashboardStaticKeys, ...attendanceStaticKeys]) {
+    assert.ok(instance.exists(key, { lng: 'en' }), 'Missing English screen key: ' + key);
+    assert.ok(instance.exists(key, { lng: 'si' }), 'Missing Sinhala screen key: ' + key);
+    assert.ok(html.includes('data-i18n="' + key + '"') || html.includes('data-i18n-placeholder="' + key + '"'),
+      'Screen markup is not bound to translation key: ' + key);
+  }
+  for (const key of [
+    'dashboard.hoursLogged','dashboard.noRecordsMonth','dashboard.noRecords','dashboard.edit','dashboard.delete',
+    'dashboard.basicSalary','dashboard.cola','dashboard.grossPay','dashboard.epfEmployee','dashboard.epfEmployer',
+    'dashboard.etfEmployer','dashboard.advance','dashboard.unpaidLeaveDeduction','dashboard.net','dashboard.bata',
+    'dashboard.casualLeave','dashboard.medicalLeave','dashboard.daysLeft','dashboard.usedPaidQuota',
+    'dashboard.todayRecords','dashboard.saved','dashboard.noEntrySaved','dashboard.attendanceOtToday',
+    'dashboard.addDutyEntry','dashboard.overtimeThisMonth','dashboard.hoursValue','dashboard.estimatedOtPay',
+    'dashboard.noOtRecorded','dashboard.casualRemaining','dashboard.medicalRemaining','dashboard.estimatedNetSalary',
+    'dashboard.estimateSettings','dashboard.nextPayday','dashboard.today','dashboard.daysCount','dashboard.expectedDate',
+    'dashboard.pendingOtForecast','dashboard.nextExpectedPayout','dashboard.noPendingOt','dashboard.suggestedNextStep',
+    'dashboard.reviewOtPayout','dashboard.checkAttendance','dashboard.openOtTracking','dashboard.ensureEntries',
+    'dashboard.paid','dashboard.pending','dashboard.undoPaid','dashboard.markPaid','dashboard.noSalaryData',
+    'attendance.calendarAddEntry','attendance.validation.validDate','attendance.validation.validType',
+    'attendance.validation.otHours','attendance.validation.otCategory','attendance.validation.noteLength',
+    'attendance.validation.deleteConfirm'
+  ]) {
+    assert.ok(instance.exists(key, { lng: 'en' }), 'Missing English dynamic key: ' + key);
+    assert.ok(instance.exists(key, { lng: 'si' }), 'Missing Sinhala dynamic key: ' + key);
+  }
+  assert.ok(html.includes("render();});"), 'Changing language must re-render dynamic dashboard and attendance content.');
+  assert.ok(html.includes("function labelType(t){const keys="), 'Attendance entry types must use localized labels.');
+  assert.ok(html.includes("function renderAnnualLeaveSummary(") && html.includes("dashboard.usedPaidQuota"),
+    'Annual leave balance cards must use localized dynamic labels.');
+  assert.ok(html.includes("function renderSmartInsights()") && html.includes("dashboard.todayRecords"),
+    'Smart Insights cards must use localized dynamic labels.');
   const expectedKeys = [
     'navigation.home', 'navigation.calendar', 'navigation.salary',
     'navigation.sally', 'navigation.more',
