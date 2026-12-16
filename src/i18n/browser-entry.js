@@ -111,21 +111,18 @@ function observeDynamicContent() {
         apply(record.target);
         legacyRoots.add(record.target);
       } else if (record.type === 'characterData' && record.target.parentElement) {
-        legacyRoots.add(record.target.parentElement);
+        legacyRoots.add(record.target);
       }
       for (const node of record.addedNodes || []) {
         if (node instanceof Element) {
           apply(node);
           legacyRoots.add(node);
         } else if (node.nodeType === 3 && node.parentElement) {
-          legacyRoots.add(node.parentElement);
+          legacyRoots.add(node);
         }
         const parent = node.parentElement;
         const keyedParent = parent?.closest?.('[data-i18n], [data-i18n-placeholder], [data-i18n-title], [data-i18n-aria-label]');
-        if (keyedParent) {
-          apply(keyedParent);
-          legacyRoots.add(keyedParent);
-        }
+        if (keyedParent) apply(keyedParent);
       }
       for (const root of legacyRoots) window.applyLanguage?.(root);
     }
