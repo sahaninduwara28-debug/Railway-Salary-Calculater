@@ -75,7 +75,7 @@ async function main() {
   for (const key of [...dashboardStaticKeys, ...attendanceStaticKeys]) {
     assert.ok(instance.exists(key, { lng: 'en' }), 'Missing English screen key: ' + key);
     assert.ok(instance.exists(key, { lng: 'si' }), 'Missing Sinhala screen key: ' + key);
-    assert.ok(html.includes('data-i18n="' + key + '"') || html.includes('data-i18n-placeholder="' + key + '"'),
+    assert.ok(html.includes('data-i18n="' + key + '"') || html.includes('data-i18n-placeholder="' + key + '"') || html.includes('data-i18n-aria-label="' + key + '"'),
       'Screen markup is not bound to translation key: ' + key);
   }
   for (const key of [
