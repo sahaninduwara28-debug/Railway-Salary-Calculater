@@ -4,7 +4,7 @@ const html=fs.readFileSync(path.join(__dirname,'..','www','index.html'),'utf8');
 const start=html.indexOf('function isProfileGregorianLeapYear('),end=html.indexOf('\nfunction profileError(',start);
 assert.ok(start>=0&&end>start,'NIC decoder block not found');
 const elements={},mk=(value='')=>({value,dataset:{},textContent:'',className:'',listeners:{},addEventListener(k,fn){this.listeners[k]=fn}});
-const sandbox={document:{getElementById:id=>elements[id]||null},user:null};
+const sandbox={document:{getElementById:id=>elements[id]||null},user:null,profileStartupAuthOfflineFallback:false};
 const api=vm.runInNewContext(html.slice(start,end)+'\n({decodeProfileNIC,bindProfileNICAutofill,profileDobGenderError,profilePhotoError})',sandbox);
 const p0=html.indexOf('function profileError('),p1=html.indexOf('\n',p0),profileError=vm.runInNewContext(html.slice(p0,p1)+'\nprofileError');
 function ok(n,d,g){const r=api.decodeProfileNIC(n);assert.equal(r.ok,true,n);assert.equal(r.dob,d,n);assert.equal(r.gender,g,n);return r}
