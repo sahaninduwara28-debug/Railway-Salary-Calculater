@@ -2433,21 +2433,21 @@ body.light #profileGate .profile-gate-step{color:#2565bb}
 
 </div>
 <div class="app-footer subtle text-xs text-center pb-3">Salary Pro Ultimate V3.6.49 · Offline-ready app shell · FLAG_SECURE protects screenshots and Recent Apps previews on Android. AES-256-GCM Master Password vault available on supported devices.</div>
-<nav id="mainBottomNav" class="main-bottom-nav" aria-label="Main navigation">
-  <button type="button" class="navbtn bottom-nav-item active" data-tab="dashboard" aria-label="Home dashboard" aria-current="page" onclick="tab('dashboard',this)">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Home</span>
+<nav id="mainBottomNav" class="main-bottom-nav" aria-label="Main navigation" data-i18n-aria-label="navigation.ariaLabel">
+  <button type="button" class="navbtn bottom-nav-item active" data-tab="dashboard" aria-label="Home dashboard" data-i18n-aria-label="navigation.ariaHome" aria-current="page" onclick="tab('dashboard',this)">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span data-i18n="navigation.home">Home</span>
   </button>
-  <button type="button" class="navbtn bottom-nav-item" data-tab="entries" aria-label="Attendance calendar" onclick="tab('entries',this)">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M16 3v4M8 3v4M3 10h18"/></svg><span>Calendar</span>
+  <button type="button" class="navbtn bottom-nav-item" data-tab="entries" aria-label="Attendance calendar" data-i18n-aria-label="navigation.ariaCalendar" onclick="tab('entries',this)">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M16 3v4M8 3v4M3 10h18"/></svg><span data-i18n="navigation.calendar">Calendar</span>
   </button>
-  <button type="button" class="navbtn bottom-nav-item" data-tab="history" aria-label="Salary history" onclick="tab('history',this)">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M8 15h3M16 15h.01"/></svg><span>Salary</span>
+  <button type="button" class="navbtn bottom-nav-item" data-tab="history" aria-label="Salary history" data-i18n-aria-label="navigation.ariaSalary" onclick="tab('history',this)">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M8 15h3M16 15h.01"/></svg><span data-i18n="navigation.salary">Salary</span>
   </button>
-  <button type="button" class="navbtn bottom-nav-item" data-tab="sally" aria-label="Sally assistant" onclick="tab('sally',this)">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-2-5.8L4 11l6-2.2zM19 15l1 2.5 2.5 1L20 20l-1 2-1-2-2.5-1 2.5-.5z"/></svg><span>Sally</span>
+  <button type="button" class="navbtn bottom-nav-item" data-tab="sally" aria-label="Sally assistant" data-i18n-aria-label="navigation.ariaSally" onclick="tab('sally',this)">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-2-5.8L4 11l6-2.2zM19 15l1 2.5 2.5 1L20 20l-1 2-1-2-2.5-1 2.5-.5z"/></svg><span data-i18n="navigation.sally">Sally</span>
   </button>
-  <button type="button" class="navbtn bottom-nav-item" data-tab="more" aria-label="More tools and settings" onclick="tab('more',this)">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span>More</span>
+  <button type="button" class="navbtn bottom-nav-item" data-tab="more" aria-label="More tools and settings" data-i18n-aria-label="navigation.ariaMore" onclick="tab('more',this)">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span data-i18n="navigation.more">More</span>
   </button>
 </nav>
 <dialog id="deleteAccountDialog" class="w-full"><form class="dialog-content space-y-3" onsubmit="event.preventDefault();confirmDeleteAccount()">
@@ -2581,6 +2581,7 @@ body.light #profileGate .profile-gate-step{color:#2565bb}
 <div id="lockOverlay" class="hidden fixed inset-0 z-50 bg-[#07101d] flex items-center justify-center p-4" style="z-index:50"><div class="card p-6 max-w-sm w-full text-center"><div class="text-3xl mb-2">🔒</div><h2 class="font-bold text-xl">Salary Pro locked</h2><p class="subtle text-sm mt-1">Enter your PIN to continue</p><input class="input text-center text-xl tracking-[.5em] mt-4" id="unlockPin" type="password" inputmode="numeric" maxlength="6" placeholder="••••••"><button class="btn primary w-full mt-3" onclick="unlock()">Unlock</button><button class="btn w-full mt-2" onclick="unlockBio()">Use fingerprint / face</button><p id="unlockErr" class="text-red-400 text-sm mt-2"></p></div></div>
 <script src="./native-auth.js"></script>
 <script src="./vault.js"></script>
+<script src="./i18n.js"></script>
 <script>
 /* ===== Developer diagnostics: local-only, bounded and privacy-filtered ===== */
 (function installSalaryProDiagnostics(){
