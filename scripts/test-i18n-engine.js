@@ -183,7 +183,7 @@ async function main() {
 
   assert.ok(html.includes('const directTextNode=root?.nodeType===3?root:null;'),
     'Single dynamic text-node changes must use a bounded translation pass.');
-  assert.ok(i18nEntry.includes('legacyRoots.add(record.target);'),
+  assert.ok(entry.includes('legacyRoots.add(record.target);'),
     'Character-data updates must target only the changed text node.');
   const localeNumber = new Intl.NumberFormat('si-LK').format(12345);
   assert.ok(localeNumber.length > 0, 'Sinhala locale number formatting must be supported.');
