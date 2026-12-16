@@ -81,6 +81,9 @@ jobs:
       - name: Generate a temporary dependency lock for audit
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
 
+      - name: Verify patched gRPC dependency resolution
+        run: npm ls @grpc/grpc-js --all
+
       - name: Report production dependency advisories
         continue-on-error: true
         run: npm audit --omit=dev --audit-level=high
@@ -128,5 +131,14 @@ jobs:
           print('Semgrep findings:', len(findings))
           for severity, count in sorted(severities.items()):
               print(f'{severity}: {count}')
-          print('Detailed source excerpts are intentionally not printed to public CI logs.')
+          for finding in findings:
+              extra = finding.get('extra', {})
+              start = finding.get('start', {})
+              print(
+                  'Finding:',
+                  (extra.get('severity') or 'UNKNOWN').upper(),
+                  finding.get('check_id', 'unknown-rule'),
+                  f"{finding.get('path', 'unknown-file')}:{start.get('line', '?')}"
+              )
+          print('Source excerpts and matched values are intentionally not printed to public CI logs.')
           PY
