@@ -82,7 +82,11 @@ async function main() {
   });
 
   const alice = environment.authenticatedContext('alice').firestore();
-  const bob = environment.authenticatedContext('bob').firestore();
+  const validOwner = environment.authenticatedContext('alice-new').firestore();
+  const noConsentOwner = environment.authenticatedContext('alice-no-consent').firestore();
+  const forgedConsentOwner = environment.authenticatedContext('alice-forged-consent').firestore();
+  const withdrawnConsentOwner = environment.authenticatedContext('alice-withdrawn').firestore();
+  const invalidTimestampOwner = environment.authenticatedContext('alice-invalid-time').firestore();
   const admin = environment.authenticatedContext(adminUid).firestore();
   const guest = environment.unauthenticatedContext().firestore();
 
@@ -96,21 +100,26 @@ async function main() {
     () => getDoc(doc(admin, 'users', 'alice')));
 
   await check('valid owner-bound cloud consent allows backup creation', 'allow',
-    () => setDoc(doc(alice, 'users', 'alice-new'), {
+    () => setDoc(doc(validOwner, 'users', 'alice-new'), {
       displayName: 'New Alice',
-      privacyConsent: validConsent('alice')
+      privacyConsent: validConsent('alice-new')
     }));
   await check('backup creation without cloud consent is denied', 'deny',
-    () => setDoc(doc(alice, 'users', 'alice-no-consent'), { displayName: 'No consent' }));
+    () => setDoc(doc(noConsentOwner, 'users', 'alice-no-consent'), { displayName: 'No consent' }));
   await check('cloud consent for a different UID is denied', 'deny',
-    () => setDoc(doc(alice, 'users', 'alice-forged-consent'), {
+    () => setDoc(doc(forgedConsentOwner, 'users', 'alice-forged-consent'), {
       displayName: 'Forged',
       privacyConsent: validConsent('bob')
     }));
   await check('withdrawn cloud consent cannot create a backup', 'deny',
-    () => setDoc(doc(alice, 'users', 'alice-withdrawn'), {
+    () => setDoc(doc(withdrawnConsentOwner, 'users', 'alice-withdrawn'), {
       displayName: 'Withdrawn',
-      privacyConsent: { ...validConsent('alice'), accepted: false }
+      privacyConsent: { ...validConsent('alice-withdrawn'), accepted: false }
+    }));
+  await check('non-string consent timestamp cannot create a backup', 'deny',
+    () => setDoc(doc(invalidTimestampOwner, 'users', 'alice-invalid-time'), {
+      displayName: 'Invalid timestamp',
+      privacyConsent: { ...validConsent('alice-invalid-time'), acceptedAt: 123 }
     }));
   await check('a user cannot create a backup under another UID', 'deny',
     () => setDoc(doc(alice, 'users', 'bob-shadow'), {
