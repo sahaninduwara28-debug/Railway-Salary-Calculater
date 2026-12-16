@@ -223,6 +223,25 @@ async function main() {
   assert.ok(html.includes("for(const [pattern,translated] of Object.entries(dictionary))"), 'Translation supports dynamic placeholders.');
   assert.ok(enLegacy['(Schedule II salary ÷ {{denominator}}) × {{factor}}']);
   assert.ok(siLegacy['(Schedule II salary ÷ {{denominator}}) × {{factor}}'].includes('{{denominator}}'));
+
+  assert.ok(html.includes("Array.from(part).map(char=>"), 'Template translation escapes literal text safely.');
+  assert.ok(html.includes("new RegExp('^'+escaped+'
+  assert.ok(locale.length > 0, 'The runtime must support locale-aware number formatting.');
+
+  console.log('PASS: English and Sinhala resources have matching translation keys.');
+  console.log('PASS: i18next switches both languages and resolves Settings translations.');
+  console.log('PASS: navigation and Settings screens are connected to stable translation keys.');
+  console.log('PASS: locally bundled translation runtime is included in the offline shell.');
+  console.log('PASS: legacy phrase dictionaries cover the major app screens in both languages.');
+  console.log('PASS: dynamically rendered module content is retranslated.');
+  console.log('PASS: Sinhala locale formatting is available through Intl.');
+}
+
+main().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
+)"), 'Template translation matches dynamic value placeholders.');
   const locale = new Intl.NumberFormat('si-LK').format(12345);
   assert.ok(locale.length > 0, 'The runtime must support locale-aware number formatting.');
 
