@@ -24,9 +24,10 @@ function check(name, fn) { fn(); passed++; process.stdout.write('PASS ' + name +
 function denied(fn) { assert.throws(fn, /Cloud Sync consent or signed-in account changed|Automatic Cloud Sync is disabled/); }
 
 check('Admin collection-group reads are scoped to Sally usage metadata only', () => {
-  assert.doesNotMatch(firestoreRules, /match \/\{path=\*\*\}\/daily\//,
+  assert.ok(!firestoreRules.includes('match /{path=**}/daily/'),
     'A broad recursive daily rule could grant Admin access to unrelated collections');
-  assert.match(firestoreRules, /match \/sallyAiUsage\/\{userId\}\/daily\/\{dayId\}[\s\S]*?allow read: if isAdmin\(\)/,
+  assert.ok(firestoreRules.includes('match /sallyAiUsage/{userId}/daily/{dayId}') &&
+    /allow read: if isAdmin\(\)/.test(firestoreRules),
     'Admin reads must be granted only on the Sally AI usage collection');
 });
 check('Sally AI usage rule matches the shared model constant used by app generation and telemetry', () => {
