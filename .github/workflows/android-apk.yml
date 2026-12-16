@@ -54,6 +54,7 @@ on:
       - feature/back-navigation-roadmap-labs-v3.6.47
       - feature/research-centre-full-integration-v1.2.3
       - feature/bilingual-engine-i18next
+      - stability/build-857-stable
 
 jobs:
   build:
