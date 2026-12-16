@@ -3568,17 +3568,24 @@ const LANG_ATTR_ORIGINAL=new WeakMap();
 let applyingLanguage=false;
 function applyLanguage(root=document.body){
  if(applyingLanguage)return;
- const scope=root?.nodeType===9?root.body:(root?.nodeType===3?root.parentNode:root)||document.body;
+ const directTextNode=root?.nodeType===3?root:null;
+ const scope=directTextNode?directTextNode.parentElement:
+   (root?.nodeType===9?root.body:root)||document.body;
  if(!scope)return;
  applyingLanguage=true;
  try{
   const attrs=['placeholder','title','aria-label'];
   const elements=[];
-  if(scope.nodeType===1)elements.push(scope);
-  if(scope.querySelectorAll)scope.querySelectorAll('*').forEach(el=>elements.push(el));
+  if(!directTextNode){
+   if(scope.nodeType===1)elements.push(scope);
+   if(scope.querySelectorAll)scope.querySelectorAll('*').forEach(el=>elements.push(el));
+  }
   const nodes=[];
-  if(scope.nodeType===3)nodes.push(scope);
-  else{const walker=document.createTreeWalker(scope,NodeFilter.SHOW_TEXT);let node;while((node=walker.nextNode()))nodes.push(node);}
+  if(directTextNode)nodes.push(directTextNode);
+  else{
+   const walker=document.createTreeWalker(scope,NodeFilter.SHOW_TEXT);
+   let node;while((node=walker.nextNode()))nodes.push(node);
+  }
   const dictionary=lang==='si'
     ? {...SI_TEXT,...(window.SalaryProI18n?.legacyDictionary?.('si')||{})}
     : (window.SalaryProI18n?.legacyDictionary?.('en')||{});
@@ -3602,6 +3609,10 @@ function applyLanguage(root=document.body){
       }
     }
     return undefined;
+  };
+  window.salaryProTranslateText=value=>{
+    const source=String(value??'').trim().replace(/\s+/g,' ');
+    return translate(source)??value;
   };
   nodes.forEach(node=>{
     const parent=node.parentElement;
