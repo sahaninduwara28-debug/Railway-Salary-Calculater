@@ -2123,7 +2123,7 @@ body.light #profileGate .profile-gate-step{color:#2565bb}
       <div class="flex items-center gap-3">
         <span class="security-symbol">⬆️</span>
         <div class="flex-1 min-w-0"><h3 class="font-bold" data-i18n="settings.pages.softwareUpdate">Software Update</h3><p class="subtle text-xs" data-i18n="settings.pages.updatesPublishedBy">Official updates published by Salary Pro Admin</p></div>
-        <span id="appUpdateBadge" class="security-badge">READY</span>
+        <span id="appUpdateBadge" class="security-badge" data-i18n="settings.badges.ready">READY</span>
       </div>
       <div class="grid grid-cols-2 gap-2">
         <div class="security-card"><p class="subtle text-xs" data-i18n="settings.pages.installedVersion">Installed version</p><strong id="appUpdateCurrentVersion" class="text-sm">3.6.49</strong></div>
@@ -3013,6 +3013,21 @@ function trustedReleaseUrl(value){
 }
 function updateUiText(id,value){const el=document.getElementById(id);if(el){el.removeAttribute('data-i18n');el.textContent=value}}
 function currentSalaryProVersion(){return document.querySelector('meta[name="application-version"]')?.content||'unknown'}
+let salaryProUpdateBadgeState='ready';
+function renderSalaryProUpdateBadge(){
+ const element=document.getElementById('appUpdateBadge');
+ if(!element)return;
+ const fallback={ready:'READY',offline:'OFFLINE',checking:'CHECKING…',noRelease:'NO RELEASE',updateAvailable:'UPDATE AVAILABLE',apkMissing:'APK MISSING',upToDate:'UP TO DATE',checkRelease:'CHECK RELEASE',checkFailed:'CHECK FAILED'};
+ const key='settings.badges.'+salaryProUpdateBadgeState;
+ element.textContent=window.SalaryProI18n?.t?.(key)||fallback[salaryProUpdateBadgeState]||'READY';
+}
+function setSalaryProUpdateBadge(state){
+ const allowed=['ready','offline','checking','noRelease','updateAvailable','apkMissing','upToDate','checkRelease','checkFailed'];
+ if(!allowed.includes(state))return false;
+ salaryProUpdateBadgeState=state;
+ renderSalaryProUpdateBadge();
+ return true;
+}
 function setAppUpdateActionVisibility(id,visible){document.getElementById(id)?.classList.toggle('hidden',!visible)}
 async function startInAppSalaryProUpdate(){
  const plugin=window.SalaryProUpdater,button=document.getElementById('appUpdateInstallButton');
@@ -3074,8 +3089,8 @@ async function checkForAppUpdates(manual=true){
  if(download){download.classList.add('hidden');download.removeAttribute('href')}
  if(releaseLink){releaseLink.classList.add('hidden');releaseLink.removeAttribute('href')}
  if(appUpdateCheckBusy)return;
- if(!navigator.onLine){updateUiText('appUpdateStatus',isSi?'අන්තර්ජාල සම්බන්ධතාවයක් නැහැ. පසුව නැවත පරීක්ෂා කරන්න.':'You are offline. Connect to the internet and try again.');if(badge)badge.textContent='OFFLINE';return}
- appUpdateCheckBusy=true;if(button)button.disabled=true;if(badge)badge.textContent='CHECKING…';
+ if(!navigator.onLine){updateUiText('appUpdateStatus',isSi?'අන්තර්ජාල සම්බන්ධතාවයක් නැහැ. පසුව නැවත පරීක්ෂා කරන්න.':'You are offline. Connect to the internet and try again.');setSalaryProUpdateBadge('offline');return}
+ appUpdateCheckBusy=true;if(button)button.disabled=true;setSalaryProUpdateBadge('checking');
  updateUiText('appUpdateLatestVersion',isSi?'පරීක්ෂා කරමින්…':'Checking…');
  updateUiText('appUpdateStatus',isSi?'නිල release එක පරීක්ෂා කරමින්…':'Checking the official GitHub release…');
  updateUiText('appUpdatePublishedAt','');updateUiText('appUpdateReleaseNotes','');
@@ -3086,7 +3101,7 @@ async function checkForAppUpdates(manual=true){
    updateUiText('appUpdateLatestVersion',isSi?'තවම නැහැ':'No release');
    updateUiText('appUpdateStatus',isSi?'Admin විසින් තවමත් public update එකක් නිකුත් කර නැහැ.':'No public update has been released by Admin yet.');
    updateUiText('appUpdateReleaseNotes',isSi?'නව update එකක් publish කළ පසු මෙතැන පෙන්වයි.':'A newly published release will appear here.');
-   if(badge)badge.textContent='NO RELEASE';
+   setSalaryProUpdateBadge('noRelease');
    window.SalaryProDiagnostics?.record('info','app.update.check.succeeded',{operation:'check',result:'no_release'});
    return;
   }
@@ -3105,20 +3120,20 @@ async function checkForAppUpdates(manual=true){
   updateUiText('appUpdateReleaseNotes',String(release.body||'No release notes were provided.').slice(0,9000));
   if(pageUrl&&releaseLink){releaseLink.href=pageUrl;releaseLink.classList.remove('hidden')}
   if(cmp>0){
-   if(badge)badge.textContent=apk?'UPDATE AVAILABLE':'APK MISSING';
+   setSalaryProUpdateBadge(apk?'updateAvailable':'apkMissing');
    updateUiText('appUpdateStatus',apk?(nativeUpdateReady?(isSi?'තහවුරු කළ update එකක් තිබෙනවා. Backup එකක් ගෙන Download & Install ඔබන්න.':'A verified update is available. Back up your data, then tap Download & Install.'):(isSi?'අලුත් version එකක් තිබෙනවා. Backup එකක් ගෙන APK එක බාගන්න.':'A newer version is available. Back up your data before downloading the APK.')):(isSi?'අලුත් version එකක් නිකුත් කරලා, නමුත් APK එක attach කරලා නැහැ.':'A newer version is published, but the APK file is not attached yet.'));
    if(nativeUpdateReady)setAppUpdateActionVisibility('appUpdateInstallButton',true);
    else if(apk&&download){download.href=trustedReleaseUrl(apk.browser_download_url);download.classList.remove('hidden')}
   }else if(cmp===0){
-   if(badge)badge.textContent='UP TO DATE';
+   setSalaryProUpdateBadge('upToDate');
    updateUiText('appUpdateStatus',isSi?'ඔබ භාවිතා කරන්නේ නවතම version එකයි.':'You are using the latest published version.');
   }else{
-   if(badge)badge.textContent='CHECK RELEASE';
+   setSalaryProUpdateBadge('checkRelease');
    updateUiText('appUpdateStatus',isSi?'ඔබගේ App version එක latest release එකට වඩා අලුත්.':'Your installed app version is newer than the latest published release.');
   }
   window.SalaryProDiagnostics?.record('info','app.update.check.succeeded',{operation:'check',result:cmp>0?'update_available':cmp===0?'up_to_date':'installed_newer',appVersion:current});
  }catch(error){
-  if(badge)badge.textContent='CHECK FAILED';
+  setSalaryProUpdateBadge('checkFailed');
   updateUiText('appUpdateStatus',(isSi?'Update පරීක්ෂා කිරීම අසාර්ථකයි: ':'Could not check for updates: ')+(error?.message||'Unknown error'));
   window.SalaryProDiagnostics?.recordError('app.update.check.failed',error,{operation:'check'});
  }finally{
@@ -3543,7 +3558,8 @@ function toggleLang(){
  lang=lang==='en'?'si':'en';
  try{localStorage.setItem('salaryProLanguage',lang)}catch(e){}
  applyLanguage();
- window.SalaryProI18n?.changeLanguage(lang);
+ const languageChange=window.SalaryProI18n?.changeLanguage(lang);
+ languageChange?.then?.(()=>renderSalaryProUpdateBadge());
  if(typeof updateOnboardingProgressLabel==='function')updateOnboardingProgressLabel();
  renderAppPreferences();
  renderAttendanceCalendar(month());
@@ -3552,8 +3568,8 @@ window.toggleLang=toggleLang;
 try{lang=localStorage.getItem('salaryProLanguage')==='si'?'si':'en'}catch(e){lang='en'}
 if(document.readyState==='loading'){
  document.addEventListener('DOMContentLoaded',applyLanguage,{once:true});
- document.addEventListener('DOMContentLoaded',()=>window.SalaryProI18n?.changeLanguage(lang),{once:true});
-}else{applyLanguage();window.SalaryProI18n?.changeLanguage(lang);}
+ document.addEventListener('DOMContentLoaded',()=>window.SalaryProI18n?.changeLanguage(lang)?.then?.(()=>renderSalaryProUpdateBadge()),{once:true});
+}else{applyLanguage();window.SalaryProI18n?.changeLanguage(lang)?.then?.(()=>renderSalaryProUpdateBadge());}
 function downloadRawRecovery(){const raw=localStorage.getItem('salaryProRecoveryRaw');if(!raw)return alert('No raw recovery copy is available in this browser.');downloadBlob(new Blob([raw],{type:'application/octet-stream'}),'salary-pro-raw-recovery.txt')}
 async function backup(){
  try{
