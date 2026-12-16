@@ -51,7 +51,7 @@ assert.match(settingsMarkup, /id="hapticFeedbackToggle"/, 'Appearance settings m
 assert.match(settingsMarkup, /id="confirmDeleteToggle"/, 'Data settings must include delete confirmation preference');
 assert.match(html, /function renderAppPreferences\(\)/, 'App preferences renderer must exist');
 assert.match(html, /function setAppPreference\(name,enabled\)/, 'App preferences must be persisted');
-assert.match(html, /salaryProConfirmDelete.*confirm\('Delete this record\?'\)/, 'Delete confirmation preference must control attendance record deletion');
+assert.match(html, /salaryProConfirmDelete.*confirm\(tr\('attendance\.validation\.deleteConfirm','Delete this record\?'\)\)/, 'Delete confirmation preference must control attendance record deletion with a localized message');
 assert.match(html, /salaryProReducedMotion/, 'Reduced motion preference must be persisted');
 assert.match(html, /navigator\.vibrate\(8\)/, 'Haptic feedback must be supported on compatible devices');
 assert.match(html, /function saveCalendarWeekStart\(value\)/, 'Calendar week-start preference handler must exist');
