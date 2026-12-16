@@ -1,8 +1,8 @@
 {
   "name": "salary-pro-ultimate",
-  "version": "3.6.57",
+  "version": "3.6.58",
   "private": true,
-  "description": "Salary Pro Ultimate V3.6.57 - restore resilient local startup and offline UI assets",
+  "description": "Salary Pro Ultimate V3.6.58 - focused Android startup recovery with Admin access preserved",
   "scripts": {
     "cap:sync": "cap sync",
     "android": "cap open android",
