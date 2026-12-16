@@ -408,7 +408,10 @@
     installResearchReference();
     Promise.all([
       fetch(DATA_URL,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('Legacy profile fallback unavailable: '+r.status);return r.json();}),
-      window.SalaryProRailwaySalaryTools?.loadDatabase?.()
+      Promise.resolve().then(()=>window.SalaryProRailwaySalaryTools?.loadDatabase?.()).catch(error=>{
+        console.warn('Canonical Railway Research Database unavailable; using the legacy profile reference.',error);
+        return null;
+      })
     ]).then(([legacy,master])=>{
       if(!legacy||!Array.isArray(legacy.designations))throw new Error('Legacy profile fallback is invalid.');
       if(master&&master.version==='1.2.3'&&Array.isArray(master.designations)&&master.designations.length===94){
