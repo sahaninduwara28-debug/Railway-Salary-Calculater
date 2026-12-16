@@ -57,6 +57,11 @@ assert.ok(loader.includes('DecompressionStream'));
 assert.ok(loader.includes('railway_reference.loader.failed'));
 assert.ok(bridge.includes('handleSallyQuery'));
 assert.ok(integration.includes('installResearchReference'));
+assert.match(integration,/buildProfileDataFromCanonical/);
+assert.match(integration,/master\.designations\.length===94/);
+assert.match(integration,/salaryMappingStatus/);
+assert.match(integration,/railway_profile\.canonical_master_loaded/);
+
 for (const asset of [
  './railway-research-reference.js',
  './railway-research-reference-bridge.js',
