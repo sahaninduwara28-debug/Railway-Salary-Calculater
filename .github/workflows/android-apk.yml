@@ -53,6 +53,7 @@ on:
       - fix/profile-save-durability-v3.6.46
       - feature/back-navigation-roadmap-labs-v3.6.47
       - feature/research-centre-full-integration-v1.2.3
+      - feature/bilingual-engine-i18next
 
 jobs:
   build:
@@ -79,6 +80,8 @@ jobs:
 
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Build local offline i18next runtime
+        run: npm run build:i18n
       - name: Confirm pinned Capacitor Local Notifications version
         run: npm ls --depth=0 @capacitor/local-notifications
       - name: Read Salary Pro app version
@@ -186,6 +189,8 @@ jobs:
         run: python3 scripts/test-android-scheduled-alerting.py
       - name: Run scheduled default-sound A/B probe regression tests
         run: python3 scripts/test-android-notification-default-sound-probe.py
+      - name: Run offline bilingual engine regression tests
+        run: npm run test:i18n
       - name: Run V3.6.1 hybrid UI and navigation regression tests
         run: node scripts/test-v360-ui.js
 
