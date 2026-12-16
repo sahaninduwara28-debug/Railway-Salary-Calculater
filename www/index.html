@@ -4884,20 +4884,24 @@ async function saveMasterPassword(){
  }catch(e){status.textContent=e.message;}
 }
 async function completeAppStartup(){
+ const startupUiStartedAt=Date.now();
  appReady=true;window.dispatchEvent(new Event('salarypro:state-ready'));beginProfileStartupAuthWait();buildSettings();loadProfile();startPremiumOnboarding();render();renderPaysheets();renderLockSettings();renderSecurityPreferences();renderSyncSettings();renderCloudConsent();if(user)adoptGoogle();
 
  if(startupDataError){const w=document.getElementById('startupWarning'),t=document.getElementById('startupWarningText');if(w)w.classList.remove('hidden');if(t)t.textContent=startupDataError;}
  loadNotificationSettings();renderSecurityPreferences();if(user)refreshVaultTotpRecoveryStatus();
  if(localStorage.getItem('salaryProVaultEnabled')==='1')scheduleVaultAutoLock();
  if(isAppLockEnabled()&&!lockOverlay.classList.contains('hidden')&&getBio())scheduleBiometricAutoUnlock(350);
- await refreshNotificationScheduleOnStartup();
+ const notificationRefreshStartedAt=Date.now();
+ Promise.resolve().then(()=>refreshNotificationScheduleOnStartup()).then(()=>window.SalaryProDiagnostics?.record('info','app.startup.notification_refresh.completed',{durationMs:Date.now()-notificationRefreshStartedAt})).catch(error=>{console.warn('Background notification refresh failed:',error);window.SalaryProDiagnostics?.recordError('app.startup.notification_refresh.failed',error,{operation:'background_startup_refresh'});});
  if(isNativeSalaryProAndroid())Promise.resolve().then(()=>ensureSalaryProUpdatePushSubscription(false)).catch(error=>{console.warn('Salary Pro release push subscription will retry next startup:',error);window.SalaryProDiagnostics?.recordError('app.update.push.subscription_failed',error,{operation:'startup_subscription'});});
  const appShell=document.getElementById('appShell');
  const bootGate=document.getElementById('appBootGate');
  const lockPending=isAppLockEnabled()&&!lockOverlay.classList.contains('hidden');
- if(profileStartupAuthWait&&!authStateInitialized){if(appShell)appShell.style.visibility='hidden';if(bootGate)bootGate.style.display='flex';}
- else{if(appShell)appShell.style.visibility=lockPending?'hidden':'visible';if(bootGate)bootGate.style.display='none';}
- window.SalaryProDiagnostics?.record('info','app.startup.completed',{phase:'completeAppStartup',waitingForAuth:profileStartupAuthWait});
+ // Auth restoration continues in the background; enforceProfile keeps the profile gate hidden until auth settles.
+ if(appShell)appShell.style.visibility=lockPending?'hidden':'visible';
+ if(bootGate)bootGate.style.display='none';
+ window.SalaryProDiagnostics?.record('info','app.startup.ui_ready',{phase:'completeAppStartup',durationMs:Date.now()-startupUiStartedAt,waitingForAuth:profileStartupAuthWait,authStateInitialized});
+ window.SalaryProDiagnostics?.record('info','app.startup.completed',{phase:'completeAppStartup',waitingForAuth:profileStartupAuthWait,notificationRefresh:'background'});
 }
 async function startApp(){
  // Start local/offline features first. Network SDK loading must never block
