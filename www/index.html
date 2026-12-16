@@ -3591,13 +3591,13 @@ function applyLanguage(root=document.body){
    });
   }else{
    const legacy=window.SalaryProI18n?.legacyDictionary?.('si')||{},target={...SI_TEXT,...legacy};
-   const translate=value=>{const key=String(value??'').trim().replace(/\\s+/g,' ');return Object.prototype.hasOwnProperty.call(target,key)?target[key]:undefined;};
+   const translate=value=>{const key=String(value??'').trim().replace(/\s+/g,' ');return Object.prototype.hasOwnProperty.call(target,key)?target[key]:undefined;};
    nodes.forEach(node=>{
     const parent=node.parentElement;
     if(!parent||['SCRIPT','STYLE','TEXTAREA','INPUT'].includes(parent.tagName)||parent.closest('[data-i18n-dynamic="true"], [data-i18n]'))return;
     if(!LANG_NODE_ORIGINAL.has(node))LANG_NODE_ORIGINAL.set(node,node.nodeValue);
     const original=LANG_NODE_ORIGINAL.get(node),translated=translate(original);
-    if(translated!==undefined){const leading=original.match(/^\\s*/)?.[0]||'',trailing=original.match(/\\s*$/)?.[0]||'',next=leading+translated+trailing;if(node.nodeValue!==next)node.nodeValue=next;}
+    if(translated!==undefined){const leading=original.match(/^\s*/)?.[0]||'',trailing=original.match(/\s*$/)?.[0]||'',next=leading+translated+trailing;if(node.nodeValue!==next)node.nodeValue=next;}
    });
    elements.forEach(el=>attrs.forEach(attr=>{
     if(!el.hasAttribute(attr)||el.matches?.('[data-i18n], [data-i18n-placeholder], [data-i18n-title], [data-i18n-aria-label]'))return;
