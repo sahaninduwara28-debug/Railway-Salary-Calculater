@@ -733,5 +733,13 @@
   "Jina Reader": "Jina Reader",
   "(Schedule II salary ÷ {{denominator}}) × {{factor}}": "(Schedule II වැටුප ÷ {{denominator}}) × {{factor}}",
   "Schedule II salary ÷ {{denominator}}": "Schedule II වැටුප ÷ {{denominator}}",
-  "{{count}} official source(s) saved ·": "{{count}} නිල මූලාශ්‍ර සුරැකිනි ·"
+  "{{count}} official source(s) saved ·": "{{count}} නිල මූලාශ්‍ර සුරැකිනි ·",
+  "Confirm that paragraph 5.4 applies to this officer and that no other institution-approved hourly method is in force.": "මෙම නිලධාරියාට 5.4 ඡේදය අදාළ බවත් වෙනත් ආයතනිකව අනුමත පැයක ක්‍රමයක් ක්‍රියාත්මක නොවන බවත් තහවුරු කරන්න.",
+  "Enter the applicable consolidated monthly salary, excluding COLA.": "COLA හැර අදාළ ඒකාබද්ධ මාසික වැටුප ඇතුළත් කරන්න.",
+  "Confirm the last payable hourly charge from the existing written approval / pay record.": "පවතින ලිඛිත අනුමැතිය / ගෙවීම් වාර්තාවෙන් අවසන් ගෙවිය හැකි පැයක ගාස්තුව තහවුරු කරන්න.",
+  "Enter the actual last-approved hourly amount from the pay record.": "ගෙවීම් වාර්තාවේ ඇති අවසන් අනුමත පැයක මුදල ඇතුළත් කරන්න.",
+  "Check service conditions": "සේවා කොන්දේසි පරීක්ෂා කරන්න",
+  "Allow Sally to check approved official Railway / Transport / Public Administration sources about once every 24 hours when the app is opened or active, and save public extracts on this device? It will not run continuously while the app is closed. No Salary Pro records are sent.": "යෙදුම විවෘත කරන විට හෝ සක්‍රියව පවතින විට සෑම පැය 24කට පමණ වරක් අනුමත දුම්රිය / ප්‍රවාහන / රාජ්‍ය පරිපාලන නිල මූලාශ්‍ර පරීක්ෂා කර පොදු ලේඛන කොටස් මෙම උපාංගයේ සුරැකීමට Sallyට අවසර දෙන්නද? යෙදුම වසා ඇති විට එය අඛණ්ඩව ක්‍රියාත්මක නොවේ. Salary Pro වාර්තා කිසිවක් යවන්නේ නැත.",
+  "Automatic official-source learning enabled. Starting first update…": "නිල මූලාශ්‍රවලින් ස්වයංක්‍රීය දැනුම් ඉගෙනීම සක්‍රියයි. පළමු යාවත්කාලීනය ආරම්භ කරමින්…",
+  "Open the original official pages directly.": "මුල් නිල වෙබ් පිටු සෘජුවම විවෘත කරන්න."
 }
