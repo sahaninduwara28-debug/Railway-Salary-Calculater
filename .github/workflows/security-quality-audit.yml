@@ -1,0 +1,132 @@
+name: Security and Quality Audit
+
+on:
+  push:
+    branches:
+      - feature/security-testing-build-930
+  pull_request:
+    branches:
+      - feature/security-testing-build-930
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  regression-tests:
+    name: Security and critical regression tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Check Firestore security policy invariants
+        run: node scripts/test-firestore-security-rules.js
+
+      - name: Check Cloud Sync consent and Sally privacy
+        run: node scripts/test-cloud-consent.js
+
+      - name: Check encrypted backup restore safety
+        run: node scripts/test-vault-restore.js
+
+      - name: Check encrypted durable-save safety
+        run: node scripts/test-vault-durable-save.js
+
+      - name: Check biometric, App Lock and Android security lifecycle
+        run: node scripts/test-salary-pro-security-lifecycle.js
+
+      - name: Check Android FLAG_SECURE hardening
+        run: python3 scripts/test-android-security-hardening.py
+
+      - name: Check account deletion protections
+        run: node scripts/test-account-deletion.js
+
+      - name: Check Google sign-in scopes
+        run: node scripts/test-google-login-scopes.js
+
+      - name: Check offline-first startup
+        run: node scripts/test-offline-startup.js
+
+      - name: Check privacy-safe diagnostics
+        run: node scripts/test-developer-diagnostics.js
+
+      - name: Check NIC profile parsing
+        run: node scripts/test-profile-nic-autofill.js
+
+      - name: Check salary calculation regression
+        run: node scripts/test-salary-calculations.js
+
+  dependency-audit:
+    name: Dependency vulnerability baseline
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Generate a temporary dependency lock for audit
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Report production dependency advisories
+        continue-on-error: true
+        run: npm audit --omit=dev --audit-level=high
+
+  semgrep-baseline:
+    name: Semgrep source and secret-pattern scan
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Install Semgrep Community Edition
+        run: python -m pip install --disable-pip-version-check semgrep
+
+      - name: Scan JavaScript and secret patterns
+        run: |
+          semgrep scan \
+            --config p/javascript \
+            --config p/secrets \
+            --metrics=off \
+            --quiet \
+            --json \
+            --output /tmp/semgrep-results.json \
+            --exclude 'www/i18n.js' \
+            --exclude 'www/native-auth.js' \
+            --exclude 'android/**' \
+            .
+          python - <<'PY'
+          import json
+          from collections import Counter
+          from pathlib import Path
+
+          report = json.loads(Path('/tmp/semgrep-results.json').read_text(encoding='utf-8'))
+          findings = report.get('results', [])
+          severities = Counter(
+              (finding.get('extra', {}).get('severity') or 'UNKNOWN').upper()
+              for finding in findings
+          )
+          print('Semgrep findings:', len(findings))
+          for severity, count in sorted(severities.items()):
+              print(f'{severity}: {count}')
+          print('Detailed source excerpts are intentionally not printed to public CI logs.')
+          PY
