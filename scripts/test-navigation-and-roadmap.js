@@ -94,6 +94,16 @@ test('2027 holiday module is offline-pack driven and exports an ICS calendar',()
  assert.match(calendar,/holidayCalendarFilter/);
  assert.match(calendar,/subject to variation/i);
 });
+test('Career Hub exposes historical roles and 2024 staffing from the canonical database',()=>{
+ assert.match(roadmapApp,/SalaryProRailwaySalaryTools/);
+ assert.match(roadmapApp,/historical_role_register/);
+ assert.match(roadmapApp,/staffing_snapshot_2024_12_31/);
+ assert.match(roadmapApp,/Historical evidence/);
+ assert.match(roadmapApp,/Historical headcount/);
+ assert.match(pagesHtml,/value=\"historical\"/);
+ assert.match(pagesHtml,/value=\"staffing\"/);
+});
+
 test('Career Research package preserves partial/pending statuses and no payroll authority',()=>{
  assert.equal(careerData.version,'1.2.3');
  assert.equal(careerData.production_ready,false);
