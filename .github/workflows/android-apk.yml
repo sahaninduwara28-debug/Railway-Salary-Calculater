@@ -87,6 +87,8 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Build local offline i18next runtime
         run: npm run build:i18n
+      - name: Build local offline CSS and chart assets
+        run: npm run build:offline-assets
       - name: Confirm pinned Capacitor Local Notifications version
         run: npm ls --depth=0 @capacitor/local-notifications
       - name: Read Salary Pro app version
