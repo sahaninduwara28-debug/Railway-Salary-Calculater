@@ -82,7 +82,49 @@ function loadVault(fakeIndexedDB) {
   return { vault: sandbox.window.SalaryProVault, values };
 }
 
+async function verifyStartupFallback(markerValue) {
+  let completed = false;
+  let vaultDialogShown = false;
+  const status = { textContent: '' };
+  const dialog = { open: false, showModal() { this.open = true; vaultDialogShown = true; } };
+  const sandbox = {
+    window: {
+      SalaryProVault: { isEnabled: async () => { throw new Error('IndexedDB probe failed'); } },
+      SalaryProDiagnostics: { record() {}, recordError() {} }
+    },
+    localStorage: { getItem(key) { return key === 'salaryProVaultEnabled' ? markerValue : null; } },
+    document: {
+      querySelector() { return null; },
+      getElementById(id) { return id === 'vaultUnlockDialog' ? dialog : id === 'vaultUnlockStatus' ? status : null; }
+    },
+    completeAppStartup: async () => { completed = true; },
+    loadFirebase: async () => true,
+    showStartupStorageRecovery() { throw new Error('Unexpected startup recovery gate'); },
+    startupDataError: '',
+    vaultBootPending: false,
+    console,
+    Promise,
+    setTimeout,
+    clearTimeout
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(startup + '\\nglobalThis.__startApp = startApp;', sandbox);
+  await sandbox.__startApp();
+  return { completed, vaultDialogShown, status: status.textContent };
+}
+
 async function main() {
+  const legacyFallback = await verifyStartupFallback(null);
+  assert.equal(legacyFallback.completed, true,
+    'an IndexedDB probe failure without a vault marker must still open the existing local app');
+  assert.equal(legacyFallback.vaultDialogShown, false,
+    'legacy local startup must not show the encrypted vault unlock dialog');
+  const protectedVault = await verifyStartupFallback('1');
+  assert.equal(protectedVault.completed, false,
+    'an IndexedDB probe failure with a vault marker must not bypass encryption');
+  assert.equal(protectedVault.vaultDialogShown, true,
+    'a marked encrypted vault must remain locked and show its unlock dialog');
+  assert.match(protectedVault.status, /could not be checked safely/);
   const blocked = loadVault({
     open() {
       const request = {};
