@@ -94,23 +94,33 @@ async function main() {
 
   const saved = loadVault({
     open() {
-      const readRequest = {};
       const db = {
         objectStoreNames: { contains() { return true; } },
-        transaction() { return { objectStore() { return { get() { return readRequest; } }; } }; },
+        transaction() {
+          return {
+            objectStore() {
+              return {
+                get() {
+                  const readRequest = {};
+                  setTimeout(() => {
+                    readRequest.result = { format: 'salarypro-vault-v1' };
+                    readRequest.onsuccess?.();
+                  }, 0);
+                  return readRequest;
+                }
+              };
+            }
+          };
+        },
         close() {}
       };
       const openRequest = { result: db };
-      setTimeout(() => {
-        readRequest.result = { format: 'salarypro-vault-v1' };
-        readRequest.onsuccess?.();
-        openRequest.onsuccess?.();
-      }, 0);
+      setTimeout(() => openRequest.onsuccess?.(), 0);
       return openRequest;
     }
   });
-  // Open success must be delivered before its transaction read is used.
-  await assert.rejects(saved.vault.isEnabled(), /read did not finish in time|did not respond in time/);
+  assert.equal(await saved.vault.isEnabled(), true, 'a valid encrypted envelope must still be detected');
+  assert.equal(saved.values.get('salaryProVaultEnabled'), '1', 'the secure-vault marker must be preserved');
   process.stdout.write('PASS blocked/open/read IndexedDB operations fail within bounded time\n');
   process.stdout.write('PASS a timed-out read closes its database connection\n');
   process.stdout.write('PASS startup never bypasses an uncertain encrypted-vault state\n');
