@@ -96,8 +96,12 @@ async function main() {
     'The calendar and live clock must use the selected app language locale.');
   assert.ok(html.includes('SalaryProI18n?.changeLanguage(lang)'),
     'The existing language toggle must update the i18next runtime.');
-  assert.match(html, /function updateUiText\(id,value\)[\s\S]*?removeAttribute\('data-i18n'\)/,
-    'Dynamic update status and release-note values must not be overwritten by the initial static translation.');
+  assert.match(html, /function updateUiText\(id,value\)[\s\S]*?removeAttribute\('data-i18n'\)[\s\S]*?setAttribute\('data-i18n-dynamic','true'\)/,
+    'Dynamic update status and release-note values must not be overwritten by the static translation layer.');
+  assert.ok(html.includes("node.parentElement?.closest?.('[data-i18n-dynamic=\"true\"]')"),
+    'The legacy English text restoration must leave dynamic update values untouched.');
+  assert.ok(html.includes("parent.closest('[data-i18n-dynamic=\"true\"]')"),
+    'The legacy Sinhala text walker must leave dynamic update values untouched.');
 
   const locale = new Intl.NumberFormat('si-LK').format(12345);
   assert.ok(locale.length > 0, 'The runtime must support locale-aware number formatting.');
