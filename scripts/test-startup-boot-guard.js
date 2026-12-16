@@ -24,7 +24,7 @@ for (const scriptPath of [
   const count = app.split('<script src="' + scriptPath + '"').length - 1;
   assert.equal(count, 1, 'App module must be loaded exactly once: ' + scriptPath);
 }
-assert.match(app, /application-version" content="3\.6\.57"/, 'HTML metadata must match package version');
+assert.match(app, /application-version" content="3\.6\.58"/, 'HTML metadata must match package version');
 assert.match(app, /Object\.assign\(window,\{[\s\S]*?onboardingShowStep[\s\S]*?finishPremiumOnboarding[\s\S]*?showLegalDocument[\s\S]*?\}\)/, 'onboarding inline handlers must be exposed on window for Android WebView');
 assert.match(vaultSource, /DB_OPEN_TIMEOUT_MS\s*=\s*\d+/);
 assert.match(vaultSource, /DB_READ_TIMEOUT_MS\s*=\s*\d+/);
