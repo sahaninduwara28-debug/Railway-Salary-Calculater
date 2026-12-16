@@ -94,6 +94,11 @@ function bodyOf(source, start, end) {
   assert.ok(aiImportAt > authListenerAt, 'Sally AI import must not delay initial Auth restoration');
   assert.ok(appCheckImportAt > authListenerAt, 'App Check import must not delay initial Auth restoration');
   assert.ok(appCheckTokenAt > authListenerAt, 'Native App Check token acquisition must not delay initial Auth restoration');
+  assert.match(html, /let profileStartupAuthOfflineFallback=false/);
+  assert.match(html, /reason==='auth-timeout-offline-fallback'\)profileStartupAuthOfflineFallback=true/);
+  assert.match(html, /!profileStartupAuthOfflineFallback&&\(typeof user/);
+  assert.match(firebaseBootstrap, /firebaseOptionalServicesReady=false/);
+  assert.match(firebaseBootstrap, /firebaseOptionalServicesReady=true;if\(user&&isCloudConsentAccepted\(\)\)queueCloudSync\(\)/);
 
   assert.match(profileModule, /if\(!data\)return \{\}/);
   assert.match(profileModule, /function hydrateFromCurrentState\(prefix\)/);
@@ -108,6 +113,7 @@ function bodyOf(source, start, end) {
   console.log('PASS: encrypted profile save awaits durable IndexedDB confirmation');
   console.log('PASS: Google account photo URL is retained in the saved profile');
   console.log('PASS: Firebase Auth listener starts before optional App Check and Sally AI initialization');
+  console.log('PASS: late Auth callbacks after offline fallback cannot auto-dismiss Profile Gate');
   console.log('PASS: Railway selectors re-hydrate after vault restore and Profile Gate refresh');
   console.log('PASS: early/unready Railway selector capture cannot blank saved employment details');
   console.log('PASS: Salary Scale Finder supports exact Profile ID/name bridge and auto-loads saved designation');
