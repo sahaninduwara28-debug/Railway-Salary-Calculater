@@ -84,6 +84,17 @@ function bodyOf(source, start, end) {
   assert.match(saveProfile, /if\(!p\.photo&&user&&user\.photoURL\)p\.photo=user\.photoURL/);
   assert.match(saveGate, /if\(!p\.photo&&user&&user\.photoURL\)p\.photo=user\.photoURL/);
 
+  // Firebase Auth restoration must be independent from slow optional AI/App Check setup.
+  const firebaseBootstrap = bodyOf(html, 'async function loadFirebase(){', 'async function retrySallyAppCheckForCloudAI');
+  const authListenerAt = firebaseBootstrap.indexOf('authMod.onAuthStateChanged(auth');
+  const aiImportAt = firebaseBootstrap.indexOf("import('https://www.gstatic.com/firebasejs/12.8.0/firebase-ai.js')");
+  const appCheckImportAt = firebaseBootstrap.indexOf("import('https://www.gstatic.com/firebasejs/12.8.0/firebase-app-check.js')");
+  const appCheckTokenAt = firebaseBootstrap.indexOf('window.FirebaseAppCheck.getToken({forceRefresh:true})');
+  assert.ok(authListenerAt >= 0, 'Initial Firebase Auth listener must be registered');
+  assert.ok(aiImportAt > authListenerAt, 'Sally AI import must not delay initial Auth restoration');
+  assert.ok(appCheckImportAt > authListenerAt, 'App Check import must not delay initial Auth restoration');
+  assert.ok(appCheckTokenAt > authListenerAt, 'Native App Check token acquisition must not delay initial Auth restoration');
+
   assert.match(profileModule, /if\(!data\)return \{\}/);
   assert.match(profileModule, /function hydrateFromCurrentState\(prefix\)/);
   assert.match(profileModule, /ready:false,hydrate,hydrateFromCurrentState,capture/);
@@ -96,6 +107,7 @@ function bodyOf(source, start, end) {
   console.log('PASS: local profile save is read back and verified');
   console.log('PASS: encrypted profile save awaits durable IndexedDB confirmation');
   console.log('PASS: Google account photo URL is retained in the saved profile');
+  console.log('PASS: Firebase Auth listener starts before optional App Check and Sally AI initialization');
   console.log('PASS: Railway selectors re-hydrate after vault restore and Profile Gate refresh');
   console.log('PASS: early/unready Railway selector capture cannot blank saved employment details');
   console.log('PASS: Salary Scale Finder supports exact Profile ID/name bridge and auto-loads saved designation');
