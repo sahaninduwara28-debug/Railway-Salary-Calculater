@@ -136,5 +136,8 @@
       "diagnosticRestricted": "Restricted developer area. Diagnostic records stay on this device until you export and share them."
     },
     "heroDesc": "Manage your salary, privacy and app preferences"
+  },
+  "about": {
+    "openSourceLicense": "Open-source license: i18next"
   }
 }
