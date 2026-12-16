@@ -153,3 +153,27 @@ jobs:
               )
           print('Source excerpts and matched values are intentionally not printed to public CI logs.')
           PY
+
+  firestore-emulator:
+    name: Firestore Security Rules Emulator tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: Cache Firebase Emulator binaries
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-firestore-emulator-${{ runner.os }}-v1
+
+      - name: Install test dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Run real Firestore Rules Emulator tests
+        run: npm run test:firestore-emulator

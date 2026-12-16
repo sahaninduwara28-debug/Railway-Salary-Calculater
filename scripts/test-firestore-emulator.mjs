@@ -1,0 +1,174 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import {
+  initializeTestEnvironment,
+  assertSucceeds,
+  assertFails
+} from '@firebase/rules-unit-testing';
+import {
+  doc,
+  setDoc,
+  getDoc,
+  updateDoc,
+  deleteDoc,
+  serverTimestamp
+} from 'firebase/firestore';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const projectId = 'demo-salary-pro-rules-tests';
+const rules = fs.readFileSync(path.join(__dirname, '..', 'firestore.rules'), 'utf8');
+const adminUid = '1X8eXTwV5Aa1JX8EzgOYdbF7Gpr2';
+const dayKey = '2026-12-16';
+
+let passed = 0;
+let environment;
+
+async function check(name, expected, operation) {
+  try {
+    const promise = operation();
+    if (expected === 'allow') await assertSucceeds(promise);
+    else await assertFails(promise);
+    passed += 1;
+    console.log('PASS ' + name);
+  } catch (error) {
+    console.error('FAIL ' + name + ': ' + (error?.message || error));
+    throw error;
+  }
+}
+
+function validConsent(uid) {
+  return {
+    accepted: true,
+    version: 'salarypro-cloud-consent-v1',
+    userUid: uid,
+    acceptedAt: '2026-12-16T00:00:00.000Z'
+  };
+}
+
+function usageRecord(extra = {}) {
+  return {
+    dayKey,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+    totalRequests: 1,
+    successCount: 1,
+    errorCount: 0,
+    totalLatencyMs: 125,
+    lastLatencyMs: 125,
+    lastSuccess: true,
+    model: 'gemini-3.8-flash',
+    platform: 'android',
+    ...extra
+  };
+}
+
+async function main() {
+  environment = await initializeTestEnvironment({
+    projectId,
+    firestore: {
+      host: '127.0.0.1',
+      port: 8080,
+      rules
+    }
+  });
+
+  await environment.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'users', 'alice'), { displayName: 'Test Alice' });
+    await setDoc(doc(db, 'users', 'bob'), { displayName: 'Test Bob' });
+  });
+
+  const alice = environment.authenticatedContext('alice').firestore();
+  const bob = environment.authenticatedContext('bob').firestore();
+  const admin = environment.authenticatedContext(adminUid).firestore();
+  const guest = environment.unauthenticatedContext().firestore();
+
+  await check('unauthenticated users cannot read user backups', 'deny',
+    () => getDoc(doc(guest, 'users', 'alice')));
+  await check('a user can read their own backup', 'allow',
+    () => getDoc(doc(alice, 'users', 'alice')));
+  await check('a user cannot read another account backup', 'deny',
+    () => getDoc(doc(alice, 'users', 'bob')));
+  await check('admin cannot directly read user backup documents', 'deny',
+    () => getDoc(doc(admin, 'users', 'alice')));
+
+  await check('valid owner-bound cloud consent allows backup creation', 'allow',
+    () => setDoc(doc(alice, 'users', 'alice-new'), {
+      displayName: 'New Alice',
+      privacyConsent: validConsent('alice')
+    }));
+  await check('backup creation without cloud consent is denied', 'deny',
+    () => setDoc(doc(alice, 'users', 'alice-no-consent'), { displayName: 'No consent' }));
+  await check('cloud consent for a different UID is denied', 'deny',
+    () => setDoc(doc(alice, 'users', 'alice-forged-consent'), {
+      displayName: 'Forged',
+      privacyConsent: validConsent('bob')
+    }));
+  await check('withdrawn cloud consent cannot create a backup', 'deny',
+    () => setDoc(doc(alice, 'users', 'alice-withdrawn'), {
+      displayName: 'Withdrawn',
+      privacyConsent: { ...validConsent('alice'), accepted: false }
+    }));
+  await check('a user cannot create a backup under another UID', 'deny',
+    () => setDoc(doc(alice, 'users', 'bob-shadow'), {
+      displayName: 'Shadow',
+      privacyConsent: validConsent('alice')
+    }));
+  await check('a user can delete their own cloud backup', 'allow',
+    () => deleteDoc(doc(alice, 'users', 'alice')));
+  await check('a user cannot delete another account backup', 'deny',
+    () => deleteDoc(doc(alice, 'users', 'bob')));
+
+  const aliceUsage = doc(alice, 'sallyAiUsage', 'alice', 'daily', dayKey);
+  await check('an owner can create privacy-safe Sally usage counters', 'allow',
+    () => setDoc(aliceUsage, usageRecord()));
+  await check('an owner can update counters using the expected increment rules', 'allow',
+    () => updateDoc(aliceUsage, {
+      updatedAt: serverTimestamp(),
+      totalRequests: 2,
+      successCount: 2,
+      errorCount: 0,
+      totalLatencyMs: 250,
+      lastLatencyMs: 125,
+      lastSuccess: true
+    }));
+  await check('a user cannot read Sally usage audit counters', 'deny',
+    () => getDoc(aliceUsage));
+  await check('admin can read privacy-safe Sally usage audit counters', 'allow',
+    () => getDoc(doc(admin, 'sallyAiUsage', 'alice', 'daily', dayKey)));
+  await check('Sally usage records cannot contain salary fields', 'deny',
+    () => setDoc(doc(alice, 'sallyAiUsage', 'alice', 'daily', '2026-12-15'),
+      usageRecord({ dayKey: '2026-12-15', salary: 123456 })));
+  await check('one account cannot write another account Sally counters', 'deny',
+    () => setDoc(doc(alice, 'sallyAiUsage', 'bob', 'daily', dayKey), usageRecord()));
+
+  for (const collection of [
+    'vaultOtp',
+    'vaultRecoveryTokens',
+    'vaultTotpFactors',
+    'vaultRecoverySettings',
+    'vaultTotpEnrollments',
+    'calendarTokens',
+    'adminVaultAudit'
+  ]) {
+    await check(collection + ' remains inaccessible to normal users', 'deny',
+      () => setDoc(doc(alice, collection, 'test-record'), { value: 'synthetic' }));
+    await check(collection + ' remains inaccessible to admin clients', 'deny',
+      () => getDoc(doc(admin, collection, 'test-record')));
+  }
+
+  console.log('PASS all ' + passed + ' Firestore Security Rules Emulator checks.');
+  assert.ok(passed >= 25, 'Expected the full Firestore rules test suite to run.');
+}
+
+main()
+  .catch(error => {
+    console.error(error);
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    if (environment) await environment.cleanup();
+  });

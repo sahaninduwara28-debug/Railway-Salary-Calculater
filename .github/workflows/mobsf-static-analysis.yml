@@ -1,0 +1,117 @@
+name: MobSF APK Static Security Scan
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: "Successful Android build run ID containing the APK artifact"
+        required: true
+        type: string
+        default: "49830524664"
+      artifact_name:
+        description: "Exact GitHub Actions artifact name"
+        required: true
+        type: string
+        default: "Salary-Pro-Android-Debug-V3.6.50"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  mobsf-static-scan:
+    name: MobSF static APK analysis
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Validate source Android build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+        run: |
+          set -euo pipefail
+          RUN_JSON="$(gh run view "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" --json conclusion,headBranch,headSha,number)"
+          python3 - "$RUN_JSON" <<'PY'
+          import json, sys
+          run = json.loads(sys.argv[1])
+          allowed = {"stability/build-857-stable", "feature/security-testing-build-930"}
+          if run.get("conclusion") != "success":
+              raise SystemExit("Selected source build must have conclusion=success.")
+          if run.get("headBranch") not in allowed:
+              raise SystemExit("Selected build must come from the verified stable or security-testing branch.")
+          print("Verified successful Android build:", run.get("number"))
+          print("Source branch:", run.get("headBranch"))
+          print("Source commit:", run.get("headSha"))
+          PY
+
+      - name: Download the APK artifact from the selected run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+          ARTIFACT_NAME: ${{ inputs.artifact_name }}
+        run: |
+          set -euo pipefail
+          mkdir -p mobsf-input
+          gh run download "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --name "$ARTIFACT_NAME" --dir mobsf-input
+          mapfile -t APKS < <(find mobsf-input -type f -name '*.apk')
+          if [ "${#APKS[@]}" -ne 1 ]; then
+            echo "Expected exactly one APK in the selected artifact; found ${#APKS[@]}."
+            exit 1
+          fi
+          echo "MOBSF_APK_PATH=${APKS[0]}" >> "$GITHUB_ENV"
+          sha256sum "${APKS[0]}"
+
+      - name: Pull the pinned MobSF release
+        run: docker pull opensecurity/mobile-security-framework-mobsf:v4.7.1
+
+      - name: Start isolated local MobSF scanner
+        env:
+          MOBSF_API_KEY: ${{ github.run_id }}-${{ github.run_attempt }}-${{ github.sha }}
+        run: |
+          set -euo pipefail
+          echo "::add-mask::$MOBSF_API_KEY"
+          docker run --rm -d --name salarypro-mobsf \
+            -p 127.0.0.1:8000:8000 \
+            -e MOBSF_DISABLE_AUTHENTICATION=1 \
+            -e MOBSF_API_KEY="$MOBSF_API_KEY" \
+            opensecurity/mobile-security-framework-mobsf:v4.7.1
+          echo "MOBSF_API_KEY=$MOBSF_API_KEY" >> "$GITHUB_ENV"
+          for attempt in $(seq 1 120); do
+            if curl --silent --fail --max-time 3 http://127.0.0.1:8000/ >/dev/null; then
+              echo "MobSF is ready."
+              exit 0
+            fi
+            sleep 5
+          done
+          docker logs salarypro-mobsf
+          echo "MobSF did not become ready."
+          exit 1
+
+      - name: Run static APK analysis
+        run: |
+          set -euo pipefail
+          python3 scripts/run-mobsf-scan.py \
+            --apk "$MOBSF_APK_PATH" \
+            --base-url http://127.0.0.1:8000 \
+            --output-json mobsf-summary.json \
+            --output-md mobsf-summary.md
+          cat mobsf-summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Stop the isolated MobSF container
+        if: always()
+        run: docker rm -f salarypro-mobsf >/dev/null 2>&1 || true
+
+      - name: Upload sanitized scan summary only
+        if: success()
+        uses: actions/upload-artifact@v7
+        with:
+          name: Salary-Pro-MobSF-Sanitized-Summary
+          path: |
+            mobsf-summary.json
+            mobsf-summary.md
+          if-no-files-found: error
+          retention-days: 7
