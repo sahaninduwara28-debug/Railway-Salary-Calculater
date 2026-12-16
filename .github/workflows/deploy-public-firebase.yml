@@ -42,6 +42,8 @@ jobs:
 
       - name: Build offline translation runtime
         run: npm run build:i18n
+      - name: Build local offline CSS and chart assets
+        run: npm run build:offline-assets
 
       - name: Assemble public Firebase Hosting directory
         shell: bash
