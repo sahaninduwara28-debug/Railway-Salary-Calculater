@@ -71,7 +71,6 @@ jobs:
   dependency-audit:
     name: Dependency vulnerability baseline
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -98,14 +97,12 @@ jobs:
           if (!patched) throw new Error('Resolved @grpc/grpc-js is below a security-fixed version.');
           NODE
 
-      - name: Report production dependency advisories
-        continue-on-error: true
+      - name: Fail on high-severity production dependency advisories
         run: npm audit --omit=dev --audit-level=high
 
   semgrep-baseline:
     name: Semgrep source and secret-pattern scan
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
       - name: Checkout
         uses: actions/checkout@v7
