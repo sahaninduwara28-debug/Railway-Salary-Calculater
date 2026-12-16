@@ -94,7 +94,7 @@ function bodyOf(source, start, end) {
     profileStartupAuthOfflineFallback: false
   };
   vm.createContext(photoSandbox);
-  const validatePhoto = vm.runInContext(photoValidation + '\\nprofilePhotoError;', photoSandbox);
+  const validatePhoto = vm.runInContext(photoValidation + '\nprofilePhotoError;', photoSandbox);
   assert.equal(validatePhoto({}), '', 'Google photo is accepted before offline startup fallback');
   photoSandbox.profileStartupAuthOfflineFallback = true;
   assert.match(validatePhoto({}), /Profile photo is required/, 'Late Google photo must not auto-complete the gate after fallback');
