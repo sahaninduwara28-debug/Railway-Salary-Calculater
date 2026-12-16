@@ -101,6 +101,7 @@ async function verifyStartupFallback(markerValue) {
     loadFirebase: async () => true,
     showStartupStorageRecovery() { throw new Error('Unexpected startup recovery gate'); },
     startupDataError: '',
+    startupStorageUnverified: false,
     vaultBootPending: false,
     console,
     Promise,
@@ -110,7 +111,7 @@ async function verifyStartupFallback(markerValue) {
   vm.createContext(sandbox);
   vm.runInContext(startup + '\nglobalThis.__startApp = startApp;', sandbox);
   await sandbox.__startApp();
-  return { completed, vaultDialogShown, status: status.textContent };
+  return { completed, vaultDialogShown, status: status.textContent, startupStorageUnverified: sandbox.startupStorageUnverified, startupDataError: sandbox.startupDataError };
 }
 
 async function main() {
@@ -119,6 +120,9 @@ async function main() {
     'an IndexedDB probe failure without a vault marker must still open the existing local app');
   assert.equal(legacyFallback.vaultDialogShown, false,
     'legacy local startup must not show the encrypted vault unlock dialog');
+  assert.equal(legacyFallback.startupStorageUnverified, true,
+    'the legacy fallback must remain read-only until the secure storage check succeeds');
+  assert.match(legacyFallback.startupDataError, /safe read-only mode/);
   const protectedVault = await verifyStartupFallback('1');
   assert.equal(protectedVault.completed, false,
     'an IndexedDB probe failure with a vault marker must not bypass encryption');
