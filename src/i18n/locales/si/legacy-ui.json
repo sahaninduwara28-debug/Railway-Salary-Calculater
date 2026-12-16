@@ -637,7 +637,7 @@
   "Loaded saved Profile designation:": "සුරැකි පැතිකඩේ තනතුර පූරණය කළා:",
   "paysheet audit": "වැටුප් පත්‍රිකා විගණනය",
   "Loading offline Railway salary reference…": "Offline දුම්රිය වැටුප් යොමු දත්ත පූරණය වෙමින්…",
-  "Offline Research Database v": "Offline Research Database v",
+  "Offline Research Database v": "Offline Research Database අනුවාදය",
   "loaded successfully. Read-only reference mode.": "සාර්ථකව පූරණය විය. කියවීම පමණක් සිදු කරන යොමු මාදිලිය.",
   "Could not load offline salary reference:": "Offline වැටුප් යොමු දත්ත පූරණය කළ නොහැකි විය:",
   "marked dates": "සලකුණු කළ දින",
@@ -729,5 +729,9 @@
   "Chapter VIII 9:2 states an additional day’s pay at 1/30 of monthly salary for a monthly-paid officer who is not a Staff Officer, Field Officer or otherwise OT-ineligible, and was not required by service conditions to work.": "VIII වන පරිච්ඡේදයේ 9:2 අනුව Staff Officer, Field Officer හෝ වෙනත් ආකාරයකින් OT හිමිකම් නොමැති නිලධාරියෙකු නොවන සහ සේවා කොන්දේසි මඟින් රාජකාරි කිරීමට නියම කර නොමැති මාසික වැටුප් ලබන නිලධාරියෙකුට මාසික වැටුපෙන් 1/30ක අමතර දිනක වැටුපක් ලබාදිය හැක.",
   "Monthly-paid officer – choose a concession": "මාසික වැටුප් ලබන නිලධාරියා – සහනයක් තෝරන්න",
   "Chapter VIII 9:2 permits an eligible monthly-paid officer to choose leave in lieu or additional day’s pay at 1/30 of monthly salary. Confirm the classification and conditions before selecting.": "VIII වන පරිච්ඡේදයේ 9:2 අනුව සුදුසුකම් ලත් මාසික වැටුප් ලබන නිලධාරියෙකුට හිලව් නිවාඩු හෝ මාසික වැටුපෙන් 1/30ක අමතර දිනක වැටුපක් තෝරාගත හැක. තෝරාගැනීමට පෙර වර්ගීකරණය සහ කොන්දේසි තහවුරු කරන්න.",
-  "The available information does not establish the applicable public holiday concession.": "ලබාගත හැකි තොරතුරු මඟින් අදාළ පොදු නිවාඩු සහනය තහවුරු කළ නොහැක."
+  "The available information does not establish the applicable public holiday concession.": "ලබාගත හැකි තොරතුරු මඟින් අදාළ පොදු නිවාඩු සහනය තහවුරු කළ නොහැක.",
+  "Jina Reader": "Jina Reader",
+  "(Schedule II salary ÷ {{denominator}}) × {{factor}}": "(Schedule II වැටුප ÷ {{denominator}}) × {{factor}}",
+  "Schedule II salary ÷ {{denominator}}": "Schedule II වැටුප ÷ {{denominator}}",
+  "{{count}} official source(s) saved ·": "{{count}} නිල මූලාශ්‍ර සුරැකිනි ·"
 }
