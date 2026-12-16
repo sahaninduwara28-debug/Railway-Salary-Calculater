@@ -156,7 +156,18 @@
       "signatureConflict": "The APK must be signed with the same Salary Pro signing key. If Android reports a signature conflict, stop and contact the administrator rather than uninstalling the app.",
       "updatesOfflineInfo": "Updates are checked only when you open this page or tap Check for Updates. Salary Pro remains usable offline; update checks need an internet connection."
     },
-    "heroDesc": "Manage your salary, privacy and app preferences"
+    "heroDesc": "Manage your salary, privacy and app preferences",
+    "badges": {
+      "ready": "READY",
+      "offline": "OFFLINE",
+      "checking": "CHECKING…",
+      "noRelease": "NO RELEASE",
+      "updateAvailable": "UPDATE AVAILABLE",
+      "apkMissing": "APK MISSING",
+      "upToDate": "UP TO DATE",
+      "checkRelease": "CHECK RELEASE",
+      "checkFailed": "CHECK FAILED"
+    }
   },
   "about": {
     "openSourceLicense": "Open-source license: i18next"
