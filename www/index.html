@@ -2079,7 +2079,7 @@ body.light #profileGate .profile-gate-step{color:#2565bb}
     <div class="security-card"><div class="flex items-center gap-3 mb-3"><span class="security-symbol">🔑</span><div><b class="text-sm">Authentication</b><p class="subtle text-xs">Manage how you unlock your app</p></div></div><button class="security-action" onclick="setPin()"><span>🔢</span><span class="flex-1 text-left">Set / Change PIN</span><span>›</span></button><button class="security-action" onclick="enableBiometric()"><span>👆</span><span class="flex-1 text-left">Enable Face / Fingerprint</span><span>›</span></button><button class="security-action" onclick="disableBiometric()"><span>🔕</span><span class="flex-1 text-left">Turn Off Biometrics</span><span>›</span></button><button class="security-action" onclick="lockApp()"><span>🔒</span><span class="flex-1 text-left">Lock App Now</span><span>›</span></button></div>
     <div class="security-card"><div class="flex items-center gap-3 mb-2"><span class="security-symbol">📲</span><div class="flex-1"><b class="text-sm">Two-Factor Authentication</b><p class="subtle text-xs">Firebase Identity Platform MFA</p></div></div><div id="otpStatus" class="security-status mb-2">● Checking enrolled factors…</div><div class="security-row mt-2"><div class="flex-1"><b class="text-xs">Allow OTP vault recovery</b><p class="subtle text-[10px]">Enable or disable Email/SMS/Authenticator recovery for this account</p></div><label class="ios-switch"><input id="otpRecoveryToggle" type="checkbox" onchange="setOtpPreference(this.checked)"><span></span></label></div><button class="security-action" onclick="showOtpSetup('authenticator')"><span>🔐</span><span class="flex-1 text-left">Set up Authenticator for sign-in <small class="subtle block">Firebase MFA · Google / Microsoft / Aegis</small></span><span>›</span></button><button class="security-action" onclick="setupVaultTotpRecovery()"><span>🗝️</span><span class="flex-1 text-left">Set up Authenticator for Vault recovery <small class="subtle block" id="vaultTotpRecoveryStatus">Not configured</small></span><span>›</span></button><button class="security-action" onclick="showOtpSetup('sms')"><span>📱</span><span class="flex-1 text-left">Set up SMS verification <small class="subtle block">Firebase multi-factor SMS</small></span><span>›</span></button><div id="otpRecoveryActions"><button class="security-action" onclick="showRecoveryOtp('totp')"><span>🔐</span><span class="flex-1 text-left">Authenticator recovery OTP <small class="subtle block">Current code from your authenticator</small></span><span>›</span></button><button class="security-action" onclick="showRecoveryOtp('email')"><span>✉️</span><span class="flex-1 text-left">Email recovery OTP <small class="subtle block">6-digit one-time code</small></span><span>›</span></button><button class="security-action" onclick="showRecoveryOtp('sms')"><span>💬</span><span class="flex-1 text-left">SMS recovery OTP <small class="subtle block">6-digit one-time code</small></span><span>›</span></button></div><p class="subtle text-xs mt-2">Firebase MFA protects sign-in. A separate Authenticator TOTP, verified Email OTP, or enrolled-phone SMS OTP can verify Vault key recovery. Requires Firebase Identity Platform and deployed recovery functions.</p></div>
     <div class="security-card"><div class="flex items-center gap-3"><span class="security-symbol">🔏</span><div class="flex-1"><b class="text-sm">Master Password & AES-256-GCM</b><p class="subtle text-xs">Encrypted local vault and encrypted cloud backup</p></div></div><div id="encryptionStatus" class="security-status mt-3">● Master Password setup required</div><button class="security-action mt-2" onclick="showEncryptionSetup()"><span>🔐</span><span class="flex-1 text-left">Configure / Change Master Password</span><span>›</span></button></div>
-    <div class="security-card"><b class="text-sm">Security Information</b><p class="subtle text-xs mt-2">PIN and biometrics protect app access. Master Password encrypts the vault at rest. Cloud recovery uses a protected server-side recovery key; this means developer/admin recovery access is possible and this is not end-to-end encryption.</p></div>
+    <div class="security-card"><b class="text-sm">Security Information</b><p id="securityStorageNotice" class="subtle text-xs mt-2">Without Master Password, saved salary, attendance and paysheet records are stored as unencrypted local JSON. PIN and biometrics lock app access only; they do not encrypt records.</p><p class="subtle text-xs mt-2">Cloud recovery uses a protected server-side recovery key; this means developer/admin recovery access is possible and this is not end-to-end encryption.</p></div>
     <div class="security-card" id="accountDeletionCard">
       <div class="flex items-center gap-3 mb-2"><span class="security-symbol">🗑️</span><div class="flex-1"><b class="text-sm">Account & Data</b><p class="subtle text-xs">Permanently remove your Salary Pro account and associated cloud data</p></div></div>
       <p id="accountDeletionStatus" class="subtle text-xs" role="status" aria-live="polite">Sign in to manage your Salary Pro account.</p>
@@ -2640,6 +2640,9 @@ body.light #profileGate .profile-gate-step{color:#2565bb}
   text=text.replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi,'[email-removed]');
   text=text.replace(/(api[_ -]?key|client[_ -]?secret|password|passwd|access[_ -]?token|refresh[_ -]?token|authorization|serverAuthCode|otp|secret)\s*[:=]\s*[^\s,;&]+/gi,'$1=[redacted]');
   text=text.replace(/\b(?:LKR|RS\.?|රු\.?)\s*[\d,]+(?:\.\d+)?/gi,'[amount-removed]');
+  text=text.replace(/\b((?:basic\s+salary|net\s+(?:salary|pay)|salary|overtime|ot|bata|deduction|amount))\s*[:=]\s*(?:(?:LKR|RS\.?|රු\.?)\s*)?[\d,]+(?:\.\d+)?/gi,'$1=[amount-removed]');
+  text=text.replace(/\b(NIC|employee[_ -]?id)\s*[:=]\s*[A-Z0-9/-]{6,16}\b/gi,'$1=[identifier-removed]');
+  text=text.replace(/\b\d{9}[vVxX]\b/g,'[nic-removed]');
   text=text.replace(/\b\d{8,}\b/g,'[number-removed]');
   text=text.replace(/\b[A-Za-z0-9_-]{20,}\b/g,'[long-value-removed]');
   text=text.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,' ');
@@ -4843,7 +4846,30 @@ function renderSecurityPreferences(){
  const factors=user?.multiFactor?.enrolledFactors||[];
  const factorNames=factors.map(f=>f.factorId==='totp'?'Authenticator':f.factorId==='phone'?'SMS':f.factorId).join(', ');
  if(status)status.textContent=factors.length?'● Active: '+factorNames:'● No sign-in second factor enrolled';
- if(es){const on=localStorage.getItem('salaryProVaultEnabled')==='1';es.textContent=on?(window.SalaryProVault?.isUnlocked()?'● AES-256-GCM active · Vault unlocked':'● AES-256-GCM active · Vault locked'):'● Master Password setup required';}
+ const vaultOn=localStorage.getItem('salaryProVaultEnabled')==='1';
+ const rawRecoveryPresent=!!localStorage.getItem('salaryProRecoveryRaw');
+ if(es){
+  if(vaultOn){
+   es.textContent=window.SalaryProVault?.isUnlocked()?'● AES-256-GCM active · Vault unlocked':'● AES-256-GCM active · Vault locked';
+   if(rawRecoveryPresent)es.textContent+=' · Unencrypted raw recovery copy also exists';
+  }else{
+   es.textContent=lang==='si'?'⚠ දත්ත encrypt කර නැහැ · Local JSON':'⚠ Records are not encrypted · Local JSON';
+   if(rawRecoveryPresent)es.textContent+=' · Raw recovery copy exists';
+  }
+ }
+ const storageNotice=document.getElementById('securityStorageNotice');
+ if(storageNotice){
+  storageNotice.textContent=vaultOn
+   ?(lang==='si'
+      ?'Master Password Vault සක්‍රියයි. ප්‍රධාන වැටුප්, පැමිණීම සහ paysheet records AES-256-GCM මගින් encrypt කර IndexedDB තුළ තබාගනී. PIN සහ biometrics app access පාලනය කරන අමතර ආරක්ෂාවන් පමණයි.'
+      :'The Master Password Vault is active. Main salary, attendance and paysheet records are encrypted with AES-256-GCM in IndexedDB. PIN and biometrics are additional app-access controls only.')
+   :(lang==='si'
+      ?'Master Password සක්‍රිය කර නැති විට වැටුප්, පැමිණීම සහ paysheet records localStorage තුළ encrypt නොකර සාමාන්‍ය JSON ලෙස තබාගනී. PIN සහ biometrics මගින් App එක lock කරනවා පමණයි; දත්ත encrypt කරන්නේ නැහැ.'
+      :'Without Master Password, salary, attendance and paysheet records are stored as unencrypted local JSON. PIN and biometrics lock app access only; they do not encrypt stored records.');
+  if(rawRecoveryPresent)storageNotice.textContent+=(lang==='si'
+   ?' අමතරව encrypt නොකළ raw recovery copy එකක්ද පවතී.'
+   :' An additional unencrypted raw recovery copy is also present.');
+ }
  const otpOn=localStorage.getItem('salaryProOtpRecoveryEnabled')!=='0';
  const toggle=document.getElementById('otpRecoveryToggle');if(toggle){toggle.checked=otpOn;toggle.disabled=!user;}
  const actions=document.getElementById('otpRecoveryActions');if(actions)actions.classList.toggle('hidden',!otpOn);

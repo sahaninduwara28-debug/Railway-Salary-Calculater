@@ -21,6 +21,12 @@ assert.ok(!html.includes('091628'), 'Plain access code must never be embedded in
 assert.match(html, /developerDiagnosticsFailures>=5/, 'Repeated invalid access attempts must be rate-limited');
 assert.match(html, /Download ChatGPT JSON/, 'ChatGPT-ready JSON export must exist');
 assert.match(html, /Logs are not uploaded automatically/, 'Diagnostics must remain local unless manually exported');
+assert.match(html, /id="securityStorageNotice"/,
+  'Security Center must explain when the Master Password vault is disabled.');
+assert.match(html, /PIN and biometrics lock app access only; they do not encrypt stored records/i,
+  'App Lock must not be presented as at-rest encryption.');
+assert.match(html, /salaryProRecoveryRaw/,
+  'The storage audit must keep the raw recovery copy explicitly visible for review.');
 assert.match(html, /This is not proof of a crash/, 'Session shutdown warnings must explain they are not crash confirmation');
 
 const moduleStart = html.indexOf('/* ===== Developer diagnostics: local-only');
@@ -89,6 +95,16 @@ assert(!exported.includes('hunter2'), 'Password values must be scrubbed');
 assert(!exported.includes('45000'), 'Currency amounts must be scrubbed');
 assert(!exported.includes('123456789012'), 'Long identifiers must be scrubbed');
 assert(!exported.includes('abcdefghijklmnopqrstuvwxyz1234567890'), 'Long tokens must be scrubbed');
+
+api.recordError('test.sensitive.payroll.failed', new Error(
+  'salary=66700 net pay=58320 NIC=901234567V employee_id=E12345'
+));
+const sensitiveDiagnostics = JSON.stringify(api.getReport());
+for (const sensitiveValue of ['66700', '58320', '901234567V', 'E12345']) {
+  assert(!sensitiveDiagnostics.includes(sensitiveValue),
+    'Payroll amounts, old-format NIC values and employee IDs must be scrubbed from error messages and stacks');
+}
+
 
 const beforeDisabled = report.events.length;
 api.setEnabled(false);
