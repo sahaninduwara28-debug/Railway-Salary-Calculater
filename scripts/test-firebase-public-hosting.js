@@ -15,7 +15,9 @@ const required = [
   'vault-public-key.pem',
   'native-auth.js',
   'i18n.js',
+  'tailwind.css',
   'licenses/i18next-MIT.txt',
+  'licenses/tailwindcss-MIT.txt',
   'icon-192.png',
   'icon-512.png',
   'about.html',
@@ -32,6 +34,7 @@ for (const name of required) {
 
 const app = read('index.html');
 assert.ok(app.includes('Salary Pro Ultimate'), 'Public root must keep the Salary Pro app entry point.');
+assert.ok(app.includes('href="./tailwind.css"'), 'Public app must use its bundled local Tailwind stylesheet.');
 assert.ok(app.includes('https://railwaysalarypro.dpdns.org/delete-account.html'),
   'App must point to the public account-deletion page.');
 

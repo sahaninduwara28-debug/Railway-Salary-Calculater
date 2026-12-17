@@ -20,6 +20,7 @@ on:
   pull_request:
     branches:
       - feature/payroll-calculation-settings-build-283
+      - restore/build-950-v3.6.50
   push:
     branches:
       - feature/sally-ai-v2
@@ -57,6 +58,7 @@ on:
       - stability/build-857-stable
       - feature/security-testing-build-930
       - feature/backlog-polish-after-build-939
+      - feature/phase1-offline-reliability-v3.6.51
 
 jobs:
   build:
@@ -81,12 +83,38 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - name: Install dependencies
-        run: npm install --no-audit --no-fund
+      - name: Install locked dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f package-lock.json ]; then
+            npm ci --no-audit --no-fund
+          else
+            npm install --no-audit --no-fund
+          fi
       - name: Build local offline i18next runtime
         run: npm run build:i18n
+      - name: Build local offline Tailwind CSS
+        run: npm run build:offline-assets
       - name: Confirm pinned Capacitor Local Notifications version
         run: npm ls --depth=0 @capacitor/local-notifications
+      - name: Verify Capacitor CLI tar security fix
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          const lock = JSON.parse(fs.readFileSync('package-lock.json', 'utf8'));
+          const cli = pkg.devDependencies?.['@capacitor/cli'];
+          const resolvedCli = lock.packages?.['node_modules/@capacitor/cli']?.version;
+          const tar = lock.packages?.['node_modules/tar']?.version;
+          if (cli !== '8.7.1' || resolvedCli !== '8.7.1') {
+            throw new Error('Expected @capacitor/cli 8.7.1; found ' + cli + ' / ' + resolvedCli);
+          }
+          const [major, minor, patch] = String(tar || '').split('.').map(Number);
+          const isPatched = major > 8 || (major === 8 && (minor > 0 || (minor === 0 && patch >= 2)));
+          if (!isPatched) throw new Error('Expected tar >= 8.0.2; found ' + tar);
+          console.log('Verified @capacitor/cli:', resolvedCli, '| tar:', tar);
+          NODE
       - name: Read Salary Pro app version
         id: app_version
         run: |
@@ -100,6 +128,8 @@ jobs:
 
       - name: Check inline JavaScript syntax
         run: python3 scripts/check-inline-js.py
+      - name: Test local offline assets and cache manifest
+        run: npm run test:offline-assets
 
       - name: Run Railway Master Data Phase 1 profile cascade regression tests
         run: node scripts/test-railway-profile-phase1.js

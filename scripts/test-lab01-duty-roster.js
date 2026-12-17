@@ -145,7 +145,8 @@ test('Duty Roster now defaults date, filters monthly totals and uses protected a
 test('offline app shell and version metadata are advanced consistently',()=>{
  assert.equal(pkg.version,'3.6.50');
  assert.match(html,/application-version" content="3\.6\.50"/);
- assert.match(sw,/salary-pro-v3-6-shell-32-backlog-939/);
+ assert.match(sw,/CACHE_NAME\s*=\s*'salary-pro-v3-6-shell-\d+/);
+ assert.match(sw,/\.\/tailwind\.css/);
   assert.match(sw,/\.\/i18n\.js/);
  for(const asset of ['app-navigation.js','railway-roadmap-pages.js','railway-roadmap-pages.html','railway-holiday-calendar.js','railway-roadmap-engine.js','railway-roadmap-app.js','railway-career-reference-v1.2.3.gz.b64','railway-holidays-2027.json'])assert.ok(sw.includes(asset),asset+' must be pre-cached');
 });

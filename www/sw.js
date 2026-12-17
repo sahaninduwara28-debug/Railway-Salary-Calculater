@@ -1,11 +1,13 @@
 'use strict';
-const CACHE_NAME = 'salary-pro-v3-6-shell-32-backlog-939';
+const CACHE_NAME = 'salary-pro-v3-6-shell-33-offline-phase1-950';
 
 const APP_SHELL = [
   './',
   './index.html',
   './i18n.js',
+  './tailwind.css',
   './licenses/i18next-MIT.txt',
+  './licenses/tailwindcss-MIT.txt',
   './vault.js',
   './vault-public-key.pem',
   './native-auth.js',
@@ -23,7 +25,6 @@ const APP_SHELL = [
   './lab01-duty-roster-app.js',
   './data/railway-holidays-2027.json',
   './data/railway-career-reference-v1.2.3.gz.b64',
-
   './data/railway-profile-cascade-v1.2.3.json',
   './railway-research-reference.js',
   './railway-research-reference-bridge.js',
@@ -36,34 +37,68 @@ const APP_SHELL = [
   './icon-192.png',
   './icon-512.png'
 ];
+
+const APP_SHELL_PATHS = new Set(
+  APP_SHELL.map(path => new URL(path, self.location.href).pathname)
+);
+
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL.map(path => new Request(path, { cache: 'reload' })))).then(() => self.skipWaiting()));
+  event.waitUntil(
+    caches.open(CACHE_NAME)
+      .then(cache => cache.addAll(APP_SHELL.map(path => new Request(path, { cache: 'reload' }))))
+      .then(() => self.skipWaiting())
+  );
 });
+
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter(key => key.startsWith('salary-pro-v3-5-shell-') && key !== CACHE_NAME).map(key => caches.delete(key)));
+    await Promise.all(
+      keys
+        .filter(key => key.startsWith('salary-pro-v3-') && key !== CACHE_NAME)
+        .map(key => caches.delete(key))
+    );
     await self.clients.claim();
   })());
 });
+
 self.addEventListener('fetch', event => {
-  const req = event.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
-  // Network-first keeps the installed web app aligned with the latest deployed shell;
-  // cached assets remain available when offline.
-  event.respondWith(fetch(req, { cache: 'no-store' }).then(response => {
-    if (response && response.ok) {
-      const copy = response.clone();
-      caches.open(CACHE_NAME).then(cache => cache.put(req, copy));
-    }
-    return response;
-  }).catch(async () => {
-    const cached = await caches.match(req);
-    if (cached) return cached;
-    if (req.mode === 'navigate') {
-      const shell = await caches.match('./index.html');
-      if (shell) return shell;
-    }
-    return Response.error();
-  }));
+  const request = event.request;
+  if (request.method !== 'GET') return;
+
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+
+  // Network-first navigation keeps the installed shell fresh when online.
+  if (request.mode === 'navigate') {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      try {
+        const response = await fetch(request, { cache: 'no-store' });
+        if (response && response.ok) await cache.put('./index.html', response.clone());
+        return response;
+      } catch (_) {
+        return (await cache.match(request)) ||
+          (await cache.match('./index.html')) ||
+          Response.error();
+      }
+    })());
+    return;
+  }
+
+  // Local app-shell CSS, JS, language data and icons use cache-first delivery.
+  if (APP_SHELL_PATHS.has(url.pathname)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      const cached = await cache.match(request);
+      if (cached) return cached;
+      try {
+        const response = await fetch(request);
+        if (response && response.ok) await cache.put(request, response.clone());
+        return response;
+      } catch (_) {
+        return Response.error();
+      }
+    })());
+  }
 });

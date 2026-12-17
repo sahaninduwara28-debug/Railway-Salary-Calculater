@@ -5,10 +5,13 @@ on:
     branches:
       - feature/security-testing-build-930
       - feature/backlog-polish-after-build-939
+      - restore/build-950-v3.6.50
+      - feature/phase1-offline-reliability-v3.6.51
   pull_request:
     branches:
       - feature/security-testing-build-930
       - feature/backlog-polish-after-build-939
+      - restore/build-950-v3.6.50
   workflow_dispatch:
 
 permissions:
@@ -107,6 +110,28 @@ jobs:
 
       - name: Fail on high-severity production dependency advisories
         run: npm audit --omit=dev --audit-level=high
+
+      - name: Upload generated npm lockfile for OSV-Scanner
+        uses: actions/upload-artifact@v7
+        with:
+          name: salarypro-phase1-npm-lock
+          path: package-lock.json
+          if-no-files-found: error
+          retention-days: 2
+
+  osv-scanner:
+    name: OSV-Scanner dependency vulnerability scan
+    needs: dependency-audit
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@a2b667c3c1f146327c5e3ec33cc24173895ae77e
+    with:
+      download-artifact: salarypro-phase1-npm-lock
+      scan-args: |-
+        --lockfile=package-lock.json
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+
 
   semgrep-baseline:
     name: Semgrep source and secret-pattern scan

@@ -4,14 +4,20 @@ on:
   push:
     branches:
       - feature/bilingual-engine-i18next
+      - feature/phase1-offline-reliability-v3.6.51
   pull_request:
     branches:
       - release/v3.6.1
+      - restore/build-950-v3.6.50
     paths:
       - "firebase.json"
       - ".firebaserc"
       - "public-site/**"
       - "www/**"
+      - "src/tailwind.css"
+      - "tailwind.config.cjs"
+      - "package.json"
+      - "scripts/test-offline-assets.js"
       - "scripts/test-firebase-public-hosting.js"
       - ".github/workflows/deploy-public-firebase.yml"
   workflow_dispatch:
@@ -38,10 +44,19 @@ jobs:
           node-version: "22"
 
       - name: Install app dependencies
-        run: npm install --no-audit --no-fund
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
 
       - name: Build offline translation runtime
         run: npm run build:i18n
+
+      - name: Build local offline Tailwind CSS
+        run: npm run build:offline-assets
+
+      - name: Test offline app assets
+        run: npm run test:offline-assets
 
       - name: Assemble public Firebase Hosting directory
         shell: bash

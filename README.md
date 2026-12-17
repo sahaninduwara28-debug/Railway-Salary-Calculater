@@ -11,3 +11,6 @@ The upgraded project includes an optional AES-256-GCM encrypted vault, PBKDF2-SH
 V3.6.48 Research integration work is isolated on `feature/research-centre-full-integration-v1.2.3`; it remains a development branch until all CI checks pass.
 
 CI follow-up: V3.6.48 profile durability assertions aligned with the updated app version.
+
+
+Phase 1 offline reliability work from the Build #950 baseline is isolated on `feature/phase1-offline-reliability-v3.6.51`. See [the Phase 1 design and acceptance checks](docs/OFFLINE-RELIABILITY-PHASE1.md). This branch is a QA candidate and is not a production release.
