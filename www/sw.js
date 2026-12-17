@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'salary-pro-v3-6-shell-32-backlog-939';
+const CACHE_NAME = 'salary-pro-v3-6-shell-33-dual-train-loop';
 
 const APP_SHELL = [
   './',
@@ -34,7 +34,9 @@ const APP_SHELL = [
   './data/railway-research-reference-core.js.gz.b64',
   './manifest.webmanifest',
   './icon-192.png',
-  './icon-512.png'
+  './icon-512.png',
+  './assets/railway/s14-train.webp',
+  './assets/railway/steam-train.webp'
 ];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL.map(path => new Request(path, { cache: 'reload' })))).then(() => self.skipWaiting()));
