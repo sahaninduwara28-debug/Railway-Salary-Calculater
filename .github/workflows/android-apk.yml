@@ -61,6 +61,7 @@ on:
       - fix/onboarding-global-actions-v3.6.56
       - fix/startup-and-audit-v3.6.57
       - fix/startup-v3.6.58-admin-preserved
+      - test/fast-check-pilot-v3.6.58
 
 jobs:
   build:
@@ -131,6 +132,8 @@ jobs:
 
       - name: Run salary calculation regression tests
         run: node scripts/test-salary-calculations.js
+      - name: Run fast-check generated Salary Pro invariant tests
+        run: npm run test:salary:properties
       - name: Run configurable payroll settings regression tests
         run: node scripts/test-payroll-calculation-settings.js
 
