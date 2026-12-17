@@ -496,7 +496,7 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{an
    CSS/layout-only refresh; existing calculations, IDs and data handlers stay intact. */
 :root{--v36-blue:#3986ff;--v36-violet:#8b79f6;--v36-mint:#2fc795;--v36-surface:rgba(255,255,255,.075);--v36-edge:rgba(155,190,232,.18);--v36-dock:rgba(8,18,33,.82)}
 body.light{--v36-surface:rgba(255,255,255,.82);--v36-edge:rgba(75,110,158,.15);--v36-dock:rgba(246,249,255,.88)}
-.max-w-6xl{padding-bottom:124px!important}
+.max-w-6xl{padding-bottom:calc(124px + env(safe-area-inset-bottom))!important}
 .app-topbar{position:relative;gap:12px;padding:12px 15px;margin-bottom:18px;border-radius:22px}
 #mainBottomNav.main-bottom-nav{
   position:fixed;z-index:45;left:50%;bottom:calc(8px + env(safe-area-inset-bottom));transform:translateX(-50%);
@@ -2430,8 +2430,6 @@ body.light #profileGate .profile-gate-step{color:#2565bb}
 @media(max-width:640px){#railwayOTAdvisor .railway-advisor-stats b{font-size:12px}}
 </style>
 
-
-</div>
 <div class="app-footer subtle text-xs text-center pb-3">Salary Pro Ultimate V3.6.50 · Offline-ready app shell · FLAG_SECURE protects screenshots and Recent Apps previews on Android. AES-256-GCM Master Password vault available on supported devices.</div>
 <nav id="mainBottomNav" class="main-bottom-nav" aria-label="Main navigation" data-i18n-aria-label="navigation.ariaLabel">
   <button type="button" class="navbtn bottom-nav-item active" data-tab="dashboard" aria-label="Home dashboard" data-i18n-aria-label="navigation.ariaHome" aria-current="page" onclick="tab('dashboard',this)">
@@ -2450,6 +2448,7 @@ body.light #profileGate .profile-gate-step{color:#2565bb}
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span data-i18n="navigation.more">More</span>
   </button>
 </nav>
+</div>
 <dialog id="deleteAccountDialog" class="w-full"><form class="dialog-content space-y-3" onsubmit="event.preventDefault();confirmDeleteAccount()">
   <div class="flex items-center justify-between gap-3"><h2 class="font-bold text-lg text-rose-300">Delete Salary Pro Account</h2><button class="btn" type="button" onclick="document.getElementById('deleteAccountDialog').close()">✕</button></div>
   <p class="subtle text-sm">You are deleting the account <b id="deleteAccountIdentity"></b>.</p>
