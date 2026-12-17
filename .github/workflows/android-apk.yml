@@ -83,11 +83,12 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - name: Install dependencies
+      - name: Resolve and install the locked dependencies
         shell: bash
         run: |
           set -euo pipefail
           if [ -f package-lock.json ]; then
+            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
             npm ci --no-audit --no-fund
           else
             npm install --no-audit --no-fund
@@ -97,12 +98,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if ! git ls-files --error-unmatch package-lock.json >/dev/null 2>&1; then
-            test -s package-lock.json
+          if [ -f package-lock.json ] && ! git diff --quiet -- package-lock.json; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add package-lock.json
-            git commit -m "Pin Phase 1 npm dependency graph"
+            git commit -m "Refresh Phase 1 npm dependency lock"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
       - name: Build local offline i18next runtime
