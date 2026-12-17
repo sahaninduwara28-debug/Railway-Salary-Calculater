@@ -116,7 +116,7 @@ test('Android app, offline cache, standalone lab and CI regression tests are con
  assert.match(html,/railway-ot-holiday-advisor\.js/);
  assert.match(sw,/railway-ot-holiday-engine\.js/);
  assert.match(sw,/railway-ot-holiday-advisor\.js/);
- assert.match(sw,/salary-pro-v3-6-shell-31/);
+ assert.match(sw,/salary-pro-v3-6-shell-32-backlog-939/);
  assert.match(lab,/Standalone Phase 3 QA Lab/);
  assert.match(workflow,/test-railway-ot-holiday-advisor\.js/);
  assert.match(workflow,/test-lab01-duty-roster\.js/);
