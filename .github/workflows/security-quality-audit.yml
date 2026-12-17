@@ -5,10 +5,12 @@ on:
     branches:
       - feature/security-testing-build-930
       - feature/backlog-polish-after-build-939
+      - feature/dual-train-banner-loop
   pull_request:
     branches:
       - feature/security-testing-build-930
       - feature/backlog-polish-after-build-939
+      - feature/dual-train-banner-loop
   workflow_dispatch:
 
 permissions:
