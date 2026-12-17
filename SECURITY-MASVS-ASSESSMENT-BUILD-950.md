@@ -89,6 +89,11 @@ No confirmed Salary Pro application-code vulnerability was established by the si
 3. Developer Diagnostics sanitization now additionally removes labelled salary/net-pay/OT/bata/deduction/amount values, old-format 9-digit-plus-V/X NICs, and labelled employee IDs from free-text error messages/stacks.
 4. Regression tests use synthetic canary values only and prove these values do not appear in exported diagnostic JSON.
 
+
+- Security and Quality Audit #51 succeeded after the encrypted Cloud Sync gate was added: [Actions run](https://github.com/sahaninduwara28-debug/Railway-Salary-Calculater/actions/runs/49998862414). All five jobs passed, including the updated cloud-upload regression checks and the 32 Firestore Emulator checks.
+- The security branch now blocks new manual and automatic cloud uploads while the Master Password Vault is OFF. Offline use and restoring an existing legacy cloud backup remain available. When Vault is ON, uploads use the AES-256-GCM envelope only.
+- The old plaintext automatic-upload branch has been removed rather than left behind a guard. No existing Firebase cloud documents were changed or deleted; no production Firebase deployment was performed.
+
 ### Security verification
 
 - Security and Quality Audit #44 succeeded: [Actions run](https://github.com/sahaninduwara28-debug/Railway-Salary-Calculater/actions/runs/49997542028).
@@ -100,7 +105,7 @@ No confirmed Salary Pro application-code vulnerability was established by the si
 
 1. **P1 — Make encryption state unmistakable:** keep the new warning; before public release decide whether Master Password should be required before cloud sync or before storing records. Do not silently change the current offline-first flow.
 2. **P1 — Raw recovery lifecycle:** design a two-step user-confirmed export and clear flow; verify the downloaded copy before removing the in-app raw recovery record. Never auto-delete the only salvage copy.
-3. **P1 — Cloud Sync privacy:** when Vault is OFF, either block automatic plaintext upload or show a clear, separate plaintext-cloud consent. Prefer requiring the encrypted Vault for cloud backup if the product intends to promise encrypted cloud storage.
+3. **P1 — Cloud Sync privacy:** **implemented and CI-verified on the audit branch.** New manual and automatic cloud uploads require the encrypted Vault; the old plaintext auto-upload path has been removed. Existing legacy cloud backup restore remains available. Before production release, test encrypted migration on a physical device and explicitly decide how users without Master Password should be informed.
 4. **P2 — Legacy PIN verifier:** migrate the SHA-256-only legacy verifier on successful unlock and eventually remove legacy acceptance after a compatibility window.
 5. **P2 — Cloud log minimisation:** remove unnecessary UID and provider error detail from Cloud Logging; preserve only operation IDs, safe error codes and required audit metadata.
 6. **Device validation:** inspect WebView localStorage/IndexedDB, app backup restore behavior, clipboard/export destinations, screenshot blocking and Android Keystore capability on TECNO KM7 using synthetic records.
