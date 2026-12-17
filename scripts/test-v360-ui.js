@@ -52,7 +52,7 @@ assert.ok(shellStart >= 0 && footerStart > shellStart && bottomNavStart > footer
   'Footer and bottom navigation must remain inside appShell before global dialogs.');
 assert.equal(html.slice(bottomNavEnd + '</nav>'.length, deleteDialogStart).trim(), '</div>',
   'appShell must close immediately after the bottom navigation.');
-assert.ok(html.includes('.max-w-6xl{padding-bottom:calc(124px + env(safe-area-inset-bottom))!important}'),
+assert.ok(html.includes('.max-w-6xl{padding-bottom:calc(224px + env(safe-area-inset-bottom))!important}'),
   'Scrollable app content must reserve the dock height plus device safe-area inset.');
 
 // Required profile data, settings navigation and notification diagnostics must remain visible.
