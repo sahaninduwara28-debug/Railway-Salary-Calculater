@@ -159,6 +159,23 @@ assert.ok(html.includes('#sally #sallyCloudAiToggle+span'),
 assert.ok(html.includes('.app-footer{'),
   'The app footer must leave enough room above the fixed bottom navigation.');
 
+// Profile editor uses a structured responsive layout without changing save semantics.
+for (const token of ['profile-hero-card','profile-hero-header','profile-photo-actions',
+  'profile-form-grid','profile-actions']) {
+  assert.ok(html.includes(token), 'Profile UI refinement must include '+token);
+}
+assert.ok(html.includes('#profile .profile-form-grid{') &&
+  html.includes('@media(max-width:540px)') &&
+  html.includes('#profile .profile-form-grid{grid-template-columns:minmax(0,1fr)}'),
+  'Profile fields must collapse to a single readable column on narrow phones.');
+assert.ok(html.includes('id="settingsHome"') && html.includes('class="settings-home-group"'),
+  'Grouped Settings UI must remain available.');
+assert.ok(html.includes('id="notificationChannelDiagnosticStatus"') &&
+  html.includes('onclick="inspectSalaryProNotificationChannels()"') &&
+  html.includes('onclick="sendTestNotification()"'),
+  'Notification diagnostics remain connected to the Settings UI.');
+
+
 
 assert.ok(html.includes('class="tabview hidden entries-view"'), 'Attendance screen must retain the new responsive entries-view.');
 assert.ok(html.includes('id="attendanceCalendar"') && html.includes('id="allEntries"'), 'Attendance calendar and entries table render targets must remain.');
