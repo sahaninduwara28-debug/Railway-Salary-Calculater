@@ -5,10 +5,12 @@ on:
     branches:
       - feature/security-testing-build-930
       - feature/backlog-polish-after-build-939
+      - security/masvs-audit-build-950
   pull_request:
     branches:
       - feature/security-testing-build-930
       - feature/backlog-polish-after-build-939
+      - security/masvs-audit-build-950
   workflow_dispatch:
 
 permissions:
@@ -185,3 +187,39 @@ jobs:
 
       - name: Run real Firestore Rules Emulator tests
         run: npm run test:firestore-emulator
+
+  trivy-baseline:
+    name: Trivy filesystem security baseline (report-only)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Scan source, dependencies, configuration and secrets with Trivy
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0, verified tag
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,misconfig,secret,license
+          severity: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL
+          format: json
+          output: trivy-results.json
+          exit-code: '0'
+          version: v0.77.0
+          hide-progress: true
+
+      - name: Build sanitized findings summary (never print matched secret values)
+        run: python3 scripts/summarize-trivy-report.py --input trivy-results.json --output trivy-summary.md
+
+      - name: Verify Trivy summary redacts secret material
+        run: python3 scripts/test-trivy-summary.py
+
+      - name: Upload sanitized Trivy baseline report
+        uses: actions/upload-artifact@v7
+        with:
+          name: Salary-Pro-Trivy-Sanitized-Baseline
+          path: trivy-summary.md
+          if-no-files-found: error
+          retention-days: 14
