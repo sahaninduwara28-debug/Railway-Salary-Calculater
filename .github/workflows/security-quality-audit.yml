@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - feature/security-testing-build-930
+      - feature/backlog-polish-after-build-939
   pull_request:
     branches:
       - feature/security-testing-build-930
+      - feature/backlog-polish-after-build-939
   workflow_dispatch:
 
 permissions:
