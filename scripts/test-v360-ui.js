@@ -165,8 +165,7 @@ for (const token of ['profile-hero-card','profile-hero-header','profile-photo-ac
   assert.ok(html.includes(token), 'Profile UI refinement must include '+token);
 }
 assert.ok(html.includes('#profile .profile-form-grid{') &&
-  html.includes('@media(max-width:540px)') &&
-  html.includes('#profile .profile-form-grid{grid-template-columns:minmax(0,1fr)}'),
+  /@media\\(max-width:540px\\)\\s*\\{[\\s\\S]*?#profile \\.profile-form-grid\\{grid-template-columns:minmax\\(0,1fr\\);gap:12px\\}/.test(html),
   'Profile fields must collapse to a single readable column on narrow phones.');
 assert.ok(html.includes('id="settingsHome"') && html.includes('class="settings-home-group"'),
   'Grouped Settings UI must remain available.');
