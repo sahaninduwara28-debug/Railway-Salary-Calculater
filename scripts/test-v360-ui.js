@@ -52,7 +52,7 @@ assert.ok(shellStart >= 0 && footerStart > shellStart && bottomNavStart > footer
   'Footer and bottom navigation must remain inside appShell before global dialogs.');
 assert.equal(html.slice(bottomNavEnd + '</nav>'.length, deleteDialogStart).trim(), '</div>',
   'appShell must close immediately after the bottom navigation.');
-assert.ok(html.includes('.max-w-6xl{padding-bottom:calc(224px + env(safe-area-inset-bottom))!important}'),
+assert.ok(html.includes('.max-w-6xl{padding-bottom:calc(180px + env(safe-area-inset-bottom))!important}'),
   'Scrollable app content must reserve the dock height plus device safe-area inset.');
 
 // Required profile data, settings navigation and notification diagnostics must remain visible.
@@ -321,7 +321,16 @@ assert.ok(html.includes('background:transparent!important') &&
   html.includes('@media(prefers-reduced-motion:reduce)') &&
   html.includes('id="railwayTrainStage"'),
   'Train stage must have no scenery/background and must respect reduced motion.');
-assert.ok(html.includes('calc(224px + env(safe-area-inset-bottom))'),
-  'Scrollable content must reserve room for the taller two-row navigation dock.');
+assert.ok(html.includes('grid-template-rows:auto 56px'),
+  'The bottom navigation must reserve only a compact 56px train row.');
+assert.ok(html.includes('width:min(68%,260px);height:56px;min-height:56px;overflow:hidden;'),
+  'The train viewport must stay confined to a small right-aligned part of the dock.');
+assert.ok(html.includes('height:48px;width:calc(48px * var(--railway-train-ratio))'),
+  'Train assets must render at a compact 48px height.');
+assert.ok(html.includes('left:100%;transform:translate(0,-50%)') &&
+  html.includes('left:0;transform:translate(-100%,-50%)'),
+  'Each train must travel fully across the clipped stage instead of stopping near its left edge.');
+assert.ok(html.includes('calc(180px + env(safe-area-inset-bottom))'),
+  'Scrollable content must reserve room for the compact two-row navigation dock.');
 
 console.log('PASS no duplicate HTML IDs');

@@ -496,7 +496,7 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{an
    CSS/layout-only refresh; existing calculations, IDs and data handlers stay intact. */
 :root{--v36-blue:#3986ff;--v36-violet:#8b79f6;--v36-mint:#2fc795;--v36-surface:rgba(255,255,255,.075);--v36-edge:rgba(155,190,232,.18);--v36-dock:rgba(8,18,33,.82)}
 body.light{--v36-surface:rgba(255,255,255,.82);--v36-edge:rgba(75,110,158,.15);--v36-dock:rgba(246,249,255,.88)}
-.max-w-6xl{padding-bottom:calc(224px + env(safe-area-inset-bottom))!important}
+.max-w-6xl{padding-bottom:calc(180px + env(safe-area-inset-bottom))!important}
 .app-topbar{position:relative;gap:12px;padding:12px 15px;margin-bottom:18px;border-radius:22px}
 #mainBottomNav.main-bottom-nav{
   position:fixed;z-index:45;left:50%;bottom:calc(8px + env(safe-area-inset-bottom));transform:translateX(-50%);
@@ -2470,40 +2470,40 @@ body.light #profileGate .profile-gate-step{color:#2565bb}
 #railwayOTAdvisor a{color:var(--accent)}
 #railwayOTAdvisor input[type="checkbox"]{width:18px;height:18px;flex:none;accent-color:var(--accent)}
 @media(max-width:640px){#railwayOTAdvisor .railway-advisor-stats b{font-size:12px}}
-/* Transparent sequential Sri Lanka Railway train animation in the bottom dock. */
+/* Compact, right-aligned Sri Lanka Railway train animation in the bottom dock. */
 #mainBottomNav.main-bottom-nav{
-  grid-template-rows:auto 108px;
+  grid-template-rows:auto 56px;
   row-gap:2px;
-  padding-bottom:8px;
+  padding-bottom:6px;
 }
 #mainBottomNav .railway-train-stage{
-  grid-column:1/-1;grid-row:2;position:relative;display:block;
-  width:100%;height:108px;min-height:108px;overflow:hidden;
+  grid-column:1/-1;grid-row:2;justify-self:end;position:relative;display:block;
+  width:min(68%,260px);height:56px;min-height:56px;overflow:hidden;
   background:transparent!important;border:0!important;border-radius:13px;
   box-shadow:none!important;pointer-events:none;isolation:isolate;
 }
 #mainBottomNav .railway-train-unit{
-  position:absolute;left:0;top:50%;height:100px;width:calc(100px * var(--railway-train-ratio));
-  opacity:0;transform:translate(132%,-50%);will-change:transform,opacity;
+  position:absolute;left:100%;top:50%;height:48px;width:calc(48px * var(--railway-train-ratio));
+  opacity:0;transform:translate(0,-50%);will-change:left,transform,opacity;
   pointer-events:none;
 }
 #mainBottomNav .railway-train-unit img{
   display:block;width:100%;height:100%;object-fit:contain;
   -webkit-user-drag:none;user-select:none;
-  filter:drop-shadow(0 2px 4px rgba(0,0,0,.34));
+  filter:drop-shadow(0 2px 3px rgba(0,0,0,.34));
 }
 #mainBottomNav .railway-s14-run{--railway-train-ratio:1.86;animation:railway-s14-pass 14s linear infinite}
 #mainBottomNav .railway-steam-run{--railway-train-ratio:1.45;animation:railway-steam-pass 14s linear infinite}
 #mainBottomNav .railway-wheel{
-  position:absolute;z-index:2;width:13px;height:13px;border-radius:50%;
+  position:absolute;z-index:2;width:9px;height:9px;border-radius:50%;
   border:1px solid rgba(227,237,247,.9);
   background:repeating-conic-gradient(from 0deg,#b8c6d2 0deg 9deg,#26323d 9deg 22.5deg);
-  box-shadow:inset 0 0 0 2px #17222e,0 0 2px rgba(0,0,0,.75);
+  box-shadow:inset 0 0 0 1.5px #17222e,0 0 2px rgba(0,0,0,.75);
   transform:translate(-50%,-50%);
   animation:railway-wheel-turn .48s linear infinite;
 }
 #mainBottomNav .railway-wheel:after{
-  content:"";position:absolute;left:50%;top:50%;width:3px;height:3px;
+  content:"";position:absolute;left:50%;top:50%;width:2px;height:2px;
   transform:translate(-50%,-50%);border-radius:50%;background:#e6edf2;
   box-shadow:0 0 2px #fff;
 }
@@ -2512,7 +2512,7 @@ body.light #profileGate .profile-gate-step{color:#2565bb}
 #mainBottomNav .s14-wheel-2{left:49%}
 #mainBottomNav .s14-wheel-3{left:76%}
 #mainBottomNav .s14-wheel-4{left:94%}
-#mainBottomNav .steam-wheel{top:89%;width:15px;height:15px;border-color:#d8c8ad}
+#mainBottomNav .steam-wheel{top:89%;width:10px;height:10px;border-color:#d8c8ad}
 #mainBottomNav .steam-wheel-1{left:48%}
 #mainBottomNav .steam-wheel-2{left:56%}
 #mainBottomNav .steam-wheel-3{left:64%}
@@ -2525,17 +2525,16 @@ body.light #profileGate .profile-gate-step{color:#2565bb}
 @keyframes railway-wheel-turn{to{rotate:360deg}}
 @keyframes railway-side-rod-turn{0%{transform:rotate(0deg)}25%{transform:rotate(12deg)}50%{transform:rotate(0deg)}75%{transform:rotate(-12deg)}100%{transform:rotate(0deg)}}
 @keyframes railway-s14-pass{
-  0%{opacity:0;transform:translate(132%,-50%)}
+  0%{opacity:0;left:100%;transform:translate(0,-50%)}
   3%{opacity:1}
-  45%{opacity:1;transform:translate(-145%,-50%)}
-  48%{opacity:0;transform:translate(-160%,-50%)}
-  100%{opacity:0;transform:translate(-160%,-50%)}
+  45%{opacity:1;left:0;transform:translate(-100%,-50%)}
+  48%,100%{opacity:0;left:0;transform:translate(-110%,-50%)}
 }
 @keyframes railway-steam-pass{
-  0%,51%{opacity:0;transform:translate(132%,-50%)}
-  54%{opacity:1;transform:translate(125%,-50%)}
-  95%{opacity:1;transform:translate(-145%,-50%)}
-  98%,100%{opacity:0;transform:translate(-160%,-50%)}
+  0%,51%{opacity:0;left:100%;transform:translate(0,-50%)}
+  54%{opacity:1;left:100%;transform:translate(0,-50%)}
+  95%{opacity:1;left:0;transform:translate(-100%,-50%)}
+  98%,100%{opacity:0;left:0;transform:translate(-110%,-50%)}
 }
 @media(prefers-reduced-motion:reduce){
   #mainBottomNav .railway-s14-run{animation:none;opacity:1;left:50%;transform:translate(-50%,-50%)}
@@ -2543,8 +2542,8 @@ body.light #profileGate .profile-gate-step{color:#2565bb}
   #mainBottomNav .railway-wheel,#mainBottomNav .railway-side-rod{animation:none}
 }
 @media(max-width:640px){
-  .max-w-6xl{padding-bottom:calc(224px + env(safe-area-inset-bottom))!important}
-  #mainBottomNav.main-bottom-nav{grid-template-rows:auto 108px}
+  .max-w-6xl{padding-bottom:calc(180px + env(safe-area-inset-bottom))!important}
+  #mainBottomNav.main-bottom-nav{grid-template-rows:auto 56px}
 }
 </style>
 
