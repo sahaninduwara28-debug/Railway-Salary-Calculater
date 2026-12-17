@@ -1,8 +1,8 @@
 {
   "name": "salary-pro-ultimate",
-  "version": "3.6.58",
+  "version": "3.6.59",
   "private": true,
-  "description": "Salary Pro Ultimate V3.6.58 - focused Android startup recovery with Admin access preserved",
+  "description": "Salary Pro Ultimate V3.6.59 - focused Android startup recovery with Admin access preserved",
   "scripts": {
     "cap:sync": "cap sync",
     "android": "cap open android",
