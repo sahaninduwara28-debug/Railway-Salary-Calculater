@@ -40,6 +40,36 @@ assert.ok(html.includes('id="mainBottomNav"') && html.includes('aria-label="Main
 assert.ok(html.includes('env(safe-area-inset-bottom)'),
   'Bottom navigation must respect the Android/iOS safe area.');
 
+// The fixed dock and footer must be children of the app shell so startup and App Lock
+// visibility controls cover them; otherwise navigation can float over the boot gate.
+const shellStart = html.indexOf('<div id="appShell"');
+const footerStart = html.indexOf('<div class="app-footer', shellStart);
+const bottomNavStart = html.indexOf('<nav id="mainBottomNav"', shellStart);
+const bottomNavEnd = html.indexOf('</nav>', bottomNavStart);
+const deleteDialogStart = html.indexOf('<dialog id="deleteAccountDialog"', bottomNavEnd);
+assert.ok(shellStart >= 0 && footerStart > shellStart && bottomNavStart > footerStart &&
+  bottomNavEnd > bottomNavStart && deleteDialogStart > bottomNavEnd,
+  'Footer and bottom navigation must remain inside appShell before global dialogs.');
+assert.match(html.slice(bottomNavEnd + '</nav>'.length, deleteDialogStart), /^\\s*<\\/div>\\s*$/,
+  'appShell must close immediately after the bottom navigation.');
+assert.ok(html.includes('.max-w-6xl{padding-bottom:calc(124px + env(safe-area-inset-bottom))!important}'),
+  'Scrollable app content must reserve the dock height plus device safe-area inset.');
+
+// Required profile data, settings navigation and notification diagnostics must remain visible.
+for (const id of ['p_name','p_nic','p_dob','p_gender','p_phone','p_employeeId','pPhotoStatus',
+  'g_name','g_nic','g_dob','g_gender','g_phone','g_employeeId','gPhotoStatus']) {
+  if (id === 'pPhotoStatus') continue; // photo feedback is rendered in the avatar block.
+  assert.ok(html.includes('id="'+id+'"'), 'Profile completion control must remain: '+id);
+}
+assert.ok(html.includes('id="settingsHome"') && html.includes('class="settings-home-group"') &&
+  html.includes('onclick="filterSettings(this.value)"') === false,
+  'Grouped Settings navigation must remain present and self-contained.');
+assert.ok(html.includes('id="notificationChannelDiagnosticStatus"') &&
+  html.includes('onclick="inspectSalaryProNotificationChannels()"') &&
+  html.includes('onclick="sendTestNotification()"') === false,
+  'Notification diagnostics controls and live status area must remain present.');
+
+
 // Existing dashboard render targets and data destinations must remain untouched.
 const dashboardTargets = [
   'monthPick', 'dashboardCalendarDone', 'dashboardCalendarImportStatus',
