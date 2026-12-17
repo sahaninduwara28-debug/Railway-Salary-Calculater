@@ -1853,8 +1853,39 @@ body.light #profileGate .profile-gate-step{color:#2565bb}
   <div id="startupWarning" class="hidden card p-4 mb-4 border border-amber-400/50">
     <b class="text-amber-400">Saved data needs recovery</b>
     <p id="startupWarningText" class="subtle text-sm mt-1"></p>
-    <button class="btn mt-2" onclick="downloadRawRecovery()">Download raw recovery copy</button>
+    <button class="btn mt-2" type="button" onclick="openRawRecoveryManager()">Manage raw recovery copy / අමු ප්‍රතිසාධන පිටපත</button>
   </div>
+
+  <dialog id="rawRecoveryDialog" aria-labelledby="rawRecoveryTitle">
+    <div class="dialog-content space-y-3">
+      <div class="flex items-center justify-between gap-3">
+        <h2 id="rawRecoveryTitle" class="font-bold text-lg">Raw Recovery Copy / අමු ප්‍රතිසාධන පිටපත</h2>
+        <button class="btn" type="button" onclick="closeRawRecoveryManager()">✕</button>
+      </div>
+      <p class="subtle text-xs">This file contains the original unencrypted recovery text. Keep it in a private, protected folder. Do not upload or share it. The app will not delete its local copy until you select and verify the downloaded file.</p>
+      <div class="security-card">
+        <b class="text-sm">Step 1 · Export / පිටපත බාගන්න</b>
+        <p id="rawRecoveryExportStatus" class="subtle text-xs mt-1" role="status" aria-live="polite">Checking for a local recovery copy…</p>
+        <button id="rawRecoveryExportButton" class="btn primary w-full mt-2" type="button" onclick="exportRawRecoveryCopy()">Download exact recovery copy</button>
+      </div>
+      <div class="security-card">
+        <b class="text-sm">Step 2 · Verify / ගොනුව තහවුරු කරන්න</b>
+        <p class="subtle text-xs mt-1">After the download is saved, choose that same file here. Its contents must match the local recovery copy exactly.</p>
+        <input id="rawRecoveryVerifyFile" class="input w-full mt-2" type="file" accept=".txt,text/plain" onchange="verifyRawRecoveryExport(event)" disabled>
+        <p id="rawRecoveryVerifyStatus" class="subtle text-xs mt-2" role="status" aria-live="polite">Export the recovery copy before verification.</p>
+        <p id="rawRecoveryDigest" class="subtle text-[10px] mt-1 break-all"></p>
+      </div>
+      <div class="security-card">
+        <b class="text-sm">Step 3 · Clear local copy / දුරකථනයේ පිටපත මකන්න</b>
+        <p class="subtle text-xs mt-1">This remains disabled until the selected file is verified. If the original damaged source has since changed, the app will preserve it and refuse to clear the recovery copy.</p>
+        <button id="rawRecoveryClearButton" class="btn w-full mt-2" type="button" onclick="clearRawRecoveryAfterVerification()" disabled>Clear verified local copy</button>
+        <p id="rawRecoveryClearStatus" class="subtle text-xs mt-2" role="status" aria-live="polite"></p>
+      </div>
+      <div class="flex justify-end">
+        <button class="btn" type="button" onclick="closeRawRecoveryManager()">Close / Keep local copy</button>
+      </div>
+    </div>
+  </dialog>
 
   <div class="card p-4 mb-4 dashboard-panel" id="annualLeaveCard">
     <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -3619,7 +3650,102 @@ if(document.readyState==='loading'){
  document.addEventListener('DOMContentLoaded',applyLanguage,{once:true});
  document.addEventListener('DOMContentLoaded',()=>window.SalaryProI18n?.changeLanguage(lang)?.then?.(()=>renderSalaryProUpdateBadge()),{once:true});
 }else{applyLanguage();window.SalaryProI18n?.changeLanguage(lang)?.then?.(()=>renderSalaryProUpdateBadge());}
-function downloadRawRecovery(){const raw=localStorage.getItem('salaryProRecoveryRaw');if(!raw)return alert('No raw recovery copy is available in this browser.');downloadBlob(new Blob([raw],{type:'application/octet-stream'}),'salary-pro-raw-recovery.txt')}
+let rawRecoveryExportRequested=false,rawRecoveryVerification=null,rawRecoveryTool=null;
+function getRawRecoveryTool(){
+ if(!window.SalaryProRawRecovery||typeof window.SalaryProRawRecovery.create!=='function')throw new Error('The local recovery protection module is unavailable. No recovery data was changed.');
+ if(!rawRecoveryTool)rawRecoveryTool=window.SalaryProRawRecovery.create(localStorage);
+ return rawRecoveryTool;
+}
+function openRawRecoveryManager(){
+ const dialog=document.getElementById('rawRecoveryDialog'),raw=localStorage.getItem('salaryProRecoveryRaw');
+ rawRecoveryExportRequested=false;rawRecoveryVerification=null;
+ const exportStatus=document.getElementById('rawRecoveryExportStatus'),verifyFile=document.getElementById('rawRecoveryVerifyFile');
+ const verifyStatus=document.getElementById('rawRecoveryVerifyStatus'),digest=document.getElementById('rawRecoveryDigest');
+ const clearButton=document.getElementById('rawRecoveryClearButton'),clearStatus=document.getElementById('rawRecoveryClearStatus');
+ if(verifyFile){verifyFile.value='';verifyFile.disabled=!raw;}
+ if(clearButton)clearButton.disabled=true;
+ if(digest)digest.textContent='';
+ if(verifyStatus)verifyStatus.textContent='Export the recovery copy before verification.';
+ if(clearStatus)clearStatus.textContent='';
+ if(exportStatus)exportStatus.textContent=raw?'A local recovery copy is present ('+new TextEncoder().encode(raw).length.toLocaleString()+' bytes). It has not been changed.':'No local raw recovery copy is available on this device.';
+ const exportButton=document.getElementById('rawRecoveryExportButton');if(exportButton)exportButton.disabled=!raw;
+ if(dialog&&!dialog.open)dialog.showModal();
+}
+function closeRawRecoveryManager(){
+ const dialog=document.getElementById('rawRecoveryDialog');if(dialog?.open)dialog.close();
+ rawRecoveryVerification=null;rawRecoveryExportRequested=false;
+}
+async function exportRawRecoveryCopy(){
+ const raw=localStorage.getItem('salaryProRecoveryRaw'),status=document.getElementById('rawRecoveryExportStatus');
+ const input=document.getElementById('rawRecoveryVerifyFile'),verifyStatus=document.getElementById('rawRecoveryVerifyStatus');
+ const clearButton=document.getElementById('rawRecoveryClearButton');
+ if(!raw){if(status)status.textContent='No local recovery copy is available.';if(input)input.disabled=true;return;}
+ try{
+  rawRecoveryVerification=null;rawRecoveryExportRequested=false;if(clearButton)clearButton.disabled=true;
+  if(input){input.value='';input.disabled=true;}
+  if(verifyStatus)verifyStatus.textContent='Waiting for the exact downloaded file to be selected.';
+  const stamp=new Date().toISOString().replace(/[:.]/g,'-');
+  downloadBlob(new Blob([raw],{type:'text/plain;charset=utf-8'}),'salary-pro-raw-recovery-'+stamp+'.txt');
+  rawRecoveryExportRequested=true;if(input)input.disabled=false;
+  if(status)status.textContent='Download requested. Save the file, then select that same file in Step 2. The local copy is still safely retained.';
+  window.SalaryProDiagnostics?.record?.('info','raw_recovery.export.requested',{operation:'download',bytes:new TextEncoder().encode(raw).length});
+ }catch(error){
+  if(status)status.textContent='Export could not be started: '+(error?.message||'Unknown error')+'. The local recovery copy has not been changed.';
+  window.SalaryProDiagnostics?.recordError?.('raw_recovery.export.failed',error,{operation:'download'});
+ }
+}
+async function verifyRawRecoveryExport(ev){
+ const file=ev.target.files?.[0],status=document.getElementById('rawRecoveryVerifyStatus');
+ const digestLabel=document.getElementById('rawRecoveryDigest'),clearButton=document.getElementById('rawRecoveryClearButton');
+ rawRecoveryVerification=null;if(clearButton)clearButton.disabled=true;if(digestLabel)digestLabel.textContent='';
+ if(!file)return;
+ if(!rawRecoveryExportRequested){if(status)status.textContent='Please export the recovery copy from Step 1 first.';ev.target.value='';return;}
+ if(status)status.textContent='Checking the selected file…';
+ const reader=new FileReader();
+ reader.onload=async()=>{
+  try{
+   const result=await getRawRecoveryTool().verifyExport(String(reader.result??''));
+   rawRecoveryVerification=result;
+   if(status)status.textContent='Verified: the selected file matches the local recovery copy exactly ('+result.bytes.toLocaleString()+' bytes). You may now clear the local copy in Step 3.';
+   if(digestLabel)digestLabel.textContent='SHA-256: '+result.sha256;
+   if(clearButton)clearButton.disabled=false;
+   window.SalaryProDiagnostics?.record?.('info','raw_recovery.export.verified',{operation:'verify',bytes:result.bytes,sha256Prefix:result.sha256.slice(0,12)});
+  }catch(error){
+   rawRecoveryVerification=null;
+   if(status)status.textContent='Verification failed: '+(error?.message||'The selected file does not match. The local recovery copy is unchanged.');
+   window.SalaryProDiagnostics?.recordError?.('raw_recovery.export.verification_failed',error,{operation:'verify'});
+  }finally{ev.target.value='';}
+ };
+ reader.onerror=()=>{rawRecoveryVerification=null;if(status)status.textContent='The selected file could not be read. The local recovery copy is unchanged.';ev.target.value='';};
+ reader.readAsText(file);
+}
+async function clearRawRecoveryAfterVerification(){
+ const status=document.getElementById('rawRecoveryClearStatus');
+ if(!rawRecoveryVerification){if(status)status.textContent='Export and verify the downloaded file first. Nothing was cleared.';return;}
+ const confirmation=prompt('The file was verified. Type CLEAR to remove the local recovery copy from this device. Keep the downloaded file somewhere private:');
+ if(confirmation!=='CLEAR'){if(status)status.textContent='Cancelled. The local recovery copy is still present.';return;}
+ const clearButton=document.getElementById('rawRecoveryClearButton');if(clearButton)clearButton.disabled=true;
+ try{
+  const result=await getRawRecoveryTool().clearVerified(rawRecoveryVerification);
+  rawRecoveryVerification=null;rawRecoveryExportRequested=false;startupDataError='';
+  const warning=document.getElementById('startupWarning');if(warning)warning.classList.add('hidden');
+  const exportStatus=document.getElementById('rawRecoveryExportStatus');
+  if(exportStatus)exportStatus.textContent='The verified recovery file is saved outside the app. No local raw recovery copy remains.';
+  if(status)status.textContent=result.originalCorruptSourceCleared
+   ?'Verified copy confirmed. The local recovery copy and its matching damaged source were cleared.'
+   :result.validCurrentStatePreserved
+    ?'Verified copy confirmed. The old recovery copy was cleared; your newer valid app data was preserved.'
+    :'Verified copy confirmed. The local recovery copy was cleared.';
+  renderSecurityPreferences();
+  window.SalaryProDiagnostics?.record?.('info','raw_recovery.local_copy.cleared',{operation:'clear',originalCorruptSourceCleared:result.originalCorruptSourceCleared,validCurrentStatePreserved:result.validCurrentStatePreserved});
+  alert('Recovery copy verified and cleared from this device. Keep the exported file in a private, protected location.');
+  document.getElementById('rawRecoveryDialog')?.close();
+ }catch(error){
+  if(status)status.textContent='Could not safely clear the local copy: '+(error?.message||'Unknown error')+'. Your recovery data has been retained.';
+  if(clearButton)clearButton.disabled=false;
+  window.SalaryProDiagnostics?.recordError?.('raw_recovery.local_copy.clear_failed',error,{operation:'clear'});
+ }
+}
 async function backup(){
  try{
   if(localStorage.getItem('salaryProVaultEnabled')==='1'){
@@ -7038,4 +7164,4 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&developerD
 initSally();
 startApp();
 renderAppPreferences();
-</script><script src="./lab01-duty-roster-engine.js"></script><script src="./lab01-duty-roster-app.js"></script><script src="./sally-auto-learning.js"></script><script src="./railway-profile-integration.js"></script><script src="./railway-salary-reference.js"></script><script src="./railway-ot-holiday-engine.js"></script><script src="./railway-ot-holiday-advisor.js"></script><script src="./railway-roadmap-pages.js"></script><script src="./railway-holiday-calendar.js"></script><script src="./railway-roadmap-engine.js"></script><script src="./railway-roadmap-app.js"></script><script src="./app-navigation.js"></script></body></html>
+</script><script src="./lab01-duty-roster-engine.js"></script><script src="./lab01-duty-roster-app.js"></script><script src="./sally-auto-learning.js"></script><script src="./railway-profile-integration.js"></script><script src="./railway-salary-reference.js"></script><script src="./railway-ot-holiday-engine.js"></script><script src="./railway-ot-holiday-advisor.js"></script><script src="./railway-roadmap-pages.js"></script><script src="./railway-holiday-calendar.js"></script><script src="./railway-roadmap-engine.js"></script><script src="./railway-roadmap-app.js"></script><script src="./app-navigation.js"></script><script src="./raw-recovery-protection.js"></script></body></html>

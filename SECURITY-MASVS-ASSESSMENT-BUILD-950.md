@@ -86,6 +86,7 @@ No confirmed Salary Pro application-code vulnerability was established by the si
 
 1. Security Center now explicitly displays that the main salary/attendance/paysheet state is unencrypted local JSON while Master Password is OFF; it also states that PIN/biometrics lock the app but do not encrypt stored records.
 2. When a `salaryProRecoveryRaw` item exists, Security Center shows a separate warning that an unencrypted raw recovery copy remains. It is not silently deleted because it may be the only recoverable copy of damaged user data.
+3. A Raw Recovery Manager now adds a three-step export, exact file verification and typed-confirmation cleanup flow. The matching damaged source is removed only after same-session SHA-256 verification; newer valid app state is preserved; changed unreadable sources or modified local copies block cleanup. Eight synthetic regression checks cover these safety paths.
 3. Developer Diagnostics sanitization now additionally removes labelled salary/net-pay/OT/bata/deduction/amount values, old-format 9-digit-plus-V/X NICs, and labelled employee IDs from free-text error messages/stacks.
 4. Regression tests use synthetic canary values only and prove these values do not appear in exported diagnostic JSON.
 
@@ -104,7 +105,7 @@ No confirmed Salary Pro application-code vulnerability was established by the si
 ### Remediation order
 
 1. **P1 — Make encryption state unmistakable:** keep the new warning; before public release decide whether Master Password should be required before cloud sync or before storing records. Do not silently change the current offline-first flow.
-2. **P1 — Raw recovery lifecycle:** design a two-step user-confirmed export and clear flow; verify the downloaded copy before removing the in-app raw recovery record. Never auto-delete the only salvage copy.
+2. **P1 — Raw recovery lifecycle:** **implemented on the security branch and covered by eight synthetic regression tests.** The app requires export, selection of the downloaded file, exact content and SHA-256 verification, then typed `CLEAR` confirmation. A matching malformed source is removed only after verification; newer valid state is kept; a changed unreadable source prevents cleanup. Manual Android-device confirmation of the download and file picker is still required.
 3. **P1 — Cloud Sync privacy:** **implemented and CI-verified on the audit branch.** New manual and automatic cloud uploads require the encrypted Vault; the old plaintext auto-upload path has been removed. Existing legacy cloud backup restore remains available. Before production release, test encrypted migration on a physical device and explicitly decide how users without Master Password should be informed.
 4. **P2 — Legacy PIN verifier:** migrate the SHA-256-only legacy verifier on successful unlock and eventually remove legacy acceptance after a compatibility window.
 5. **P2 — Cloud log minimisation:** remove unnecessary UID and provider error detail from Cloud Logging; preserve only operation IDs, safe error codes and required audit metadata.
