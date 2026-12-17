@@ -161,24 +161,26 @@ check("rendering after consent revocation clears the tick and blocks Auto Sync",
 });
 
 const queueStart = html.indexOf("function queueCloudSync()");
-const queueEnd = html.indexOf("\\nfunction persistLocalOnly", queueStart);
+const queueEnd = html.indexOf("\nfunction persistLocalOnly", queueStart);
 assert.ok(queueStart >= 0 && queueEnd > queueStart, "Automatic Cloud Sync handler must exist");
 const queueSource = html.slice(queueStart, queueEnd);
-assert.match(queueSource, /salaryProVaultEnabled.*!==?['"]1['"]/,
-  "Automatic Cloud Sync must stop before reading/uploading unencrypted local state when Vault is OFF.");
-assert.doesNotMatch(queueSource, /setDoc\\(ref,\\{state:normalizeState\\(state\\)/,
-  "Automatic Cloud Sync must never upload unencrypted state.");
+assert.ok(queueSource.includes("localStorage.getItem('salaryProVaultEnabled')!=='1'"),
+  "Automatic Cloud Sync must stop when the Master Password Vault is OFF.");
+assert.ok(queueSource.includes("assertEncryptedCloudBackupAllowed()"),
+  "Automatic Cloud Sync must call the encrypted backup guard.");
+assert.ok(!queueSource.includes("setDoc(ref,{state:normalizeState(state)"),
+  "Automatic Cloud Sync must never upload unencrypted local state.");
 
 const syncStart = html.indexOf("async function cloudSync()");
 const syncEnd = html.indexOf("// Optional OTP preference", syncStart);
 assert.ok(syncStart >= 0 && syncEnd > syncStart, "Manual Cloud Sync handler must exist");
 const manualSyncSource = html.slice(syncStart, syncEnd);
 const uploadStart = manualSyncSource.indexOf("const upload=async()=>{");
-const uploadEnd = manualSyncSource.indexOf("\\n  };", uploadStart);
+const uploadEnd = manualSyncSource.indexOf("\n  };", uploadStart);
 assert.ok(uploadStart >= 0 && uploadEnd > uploadStart, "Manual upload closure must exist");
 const uploadSource = manualSyncSource.slice(uploadStart, uploadEnd);
-assert.match(uploadSource, /assertEncryptedCloudBackupAllowed\\(\\)/,
+assert.ok(uploadSource.includes("assertEncryptedCloudBackupAllowed()"),
   "Manual cloud backup uploads must require the encrypted Vault.");
-assert.doesNotMatch(uploadSource, /setDoc\\(ref,\\{state:/,
+assert.ok(!uploadSource.includes("setDoc(ref,{state:"),
   "Manual cloud uploads must never write a plain state payload.");
 process.stdout.write('\\n' + passed + ' Cloud Sync consent guard tests passed.\\n');
