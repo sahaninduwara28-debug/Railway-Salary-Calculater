@@ -310,9 +310,10 @@ assert.ok(html.includes('railway-s14-pass 14s linear infinite') &&
   html.includes('railway-steam-pass 14s linear infinite'),
   'S14 and steam trains must use the same sequential looping cycle.');
 assert.ok(html.includes('@keyframes railway-s14-pass') &&
-  html.includes('48%{opacity:0;transform:translate(-160%,-50%)}') &&
-  html.includes('0%,51%{opacity:0;transform:translate(132%,-50%)}'),
-  'Steam train must stay hidden until S14 has completely exited the viewport.');
+  html.includes('45%{opacity:1;left:0;transform:translate(-100%,-50%)}') &&
+  html.includes('48%,100%{opacity:0;left:0;transform:translate(-110%,-50%)}') &&
+  html.includes('0%,51%{opacity:0;left:100%;transform:translate(0,-50%)}'),
+  'Steam train must stay hidden until S14 has completely exited the compact viewport.');
 assert.ok(html.includes('@keyframes railway-wheel-turn') &&
   html.includes('animation:railway-wheel-turn .48s linear infinite') &&
   html.includes('railway-side-rod-turn'),
