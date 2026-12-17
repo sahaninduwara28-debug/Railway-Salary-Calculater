@@ -47,7 +47,8 @@ const startupEnd = mainScript.indexOf('async function unlockVaultAtStartup()', s
 assert(startupStart >= 0 && startupEnd > startupStart, 'could not locate startApp');
 const startup = mainScript.slice(startupStart, startupEnd);
 assert.match(startup, /await window\.SalaryProVault\.isEnabled\(\)/);
-assert.match(startup, /if\(vaultMarker\)[\s\S]*?vaultBootPending=true/, 'a marked encrypted vault must remain locked when storage verification fails');
+assert.match(startup, /if\(vaultMarker\)[\s\S]*?showVaultUnlockPrompt\(/, 'a marked encrypted vault must show the unlock prompt before IndexedDB verification');
+assert.match(startup, /const showVaultUnlockPrompt[\s\S]*?vaultBootPending=true/, 'vault unlock must remain pending until the user unlocks the encrypted data');
 assert.match(startup, /legacy_local_fallback/, 'an unmarked legacy local app must use the device-confirmed startup fallback');
 assert.match(startup, /await completeAppStartup\(\)/, 'a failed optional vault probe must not strand an unencrypted local app at the boot gate');
 assert.match(startup, /Encrypted vault data was not changed/, 'fallback must clearly preserve encrypted vault data');
