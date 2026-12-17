@@ -83,27 +83,14 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - name: Resolve and install the locked dependencies
+      - name: Install locked dependencies
         shell: bash
         run: |
           set -euo pipefail
           if [ -f package-lock.json ]; then
-            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
             npm ci --no-audit --no-fund
           else
             npm install --no-audit --no-fund
-          fi
-      - name: Preserve the resolved dependency lockfile on the Phase 1 branch
-        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feature/phase1-offline-reliability-v3.6.51' }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ -f package-lock.json ] && ! git diff --quiet -- package-lock.json; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add package-lock.json
-            git commit -m "Refresh Phase 1 npm dependency lock"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
       - name: Build local offline i18next runtime
         run: npm run build:i18n
@@ -111,6 +98,23 @@ jobs:
         run: npm run build:offline-assets
       - name: Confirm pinned Capacitor Local Notifications version
         run: npm ls --depth=0 @capacitor/local-notifications
+      - name: Verify Capacitor CLI tar security fix
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          const lock = JSON.parse(fs.readFileSync('package-lock.json', 'utf8'));
+          const cli = pkg.devDependencies?.['@capacitor/cli'];
+          const resolvedCli = lock.packages?.['node_modules/@capacitor/cli']?.version;
+          const tar = lock.packages?.['node_modules/tar']?.version;
+          if (cli !== '8.7.1' || resolvedCli !== '8.7.1') {
+            throw new Error('Expected @capacitor/cli 8.7.1; found ' + cli + ' / ' + resolvedCli);
+          }
+          const [major, minor, patch] = String(tar || '').split('.').map(Number);
+          const isPatched = major > 8 || (major === 8 && (minor > 0 || (minor === 0 && patch >= 2)));
+          if (!isPatched) throw new Error('Expected tar >= 8.0.2; found ' + tar);
+          console.log('Verified @capacitor/cli:', resolvedCli, '| tar:', tar);
+          NODE
       - name: Read Salary Pro app version
         id: app_version
         run: |
