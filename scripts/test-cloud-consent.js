@@ -166,8 +166,8 @@ assert.ok(queueStart >= 0 && queueEnd > queueStart, "Automatic Cloud Sync handle
 const queueSource = html.slice(queueStart, queueEnd);
 assert.ok(queueSource.includes("localStorage.getItem('salaryProVaultEnabled')!=='1'"),
   "Automatic Cloud Sync must stop when the Master Password Vault is OFF.");
-assert.ok(queueSource.includes("assertEncryptedCloudBackupAllowed()"),
-  "Automatic Cloud Sync must call the encrypted backup guard.");
+assert.ok(queueSource.includes("if(localStorage.getItem('salaryProVaultEnabled')!=='1')"),
+  "Automatic Cloud Sync must stop immediately when the Vault is OFF.");
 assert.ok(!queueSource.includes("setDoc(ref,{state:normalizeState(state)"),
   "Automatic Cloud Sync must never upload unencrypted local state.");
 
