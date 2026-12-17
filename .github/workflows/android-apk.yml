@@ -20,6 +20,7 @@ on:
   pull_request:
     branches:
       - feature/payroll-calculation-settings-build-283
+      - restore/build-950-v3.6.50
   push:
     branches:
       - feature/sally-ai-v2
@@ -57,6 +58,7 @@ on:
       - stability/build-857-stable
       - feature/security-testing-build-930
       - feature/backlog-polish-after-build-939
+      - feature/phase1-offline-reliability-v3.6.51
 
 jobs:
   build:
@@ -82,9 +84,31 @@ jobs:
           java-version: 21
 
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f package-lock.json ]; then
+            npm ci --no-audit --no-fund
+          else
+            npm install --no-audit --no-fund
+          fi
+      - name: Preserve the resolved dependency lockfile on the Phase 1 branch
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feature/phase1-offline-reliability-v3.6.51' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! git ls-files --error-unmatch package-lock.json >/dev/null 2>&1; then
+            test -s package-lock.json
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package-lock.json
+            git commit -m "Pin Phase 1 npm dependency graph"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
       - name: Build local offline i18next runtime
         run: npm run build:i18n
+      - name: Build local offline Tailwind CSS
+        run: npm run build:offline-assets
       - name: Confirm pinned Capacitor Local Notifications version
         run: npm ls --depth=0 @capacitor/local-notifications
       - name: Read Salary Pro app version
@@ -100,6 +124,8 @@ jobs:
 
       - name: Check inline JavaScript syntax
         run: python3 scripts/check-inline-js.py
+      - name: Test local offline assets and cache manifest
+        run: npm run test:offline-assets
 
       - name: Run Railway Master Data Phase 1 profile cascade regression tests
         run: node scripts/test-railway-profile-phase1.js
