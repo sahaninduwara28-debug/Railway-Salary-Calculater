@@ -57,6 +57,7 @@ on:
       - stability/build-857-stable
       - feature/security-testing-build-930
       - feature/backlog-polish-after-build-939
+      - feature/dual-train-banner-loop
 
 jobs:
   build:
@@ -64,7 +65,7 @@ jobs:
       contents: write
     runs-on: ubuntu-latest
     env:
-      SALARY_PRO_RELEASE_BUILD: ${{ (github.event_name == 'workflow_dispatch' && (inputs.build_type == 'release' || inputs.build_type == 'release_test' || inputs.build_type == 'demo')) || (github.event_name == 'push' && (startsWith(github.ref, 'refs/heads/release/v') || startsWith(github.ref, 'refs/heads/release-test/') || github.ref == 'refs/heads/feature/custom-notification-sound-v10-v3-diagnostics' || github.ref == 'refs/heads/feature/notification-sound-v11-delivery-diagnostics' || github.ref == 'refs/heads/feature/notification-sound-v12-audio-state-diagnostics' || github.ref == 'refs/heads/feature/notification-sound-v13-direct-audio-probe' || github.ref == 'refs/heads/feature/notification-sound-v14-scheduled-post-diagnostics' || github.ref == 'refs/heads/feature/tecno-notification-troubleshooting-guide' || github.ref == 'refs/heads/feature/real-duty-reminder-v3.6.27' || (github.ref == 'refs/heads/feature/security-testing-build-930' || github.ref == 'refs/heads/feature/backlog-polish-after-build-939'))) }}
+      SALARY_PRO_RELEASE_BUILD: ${{ (github.event_name == 'workflow_dispatch' && (inputs.build_type == 'release' || inputs.build_type == 'release_test' || inputs.build_type == 'demo')) || (github.event_name == 'push' && (startsWith(github.ref, 'refs/heads/release/v') || startsWith(github.ref, 'refs/heads/release-test/') || github.ref == 'refs/heads/feature/custom-notification-sound-v10-v3-diagnostics' || github.ref == 'refs/heads/feature/notification-sound-v11-delivery-diagnostics' || github.ref == 'refs/heads/feature/notification-sound-v12-audio-state-diagnostics' || github.ref == 'refs/heads/feature/notification-sound-v13-direct-audio-probe' || github.ref == 'refs/heads/feature/notification-sound-v14-scheduled-post-diagnostics' || github.ref == 'refs/heads/feature/tecno-notification-troubleshooting-guide' || github.ref == 'refs/heads/feature/real-duty-reminder-v3.6.27' || (github.ref == 'refs/heads/feature/security-testing-build-930' || (github.ref == 'refs/heads/feature/backlog-polish-after-build-939' || github.ref == 'refs/heads/feature/dual-train-banner-loop')))) }}
       SALARY_PRO_PUBLISH_RELEASE: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/heads/release/v') }}
     steps:
       - name: Checkout
@@ -452,15 +453,15 @@ jobs:
           } > release-build-info.txt
 
       - name: Verify Android Release APK security manifest
-        if: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/feature/security-testing-build-930' || github.ref == 'refs/heads/feature/backlog-polish-after-build-939') }}
+        if: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/feature/security-testing-build-930' || (github.ref == 'refs/heads/feature/backlog-polish-after-build-939' || github.ref == 'refs/heads/feature/dual-train-banner-loop')) }}
         run: python3 scripts/verify-android-release-security.py --apk android/app/build/outputs/apk/release/app-release.apk
 
       - name: Pull pinned MobSF scanner for security branch
-        if: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/feature/security-testing-build-930' || github.ref == 'refs/heads/feature/backlog-polish-after-build-939') }}
+        if: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/feature/security-testing-build-930' || (github.ref == 'refs/heads/feature/backlog-polish-after-build-939' || github.ref == 'refs/heads/feature/dual-train-banner-loop')) }}
         run: docker pull opensecurity/mobile-security-framework-mobsf:v4.7.1
 
       - name: Start isolated local MobSF scanner for security branch
-        if: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/feature/security-testing-build-930' || github.ref == 'refs/heads/feature/backlog-polish-after-build-939') }}
+        if: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/feature/security-testing-build-930' || (github.ref == 'refs/heads/feature/backlog-polish-after-build-939' || github.ref == 'refs/heads/feature/dual-train-banner-loop')) }}
         env:
           MOBSF_API_KEY: ${{ github.run_id }}-${{ github.run_attempt }}-${{ github.sha }}
         run: |
@@ -484,7 +485,7 @@ jobs:
           exit 1
 
       - name: Scan signed Release-Test APK with MobSF
-        if: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/feature/security-testing-build-930' || github.ref == 'refs/heads/feature/backlog-polish-after-build-939') }}
+        if: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/feature/security-testing-build-930' || (github.ref == 'refs/heads/feature/backlog-polish-after-build-939' || github.ref == 'refs/heads/feature/dual-train-banner-loop')) }}
         run: |
           set -euo pipefail
           python3 scripts/run-mobsf-scan.py \
@@ -495,11 +496,11 @@ jobs:
           cat mobsf-release-summary.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Stop isolated MobSF scanner
-        if: ${{ always() && github.event_name == 'push' && (github.ref == 'refs/heads/feature/security-testing-build-930' || github.ref == 'refs/heads/feature/backlog-polish-after-build-939') }}
+        if: ${{ always() && github.event_name == 'push' && (github.ref == 'refs/heads/feature/security-testing-build-930' || (github.ref == 'refs/heads/feature/backlog-polish-after-build-939' || github.ref == 'refs/heads/feature/dual-train-banner-loop')) }}
         run: docker rm -f salarypro-mobsf-release >/dev/null 2>&1 || true
 
       - name: Upload sanitized Release APK scan summary
-        if: ${{ success() && github.event_name == 'push' && (github.ref == 'refs/heads/feature/security-testing-build-930' || github.ref == 'refs/heads/feature/backlog-polish-after-build-939') }}
+        if: ${{ success() && github.event_name == 'push' && (github.ref == 'refs/heads/feature/security-testing-build-930' || (github.ref == 'refs/heads/feature/backlog-polish-after-build-939' || github.ref == 'refs/heads/feature/dual-train-banner-loop')) }}
         uses: actions/upload-artifact@v7
         with:
           name: Salary-Pro-MobSF-Release-Sanitized-Summary
@@ -512,7 +513,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v7
         with:
-          name: Salary-Pro-Android-${{ github.event_name == 'workflow_dispatch' && inputs.build_type == 'demo' && 'Demo' || (github.event_name == 'workflow_dispatch' && (inputs.build_type == 'release_test' || inputs.build_type == 'release') || github.event_name == 'push' && (startsWith(github.ref, 'refs/heads/release-test/') || github.ref == 'refs/heads/feature/custom-notification-sound-v10-v3-diagnostics' || github.ref == 'refs/heads/feature/notification-sound-v11-delivery-diagnostics' || github.ref == 'refs/heads/feature/notification-sound-v12-audio-state-diagnostics' || github.ref == 'refs/heads/feature/notification-sound-v13-direct-audio-probe' || github.ref == 'refs/heads/feature/notification-sound-v14-scheduled-post-diagnostics' || github.ref == 'refs/heads/feature/tecno-notification-troubleshooting-guide' || github.ref == 'refs/heads/feature/real-duty-reminder-v3.6.27' || (github.ref == 'refs/heads/feature/security-testing-build-930' || github.ref == 'refs/heads/feature/backlog-polish-after-build-939'))) && 'Release-Test' || env.SALARY_PRO_RELEASE_BUILD == 'true' && 'Release' || 'Debug' }}-V${{ steps.app_version.outputs.version }}
+          name: Salary-Pro-Android-${{ github.event_name == 'workflow_dispatch' && inputs.build_type == 'demo' && 'Demo' || (github.event_name == 'workflow_dispatch' && (inputs.build_type == 'release_test' || inputs.build_type == 'release') || github.event_name == 'push' && (startsWith(github.ref, 'refs/heads/release-test/') || github.ref == 'refs/heads/feature/custom-notification-sound-v10-v3-diagnostics' || github.ref == 'refs/heads/feature/notification-sound-v11-delivery-diagnostics' || github.ref == 'refs/heads/feature/notification-sound-v12-audio-state-diagnostics' || github.ref == 'refs/heads/feature/notification-sound-v13-direct-audio-probe' || github.ref == 'refs/heads/feature/notification-sound-v14-scheduled-post-diagnostics' || github.ref == 'refs/heads/feature/tecno-notification-troubleshooting-guide' || github.ref == 'refs/heads/feature/real-duty-reminder-v3.6.27' || (github.ref == 'refs/heads/feature/security-testing-build-930' || (github.ref == 'refs/heads/feature/backlog-polish-after-build-939' || github.ref == 'refs/heads/feature/dual-train-banner-loop')))) && 'Release-Test' || env.SALARY_PRO_RELEASE_BUILD == 'true' && 'Release' || 'Debug' }}-V${{ steps.app_version.outputs.version }}
           path: |
             ${{ env.SALARY_PRO_RELEASE_BUILD == 'true' && 'android/app/build/outputs/apk/release/app-release.apk' || 'android/app/build/outputs/apk/debug/app-debug.apk' }}
             release-build-info.txt
