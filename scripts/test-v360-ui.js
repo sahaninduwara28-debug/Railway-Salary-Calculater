@@ -297,4 +297,31 @@ assert.ok(html.includes('#settings .settings-app-icon.security{background:linear
 assert.ok(html.includes('#entries .flex.flex-wrap.gap-3.subtle.text-xs.mt-3>span:before{'),
   'Calendar legend must show coloured status markers.');
 
+// Two transparent train cutouts must run one after another inside the dock, never together.
+const dockStart = html.indexOf('<nav id="mainBottomNav"');
+const trainStage = html.indexOf('id="railwayTrainStage"', dockStart);
+const dockEnd = html.indexOf('</nav>', dockStart);
+assert.ok(dockStart >= 0 && trainStage > dockStart && dockEnd > trainStage &&
+  trainStage < dockEnd, 'Railway train animation must live inside the fixed bottom navigation dock.');
+assert.ok(html.includes('src="./assets/railway/s14-train.webp"') &&
+  html.includes('src="./assets/railway/steam-train.webp"'),
+  'S14 and steam locomotive must use separate local transparent assets.');
+assert.ok(html.includes('railway-s14-pass 14s linear infinite') &&
+  html.includes('railway-steam-pass 14s linear infinite'),
+  'S14 and steam trains must use the same sequential looping cycle.');
+assert.ok(html.includes('@keyframes railway-s14-pass') &&
+  html.includes('48%{opacity:0;transform:translate(-160%,-50%)}') &&
+  html.includes('0%,51%{opacity:0;transform:translate(132%,-50%)}'),
+  'Steam train must stay hidden until S14 has completely exited the viewport.');
+assert.ok(html.includes('@keyframes railway-wheel-turn') &&
+  html.includes('animation:railway-wheel-turn .48s linear infinite') &&
+  html.includes('railway-side-rod-turn'),
+  'Train wheel spokes and steam locomotive side rods must visibly rotate.');
+assert.ok(html.includes('background:transparent!important') &&
+  html.includes('@media(prefers-reduced-motion:reduce)') &&
+  html.includes('id="railwayTrainStage"'),
+  'Train stage must have no scenery/background and must respect reduced motion.');
+assert.ok(html.includes('calc(224px + env(safe-area-inset-bottom))'),
+  'Scrollable content must reserve room for the taller two-row navigation dock.');
+
 console.log('PASS no duplicate HTML IDs');
