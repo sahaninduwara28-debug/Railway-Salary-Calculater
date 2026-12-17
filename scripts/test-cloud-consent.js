@@ -9,7 +9,7 @@ const firestoreRules = fs.readFileSync(path.join(__dirname, '..', 'firestore.rul
 const start = html.indexOf('function assertCloudSyncAllowed(');
 const end = html.indexOf('\nfunction renderCloudConsent', start);
 if (start < 0 || end < 0) throw new Error('Could not locate production Cloud Sync guard');
-const source = html.slice(start, end) + '\nglobalThis.__guard = assertCloudSyncAllowed;';
+const source = html.slice(start, end) + '\nglobalThis.__guard = assertCloudSyncAllowed; globalThis.__encryptedUploadGuard = assertEncryptedCloudBackupAllowed;';
 const store = new Map();
 const context = {
   user: { uid: 'user-A' },
@@ -19,6 +19,7 @@ const context = {
 vm.createContext(context);
 vm.runInContext(source, context);
 const guard = context.__guard;
+const encryptedUploadGuard = context.__encryptedUploadGuard;
 let passed = 0;
 function check(name, fn) { fn(); passed++; process.stdout.write('PASS ' + name + '\\n'); }
 function denied(fn) { assert.throws(fn, /Cloud Sync consent or signed-in account changed|Automatic Cloud Sync is disabled/); }
@@ -62,6 +63,15 @@ check('Auto Sync disabled blocks queued automatic uploads', () => {
   denied(() => guard('user-A', true));
 });
 check('Auto Sync disabled does not block explicit manual sync', () => guard('user-A', false));
+check('unencrypted local data cannot be uploaded to Cloud Backup', () => {
+  store.set('salaryProVaultEnabled', '0');
+  assert.throws(() => encryptedUploadGuard(), /Master Password Vault is required/);
+});
+check('encrypted Vault enables encrypted Cloud Backup upload', () => {
+  store.set('salaryProVaultEnabled', '1');
+  assert.equal(encryptedUploadGuard(), true);
+});
+
 
 const consentUi = {
   cloudConsentCheck: { checked: false, disabled: false },
@@ -91,6 +101,7 @@ const consentContext = {
         value.version === "salarypro-cloud-consent-v1" && value.uid === accountUid);
     } catch { return false; }
   },
+  isVaultEnabled: () => consentValues.get("salaryProVaultEnabled") === "1",
   document: { getElementById: id => consentUi[id] ?? null },
   alert: message => { throw new Error("Unexpected consent alert: " + message); },
   queueCloudSync: () => { queuedCloudSyncs++; },
@@ -106,7 +117,8 @@ vm.runInContext(html.slice(renderStart, revokeStart) +
   "\nglobalThis.__acceptCloudConsent = acceptCloudConsent;",
   consentContext);
 
-check("accepting Cloud Sync consent keeps the saved consent tick ON and enables Auto Sync", () => {
+check("accepting Cloud Sync consent keeps the saved consent tick ON and enables Auto Sync when the Vault is enabled", () => {
+  consentValues.set("salaryProVaultEnabled", "1");
   consentUi.cloudConsentCheck.checked = true;
   consentContext.__acceptCloudConsent();
   const saved = JSON.parse(consentValues.get("salaryProCloudConsent:user-A"));
@@ -126,6 +138,16 @@ check("accepting Cloud Sync consent keeps the saved consent tick ON and enables 
   assert.equal(queuedCloudSyncs, 1);
 });
 
+check("accepted consent cannot enable Auto Sync while the Vault is OFF", () => {
+  consentValues.set("salaryProVaultEnabled", "0");
+  consentValues.set("salaryProAutoSync", "1");
+  consentContext.__renderCloudConsent();
+  assert.equal(consentUi.cloudConsentCheck.checked, true);
+  assert.equal(consentUi.autoSyncToggle.checked, false);
+  assert.equal(consentUi.autoSyncToggle.disabled, true);
+  assert.equal(consentUi.autoSyncLabel.textContent, "Off");
+  assert.match(consentUi.cloudConsentStatus.textContent, /uploads are paused/);
+});
 check("rendering after consent revocation clears the tick and blocks Auto Sync", () => {
   consentValues.delete("salaryProCloudConsent:user-A");
   consentValues.set("salaryProAutoSync", "0");
@@ -138,4 +160,25 @@ check("rendering after consent revocation clears the tick and blocks Auto Sync",
   assert.equal(consentUi.autoSyncLabel.textContent, "Off");
 });
 
+const queueStart = html.indexOf("function queueCloudSync()");
+const queueEnd = html.indexOf("\\nfunction persistLocalOnly", queueStart);
+assert.ok(queueStart >= 0 && queueEnd > queueStart, "Automatic Cloud Sync handler must exist");
+const queueSource = html.slice(queueStart, queueEnd);
+assert.match(queueSource, /salaryProVaultEnabled.*!==?['"]1['"]/,
+  "Automatic Cloud Sync must stop before reading/uploading unencrypted local state when Vault is OFF.");
+assert.doesNotMatch(queueSource, /setDoc\\(ref,\\{state:normalizeState\\(state\\)/,
+  "Automatic Cloud Sync must never upload unencrypted state.");
+
+const syncStart = html.indexOf("async function cloudSync()");
+const syncEnd = html.indexOf("// Optional OTP preference", syncStart);
+assert.ok(syncStart >= 0 && syncEnd > syncStart, "Manual Cloud Sync handler must exist");
+const manualSyncSource = html.slice(syncStart, syncEnd);
+const uploadStart = manualSyncSource.indexOf("const upload=async()=>{");
+const uploadEnd = manualSyncSource.indexOf("\\n  };", uploadStart);
+assert.ok(uploadStart >= 0 && uploadEnd > uploadStart, "Manual upload closure must exist");
+const uploadSource = manualSyncSource.slice(uploadStart, uploadEnd);
+assert.match(uploadSource, /assertEncryptedCloudBackupAllowed\\(\\)/,
+  "Manual cloud backup uploads must require the encrypted Vault.");
+assert.doesNotMatch(uploadSource, /setDoc\\(ref,\\{state:/,
+  "Manual cloud uploads must never write a plain state payload.");
 process.stdout.write('\\n' + passed + ' Cloud Sync consent guard tests passed.\\n');
