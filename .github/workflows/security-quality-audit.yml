@@ -11,6 +11,7 @@ on:
     branches:
       - feature/security-testing-build-930
       - feature/backlog-polish-after-build-939
+      - restore/build-950-v3.6.50
   workflow_dispatch:
 
 permissions:
