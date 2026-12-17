@@ -213,6 +213,9 @@ jobs:
       - name: Build sanitized findings summary (never print matched secret values)
         run: python3 scripts/summarize-trivy-report.py --input trivy-results.json --output trivy-summary.md
 
+      - name: Add sanitized findings to the Actions step summary
+        run: cat trivy-summary.md >> "$GITHUB_STEP_SUMMARY"
+
       - name: Verify Trivy summary redacts secret material
         run: python3 scripts/test-trivy-summary.py
 

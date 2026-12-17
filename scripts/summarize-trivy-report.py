@@ -24,7 +24,7 @@ def _table(headers: list[str], rows: list[list[str]]) -> list[str]:
     else:
         output.extend("| " + " | ".join(row) + " |" for row in rows[:100])
         if len(rows) > 100:
-            output.append(f"| … | … | … | … | … |")
+            output.append("| " + " | ".join("…" for _ in headers) + " |")
             output.append(f"_Only the first 100 of {len(rows)} entries are shown._")
     return output
 
@@ -135,9 +135,17 @@ def main() -> int:
     data = json.loads(args.input.read_text(encoding="utf-8"))
     if not isinstance(data, dict):
         raise ValueError("Trivy JSON root must be an object.")
-    args.output.write_text(render_summary(data), encoding="utf-8")
     summary = render_summary(data)
+    args.output.write_text(summary, encoding="utf-8")
+    results = data.get("Results") or []
+    counts = {
+        "vulnerabilities": sum(len(item.get("Vulnerabilities") or []) for item in results if isinstance(item, dict)),
+        "misconfigurations": sum(len(item.get("Misconfigurations") or []) for item in results if isinstance(item, dict)),
+        "potential_secrets": sum(len(item.get("Secrets") or []) for item in results if isinstance(item, dict)),
+        "license_findings": sum(len(item.get("Licenses") or []) for item in results if isinstance(item, dict)),
+    }
     print("Sanitized Trivy report written:", args.output)
+    print("Sanitized finding counts:", json.dumps(counts, sort_keys=True))
     print("Raw secret matches and source excerpts were not included.")
     return 0
 

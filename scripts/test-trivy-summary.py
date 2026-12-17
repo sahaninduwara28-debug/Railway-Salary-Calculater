@@ -58,3 +58,9 @@ assert "Potential secrets: **1**" in summary
 assert "CRITICAL" in summary
 print("PASS: Trivy report retains useful finding metadata.")
 print("PASS: secret Match/Code/Raw data and untrusted messages are omitted.")
+
+overflow_headers = ["one", "two", "three"]
+overflow_rows = [["x", "y", "z"] for _ in range(101)]
+overflow = module._table(overflow_headers, overflow_rows)
+assert overflow[-2] == "| … | … | … |", "Overflow row must match the actual table column count."
+print("PASS: long scan summaries keep Markdown table columns aligned.")
