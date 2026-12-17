@@ -19,7 +19,9 @@ Use the OWASP MASVS control groups and the current MAS Testing Profiles as a ris
 - Build #950 successfully ran final merged-manifest checks, APK signing verification and a pinned MobSF v4.7.1 Release-Test APK scan. The sanitized MobSF summary was uploaded as artifact ID `17075461328`; the APK artifact is ID `17075133224`. The MobSF artifact contents still need to be reviewed in detail before individual Build #950 findings can be accepted or closed.
 - A previous MobSF finding-disposition report exists at `SECURITY-PHASE2-MOBSF-FINDINGS.md`, but it belongs to an earlier Build #930 security scan. Its score/findings must not be silently attributed to Build #950.
 - Security and Quality Audit #39 succeeded on this assessment branch: [Actions run](https://github.com/sahaninduwara28-debug/Railway-Salary-Calculater/actions/runs/49985063426). All five jobs passed, including the new Trivy filesystem baseline.
-- Trivy sanitized summary artifact ID 17084661532 was uploaded. It omits raw secret matches and source excerpts. Review its categorized counts/findings before setting any blocking severity threshold.
+- Security and Quality Audit #40 also succeeded on the report-summary refinement commit: [Actions run](https://github.com/sahaninduwara28-debug/Railway-Salary-Calculater/actions/runs/49985306635). All five jobs passed again, including the Trivy report summary and redaction/formatting tests.
+- Trivy report-only scan returned **0 vulnerabilities, 0 misconfigurations, 0 potential secrets and 0 licence findings** for this repository source snapshot. This is the configured filesystem scanner output only; it is not a certification, runtime test, or proof that the Android app has no security issues.
+- Sanitized Trivy summary artifact ID `17084384601` was uploaded. It omits raw secret matches and source excerpts.
 
 
 ## MASVS control-group review
