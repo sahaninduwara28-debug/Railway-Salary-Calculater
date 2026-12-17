@@ -24,6 +24,43 @@ Use the OWASP MASVS control groups and the current MAS Testing Profiles as a ris
 - Sanitized Trivy summary artifact ID `17084384601` was uploaded. It omits raw secret matches and source excerpts.
 
 
+## Build #950 MobSF finding-by-finding disposition
+
+**Scanned artifact identity verified:** Salary Pro Ultimate V3.6.50, package `lk.salarypro.ultimate`, Release-Test APK, source commit `79a0622a49d0b171848115745d41b3635dbdcd84`. APK size in the artifact and MobSF summary matches at 10,991,303 bytes. APK signing SHA-1/SHA-256 match the existing release certificate recorded by CI.
+
+**MobSF v4.7.1 result:** score 54; 7 parsed entries: 6 warnings and 1 secure finding. The sanitized summary contains no High/Critical entries, but the full raw MobSF report was deliberately not retained, so this is not a claim that every possible issue was exhaustively reviewed. The score is a scanner score, not a percentage-security rating.
+
+| MobSF finding | Build #950 evidence and manual interpretation | Disposition |
+|---|---|---|
+| Android 8.0/API 26 can be installed | `minSdkVersion=26` is explicitly present in the final APK. Android maps API 26 to Android 8.0. The warning is about allowing installation on an old OS; it does not by itself demonstrate a defect in Salary Pro code. Actual device exposure depends on each device/vendor security patch level. | **Accepted compatibility risk for now.** Do not raise the minimum without a Railway staff device inventory and supported-device decision. Before public rollout, gather OS version and security patch level (not IMEI or other identifiers). |
+| Firebase `GenericIdpActivity` exported without its own permission | Final merged manifest contains only the `VIEW` + `DEFAULT` + `BROWSABLE` callback with `genericidp://firebase.auth/`. Firebase documents its Android OIDC flow as opening a Custom Chrome Tab and returning a pending authentication result through the SDK. The exact callback is required for that browser return path. | **Retain; not a blanket vulnerability.** Keep the exact URI allow-list. Do not set `exported=false` or add an app-only permission that blocks the browser callback. Regression test already rejects broader filters. |
+| Firebase `RecaptchaActivity` exported without its own permission | Final merged manifest contains only the `VIEW` + `DEFAULT` + `BROWSABLE` callback with `recaptcha://firebase.auth/`. Firebase Phone Auth documents the reCAPTCHA fallback path; the browser must return the verification result to the app. | **Retain; not a blanket vulnerability.** Keep the exact URI allow-list and test phone-auth/reCAPTCHA return on a device. Do not disable the callback to improve a scanner score. |
+| Google Play Services `RevocationBoundService` permission protection level needs checking | Final merged manifest declares `com.google.android.gms.auth.api.signin.permission.REVOCATION_NOTIFICATION`. The release manifest verifier checks this exact guard, but the permission is declared outside this APK, so the static APK manifest alone cannot prove the permission owner's protection level on every installed Google Play services build. | **Open verification item.** Keep the dependency service and permission. On a test device, query the installed permission owner and protection level (PackageManager/ADB) before closing this warning. Do not remove the service or invent a replacement permission. |
+| Firebase `FirebaseInstanceIdReceiver` permission protection level needs checking | Final merged manifest declares `com.google.android.c2dm.permission.SEND` and the expected FCM RECEIVE action. Google documents that this permission is held by Google Play services and prevents other apps from invoking the receiver. | **Retain; dependency guard verified.** Separately audit app code for deprecated Instance ID API usage: current Firebase docs warn that Instance ID support may shut down as early as 2027-09-29. The presence of this receiver alone does not prove Salary Pro calls a deprecated API. |
+| AndroidX `ProfileInstallReceiver` permission protection level needs checking | Final merged manifest declares `android.permission.DUMP` and only the four known ProfileInstaller actions. AndroidX describes this receiver as tooling-only and says its filter is defined with the dump permission. | **Retain; expected dependency tooling component.** Do not remove it as a generic scanner fix; the release verifier checks the exact permission and action allow-list. |
+| Firebase Remote Config disabled (secure) | MobSF marked this as SECURE. There is no remediation required for this finding. | **No action.** |
+
+### Build #950 merged-manifest verification
+
+The Build #950 CI log confirms all of the following against the final APK, not only source XML:
+
+- `android:allowBackup=false`; `android:debuggable=false`; `minSdkVersion=26`.
+- Exactly six exported components: MainActivity, the two Firebase callback activities, RevocationBoundService, FirebaseInstanceIdReceiver and ProfileInstallReceiver.
+- The two Firebase callback filters match their exact app-specific schemes/host/path.
+- The three dependency permission strings are present exactly as expected.
+- APK signing certificate SHA-1 and SHA-256 match the configured release certificate.
+
+### MobSF review conclusion
+
+No confirmed Salary Pro application-code vulnerability was established by the six sanitized warning titles. Four warnings are expected SDK/dependency components with narrow manifest restrictions; one is a platform-age compatibility warning; one remains open until the Google Play services permission protection level is checked on-device. The lack of a raw report limits deeper code/line-level conclusions. No production code or manifest change is justified by these warnings alone.
+
+### Follow-up queue from this review
+
+1. **Device check:** record the protection level and declaring package for `REVOCATION_NOTIFICATION` on TECNO KM7 and one other supported device; do not collect device identifiers.
+2. **Compatibility policy:** inventory Android OS versions and security patch levels among intended Railway users before raising `minSdkVersion`.
+3. **FCM maintenance:** inspect token registration code for deprecated Instance ID APIs before the Firebase 2027 shutdown window.
+4. **Next audit:** begin a storage data-flow inventory covering WebView localStorage, IndexedDB vault, temporary caches, diagnostics, logs, paysheet OCR, CSV/export paths and Android backup/screenshot exposure.
+
 ## MASVS control-group review
 
 | Control group | Current evidence in Build #950 source | Initial status | Gap / next verification |
@@ -50,9 +87,9 @@ Use the OWASP MASVS control groups and the current MAS Testing Profiles as a ris
 
 | Priority | Work item | Safe approach / acceptance evidence |
 |---|---|---|
-| P1 | Review the Build #950 MobSF summary | Retrieve the exact sanitized summary artifact, classify each finding, and document disposition. Do not reuse Build #930 findings as if they were Build #950 results. |
+| P1 | Review the Build #950 MobSF summary | **Completed:** downloaded the exact Build #950 APK and sanitized scan artifact, verified source/signing identity and documented all seven parsed findings. Two follow-up checks remain: device permission-owner protection level and supported Android OS/security patch inventory. |
 | P1 | Trivy baseline | Added in Audit #39; report-only run passed and sanitized artifact uploaded. Review findings and false positives before adding CI gates. |
-| P1 | MASVS storage inventory | Map data at rest, logs, screenshots, exports and backup paths; use synthetic records in tests. |
+| P1 | MASVS storage inventory | Next: map WebView localStorage, IndexedDB vault, temporary caches, diagnostics, OCR, CSV/export and backup/screenshot paths using synthetic records. |
 | P1 | Firebase rules and callable authorization | Keep Emulator tests on a demo project; extend negative tests for cross-user, unauthenticated, admin and malformed requests. Never point test suite at production. |
 | P2 | Keystore capability lab | Build a test-only native probe for AES-GCM encrypt/decrypt, tamper rejection and reported key security level. Do not alter the production vault envelope until cross-device and recovery tests pass. |
 | P2 | Dynamic device checks | Test install/update, offline unlock, background/foreground, screenshots, backup/restore and recovery on TECNO KM7. |
