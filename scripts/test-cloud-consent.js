@@ -134,7 +134,7 @@ check("accepting Cloud Sync consent keeps the saved consent tick ON and enables 
   assert.equal(consentUi.autoSyncToggle.disabled, false);
   assert.equal(consentUi.autoSyncLabel.textContent, "On");
   assert.match(consentUi.cloudConsentStatus.textContent, /Consent accepted/);
-  assert.match(consentUi.cloudStatus.textContent, /Cloud Sync is enabled/);
+  assert.match(consentUi.cloudStatus.textContent, /Encrypted Cloud Sync is available/);
   assert.equal(queuedCloudSyncs, 1);
 });
 
