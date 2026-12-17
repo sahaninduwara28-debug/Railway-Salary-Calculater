@@ -104,6 +104,7 @@ for (const sensitiveValue of ['66700', '58320', '901234567V', 'E12345']) {
   assert(!sensitiveDiagnostics.includes(sensitiveValue),
     'Payroll amounts, old-format NIC values and employee IDs must be scrubbed from error messages and stacks');
 }
+report = api.getReport(); // Include the synthetic event in following event-count assertions.
 
 
 const beforeDisabled = report.events.length;
