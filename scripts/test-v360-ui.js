@@ -50,24 +50,23 @@ const deleteDialogStart = html.indexOf('<dialog id="deleteAccountDialog"', botto
 assert.ok(shellStart >= 0 && footerStart > shellStart && bottomNavStart > footerStart &&
   bottomNavEnd > bottomNavStart && deleteDialogStart > bottomNavEnd,
   'Footer and bottom navigation must remain inside appShell before global dialogs.');
-assert.match(html.slice(bottomNavEnd + '</nav>'.length, deleteDialogStart), /^\\s*<\\/div>\\s*$/,
+assert.equal(html.slice(bottomNavEnd + '</nav>'.length, deleteDialogStart).trim(), '</div>',
   'appShell must close immediately after the bottom navigation.');
 assert.ok(html.includes('.max-w-6xl{padding-bottom:calc(124px + env(safe-area-inset-bottom))!important}'),
   'Scrollable app content must reserve the dock height plus device safe-area inset.');
 
 // Required profile data, settings navigation and notification diagnostics must remain visible.
-for (const id of ['p_name','p_nic','p_dob','p_gender','p_phone','p_employeeId','pPhotoStatus',
-  'g_name','g_nic','g_dob','g_gender','g_phone','g_employeeId','gPhotoStatus']) {
-  if (id === 'pPhotoStatus') continue; // photo feedback is rendered in the avatar block.
+for (const id of ['photoFile','p_name','p_nic','p_dob','p_gender','p_phone','p_employeeId','pNicStatus',
+  'gPhoto','gPhotoStatus','g_name','g_nic','g_dob','g_gender','g_phone','g_emp','gNicStatus']) {
   assert.ok(html.includes('id="'+id+'"'), 'Profile completion control must remain: '+id);
 }
 assert.ok(html.includes('id="settingsHome"') && html.includes('class="settings-home-group"') &&
-  html.includes('onclick="filterSettings(this.value)"') === false,
-  'Grouped Settings navigation must remain present and self-contained.');
+  html.includes('oninput="filterSettings(this.value)"'),
+  'Grouped Settings navigation and search must remain present.');
 assert.ok(html.includes('id="notificationChannelDiagnosticStatus"') &&
   html.includes('onclick="inspectSalaryProNotificationChannels()"') &&
-  html.includes('onclick="sendTestNotification()"') === false,
-  'Notification diagnostics controls and live status area must remain present.');
+  html.includes('onclick="sendTestNotification()"'),
+  'Notification diagnostics and Test Notification controls must remain present.');
 
 
 // Existing dashboard render targets and data destinations must remain untouched.
