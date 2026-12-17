@@ -11,7 +11,7 @@ const app = fs.readFileSync(path.join(root, 'www', 'index.html'), 'utf8');
 const vaultSource = fs.readFileSync(path.join(root, 'www', 'vault.js'), 'utf8');
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 
-assert.equal(packageJson.version, '3.6.58', 'package version must match startup fix');
+assert.equal(packageJson.version, '3.6.59', 'package version must match startup fix');
 assert.ok(app.trimEnd().endsWith("</html>"), 'HTML must not contain appended source text after the document.');
 for (const scriptPath of [
   "./lab01-duty-roster-engine.js", "./lab01-duty-roster-app.js",
@@ -24,7 +24,7 @@ for (const scriptPath of [
   const count = app.split('<script src="' + scriptPath + '"').length - 1;
   assert.equal(count, 1, 'App module must be loaded exactly once: ' + scriptPath);
 }
-assert.match(app, /application-version" content="3\.6\.58"/, 'HTML metadata must match package version');
+assert.match(app, /application-version" content="3\.6\.59"/, 'HTML metadata must match package version');
 assert.match(app, /Object\.assign\(window,\{[\s\S]*?onboardingShowStep[\s\S]*?finishPremiumOnboarding[\s\S]*?showLegalDocument[\s\S]*?\}\)/, 'onboarding inline handlers must be exposed on window for Android WebView');
 assert.match(vaultSource, /DB_OPEN_TIMEOUT_MS\s*=\s*\d+/);
 assert.match(vaultSource, /DB_READ_TIMEOUT_MS\s*=\s*\d+/);
@@ -47,7 +47,8 @@ const startupEnd = mainScript.indexOf('async function unlockVaultAtStartup()', s
 assert(startupStart >= 0 && startupEnd > startupStart, 'could not locate startApp');
 const startup = mainScript.slice(startupStart, startupEnd);
 assert.match(startup, /await window\.SalaryProVault\.isEnabled\(\)/);
-assert.match(startup, /if\(vaultMarker\)[\s\S]*?vaultBootPending=true/, 'a marked encrypted vault must remain locked when storage verification fails');
+assert.match(startup, /if\(vaultMarker\)[\s\S]*?showVaultUnlockPrompt\(/, 'a marked encrypted vault must show the unlock prompt before IndexedDB verification');
+assert.match(startup, /const showVaultUnlockPrompt[\s\S]*?vaultBootPending=true/, 'vault unlock must remain pending until the user unlocks the encrypted data');
 assert.match(startup, /legacy_local_fallback/, 'an unmarked legacy local app must use the device-confirmed startup fallback');
 assert.match(startup, /await completeAppStartup\(\)/, 'a failed optional vault probe must not strand an unencrypted local app at the boot gate');
 assert.match(startup, /Encrypted vault data was not changed/, 'fallback must clearly preserve encrypted vault data');
@@ -63,6 +64,11 @@ assert.match(mainScript, /function restoreBackup\(ev\)[\s\S]*?if\(startupStorage
   'restore must be blocked while secure storage is unverified');
 
 assert.match(mainScript, /Retry secure storage check/);
+assert.match(app, /salaryProBootWatchdog/);
+assert.match(app, /WAIT_MS=18000/);
+assert.match(app, /Your saved records have not been deleted or overwritten/);
+assert.match(startup, /if\(vaultMarker\)[\s\S]*?showVaultUnlockPrompt\([\s\S]*?return;[\s\S]*?await window\.SalaryProVault\.isEnabled\(\)/,
+  'a persisted vault marker must open the unlock dialog before any IndexedDB probe');
 const startupCall = mainScript.lastIndexOf('startApp();');
 const sallyCall = mainScript.lastIndexOf('initSally();');
 assert(startupCall >= 0 && sallyCall > startupCall, 'core startup must run before optional Sally initialization');
@@ -91,14 +97,15 @@ function loadVault(fakeIndexedDB) {
   return { vault: sandbox.window.SalaryProVault, values };
 }
 
-async function verifyStartupFallback(markerValue) {
+async function verifyStartupFallback(markerValue, isEnabled = async () => { throw new Error('IndexedDB probe failed'); }) {
   let completed = false;
   let vaultDialogShown = false;
+  let isEnabledCalled = false;
   const status = { textContent: '' };
   const dialog = { open: false, showModal() { this.open = true; vaultDialogShown = true; } };
   const sandbox = {
     window: {
-      SalaryProVault: { isEnabled: async () => { throw new Error('IndexedDB probe failed'); } },
+      SalaryProVault: { isEnabled: async () => { isEnabledCalled = true; return isEnabled(); } },
       SalaryProDiagnostics: { record() {}, recordError() {} }
     },
     localStorage: { getItem(key) { return key === 'salaryProVaultEnabled' ? markerValue : null; } },
@@ -120,7 +127,14 @@ async function verifyStartupFallback(markerValue) {
   vm.createContext(sandbox);
   vm.runInContext(startup + '\nglobalThis.__startApp = startApp;', sandbox);
   await sandbox.__startApp();
-  return { completed, vaultDialogShown, status: status.textContent, startupStorageUnverified: sandbox.startupStorageUnverified, startupDataError: sandbox.startupDataError };
+  return {
+    completed,
+    vaultDialogShown,
+    status: status.textContent,
+    isEnabledCalled,
+    startupStorageUnverified: sandbox.startupStorageUnverified,
+    startupDataError: sandbox.startupDataError
+  };
 }
 
 async function main() {
@@ -132,12 +146,22 @@ async function main() {
   assert.equal(legacyFallback.startupStorageUnverified, true,
     'the legacy fallback must remain read-only until the secure storage check succeeds');
   assert.match(legacyFallback.startupDataError, /safe read-only mode/);
-  const protectedVault = await verifyStartupFallback('1');
+  const protectedVault = await verifyStartupFallback('1', async () => {
+    throw new Error('The IndexedDB probe must not run while a persisted vault marker exists');
+  });
   assert.equal(protectedVault.completed, false,
-    'an IndexedDB probe failure with a vault marker must not bypass encryption');
+    'a marked encrypted vault must not bypass encryption');
   assert.equal(protectedVault.vaultDialogShown, true,
-    'a marked encrypted vault must remain locked and show its unlock dialog');
-  assert.match(protectedVault.status, /could not be checked safely/);
+    'a marked encrypted vault must show its unlock dialog immediately');
+  assert.equal(protectedVault.isEnabledCalled, false,
+    'a persisted vault marker must not wait for IndexedDB before showing unlock controls');
+  assert.match(protectedVault.status, /encrypted local data is locked/);
+
+  const discoveredVault = await verifyStartupFallback(null, async () => true);
+  assert.equal(discoveredVault.completed, false,
+    'an encrypted IndexedDB envelope must still lock the app even if the local marker is absent');
+  assert.equal(discoveredVault.vaultDialogShown, true,
+    'a discovered encrypted envelope must still show the unlock dialog');
   const blocked = loadVault({
     open() {
       const request = {};

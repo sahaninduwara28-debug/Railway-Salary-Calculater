@@ -8,11 +8,13 @@ const start = html.indexOf('async function startApp(){');
 const end = html.indexOf('async function unlockVaultAtStartup()', start);
 assert(start >= 0 && end > start, 'Could not locate startApp');
 const body = html.slice(start, end);
+const markerCheck = body.indexOf("localStorage.getItem('salaryProVaultEnabled')");
 const vaultCheck = body.indexOf('window.SalaryProVault.isEnabled()');
 const uiStart = body.indexOf('await completeAppStartup()');
 const firebase = body.indexOf('loadFirebase()');
-assert(vaultCheck >= 0, 'Local vault check must exist');
-assert(firebase > vaultCheck, 'Firebase must not run before the local vault check');
+assert(markerCheck >= 0, 'Persisted local vault marker check must exist');
+assert(vaultCheck >= 0, 'IndexedDB vault envelope discovery must remain available when the marker is absent');
+assert(firebase > markerCheck, 'Firebase must not run before the persisted local vault marker is checked');
 assert(!/await\s+loadFirebase\s*\(/.test(body), 'Startup must not await network Firebase SDK loading');
 assert(uiStart > vaultCheck, 'Local UI startup must follow the local vault check');
 assert.match(body, /Promise\.resolve\(\)\.then\(\(\)=>loadFirebase\(\)\)/, 'Firebase must be started as a non-blocking background task');
@@ -23,7 +25,7 @@ assert.ok(!html.includes('https://cdn.tailwindcss.com') && !html.includes('https
   'core UI CSS and charts must not depend on remote CDNs');
 assert.ok(html.includes('href="./tailwind.css"'), 'compiled Tailwind CSS must load from the local offline bundle');
 assert.ok(html.includes('src="./chart.js"'), 'Chart.js must load from the local offline bundle');
-assert.ok(html.includes('application-version" content="3.6.58"'), 'HTML app version must match the package version');
+assert.ok(html.includes('application-version" content="3.6.59"'), 'HTML app version must match the package version');
 const serviceWorker = fs.readFileSync(path.join(__dirname, '..', 'www', 'sw.js'), 'utf8');
 assert.ok(serviceWorker.includes("'./tailwind.css'") && serviceWorker.includes("'./chart.js'"),
   'offline shell must cache local CSS and chart bundles');
