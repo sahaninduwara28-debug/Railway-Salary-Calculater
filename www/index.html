@@ -716,6 +716,48 @@ body.light #paysheet.paysheet-view> .card{
   box-shadow:0 8px 22px rgba(35,64,105,.07);
 }
 
+/* Profile screen polish: clearer identity header, form rhythm and responsive field sizing. */
+#profile .profile-hero-card{padding:clamp(16px,3.8vw,24px)!important}
+#profile .profile-hero-header{
+  display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  padding:3px 2px 17px;margin-bottom:17px;border-bottom:1px solid var(--v36-edge)
+}
+#profile .profile-hero-header>div:nth-child(2){flex:1 1 210px;min-width:0}
+#profile #profileAvatar{
+  width:76px;height:76px;border-radius:23px;border:1px solid var(--v36-edge);
+  box-shadow:0 8px 22px rgba(57,126,234,.16);font-size:25px
+}
+#profile #profileAvatar img{width:100%;height:100%;object-fit:cover}
+#profile .profile-photo-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}
+#profile .profile-photo-actions .btn{min-height:39px;padding:8px 12px}
+#profile .profile-form-grid{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 13px
+}
+#profile .profile-form-grid>div{min-width:0}
+#profile .profile-form-grid label{
+  display:block;color:var(--muted);font-size:10.5px;font-weight:800;
+  line-height:1.45;letter-spacing:.012em
+}
+#profile .profile-form-grid .input{
+  display:block;width:100%;min-width:0;min-height:46px;box-sizing:border-box;
+  margin-top:6px;padding:10px 12px;border:1px solid var(--v36-edge);
+  border-radius:13px;background:var(--v36-surface);color:var(--txt)
+}
+#profile .profile-form-grid textarea.input{min-height:88px;resize:vertical}
+#profile .profile-form-grid .input:focus-visible{
+  outline:2px solid var(--v36-blue);outline-offset:2px
+}
+#profile .profile-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:19px}
+#profile .profile-actions .btn{min-height:45px;padding:10px 15px}
+#profile #profilePreview{line-height:1.65;overflow-wrap:anywhere}
+@media(max-width:760px){#profile .profile-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:540px){
+  #profile .profile-form-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+  #profile .profile-hero-header{align-items:flex-start}
+  #profile .profile-actions .btn{flex:1 1 100%}
+}
+@media(prefers-reduced-motion:reduce){#profile .profile-photo-actions .btn{transition:none!important}}
+
 /* Attendance calendar */
 #entries #attendanceCalendarWeekdays{gap:5px;margin-bottom:6px}
 #entries #attendanceCalendarWeekdays span{
@@ -1924,8 +1966,8 @@ body.light #profileGate .profile-gate-step{color:#2565bb}
  </details>
 </section>
 <section id="paysheet" class="tabview hidden paysheet-view"><div class="grid lg:grid-cols-2 gap-3 paysheet-workspace"><div class="card p-4 paysheet-capture-card"><div class="paysheet-step-heading"><span>01</span><div><h2 class="font-bold text-lg mb-1">Paysheet photo OCR</h2><p class="subtle text-xs">Capture your monthly paysheet</p></div></div><p class="subtle text-sm mb-3">Upload or capture a paysheet photo. Review OCR results before saving.</p><input id="paysheetFile" class="input" type="file" accept="image/*" capture="environment"><div id="paysheetPreview" class="mt-2"></div><button class="btn primary w-full mt-3" onclick="scanPaysheet()">Scan photo</button><label class="subtle text-xs mt-3 block" for="paysheetText">OCR text</label><textarea id="paysheetText" class="input mt-1" rows="6"></textarea></div><div class="card p-4 paysheet-verify-card"><div class="paysheet-step-heading"><span>02</span><div><h3 class="font-bold mb-1">Verify values</h3><p class="subtle text-xs">Check every amount before saving</p></div></div><div class="grid grid-cols-2 gap-2"><div><label class="subtle text-xs" for="ps_basic">Basic salary</label><input id="ps_basic" class="input" type="number"></div><div><label class="subtle text-xs" for="ps_cola">COLA</label><input id="ps_cola" class="input" type="number"></div><div><label class="subtle text-xs" for="ps_inc">Incentive</label><input id="ps_inc" class="input" type="number"></div><div><label class="subtle text-xs" for="ps_ot">OT pay</label><input id="ps_ot" class="input" type="number"></div><div><label class="subtle text-xs" for="ps_bata">Bata/allowance</label><input id="ps_bata" class="input" type="number"></div><div><label class="subtle text-xs" for="ps_epf">EPF deduction</label><input id="ps_epf" class="input" type="number"></div><div><label class="subtle text-xs" for="ps_ded">Other deductions</label><input id="ps_ded" class="input" type="number"></div><div><label class="subtle text-xs" for="ps_net">Net salary</label><input id="ps_net" class="input" type="number"></div><div class="col-span-2"><label class="subtle text-xs" for="ps_month">Month</label><input id="ps_month" class="input" type="month"></div></div><button class="btn primary w-full mt-3" onclick="savePaysheet()">Save paysheet</button><div id="paysheetCompare" class="subtle text-sm mt-3"></div></div></div><div class="card p-4 mt-3 paysheet-saved-card"><div class="paysheet-step-heading"><span>03</span><div><h3 class="font-bold mb-1">Saved monthly sheets</h3><p class="subtle text-xs">Compare saved figures with your app calculation</p></div></div><div class="overflow-x-auto"><table><thead><tr><th>Month</th><th>Net</th><th>App calculation</th><th>Difference</th><th></th></tr></thead><tbody id="paysheetRows"></tbody></table></div></div></section><section id="profile" class="tabview hidden profile-view">
-<div class="card p-4 md:p-6 mb-3"><div class="flex items-center gap-3 mb-5"><div id="profileAvatar" class="w-16 h-16 rounded-2xl grid place-items-center text-xl font-extrabold bg-blue-500/20 text-blue-300 overflow-hidden flex-none">👤</div><div><h2 class="font-bold text-xl">Personal Details</h2><p class="subtle text-sm">ඔබගේ පුද්ගලික සහ රැකියා තොරතුරු මෙතැනින් ඇතුළත් කරන්න</p><div class="flex gap-2 mt-2"><button class="btn" style="padding:5px 10px;font-size:12px" onclick="document.getElementById('photoFile').click()">📷 Change photo</button><button class="btn" style="padding:5px 10px;font-size:12px" onclick="removePhoto()">Remove</button></div><input type="file" id="photoFile" accept="image/*" class="hidden" onchange="handlePhoto(event)"></div></div>
-<div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+<div class="card profile-hero-card p-4 md:p-6 mb-3"><div class="profile-hero-header flex items-center gap-3 mb-5"><div id="profileAvatar" class="w-16 h-16 rounded-2xl grid place-items-center text-xl font-extrabold bg-blue-500/20 text-blue-300 overflow-hidden flex-none">👤</div><div><h2 class="font-bold text-xl">Personal Details</h2><p class="subtle text-sm">ඔබගේ පුද්ගලික සහ රැකියා තොරතුරු මෙතැනින් ඇතුළත් කරන්න</p><div class="profile-photo-actions flex gap-2 mt-2"><button class="btn" style="padding:5px 10px;font-size:12px" onclick="document.getElementById('photoFile').click()">📷 Change photo</button><button class="btn" style="padding:5px 10px;font-size:12px" onclick="removePhoto()">Remove</button></div><input type="file" id="photoFile" accept="image/*" class="hidden" onchange="handlePhoto(event)"></div></div>
+<div class="profile-form-grid grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
 <div><label class="text-xs subtle" for="p_name">Full name / සම්පූර්ණ නම *</label><input class="input mt-1" id="p_name" placeholder="Your full name"></div>
 <div><label class="text-xs subtle" for="p_nic">NIC number / ජාතික හැඳුනුම්පත් අංකය *</label><input class="input mt-1" id="p_nic" placeholder="NIC number" autocomplete="off" autocapitalize="characters"></div>
 <div><label class="text-xs subtle" for="p_dob">Date of birth / උපන් දිනය</label><input class="input mt-1" id="p_dob" type="date" autocomplete="bday" required></div>
@@ -1936,7 +1978,7 @@ body.light #profileGate .profile-gate-step{color:#2565bb}
 <div><label class="text-xs subtle" for="p_designation">Job title / තනතුර</label><input class="input mt-1" id="p_designation" placeholder="Your designation"></div>
 <div class="sm:col-span-2 lg:col-span-3"><label class="text-xs subtle" for="p_address">Address / ලිපිනය</label><textarea class="input mt-1" id="p_address" rows="2" placeholder="Your address"></textarea></div>
 <div><label class="text-xs subtle" for="p_email">Email / ඊමේල් (from your Google account)</label><input class="input mt-1" id="p_email" type="email" placeholder="Filled automatically after Google sign-in" readonly></div>
-</div><div class="flex flex-wrap gap-2 mt-4"><button class="btn primary" onclick="saveProfile()">Save personal details</button><button class="btn" onclick="clearProfile()">Clear fields</button></div><p class="subtle text-xs mt-3">මෙම තොරතුරු Save කළ විට මෙම device එකේ තහවුරු කර සුරකියි. වෙනත් device එකකින් ලබාගැනීමට Cloud Sync consent ලබාදී backup සක්‍රිය කරන්න.</p></div>
+</div><div class="profile-actions flex flex-wrap gap-2 mt-4"><button class="btn primary" onclick="saveProfile()">Save personal details</button><button class="btn" onclick="clearProfile()">Clear fields</button></div><p class="subtle text-xs mt-3">මෙම තොරතුරු Save කළ විට මෙම device එකේ තහවුරු කර සුරකියි. වෙනත් device එකකින් ලබාගැනීමට Cloud Sync consent ලබාදී backup සක්‍රිය කරන්න.</p></div>
 <div class="card p-4"><h3 class="font-bold mb-2">Profile preview</h3><div id="profilePreview" class="subtle text-sm">No personal details saved yet.</div></div>
 </section>
 <section id="settings" class="tabview hidden space-y-4">
