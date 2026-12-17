@@ -2918,12 +2918,9 @@ function queueCloudSync(){
     }else{
      if(el)el.textContent='Cloud: older unencrypted backup found. Use Sync Now to migrate it safely.';
     }
-   }else if(!snap.exists()){
-    assertCloudSyncAllowed(scheduledUid,true);await setDoc(ref,{state:normalizeState(state),email:user.email||null,privacyConsent,accountLegalConsent:getAccountLegalConsent(),updatedAt:new Date().toISOString(),schemaVersion:3.5});
-    if(el)el.textContent='Cloud: first backup uploaded';
    }else if(snap.data()?.state&&JSON.stringify(state)===JSON.stringify(snap.data().state)){
-    if(el)el.textContent='Cloud: already up to date';
-   }else if(el){el.textContent='Cloud: local and cloud data differ — use Sync Now to choose safely';}
+    if(el)el.textContent='Cloud: existing legacy backup is up to date; enable encryption and use Sync Now to migrate safely.';
+   }else if(el){el.textContent='Cloud: an existing legacy backup was found. Use Sync Now to migrate it into an encrypted backup.';}
   }catch(e){const el=document.getElementById('cloudStatus');if(el)el.textContent='Cloud: sync pending ('+e.message+')'}
   finally{cloudSyncBusy=false}
  },1200)
