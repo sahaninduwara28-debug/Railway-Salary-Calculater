@@ -6485,6 +6485,26 @@ async function sallyPrepareE5Model(){
     const en='Saved '+lastFile+' · '+completedFiles+' file(s) completed.';
     const si='සුරැකුවා: '+lastFile+' · සම්පූර්ණ කළ ගොනු '+completedFiles+'.';
     show(en,si);
+   }else if(info?.status==='network_retry'){
+    const attempt=Number(info.attempt)||1;
+    const max=Number(info.maxAttempts)||4;
+    const detail=(info.httpStatus?' HTTP '+info.httpStatus:'')+(info.message?' · '+String(info.message).slice(0,120):'');
+    show('Temporary network issue · retry '+attempt+'/'+max+' for '+lastFile+'. Retrying automatically…'+detail,
+     'තාවකාලික network ගැටලුවක් · '+lastFile+' සඳහා retry '+attempt+'/'+max+'. ස්වයංක්‍රීයව නැවත උත්සාහ කරමින්…'+detail);
+   }else if(info?.status==='network_resume'){
+    const loaded=format(info.loaded);
+    const total=Number(info.total)>0?format(info.total):'size unknown';
+    show('Connection interrupted · resuming '+lastFile+' from '+loaded+' / '+total+' (attempt '+info.attempt+'/'+info.maxAttempts+').',
+     'සම්බන්ධතාව බිඳ වැටුණා · '+lastFile+' '+loaded+' / '+total+' සිට නැවත ආරම්භ කරමින් (උත්සාහය '+info.attempt+'/'+info.maxAttempts+').');
+   }else if(info?.status==='network_resumed'){
+    show('Download resumed · '+lastFile+' · '+format(info.loaded)+' received so far.',
+     'Download නැවත ආරම්භ වුණා · '+lastFile+' · මේ දක්වා '+format(info.loaded)+' ලැබී ඇත.');
+   }else if(info?.status==='network_resume_failed'){
+    show('Automatic resume failed for '+lastFile+': '+String(info.message||'unknown error').slice(0,220),
+     lastFile+' සඳහා ස්වයංක්‍රීයව නැවත ආරම්භ කිරීම අසාර්ථකයි: '+String(info.message||'නොදන්නා දෝෂයක්').slice(0,220));
+   }else if(info?.status==='cache_verified'){
+    show('Offline cache verified · all '+Number(info.fileCount||0)+' required model files are stored on this device.',
+     'Offline cache තහවුරු කළා · අවශ්‍ය model ගොනු '+Number(info.fileCount||0)+' ම මේ device එකේ සුරක්ෂිතව ඇත.');
    }else if(info?.status==='ready'){
     setProgress(100,'100% · Model loaded','100% · Model එක load වුණා');
     show('Model files loaded; initializing the local WASM inference session…','Model ගොනු load වුණා; local WASM inference session එක ආරම්භ කරමින්…');
