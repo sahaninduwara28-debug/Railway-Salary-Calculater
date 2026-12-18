@@ -5,10 +5,16 @@ function wait(ms) {
 }
 
 function responseLength(response, fallback) {
-  const header = Number.parseInt(response.headers.get('content-length') || '', 10);
-  if (Number.isFinite(header) && header >= 0) return header;
+  // ModelRegistry's one-byte Range metadata reports the uncompressed file
+  // size. Prefer it because Fetch transparently decodes content encodings.
   const expected = Number(fallback);
-  return Number.isFinite(expected) && expected >= 0 ? expected : null;
+  if (Number.isFinite(expected) && expected > 0) return expected;
+
+  const encoding = String(response.headers.get('content-encoding') || '').toLowerCase();
+  if (encoding && encoding !== 'identity') return null;
+
+  const header = Number.parseInt(response.headers.get('content-length') || '', 10);
+  return Number.isFinite(header) && header >= 0 ? header : null;
 }
 
 function resourceName(input) {
