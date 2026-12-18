@@ -215,7 +215,7 @@ export function createResumableFetch({
     }
 
     async function resumeAfterFailure(originalError) {
-      if (!canUseRanges || loaded <= 0 || resumeAttempts >= maxRetries) {
+      if (!canUseRanges || resumeAttempts >= maxRetries) {
         throw new Error(
           'Model download stopped for ' + resource + ' after ' + loaded +
           (knownSize === null ? ' bytes' : ' of ' + knownSize + ' bytes') +
@@ -240,20 +240,23 @@ export function createResumableFetch({
       activeController.abort(originalError);
       activeCleanup();
 
-      const resumed = await requestWithRetry(loaded, initialEtag);
-      if (resumed.response.status !== 206) {
+      const resumeFrom = loaded > 0 ? loaded : null;
+      const resumed = await requestWithRetry(resumeFrom, initialEtag);
+      const requiredStatus = resumeFrom === null ? 200 : 206;
+      if (resumed.response.status !== requiredStatus) {
         await resumed.response.body?.cancel().catch(() => {});
         resumed.cleanup();
         throw new Error(
-          'The model host did not honour the resume request (HTTP ' +
-          resumed.response.status + '). The partial file was rejected; retry the model download.'
+          resumeFrom === null
+            ? 'The model host could not restart the model request (HTTP ' + resumed.response.status + ').'
+            : 'The model host did not honour the resume request (HTTP ' + resumed.response.status + '). The partial file was rejected; retry the model download.'
         );
       }
 
       const contentRange = resumed.response.headers.get('content-range');
-      if (contentRange) {
+      if (resumeFrom !== null && contentRange) {
         const match = contentRange.match(/^bytes\s+(\d+)-(\d+)\/(\d+|\*)$/i);
-        if (!match || Number(match[1]) !== loaded) {
+        if (!match || Number(match[1]) !== resumeFrom) {
           await resumed.response.body?.cancel().catch(() => {});
           resumed.cleanup();
           throw new Error('The model host returned an invalid byte range while resuming the download.');
