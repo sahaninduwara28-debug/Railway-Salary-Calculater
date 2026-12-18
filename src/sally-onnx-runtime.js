@@ -14,6 +14,10 @@ import * as ort from 'onnxruntime-web/wasm';
   };
   ort.env.wasm.numThreads = 1;
 
+  // Share this already configured WASM-only runtime with Transformers.js.
+  // This prevents a second ONNX Runtime build (and its JSEP/WebGPU loader) from being selected.
+  globalThis[Symbol.for('onnxruntime')] = ort;
+
   async function runSmokeTest() {
     let session = null;
     const startedAt = performance.now();

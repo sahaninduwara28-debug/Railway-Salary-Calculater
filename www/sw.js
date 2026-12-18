@@ -56,6 +56,9 @@ const APP_SHELL_PATHS = new Set(
   APP_SHELL.map(path => new URL(path, self.location.href).pathname)
 );
 
+const E5_RUNTIME_CACHE_NAME = 'salary-pro-e5-runtime-v4.3.2';
+const E5_RUNTIME_PATH = new URL('./sally-e5-runtime.js', self.location.href).pathname;
+
 const OCR_CACHE_NAME = 'salary-pro-ocr-v1-tesseract-5.1.1';
 const OCR_ASSETS = [
   './ocr/tesseract.min.js',
@@ -85,7 +88,8 @@ self.addEventListener('activate', event => {
         .filter(key => (
           (key.startsWith('salary-pro-v3-') && key !== CACHE_NAME) ||
           (key.startsWith('salary-pro-ocr-') && key !== OCR_CACHE_NAME) ||
-          (key.startsWith('salary-pro-onnx-') && key !== ONNX_CACHE_NAME)
+          (key.startsWith('salary-pro-onnx-') && key !== ONNX_CACHE_NAME) ||
+          (key.startsWith('salary-pro-e5-runtime-') && key !== E5_RUNTIME_CACHE_NAME)
         ))
         .map(key => caches.delete(key))
     );
@@ -105,6 +109,24 @@ self.addEventListener('fetch', event => {
   if (ONNX_ASSET_PATHS.has(url.pathname)) {
     event.respondWith((async () => {
       const cache = await caches.open(ONNX_CACHE_NAME);
+      const cached = await cache.match(request);
+      if (cached) return cached;
+      try {
+        const response = await fetch(request);
+        if (response && response.ok) await cache.put(request, response.clone());
+        return response;
+      } catch (_) {
+        return Response.error();
+      }
+    })());
+    return;
+  }
+
+  // The larger Transformers.js feature-extraction bundle is fetched only
+  // after the user chooses to prepare the E5 model, then cached separately.
+  if (url.pathname === E5_RUNTIME_PATH) {
+    event.respondWith((async () => {
+      const cache = await caches.open(E5_RUNTIME_CACHE_NAME);
       const cached = await cache.match(request);
       if (cached) return cached;
       try {

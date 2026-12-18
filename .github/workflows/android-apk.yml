@@ -63,6 +63,7 @@ on:
       - feature/offline-paysheet-ocr-build-987
       - feature/sally-gemini-nano-probe-build-1087
       - feature/sally-offline-onnx-runtime-build-1087
+      - feature/sally-e5-multilingual-embeddings-build-1087
 
 jobs:
   build:
@@ -91,7 +92,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [ "${GITHUB_REF:-}" = "refs/heads/feature/sally-offline-onnx-runtime-build-1087" ]; then
+          if [ "${GITHUB_REF:-}" = "refs/heads/feature/sally-offline-onnx-runtime-build-1087" ] || [ "${GITHUB_REF:-}" = "refs/heads/feature/sally-e5-multilingual-embeddings-build-1087" ]; then
             npm install --package-lock-only --no-audit --no-fund
             npm ci --no-audit --no-fund
           elif [ -f package-lock.json ]; then
@@ -100,7 +101,7 @@ jobs:
             npm install --no-audit --no-fund
           fi
       - name: Commit regenerated ONNX dependency lockfile on the isolated development branch
-        if: ${{ github.ref == 'refs/heads/feature/sally-offline-onnx-runtime-build-1087' }}
+        if: ${{ github.ref == 'refs/heads/feature/sally-offline-onnx-runtime-build-1087' || github.ref == 'refs/heads/feature/sally-e5-multilingual-embeddings-build-1087' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -126,8 +127,17 @@ jobs:
         run: npm run build:offline-onnx-assets
       - name: Test local offline ONNX Runtime Web inference
         run: npm run test:offline-onnx-runtime
+      - name: Build local Sally multilingual E5 runtime bundle
+        if: ${{ github.ref == 'refs/heads/feature/sally-e5-multilingual-embeddings-build-1087' }}
+        run: npm run build:sally-e5-runtime
+      - name: Test actual Sinhala and English E5 q8 model inference
+        if: ${{ github.ref == 'refs/heads/feature/sally-e5-multilingual-embeddings-build-1087' }}
+        run: npm run test:sally-e5-model
+      - name: Test Sally E5 download progress and cache diagnostics
+        if: ${{ github.ref == 'refs/heads/feature/sally-e5-multilingual-embeddings-build-1087' }}
+        run: node scripts/test-sally-e5-progress-ui.js
       - name: Upload generated ONNX dependency lockfile for repository sync
-        if: ${{ github.ref == 'refs/heads/feature/sally-offline-onnx-runtime-build-1087' }}
+        if: ${{ github.ref == 'refs/heads/feature/sally-offline-onnx-runtime-build-1087' || github.ref == 'refs/heads/feature/sally-e5-multilingual-embeddings-build-1087' }}
         uses: actions/upload-artifact@v7
         with:
           name: salary-pro-onnx-package-lock
