@@ -7,6 +7,8 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'www', 'index.html'), 'utf8');
 const runtime = fs.readFileSync(path.join(root, 'src', 'sally-e5-runtime.js'), 'utf8');
+const serviceWorker = fs.readFileSync(path.join(root, 'www', 'sw.js'), 'utf8');
+const downloadHelper = fs.readFileSync(path.join(root, 'src', 'sally-e5-download.mjs'), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 
 assert.equal(pkg.devDependencies['@huggingface/transformers'], '4.3.2');
@@ -16,6 +18,24 @@ assert.ok(runtime.includes('env.useBrowserCache = true'));
 assert.ok(runtime.includes('env.useWasmCache = true'));
 assert.ok(runtime.includes('ModelRegistry.get_pipeline_files'));
 assert.ok(runtime.includes('ModelRegistry.get_file_metadata'));
+assert.ok(serviceWorker.includes("const CACHE_NAME = 'salary-pro-v3-6-shell-38-e5-download-recovery'"),
+  'The Android WebView app-shell cache version must change so the new index.html is installed.');
+assert.ok(serviceWorker.includes("new URL('./index.html', self.location.href).pathname"),
+  'The updated index.html must be part of the new service-worker app shell.');
+assert.ok(html.includes('Download Recovery v2 · SW shell-38'),
+  'The visible E5 panel must identify the refreshed download recovery UI.');
+assert.ok(html.includes('id="sallyE5NetworkStatus"'));
+assert.ok(html.includes("info?.status==='network_request'"));
+assert.ok(html.includes("info?.status==='network_response'"));
+assert.ok(html.includes("info?.status==='network_chunk'"));
+assert.ok(html.includes("info?.status==='network_stream_complete'"));
+assert.ok(html.includes("info?.status==='network_request_failed'"));
+assert.ok(downloadHelper.includes("status: 'network_request'"));
+assert.ok(downloadHelper.includes("status: 'network_response'"));
+assert.ok(downloadHelper.includes("status: 'network_chunk'"));
+assert.ok(downloadHelper.includes("status:'network_stream_complete'"));
+assert.ok(downloadHelper.includes("status: 'network_request_failed'"));
+
 const downloader = fs.readFileSync(path.join(root, 'src', 'sally-e5-download.mjs'), 'utf8');
 assert.ok(runtime.includes("import { createResumableFetch } from './sally-e5-download.mjs'"));
 assert.ok(runtime.includes('ModelRegistry.is_pipeline_cached_files'));
