@@ -4,7 +4,7 @@ import { createResumableFetch } from '../src/sally-e5-download.mjs';
 const payload = Uint8Array.from([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
 const asArray = async response => new Uint8Array(await response.arrayBuffer());
 const makeResumeResponse = (start, total = payload.length, rangeStart = start) => {
-  const body = payload.slice(start);
+  const body = payload.slice(start, total);
   return new Response(body, {
     status: 206,
     headers: {
