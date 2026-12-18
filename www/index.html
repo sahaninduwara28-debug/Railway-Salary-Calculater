@@ -5772,17 +5772,29 @@ async function getPaysheetOcrWorker(){
  if(!paysheetOcrWorkerPromise){
   paysheetOcrWorkerPromise=(async()=>{
    await loadPaysheetOcrRuntime();
-   // OEM 1 is LSTM_ONLY. Package the matching SIMD and non-SIMD LSTM cores only.
-   return window.Tesseract.createWorker('eng',1,{
+   // OEM 1 is LSTM_ONLY. Android's APK packager strips ".gz" and stores the
+   // inflated model as eng.traineddata; browser hosting keeps eng.traineddata.gz.
+   const androidApk=isNativeSalaryProAndroid();
+   let rejectWorkerFailure;
+   const workerFailure=new Promise((_,reject)=>{rejectWorkerFailure=reject;});
+   const workerStart=window.Tesseract.createWorker('eng',1,{
     workerPath:new URL('./ocr/worker.min.js',document.baseURI).href,
     corePath:new URL('./ocr/core',document.baseURI).href,
     langPath:new URL('./ocr/lang',document.baseURI).href,
     workerBlobURL:false,
+    gzip:!androidApk,
+    cacheMethod:'none',
     logger:message=>{
      const percent=typeof message.progress==='number'?' '+Math.round(message.progress*100)+'%':'';
      setPaysheetOcrStatus((message.status||'Preparing on-device OCR')+percent);
+    },
+    errorHandler:error=>{
+     const reason=error?.message||String(error);
+     setPaysheetOcrStatus('OCR worker error: '+reason);
+     rejectWorkerFailure(new Error(reason));
     }
    });
+   return Promise.race([workerStart,workerFailure]);
   })();
  }
  try{
