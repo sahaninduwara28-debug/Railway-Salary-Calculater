@@ -113,7 +113,7 @@ assert.equal(parsed.month, '2026-10', 'Paysheet month must come from the printed
 assert.equal(parsed.basic, 48488, 'Basic salary must be read from the Basic row.');
 assert.equal(parsed.cola, 7380, 'COLA must be read from the C.O.L.A row.');
 assert.equal(parsed.inc, 3188.5, 'Incentive must be read from the Incentive row.');
-assert.equal(parsed.bata, 700, 'Travelling allowance must map to the allowance field.');
+assert.equal(parsed.bata, 850, 'Language and travelling allowances must both map into the allowance field.');
 assert.equal(parsed.ot, 48256.93, 'All OT payment rows must be added; OT hours and rates must not be included.');
 assert.equal(parsed.ded, 31377.83, 'Tot.Ded. must map to total deductions.');
 assert.equal(parsed.net, 87914.6, 'N.I.PAY must map to net salary.');
