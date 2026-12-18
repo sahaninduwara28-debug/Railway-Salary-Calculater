@@ -5919,7 +5919,8 @@ async function scanPaysheet(){
     if(!sourceMax){resolve(dataUrl);return}
     // Preserve detail in small phone photos, then use local contrast-limited
     // adaptive histogram equalization (CLAHE-style) for faint dot-matrix print.
-    const scale=Math.max(1,Math.min(3,1800/sourceMax));
+    const targetMax=2200;
+    const scale=Math.min(3,targetMax/sourceMax);
     const canvas=document.createElement('canvas');
     canvas.width=Math.max(1,Math.round(image.width*scale));
     canvas.height=Math.max(1,Math.round(image.height*scale));
