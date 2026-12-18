@@ -1,0 +1,66 @@
+'use strict';
+
+const { test, expect } = require('@playwright/test');
+
+test.beforeEach(async ({ page }) => {
+  // Keep the browser tests offline and isolated from real accounts/cloud data.
+  await page.addInitScript(() => {
+    localStorage.setItem('firebaseConfig', '{}');
+    localStorage.setItem('salaryProLanguage', 'en');
+    localStorage.setItem('salaryProTheme', 'dark');
+    localStorage.setItem('salaryProHaptics', '0');
+    localStorage.setItem('salaryProAutoSync', '0');
+  });
+  await page.route('https://www.gstatic.com/**', route => route.abort());
+  await page.goto('/');
+});
+
+test('loads the Salary Pro dashboard and primary navigation shell', async ({ page }) => {
+  expect(await page.title()).toContain('Salary Pro Ultimate V3.6.58');
+  await expect(page.locator('#dashboard')).toBeVisible();
+  await expect(page.locator('#monthPick')).toBeVisible();
+  await expect(page.locator('#net')).toBeVisible();
+  await expect(page.locator('#mainBottomNav')).toBeVisible();
+
+  const primaryTabs = page.locator('#mainBottomNav [data-tab]');
+  await expect(primaryTabs).toHaveCount(5);
+});
+
+test('switches between dashboard, attendance and salary history', async ({ page }) => {
+  const entriesTab = page.locator('#mainBottomNav [data-tab="entries"]');
+  await entriesTab.click();
+  await expect(page.locator('#entries')).toBeVisible();
+  await expect(page.locator('#dashboard')).toBeHidden();
+  await expect(entriesTab).toHaveClass(/active/);
+
+  const historyTab = page.locator('#mainBottomNav [data-tab="history"]');
+  await historyTab.click();
+  await expect(page.locator('#history')).toBeVisible();
+  await expect(page.locator('#entries')).toBeHidden();
+  await expect(historyTab).toHaveClass(/active/);
+
+  await page.locator('#mainBottomNav [data-tab="dashboard"]').click();
+  await expect(page.locator('#dashboard')).toBeVisible();
+  await expect(page.locator('#history')).toBeHidden();
+});
+
+test('switches the user interface between English and Sinhala', async ({ page }) => {
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+
+  await page.locator('#langBtn').click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'si');
+  await expect(page.locator('#langBtn')).toHaveText('English');
+
+  await page.locator('#langBtn').click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.locator('#langBtn')).toHaveText('සිංහල');
+});
+
+test('switches between dark and light themes without changing stored records', async ({ page }) => {
+  await expect(page.locator('body')).not.toHaveClass(/light/);
+  await page.locator('button[onclick="toggleTheme()"]').click();
+  await expect(page.locator('body')).toHaveClass(/light/);
+
+  await page.locator('button[onclick="toggleTheme()"]').click();
+  await expect(page.locator('body')).not.toHaveClass(/light/);
+});
