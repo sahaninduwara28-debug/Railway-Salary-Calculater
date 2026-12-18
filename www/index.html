@@ -6463,9 +6463,12 @@ async function sallyPrepareE5Model(){
      const si='Download කරමින්: '+lastFile+' · '+pct.toFixed(1)+'% · '+fileText;
      show(en,si);
      if(Number.isFinite(total)&&total>0&&Number.isFinite(loaded)){
-      const base=latestOverall;
       const filePct=Math.max(0,Math.min(100,pct));
-      setProgress(Math.max(base,filePct),'File '+filePct.toFixed(1)+'% · '+fileText,'ගොනුව '+filePct.toFixed(1)+'% · '+fileText);
+      if(latestOverall>0){
+       setProgress(latestOverall,'Overall '+latestOverall.toFixed(1)+'% · '+lastFile+' '+filePct.toFixed(1)+'%','සමස්ත '+latestOverall.toFixed(1)+'% · '+lastFile+' '+filePct.toFixed(1)+'%');
+      }else{
+       setProgress(filePct,'Current file '+filePct.toFixed(1)+'% · '+fileText,'දැනට ඇති ගොනුව '+filePct.toFixed(1)+'% · '+fileText);
+      }
      }
     }
    }else if(info?.status==='progress_total'){
