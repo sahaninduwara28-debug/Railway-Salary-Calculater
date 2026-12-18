@@ -176,7 +176,7 @@ for (const relative of [
 }
 assert.ok(sw.includes('OCR_CACHE_NAME'), 'Service Worker must use a separate on-demand OCR cache.');
 assert.ok(sw.includes('OCR_ASSET_PATHS.has(url.pathname)'), 'Service Worker must cache OCR assets on demand.');
-assert.ok(sw.includes('salary-pro-v3-6-shell-34-offline-ocr-phase2-build987'), 'Service Worker cache version must be advanced.');
+assert.ok(sw.includes('salary-pro-v3-6-shell-35-offline-ocr-parser-accuracy'), 'Service Worker cache version must be advanced.');
 
 console.log('PASS: Tesseract.js, Worker, LSTM core variants and English model are bundled locally.');
 console.log('PASS: OCR runs on-device with local worker/core/language paths and no OCR CDN request.');
