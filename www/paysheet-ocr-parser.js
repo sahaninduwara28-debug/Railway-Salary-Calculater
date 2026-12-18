@@ -30,12 +30,25 @@
       return null;
     };
 
+    const sumLineAmounts = pattern => {
+      const values = [];
+      for (const line of lines) {
+        if (!pattern.test(line)) continue;
+        const amounts = amountCandidates(line);
+        if (amounts.length) values.push(amounts[amounts.length - 1]);
+      }
+      const distinctValues = Array.from(new Set(values));
+      return distinctValues.length
+        ? Number(distinctValues.reduce((sum, value) => sum + value, 0).toFixed(2))
+        : null;
+    };
+
     const result = {
       basic: findLineAmount(/\bbasic\b/i),
       cola: findLineAmount(/\bc\s*\.?\s*o\s*\.?\s*l\s*\.?\s*a\b|cost\s+of\s+living/i),
       inc: findLineAmount(/\bincentive\b|\bbonus\b/i),
       ot: null,
-      bata: findLineAmount(/\bbata\b|\bbatta\b|\btravell?ing\b|\btravel(?:ing)?\s+allowance\b|\bspecial\s+allowance\b/i),
+      bata: sumLineAmounts(/\bbata\b|\bbatta\b|\btravell?ing\b|\btravel(?:ing)?\s+allowance\b|\bspecial\s+allowance\b|\blanguage\s*(?:all(?:owance)?)\b/i),
       epf: findLineAmount(/\be\s*\.?\s*p\s*\.?\s*f\b|\bprovident\s+fund\b/i),
       ded: findLineAmount(/\btot(?:al)?\s*\.?\s*ded(?:uctions?)?\b/i),
       net: findLineAmount(/\bnet\s*(?:salary|pay)\b|\bn\s*\.?\s*i\s*\.?\s*pay\b|\btake\s*home\b/i),
