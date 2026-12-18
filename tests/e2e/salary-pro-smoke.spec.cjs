@@ -28,6 +28,9 @@ test.beforeEach(async ({ page }) => {
         photo: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/A1cAAAAASUVORK5CYII='
       }
     }));
+    window.addEventListener('salarypro:state-ready', () => {
+      window.__salaryProStartupReady = true;
+    }, { once: true });
   });
   // Keep the app shell entirely local; block Firebase/CDN/auth network calls.
   await page.route('**/*', route => {
@@ -42,7 +45,8 @@ test.beforeEach(async ({ page }) => {
   // Do not wait for the browser's load lifecycle; the real application has
   // deferred scripts. Wait for the app's own secure-startup gate to release.
   await page.goto('/', { waitUntil: 'commit', timeout: 15000 });
-  await expect(page.locator('#appBootGate')).toBeHidden({ timeout: 30000 });
+  await page.waitForFunction(() => window.__salaryProStartupReady === true, null, { timeout: 30000 });
+  await expect(page.locator('#appBootGate')).toBeHidden({ timeout: 10000 });
   await expect(page.locator('#appShell')).toBeVisible({ timeout: 30000 });
 });
 
