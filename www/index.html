@@ -1950,6 +1950,12 @@ body.light #profileGate .profile-gate-step{color:#2565bb}
     </div>
     <div class="flex justify-between items-center gap-2 mt-2 flex-wrap"><span id="sallyKnowledgeStatus" class="subtle text-xs">Internet research is off.</span><button class="btn" type="button" onclick="sallyClearKnowledge()">Clear saved knowledge</button></div>
    </div>
+   <div class="card p-3" id="sallyGeminiNanoCard">
+    <div class="flex items-center justify-between gap-2 flex-wrap mb-2"><b class="text-sm">On-device AI · Gemini Nano (Experimental)</b><span class="pill">Status-only test</span></div>
+    <p class="subtle text-xs mb-3">Check whether Android AICore reports Gemini Nano as available on this device. This test does not download a model, run a prompt, or access Salary Pro records. · ඔබගේ උපාංගයේ Gemini Nano තිබේද යන්න පමණක් පරීක්ෂා කරයි.</p>
+    <button id="sallyGeminiNanoCheckBtn" class="btn w-full" type="button" onclick="sallyCheckGeminiNanoAvailability()">Check Gemini Nano availability · පරීක්ෂා කරන්න</button>
+    <p id="sallyGeminiNanoStatus" class="subtle text-xs mt-2" role="status" aria-live="polite">Not checked yet. No model download or AI prompt will run in this step.</p>
+   </div>
    <div class="card p-3">
     <div class="flex items-center justify-between gap-2 flex-wrap mb-2"><b class="text-sm">Sally Learning · Hybrid ML</b><span class="pill">On-device · Local data only</span></div>
     <p class="subtle text-xs mb-3">Machine-learning insights use your saved Salary Pro records on this device. Cloud AI is separate and never receives these records.</p>
@@ -6297,6 +6303,59 @@ async function sallySpeak(message){
  }catch(e){console.warn('Sally speech output unavailable:',e);}
 }
 function sallySetStatus(t){const el=document.getElementById('sallyStatus');if(el)el.textContent=t}
+
+async function sallyCheckGeminiNanoAvailability(){
+ const button=document.getElementById('sallyGeminiNanoCheckBtn');
+ const output=document.getElementById('sallyGeminiNanoStatus');
+ if(!output)return;
+ const isSi=(document.documentElement.lang||'').toLowerCase().startsWith('si')||(typeof lang!=='undefined'&&lang==='si');
+ const show=(en,si)=>{output.textContent=isSi?si:en};
+ if(!isNativeCapacitor()){
+  show('Gemini Nano availability can only be checked in the Android APK.','Gemini Nano ලබාගත හැකිද යන්න පරීක්ෂා කළ හැක්කේ Android APK එක තුළ පමණයි.');
+  return;
+ }
+ const plugin=window.SalaryProGeminiNano;
+ if(!plugin||typeof plugin.checkAvailability!=='function'){
+  show('The native Gemini Nano bridge is not installed in this APK. Build and install the Sally Nano test APK first.','මෙම APK එකේ Gemini Nano native bridge එක නැහැ. පළමුව Sally Nano test APK එක build කර install කරන්න.');
+  return;
+ }
+ if(button)button.disabled=true;
+ show('Checking Android AICore availability…','Android AICore ලබාගත හැකිදැයි පරීක්ෂා කරමින්…');
+ try{
+  const result=await plugin.checkAvailability();
+  const status=String(result?.status||'UNKNOWN').toUpperCase();
+  let en='Gemini Nano status: '+status+'. No model download or AI prompt was started.';
+  let si='Gemini Nano තත්ත්වය: '+status+'. මෙම පියවරේදී model download කිරීමක් හෝ AI prompt එකක් ක්‍රියාත්මක කළේ නැහැ.';
+  if(status==='AVAILABLE'){
+   en='Gemini Nano is AVAILABLE. The on-device model is ready for a separate offline test. This check did not send a prompt.';
+   si='Gemini Nano දැනට AVAILABLE. උපාංගයේ model එක වෙනම offline පරීක්ෂණයකට සූදානම්. මෙම පරීක්ෂාවෙන් prompt එකක් යැව්වේ නැහැ.';
+  }else if(status==='DOWNLOADABLE'){
+   en='Gemini Nano is DOWNLOADABLE, but it is not installed yet. This build does not download it; downloading is a separate step.';
+   si='Gemini Nano DOWNLOADABLE තත්ත්වයේ ඇතත් තවම install වී නැහැ. මෙම build එකෙන් download කරන්නේ නැහැ; එය වෙනම පියවරක්.';
+  }else if(status==='DOWNLOADING'){
+   en='Gemini Nano is DOWNLOADING through Android AICore. Re-check after the device finishes.';
+   si='Android AICore මඟින් Gemini Nano DOWNLOADING වෙමින් පවතී. අවසන් වූ පසු නැවත පරීක්ෂා කරන්න.';
+  }else if(status==='UNAVAILABLE'){
+   en='Gemini Nano is currently UNAVAILABLE. The device may not be supported, or AICore may still need its latest configuration. This result alone does not prove permanent incompatibility.';
+   si='Gemini Nano දැනට UNAVAILABLE. උපාංගය support නොකරනවා විය හැකියි, නැතිනම් AICore හි නව configuration එක තවම ලැබී නැති විය හැකියි. මේ ප්‍රතිඵලයෙන් පමණක් ස්ථිරව support නැහැ කියලා තීරණය කළ නොහැකියි.';
+  }else{
+   en='Android returned an unknown Gemini Nano status. Keep this test build unchanged and share the status details for review.';
+   si='Android වෙතින් හඳුනා නොගත් Gemini Nano තත්ත්වයක් ලැබුණා. මේ test build එක වෙනස් නොකර එම තොරතුරු පරීක්ෂාව සඳහා එවන්න.';
+  }
+  const device=String(result?.deviceModel||'').trim();
+  const api=Number(result?.androidApiLevel);
+  const details=[];
+  if(device)details.push((isSi?'උපාංගය: ':'Device: ')+device);
+  if(Number.isFinite(api)&&api>0)details.push('Android API '+api);
+  output.textContent=(isSi?si:en)+(details.length?'\n'+details.join(' · '):'');
+ }catch(error){
+  const detail=String(error?.message||'Availability check failed.').slice(0,240);
+  show('Gemini Nano availability check failed: '+detail,'Gemini Nano ලබාගත හැකිදැයි පරීක්ෂා කිරීම අසාර්ථකයි: '+detail);
+ }finally{
+  if(button)button.disabled=false;
+ }
+}
+
 function sallyStopCloudAI(){
  if(sallyRailwayResearchController){try{sallyRailwayResearchController.abort()}catch{}sallyRailwayResearchController=null;const stop=document.getElementById('sallyStopBtn');if(stop)stop.classList.add('hidden');sallySetStatus(sallyIsSinhala(document.getElementById('sallyInput')?.value||'')?'දුම්රිය නීති පර්යේෂණය නතර කළා.':'Railway rules research stopped.');return;}
  const controller=sallyRequestController;
