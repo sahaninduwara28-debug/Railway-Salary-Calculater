@@ -26,7 +26,8 @@ assert.ok(downloader.includes("status: 'network_resume'"));
 assert.ok(downloader.includes("status: 'network_resumed'"));
 assert.ok(downloader.includes("status: 'network_resume_failed'"));
 assert.ok(downloader.includes('idleTimeoutMs'));
-assert.ok(downloader.includes("resumed.response.status !== 206"));
+assert.ok(downloader.includes('const requiredStatus = resumeFrom === null ? 200 : 206'));
+assert.ok(downloader.includes('resumed.response.status !== requiredStatus'));
 assert.ok(downloader.includes('knownSize !== null && loaded < knownSize'));
 assert.ok(downloader.includes('isMetadataRange'));
 
