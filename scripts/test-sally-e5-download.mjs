@@ -53,9 +53,13 @@ async function testInterruptedStreamResumesAtExactByte() {
         return makeResumeResponse(5);
       }
       return new Response(new ReadableStream({
-        start(controller) {
-          controller.enqueue(payload.slice(0, 5));
-          controller.error(new TypeError('simulated connection reset'));
+        pull(controller) {
+          if (!this.sent) {
+            this.sent = true;
+            controller.enqueue(payload.slice(0, 5));
+          } else {
+            controller.error(new TypeError('simulated connection reset'));
+          }
         }
       }), {
         headers: {
@@ -89,7 +93,10 @@ async function testIdleStreamResumes() {
     fetchImpl: async (_url, init) => {
       calls++;
       const range = new Headers(init.headers).get('range');
-      if (range) return makeResumeResponse(0, 8, 0);
+      if (range) throw new Error('A zero-byte stall must restart from the beginning, not send Range.');
+      if (calls > 1) return new Response(payload.slice(0, 8), {
+        headers: { 'content-length': '8', etag: '"model-v1"' }
+      });
       return new Response(new ReadableStream({
         start(controller) {
           init.signal.addEventListener('abort', () => {
@@ -112,7 +119,7 @@ async function testIdleStreamResumes() {
   assert.deepEqual(await asArray(response), payload.slice(0, 8));
   assert.equal(calls, 2);
   assert.ok(events.some(e => e.status === 'network_resume'));
-  console.log('PASS stalled model stream is timed out and resumed.');
+  console.log('PASS stalled model stream with zero received bytes is retried from byte zero.');
 }
 
 async function testInvalidRangeIsRejected() {
@@ -120,9 +127,13 @@ async function testInvalidRangeIsRejected() {
     fetchImpl: async (_url, init) => {
       if (new Headers(init.headers).has('range')) return makeResumeResponse(4, payload.length, 2);
       return new Response(new ReadableStream({
-        start(controller) {
-          controller.enqueue(payload.slice(0, 4));
-          controller.error(new TypeError('simulated connection reset'));
+        pull(controller) {
+          if (!this.sent) {
+            this.sent = true;
+            controller.enqueue(payload.slice(0, 4));
+          } else {
+            controller.error(new TypeError('simulated connection reset'));
+          }
         }
       }), { headers: { 'content-length': String(payload.length), etag: '"model-v1"' } });
     },
