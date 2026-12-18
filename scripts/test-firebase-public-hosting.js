@@ -24,6 +24,9 @@ const required = [
   'ocr/core/tesseract-core-simd-lstm.wasm.js',
   'ocr/lang/eng.traineddata.gz',
   'ocr/NOTICE.txt',
+  'ocr/LICENSE-tesseract.js.txt',
+  'ocr/LICENSE-tesseract.js-core.txt',
+  'ocr/LICENSE-eng-traineddata.txt',
   'icon-192.png',
   'icon-512.png',
   'about.html',
@@ -43,6 +46,19 @@ assert.ok(app.includes('Salary Pro Ultimate'), 'Public root must keep the Salary
 assert.ok(app.includes('href="./tailwind.css"'), 'Public app must use its bundled local Tailwind stylesheet.');
 assert.ok(app.includes("new URL('./ocr/tesseract.min.js'"), 'Public app must load the local OCR runtime.');
 assert.ok(!app.includes('cdn.jsdelivr.net/npm/tesseract.js'), 'Public app must not load the OCR runtime from a CDN.');
+const serviceWorker = read('sw.js');
+for (const asset of [
+  './ocr/tesseract.min.js',
+  './ocr/worker.min.js',
+  './ocr/core/tesseract-core-lstm.wasm.js',
+  './ocr/core/tesseract-core-simd-lstm.wasm.js',
+  './ocr/lang/eng.traineddata.gz'
+]) {
+  assert.ok(serviceWorker.includes(asset), 'Public Service Worker must support local OCR asset caching: ' + asset);
+}
+assert.ok(serviceWorker.includes('OCR_CACHE_NAME'), 'Public Service Worker must use a separate OCR cache.');
+assert.ok(!serviceWorker.slice(serviceWorker.indexOf('const APP_SHELL = ['), serviceWorker.indexOf('];')).includes('./ocr/'),
+  'Large OCR data must not be included in the initial public app-shell precache.');
 assert.ok(app.includes('https://railwaysalarypro.dpdns.org/delete-account.html'),
   'App must point to the public account-deletion page.');
 
