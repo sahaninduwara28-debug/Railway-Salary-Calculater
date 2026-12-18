@@ -8,16 +8,17 @@ on:
         description: "Successful Android build run ID containing the APK artifact"
         required: true
         type: string
-        default: "49830524664"
+        default: "50067925358"
       artifact_name:
         description: "Exact GitHub Actions artifact name"
         required: true
         type: string
-        default: "Salary-Pro-Android-Debug-V3.6.50"
+        default: "Salary-Pro-Android-Release-Test-V3.6.50"
   # This branch-scoped push trigger works without changing main or the protected baseline.
   push:
     branches:
       - feature/security-testing-build-930
+      - security/mobsf-qa-build-959
     paths:
       - ".github/workflows/mobsf-static-analysis.yml"
       - "scripts/run-mobsf-scan.py"
@@ -38,18 +39,18 @@ jobs:
       - name: Validate source Android build
         env:
           GH_TOKEN: ${{ github.token }}
-          SOURCE_RUN_ID: ${{ inputs.source_run_id || '49830524664' }}
+          SOURCE_RUN_ID: ${{ inputs.source_run_id || '50067925358' }}
         run: |
           set -euo pipefail
           RUN_JSON="$(gh run view "$SOURCE_RUN_ID" --repo "$GITHUB_REPOSITORY" --json conclusion,headBranch,headSha,number)"
           python3 - "$RUN_JSON" <<'PY'
           import json, sys
           run = json.loads(sys.argv[1])
-          allowed = {"stability/build-857-stable", "feature/security-testing-build-930"}
+          allowed = {"stability/build-857-stable", "feature/security-testing-build-930", "release-test/v3.6.50-raw-recovery-build-950"}
           if run.get("conclusion") != "success":
               raise SystemExit("Selected source build must have conclusion=success.")
           if run.get("headBranch") not in allowed:
-              raise SystemExit("Selected build must come from the verified stable or security-testing branch.")
+              raise SystemExit("Selected build must come from an approved stable, security or isolated release-test branch.")
           print("Verified successful Android build:", run.get("number"))
           print("Source branch:", run.get("headBranch"))
           print("Source commit:", run.get("headSha"))
@@ -58,8 +59,8 @@ jobs:
       - name: Download the APK artifact from the selected run
         env:
           GH_TOKEN: ${{ github.token }}
-          SOURCE_RUN_ID: ${{ inputs.source_run_id || '49830524664' }}
-          ARTIFACT_NAME: ${{ inputs.artifact_name || 'Salary-Pro-Android-Debug-V3.6.50' }}
+          SOURCE_RUN_ID: ${{ inputs.source_run_id || '50067925358' }}
+          ARTIFACT_NAME: ${{ inputs.artifact_name || 'Salary-Pro-Android-Release-Test-V3.6.50' }}
         run: |
           set -euo pipefail
           mkdir -p mobsf-input
