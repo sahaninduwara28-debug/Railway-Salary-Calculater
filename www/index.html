@@ -5984,7 +5984,7 @@ async function savePaysheet(){
  if(values.basic===null)return alert('Basic salary is missing. Read it from the paysheet and enter it manually before saving.');
  if(values.net===null)return alert('Net salary is missing. Read N.I.PAY / Net Pay from the paysheet and enter it manually before saving.');
  const text=document.getElementById('paysheetText').value.trim();
- const validationText=parsePaysheetText(text);
+ const validationText=window.SalaryPaysheetParser.parse(text);
  if(validationText.gross!==null&&values.ded!==null){
   const expectedNet=validationText.gross-values.ded;
   const difference=Math.abs(expectedNet-values.net);
