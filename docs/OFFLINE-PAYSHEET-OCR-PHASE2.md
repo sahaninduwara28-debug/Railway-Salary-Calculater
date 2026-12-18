@@ -19,6 +19,17 @@
 6. Large OCR assets are not included in the initial Service Worker precache. They are cached in a separate cache when first requested, to avoid delaying or breaking first application installation.
 7. Android and Firebase Hosting validation build the OCR files from locked npm packages before packaging/deploy assembly.
 
+## Accuracy and save-safety follow-up
+
+- A local browser-side image preprocessing step upscales small paysheet photos and normalizes grayscale contrast before passing the image to Tesseract. The image remains on the device.
+- Tesseract uses page-segmentation mode 6, preserves inter-word spacing, and is given a 300 DPI hint for printed paysheet text.
+- The paysheet parser is a separate, offline-compatible module (www/paysheet-ocr-parser.js) and is shared with Node regression tests.
+- The parser recognizes the Railway pay-report rows: Basic, C.O.L.A, Incentive, Travelling allowance, EPF when explicitly printed, Tot.Ded, N.I.PAY / Net Pay, and From Pay.
+- Multiple OT payment rows are added together. OT Hrs / hours / day counts and rate multipliers are excluded from OT pay.
+- The printed month is parsed from the paysheet header. Missing values remain blank; the parser does not guess or substitute the current month.
+- Save requires Basic salary, Net salary, and an explicit user confirmation that every amount was checked against the source image. If From Pay minus Total deductions differs materially from Net salary, the app warns and asks for an explicit decision before saving.
+- The offline parser is included in the Service Worker app-shell cache. Its behavior is covered by a synthetic Railway paysheet fixture, including two OT rows and the gross-minus-deductions check.
+
 ## Language and scope limits
 
 - This phase packages English OCR only because the existing paysheet OCR called Tesseract with `eng`.
