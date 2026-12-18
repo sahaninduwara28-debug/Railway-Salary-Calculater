@@ -5781,24 +5781,29 @@ function handlePaysheetFileSelection(event){
  paysheetSelectedImageData='';
  const selectionPromise=readPaysheetImageAsDataUrl(file);
  paysheetSelectedImagePromise=selectionPromise.then(dataUrl=>{
-  if(paysheetSelectedFile===file)paysheetSelectedImageData=dataUrl;
+  if(paysheetSelectedFile===file){
+   paysheetSelectedImageData=dataUrl;
+   if(input)input.value='';
+   setPaysheetOcrStatus('Photo ready for offline OCR. Tap Scan photo.');
+  }
   return dataUrl;
- });
- paysheetSelectedImagePromise.catch(error=>{
+ }).catch(error=>{
   if(paysheetSelectedFile===file){
    paysheetSelectedImageData='';
+   if(input)input.value='';
    setPaysheetOcrStatus('Photo preparation failed: '+(error?.message||String(error)));
   }
+  throw error;
  });
+ paysheetSelectedImagePromise.catch(()=>{});
  if(paysheetUrl)URL.revokeObjectURL(paysheetUrl);
  paysheetUrl=URL.createObjectURL(file);
  const preview=document.getElementById('paysheetPreview');
  if(preview)preview.innerHTML='<img src="'+paysheetUrl+'" style="max-height:230px;max-width:100%;border-radius:12px" alt="Paysheet preview">';
  const selected=document.getElementById('paysheetSelectedFile');
  if(selected)selected.textContent=file.name||'Paysheet image selected';
- // Start reading the native picker File before clearing the input. The data URL is
- // retained in the page thread, avoiding FileReader-on-File inside Android's OCR Worker.
- if(input)input.value='';
+ // Keep the picker value until the page-thread FileReader finishes, then clear it.
+ // The resulting data URL avoids FileReader-on-File inside Android's OCR Worker.
  setPaysheetOcrStatus('Preparing photo for offline OCR…');
 }
 document.getElementById('paysheetGalleryFile')?.addEventListener('change',handlePaysheetFileSelection);
