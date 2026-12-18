@@ -133,6 +133,9 @@ jobs:
       - name: Test actual Sinhala and English E5 q8 model inference
         if: ${{ github.ref == 'refs/heads/feature/sally-e5-multilingual-embeddings-build-1087' }}
         run: npm run test:sally-e5-model
+      - name: Test Sally E5 download progress and cache diagnostics
+        if: ${{ github.ref == 'refs/heads/feature/sally-e5-multilingual-embeddings-build-1087' }}
+        run: node scripts/test-sally-e5-progress-ui.js
       - name: Upload generated ONNX dependency lockfile for repository sync
         if: ${{ github.ref == 'refs/heads/feature/sally-offline-onnx-runtime-build-1087' || github.ref == 'refs/heads/feature/sally-e5-multilingual-embeddings-build-1087' }}
         uses: actions/upload-artifact@v7
