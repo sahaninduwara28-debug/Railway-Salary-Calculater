@@ -110,16 +110,16 @@ const railwayPaysheetFixture = [
   'PrevBal, Fest Adv. Instlm, Intrst 5625.00 1875.00 0.00'
 ].join('\n');
 const parsed = parser.parse(railwayPaysheetFixture);
-const extractorDeclarations = html.match(/function\\s+extractPaysheetValues\\s*\\(/g) || [];
+const extractorDeclarations = html.match(/function\s+extractPaysheetValues\s*\(/g) || [];
 assert.equal(extractorDeclarations.length, 1,
   'The app must define exactly one paysheet extractor; later duplicate declarations can override the tested implementation.');
-assert.ok(!/\\bparsePaysheetText\\s*\\(/.test(html),
+assert.ok(!/\bparsePaysheetText\s*\(/.test(html),
   'The app must not call the removed/undefined parsePaysheetText function.');
 
 // Execute the exact browser extractor source with a lightweight DOM. This
 // catches runtime errors that parser-only unit tests cannot detect.
 const extractorStart = html.indexOf('function extractPaysheetValues(text){');
-const extractorEnd = html.indexOf('\\nasync function savePaysheet()', extractorStart);
+const extractorEnd = html.indexOf('\nasync function savePaysheet()', extractorStart);
 assert.ok(extractorStart >= 0 && extractorEnd > extractorStart,
   'The single paysheet extractor must be present before savePaysheet().');
 const extractionFields = Object.create(null);
