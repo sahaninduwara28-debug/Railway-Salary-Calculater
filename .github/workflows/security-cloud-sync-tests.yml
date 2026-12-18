@@ -1,0 +1,71 @@
+name: Cloud Backup Encryption Gate Tests
+
+on:
+  push:
+    branches:
+      - security/cloud-encrypted-sync-v3.6.58
+    paths:
+      - "www/index.html"
+      - "scripts/test-cloud-consent.js"
+      - "scripts/test-cloud-encrypted-upload.js"
+      - "scripts/test-vault-restore.js"
+      - "scripts/test-vault-durable-save.js"
+      - "scripts/test-account-deletion.js"
+      - "scripts/test-salary-pro-security-lifecycle.js"
+      - "scripts/test-android-security-hardening.py"
+      - ".github/workflows/security-cloud-sync-tests.yml"
+  pull_request:
+    branches:
+      - fix/startup-v3.6.58-admin-preserved
+    paths:
+      - "www/index.html"
+      - "scripts/test-cloud-consent.js"
+      - "scripts/test-cloud-encrypted-upload.js"
+      - "scripts/test-vault-restore.js"
+      - "scripts/test-vault-durable-save.js"
+      - "scripts/test-account-deletion.js"
+      - "scripts/test-salary-pro-security-lifecycle.js"
+      - "scripts/test-android-security-hardening.py"
+      - ".github/workflows/security-cloud-sync-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloud-backup-encryption-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cloud-backup-security:
+    name: Encrypted Cloud Backup and critical security regressions
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Check Cloud Sync consent guard
+        run: node scripts/test-cloud-consent.js
+
+      - name: Test encrypted-only Cloud Backup uploads
+        run: node scripts/test-cloud-encrypted-upload.js
+
+      - name: Check encrypted backup restore safety
+        run: node scripts/test-vault-restore.js
+
+      - name: Check encrypted durable-save safety
+        run: node scripts/test-vault-durable-save.js
+
+      - name: Check account deletion protections
+        run: node scripts/test-account-deletion.js
+
+      - name: Check biometric, App Lock and Android security lifecycle
+        run: node scripts/test-salary-pro-security-lifecycle.js
+
+      - name: Check Android FLAG_SECURE hardening
+        run: python3 scripts/test-android-security-hardening.py
