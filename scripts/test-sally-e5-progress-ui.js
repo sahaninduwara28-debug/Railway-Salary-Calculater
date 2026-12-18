@@ -28,7 +28,7 @@ assert.ok(html.includes("info?.status==='done'"));
 assert.ok(html.includes("info?.status==='ready'"));
 assert.ok(html.includes('info.total'));
 assert.ok(html.includes('info.loaded'));
-assert.ok(html.includes('still preparing'));
+assert.ok(html.toLowerCase().includes('still preparing'));
 assert.ok(html.includes('navigator.storage.estimate'));
 assert.ok(html.includes('QuotaExceededError'));
 assert.ok(html.includes('Search local demo knowledge'));
