@@ -230,56 +230,59 @@ assert.equal(extractionFields.ps_ded.value, '31377.83', 'The real-slip parser re
 assert.equal(extractionFields.ps_net.value, '87914.6', 'The real-slip parser result must populate the net salary field.');
 
 
+
+assert.ok(html.includes('<dialog id="paysheetViewDialog"'), 'Saved paysheets must open in a dedicated modal popup.');
+for (const id of ['paysheetViewTitle','paysheetViewSubtitle','psViewNet','psViewGross','psViewDeductions','psViewBasic','psViewCola','psViewIncentive','psViewOt','psViewBata','psViewEpf','psViewAppNet','psViewDifference','psViewOcrText']) {
+  assert.ok(html.includes('id="' + id + '"'), 'Read-only paysheet popup must contain ' + id + '.');
+}
 const viewStart = html.indexOf('function viewPaysheet(m){');
 const viewEnd = html.indexOf('async function removePaysheet', viewStart);
-assert.ok(viewStart >= 0 && viewEnd > viewStart,
-  'Saved paysheet View action must be present and testable.');
+assert.ok(viewStart >= 0 && viewEnd > viewStart, 'Saved paysheet View handler must be present and testable.');
+const viewSource = html.slice(viewStart, viewEnd);
+assert.ok(!/getElementById\\(['"]ps_(?:month|basic|cola|inc|ot|bata|epf|ded|net)['"]\\)/.test(viewSource),
+  'View must not refill or modify the paysheet edit form.');
+assert.ok(!/scrollIntoView|\\.focus\\(/.test(viewSource),
+  'View must not navigate to or focus the edit form.');
 const viewFields = Object.create(null);
-let viewScrollCalled = false;
-let viewFocusCalled = false;
+let dialogOpened = false;
 const savedViewRecord = {
   month: '2026-10',
+  gross: 119292.43,
   values: { basic: 48898, cola: 17800, inc: 3487.5, ot: 48256.93, bata: 850, epf: null, ded: 31377.83, net: 87914.6 },
   text: 'Original recognized paysheet text'
 };
 const viewSandbox = vm.createContext({
   state: { paysheets: [savedViewRecord] },
+  calc(month) { assert.equal(month, '2026-10'); return { net: 90000 }; },
   document: {
     getElementById(id) {
       if (!viewFields[id]) {
-        viewFields[id] = { value: '', checked: true, textContent: '' };
-        if (id === 'paysheetVerifyCard') {
-          viewFields[id].scrollIntoView = options => {
-            viewScrollCalled = options?.behavior === 'smooth' && options?.block === 'start';
-          };
-        }
-        if (id === 'ps_basic') {
-          viewFields[id].focus = options => {
-            viewFocusCalled = options?.preventScroll === true;
-          };
-        }
+        viewFields[id] = { textContent: '' };
+        if (id === 'paysheetViewDialog') viewFields[id].showModal = () => { dialogOpened = true; };
       }
       return viewFields[id];
     }
   },
-  alert() {}
+  alert(message) { viewSandbox.lastAlert = message; }
 });
-vm.runInContext(html.slice(viewStart, viewEnd), viewSandbox);
+vm.runInContext(viewSource, viewSandbox);
 assert.equal(vm.runInContext("viewPaysheet('2026-10')", viewSandbox), true,
-  'View must load the selected saved paysheet.');
-assert.equal(viewFields.ps_month.value, '2026-10', 'View must restore the saved month.');
-assert.equal(viewFields.ps_basic.value, 48898, 'View must restore Basic salary.');
-assert.equal(viewFields.ps_cola.value, 17800, 'View must restore COLA.');
-assert.equal(viewFields.ps_inc.value, 3487.5, 'View must restore Incentive.');
-assert.equal(viewFields.ps_ot.value, 48256.93, 'View must restore OT pay.');
-assert.equal(viewFields.ps_bata.value, 850, 'View must restore allowance.');
-assert.equal(viewFields.ps_ded.value, 31377.83, 'View must restore total deductions.');
-assert.equal(viewFields.ps_net.value, 87914.6, 'View must restore Net salary.');
-assert.equal(viewFields.paysheetText.value, 'Original recognized paysheet text', 'View must restore OCR text.');
-assert.equal(viewFields.paysheetConfirmReview.checked, false, 'View must require a fresh review confirmation before another save.');
-assert.ok(viewFields.paysheetOcrStatus.textContent.includes('2026-10'), 'View must tell the user which saved month was loaded.');
-assert.equal(viewScrollCalled, true, 'View must automatically scroll to the verification form.');
-assert.equal(viewFocusCalled, true, 'View must focus the first salary field after loading.');
+  'View must open the selected saved paysheet popup.');
+assert.equal(dialogOpened, true, 'View must open the modal dialog.');
+assert.equal(viewFields.paysheetViewSubtitle.textContent, '2026-10', 'Popup must show the saved month.');
+assert.equal(viewFields.psViewNet.textContent, 'Rs. 87,914.60', 'Popup must show Net salary to two decimal places.');
+assert.equal(viewFields.psViewGross.textContent, 'Rs. 119,292.43', 'Popup must show Gross Pay.');
+assert.equal(viewFields.psViewDeductions.textContent, 'Rs. 31,377.83', 'Popup must show Total deductions.');
+assert.equal(viewFields.psViewBasic.textContent, 'Rs. 48,898.00', 'Popup must show Basic salary.');
+assert.equal(viewFields.psViewCola.textContent, 'Rs. 17,800.00', 'Popup must show COLA.');
+assert.equal(viewFields.psViewIncentive.textContent, 'Rs. 3,487.50', 'Popup must show Incentive.');
+assert.equal(viewFields.psViewOt.textContent, 'Rs. 48,256.93', 'Popup must show OT pay.');
+assert.equal(viewFields.psViewBata.textContent, 'Rs. 850.00', 'Popup must show Bata / allowances.');
+assert.equal(viewFields.psViewEpf.textContent, '—', 'Missing EPF must be shown as unavailable, not guessed.');
+assert.equal(viewFields.psViewAppNet.textContent, 'Rs. 90,000.00', 'Popup must show app calculated Net.');
+assert.equal(viewFields.psViewDifference.textContent, 'Rs. 2,085.40', 'Popup must show app-minus-paysheet difference.');
+assert.equal(viewFields.psViewOcrText.textContent, 'Original recognized paysheet text', 'Popup must show the saved OCR text safely as text.');
+assert.equal(viewFields.ps_basic, undefined, 'View must not write into the Basic salary form input.');
 assert.equal(vm.runInContext("viewPaysheet('2026-11')", viewSandbox), false,
   'View must safely handle a missing saved month.');
 
