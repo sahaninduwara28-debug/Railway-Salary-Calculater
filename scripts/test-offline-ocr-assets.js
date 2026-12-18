@@ -61,6 +61,8 @@ assert.ok(html.includes('Verify values before saving.'), 'OCR values must remain
 
 assert.ok(html.includes('async function preprocessPaysheetImageForOcr(dataUrl)'),
   'Paysheet photos must be locally upscaled and contrast-normalized before recognition.');
+assert.ok(html.includes('const targetMax=2200') && html.includes('Math.min(3,targetMax/sourceMax)'),
+  'High-resolution paysheet photos must be downscaled to a bounded OCR size for speed and memory safety.');
 assert.ok(html.includes('const tileColumns=8,tileRows=8'),
   'Paysheet image preprocessing must use local contrast equalization for faint printed rows.');
 assert.ok(html.includes('const clipLimit=Math.max(1,Math.floor(tilePixels/256*2.0))'),
@@ -75,8 +77,8 @@ assert.ok(html.includes('worker.recognize(preparedImageData)'),
   'Tesseract must recognize the locally preprocessed image.');
 assert.ok(html.includes('window.SalaryPaysheetParser.parse(text)'),
   'The app must call its shared offline Railway paysheet parser.');
-assert.ok(html.includes("if(values.basic===null)"),
-  'Saving must be blocked when Basic salary has not been confirmed.');
+assert.ok(html.includes("const missingEarnings=requiredEarnings.filter(key=>values[key]===null)"),
+  'Saving must be blocked when a core earnings amount is missing.');
 assert.ok(html.includes("if(values.net===null)"),
   'Saving must be blocked when Net salary has not been confirmed.');
 assert.ok(html.includes('paysheetConfirmReview'),
