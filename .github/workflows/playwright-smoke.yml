@@ -1,0 +1,56 @@
+name: Playwright UI Smoke Tests
+
+on:
+  push:
+    branches:
+      - test/playwright-smoke-v3.6.59-vault
+    paths:
+      - "www/**"
+      - "src/**"
+      - "package.json"
+      - "tailwind.config.cjs"
+      - "tests/e2e/**"
+      - "playwright.config.cjs"
+      - ".github/workflows/playwright-smoke.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: playwright-smoke-v3.6.59-vault
+  cancel-in-progress: true
+
+jobs:
+  ui-smoke:
+    name: Salary Pro browser smoke tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install project and pinned Playwright test dependencies
+        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund @playwright/test@1.66.1
+      - name: Build local offline translation runtime
+        run: npm run build:i18n
+      - name: Build local offline CSS and chart assets
+        run: npm run build:offline-assets
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Run offline Salary Pro UI smoke tests
+        env:
+          CI: "true"
+        run: npx playwright test --config=playwright.config.cjs
+      - name: Upload failure-only Playwright diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: salary-pro-playwright-v3.6.59-failure-diagnostics
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7
