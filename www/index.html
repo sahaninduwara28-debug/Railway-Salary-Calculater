@@ -6339,8 +6339,8 @@ async function sallyCheckGeminiNanoAvailability(){
    en='Gemini Nano is currently UNAVAILABLE. The device may not be supported, or AICore may still need its latest configuration. This result alone does not prove permanent incompatibility.';
    si='Gemini Nano දැනට UNAVAILABLE. උපාංගය support නොකරනවා විය හැකියි, නැතිනම් AICore හි නව configuration එක තවම ලැබී නැති විය හැකියි. මේ ප්‍රතිඵලයෙන් පමණක් ස්ථිරව support නැහැ කියලා තීරණය කළ නොහැකියි.';
   }else{
-   en='Android returned an unknown Gemini Nano status. Keep this test build unchanged and share the status details for review.';
-   si='Android වෙතින් හඳුනා නොගත් Gemini Nano තත්ත්වයක් ලැබුණා. මේ test build එක වෙනස් නොකර එම තොරතුරු පරීක්ෂාව සඳහා එවන්න.';
+   en='Android returned an UNKNOWN Gemini Nano status. Keep this test build unchanged and share the status details for review.';
+   si='Android වෙතින් UNKNOWN Gemini Nano තත්ත්වයක් ලැබුණා. මේ test build එක වෙනස් නොකර එම තොරතුරු පරීක්ෂාව සඳහා එවන්න.';
   }
   const device=String(result?.deviceModel||'').trim();
   const api=Number(result?.androidApiLevel);
