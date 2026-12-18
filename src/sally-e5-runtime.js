@@ -1,0 +1,135 @@
+import { env, pipeline } from '@huggingface/transformers';
+
+(() => {
+  'use strict';
+
+  const MODEL_ID = 'Xenova/multilingual-e5-small';
+  const MODEL_REVISION = '761b726dd34fb83930e26aab4e9ac3899aa1fa78';
+  const MODEL_DTYPE = 'q8';
+  const EMBEDDING_SIZE = 384;
+  let extractorPromise = null;
+  let extractorInstance = null;
+
+  // Use the WASM-only ONNX Runtime already loaded by Sally's verified runtime
+  // bridge. No WebGPU/JSEP provider is enabled on this experimental path.
+  const sharedOrt = globalThis[Symbol.for('onnxruntime')];
+  if (!sharedOrt || !sharedOrt.InferenceSession || !sharedOrt.env?.wasm) {
+    throw new Error('The shared local ONNX WASM runtime is not ready. Open the ONNX Runtime test once, then retry.');
+  }
+
+  env.allowRemoteModels = true; // Only the pinned public model files are fetched on explicit user action.
+  env.allowLocalModels = true;
+  env.useBrowserCache = true;
+  env.backends.onnx.wasm.wasmPaths = {
+    mjs: new URL('./onnx/ort-wasm-simd-threaded.mjs', document.baseURI).href,
+    wasm: new URL('./onnx/ort-wasm-simd-threaded.wasm', document.baseURI).href
+  };
+  env.backends.onnx.wasm.numThreads = 1;
+
+  function ensureModel(onProgress) {
+    if (extractorInstance) return Promise.resolve(extractorInstance);
+    if (extractorPromise) return extractorPromise;
+
+    extractorPromise = pipeline('feature-extraction', MODEL_ID, {
+      revision: MODEL_REVISION,
+      device: 'wasm',
+      dtype: MODEL_DTYPE,
+      progress_callback: detail => {
+        if (typeof onProgress === 'function') {
+          try { onProgress(detail || {}); } catch (_) { /* UI callbacks must not interrupt model loading */ }
+        }
+      }
+    }).then(extractor => {
+      if (!extractor || typeof extractor !== 'function') {
+        throw new Error('Transformers.js did not return a feature-extraction pipeline.');
+      }
+      extractorInstance = extractor;
+      return extractorInstance;
+    }).catch(error => {
+      extractorPromise = null;
+      throw error;
+    });
+
+    return extractorPromise;
+  }
+
+  function vectorFromTensor(tensor, row, expectedRows) {
+    if (!tensor || !Array.isArray(tensor.dims) || tensor.dims.length !== 2) {
+      throw new Error('The E5 model returned an unexpected embedding tensor.');
+    }
+    if (tensor.dims[0] !== expectedRows || tensor.dims[1] !== EMBEDDING_SIZE) {
+      throw new Error('Expected ' + expectedRows + ' × ' + EMBEDDING_SIZE +
+        ' embeddings; received ' + tensor.dims.join(' × ') + '.');
+    }
+    const start = row * EMBEDDING_SIZE;
+    const vector = Array.from(tensor.data.slice(start, start + EMBEDDING_SIZE), Number);
+    if (vector.length !== EMBEDDING_SIZE || vector.some(value => !Number.isFinite(value))) {
+      throw new Error('The E5 model returned an invalid embedding.');
+    }
+    return vector;
+  }
+
+  async function search(query, documents, onProgress) {
+    const cleanQuery = String(query || '').trim();
+    if (!cleanQuery) throw new Error('Enter a Sinhala or English search query.');
+    if (!Array.isArray(documents) || documents.length < 2 || documents.length > 32) {
+      throw new Error('The local demo needs between 2 and 32 passages.');
+    }
+    const extractor = await ensureModel(onProgress);
+
+    // E5 uses explicit query:/passage: prefixes, including for non-English text.
+    const inputs = [
+      'query: ' + cleanQuery,
+      ...documents.map(item => 'passage: ' + String(item.text || '').trim())
+    ];
+    const embeddings = await extractor(inputs, { pooling: 'mean', normalize: true });
+    const queryVector = vectorFromTensor(embeddings, 0, inputs.length);
+
+    const results = documents.map((document, index) => {
+      const passageVector = vectorFromTensor(embeddings, index + 1, inputs.length);
+      let similarity = 0;
+      for (let i = 0; i < EMBEDDING_SIZE; i++) {
+        similarity += queryVector[i] * passageVector[i];
+      }
+      return {
+        id: String(document.id || index),
+        title: String(document.title || 'Local passage'),
+        text: String(document.text || ''),
+        language: String(document.language || 'unknown'),
+        similarity
+      };
+    }).sort((a, b) => b.similarity - a.similarity);
+
+    return {
+      model: MODEL_ID,
+      revision: MODEL_REVISION,
+      dimension: EMBEDDING_SIZE,
+      provider: 'wasm',
+      resultCount: results.length,
+      results
+    };
+  }
+
+  window.SalaryProE5Model = Object.freeze({
+    modelId: MODEL_ID,
+    revision: MODEL_REVISION,
+    dtype: MODEL_DTYPE,
+    embeddingSize: EMBEDDING_SIZE,
+    async prepare(onProgress) {
+      const extractor = await ensureModel(onProgress);
+      return {
+        ready: true,
+        model: MODEL_ID,
+        revision: MODEL_REVISION,
+        dtype: MODEL_DTYPE,
+        embeddingSize: EMBEDDING_SIZE,
+        device: 'wasm',
+        provider: 'wasm',
+        cache: env.useBrowserCache ? 'browser-cache-enabled' : 'browser-cache-disabled'
+      };
+    },
+    async search(query, documents) {
+      return search(query, documents);
+    }
+  });
+})();
