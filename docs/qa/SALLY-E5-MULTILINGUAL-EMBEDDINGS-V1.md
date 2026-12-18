@@ -37,3 +37,16 @@ The model requires the `query: ` prefix for search queries and `passage: ` for s
 ## Limits
 
 This is a sentence-embedding retrieval model, not a generative chatbot. It returns ranked passages; it does not write new answers or calculate salary/OT. Official railway rules and personal records are not integrated in this stage.
+
+## Build #1132 — WebView stale app-shell and live download diagnostics
+
+The user's Build #1131 retest still showed the exact prior 12.6% / tokenizer state. Inspection found that the service worker's shell cache key had not changed with the new HTML/download recovery code. A WebView still controlled by the earlier worker could therefore keep serving its previous cached `index.html`.
+
+Follow-up actions:
+- Bump app shell from `salary-pro-v3-6-shell-37-offline-ocr-row-aware-parser` to `salary-pro-v3-6-shell-38-e5-download-recovery`.
+- On install, the new worker fetches the refreshed app shell; activation deletes the previous `salary-pro-v3-*` cache and claims clients.
+- Add a visible `Download Recovery v2 · SW shell-38` label so the user can verify that the updated HTML is active.
+- Add live network diagnostics for each model request: attempt, HTTP status, final host, content-length, content-encoding, range support, bytes received and stream completion.
+- Surface exhausted request failures explicitly instead of leaving the last small tokenizer file's completed status visible.
+
+This build is a diagnostic/compatibility retest. The screenshot after install must first show `SW shell-38`; the request diagnostics then tell whether the model weights request actually starts, receives an HTTP response, and transfers bytes.
