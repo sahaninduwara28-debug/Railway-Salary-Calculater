@@ -13,10 +13,77 @@ service cloud.firestore {
     function hasCloudConsent() {
       return request.resource.data.keys().hasAll(['privacyConsent'])
         && request.resource.data.privacyConsent is map
+        && request.resource.data.privacyConsent.keys().hasOnly(['accepted', 'version', 'userUid', 'acceptedAt'])
+        && request.resource.data.privacyConsent.keys().hasAll(['accepted', 'version', 'userUid', 'acceptedAt'])
         && request.resource.data.privacyConsent.accepted == true
         && request.resource.data.privacyConsent.version == 'salarypro-cloud-consent-v1'
         && request.resource.data.privacyConsent.userUid == request.auth.uid
         && request.resource.data.privacyConsent.acceptedAt is string;
+    }
+
+    function hasOptionalLegalConsent() {
+      return !request.resource.data.keys().hasAny(['accountLegalConsent'])
+        || request.resource.data.accountLegalConsent == null
+        || (
+          request.resource.data.accountLegalConsent is map
+          && request.resource.data.accountLegalConsent.keys().hasOnly(['accepted', 'version', 'acceptedAt', 'privacy', 'terms'])
+          && request.resource.data.accountLegalConsent.keys().hasAll(['accepted', 'version', 'acceptedAt', 'privacy', 'terms'])
+          && request.resource.data.accountLegalConsent.accepted == true
+          && request.resource.data.accountLegalConsent.version is string
+          && request.resource.data.accountLegalConsent.acceptedAt is string
+          && request.resource.data.accountLegalConsent.privacy == true
+          && request.resource.data.accountLegalConsent.terms == true
+        );
+    }
+
+    // Client-created cloud backups must use the exact documented encrypted
+    // envelope shape. Whitelisting every layer prevents plaintext data from
+    // being smuggled into otherwise valid encryptedBackup documents.
+    function hasEncryptedCloudBackup() {
+      let backup = request.resource.data.encryptedBackup;
+      return request.resource.data.keys().hasOnly([
+          'encryptedBackup', 'dataEncrypted', 'email', 'privacyConsent',
+          'accountLegalConsent', 'updatedAt', 'schemaVersion'
+        ])
+        && request.resource.data.keys().hasAll([
+          'encryptedBackup', 'dataEncrypted', 'privacyConsent', 'updatedAt', 'schemaVersion'
+        ])
+        && (request.resource.data.email == null || request.resource.data.email is string)
+        && hasOptionalLegalConsent()
+        && request.resource.data.dataEncrypted == true
+        && request.resource.data.updatedAt is string
+        && backup is map
+        && backup.keys().hasOnly([
+          'format', 'algorithm', 'kdf', 'salt', 'wrapIv', 'wrappedKey',
+          'kdfIterations', 'dataIv', 'ciphertext', 'recovery', 'updatedAt'
+        ])
+        && backup.keys().hasAll([
+          'format', 'algorithm', 'kdf', 'salt', 'wrapIv', 'wrappedKey',
+          'kdfIterations', 'dataIv', 'ciphertext', 'recovery', 'updatedAt'
+        ])
+        && backup.format == 'salarypro-vault-v1'
+        && backup.algorithm == 'AES-256-GCM'
+        && backup.kdf == 'PBKDF2-SHA256'
+        && backup.salt is string
+        && backup.salt.size() > 0
+        && backup.wrapIv is string
+        && backup.wrapIv.size() > 0
+        && backup.wrappedKey is string
+        && backup.wrappedKey.size() > 0
+        && backup.kdfIterations is int
+        && backup.kdfIterations >= 100000
+        && backup.kdfIterations <= 1000000
+        && backup.dataIv is string
+        && backup.dataIv.size() > 0
+        && backup.ciphertext is string
+        && backup.ciphertext.size() > 0
+        && backup.recovery is map
+        && backup.recovery.keys().hasOnly(['algorithm', 'wrappedKey'])
+        && backup.recovery.keys().hasAll(['algorithm', 'wrappedKey'])
+        && backup.recovery.algorithm == 'RSA-OAEP-SHA256'
+        && backup.recovery.wrappedKey is string
+        && backup.recovery.wrappedKey.size() > 0
+        && backup.updatedAt is string;
     }
 
     match /users/{userId} {
@@ -24,10 +91,13 @@ service cloud.firestore {
       // through consent-checking callable functions; direct admin reads are denied.
       allow get, list: if signedIn() && request.auth.uid == userId;
 
-      // Every user write must carry explicit cloud-consent metadata.
+      // Every client write must carry consent and the exact encrypted-backup shape.
+      // Existing legacy plaintext documents remain readable for owner restore,
+      // but cannot be created or replaced by a client plaintext write.
       allow create, update: if signedIn()
         && request.auth.uid == userId
-        && hasCloudConsent();
+        && hasCloudConsent()
+        && hasEncryptedCloudBackup();
 
       // A user may delete their own cloud backup; admin is read-only here.
       allow delete: if signedIn() && request.auth.uid == userId;

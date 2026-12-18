@@ -11,7 +11,8 @@
     "build:i18n": "esbuild src/i18n/browser-entry.js --bundle --minify --format=iife --platform=browser --target=es2020 --outfile=www/i18n.js",
     "test:i18n": "node scripts/test-i18n-engine.js",
     "test:startup": "node scripts/test-startup-boot-guard.js",
-    "build:offline-assets": "tailwindcss -i src/tailwind.css -o www/tailwind.css --minify && esbuild src/chart-entry.js --bundle --format=iife --platform=browser --target=es2020 --outfile=www/chart.js"
+    "build:offline-assets": "tailwindcss -i src/tailwind.css -o www/tailwind.css --minify && esbuild src/chart-entry.js --bundle --format=iife --platform=browser --target=es2020 --outfile=www/chart.js",
+    "test:firestore-encrypted-backups": "npx --yes firebase-tools@15.40.0 emulators:exec --project demo-salary-pro-encrypted-backup-tests --only firestore --non-interactive \"node scripts/test-firestore-encrypted-backups.mjs\""
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",
@@ -33,6 +34,7 @@
     "@capacitor/cli": "^7.0.0",
     "@capacitor/ios": "^7.0.0",
     "esbuild": "^0.25.0",
-    "tailwindcss": "3.4.17"
+    "tailwindcss": "3.4.17",
+    "@firebase/rules-unit-testing": "4.0.1"
   }
 }

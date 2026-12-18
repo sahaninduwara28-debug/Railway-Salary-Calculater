@@ -61,6 +61,7 @@ on:
       - fix/onboarding-global-actions-v3.6.56
       - fix/startup-and-audit-v3.6.57
       - fix/startup-v3.6.58-admin-preserved
+      - security/cloud-encrypted-sync-v3.6.58
 
 jobs:
   build:
