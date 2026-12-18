@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'salary-pro-v3-6-shell-33-offline-phase1-950';
+const CACHE_NAME = 'salary-pro-v3-6-shell-34-offline-ocr-phase2-build987';
 
 const APP_SHELL = [
   './',
@@ -42,6 +42,19 @@ const APP_SHELL_PATHS = new Set(
   APP_SHELL.map(path => new URL(path, self.location.href).pathname)
 );
 
+const OCR_CACHE_NAME = 'salary-pro-ocr-v1-tesseract-5.1.1';
+const OCR_ASSETS = [
+  './ocr/tesseract.min.js',
+  './ocr/worker.min.js',
+  './ocr/core/tesseract-core-lstm.wasm.js',
+  './ocr/core/tesseract-core-simd-lstm.wasm.js',
+  './ocr/lang/eng.traineddata.gz',
+  './ocr/NOTICE.txt'
+];
+const OCR_ASSET_PATHS = new Set(
+  OCR_ASSETS.map(path => new URL(path, self.location.href).pathname)
+);
+
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
@@ -55,7 +68,10 @@ self.addEventListener('activate', event => {
     const keys = await caches.keys();
     await Promise.all(
       keys
-        .filter(key => key.startsWith('salary-pro-v3-') && key !== CACHE_NAME)
+        .filter(key => (
+          (key.startsWith('salary-pro-v3-') && key !== CACHE_NAME) ||
+          (key.startsWith('salary-pro-ocr-') && key !== OCR_CACHE_NAME)
+        ))
         .map(key => caches.delete(key))
     );
     await self.clients.claim();
@@ -68,6 +84,24 @@ self.addEventListener('fetch', event => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+
+  // Large OCR assets are cached on first use, not during app installation.
+  // This keeps first startup small while allowing later offline OCR sessions.
+  if (OCR_ASSET_PATHS.has(url.pathname)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(OCR_CACHE_NAME);
+      const cached = await cache.match(request);
+      if (cached) return cached;
+      try {
+        const response = await fetch(request);
+        if (response && response.ok) await cache.put(request, response.clone());
+        return response;
+      } catch (_) {
+        return Response.error();
+      }
+    })());
+    return;
+  }
 
   // Network-first navigation keeps the installed shell fresh when online.
   if (request.mode === 'navigate') {
