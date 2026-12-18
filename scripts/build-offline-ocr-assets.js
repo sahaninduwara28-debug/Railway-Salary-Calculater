@@ -67,7 +67,8 @@ const optionalLicenses = [
   [path.join(englishRoot, 'LICENSE'), path.join(outRoot, 'LICENSE-eng-traineddata.txt')]
 ];
 for (const [source, destination] of optionalLicenses) {
-  if (fs.existsSync(source)) fs.copyFileSync(source, destination);
+  if (!fs.existsSync(source)) throw new Error('Required OCR dependency license is missing: ' + source);
+  fs.copyFileSync(source, destination);
 }
 
 console.log('Built local Tesseract.js 5.1.1 English LSTM OCR assets.');
