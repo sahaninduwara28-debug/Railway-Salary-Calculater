@@ -28,6 +28,17 @@ test.beforeEach(async ({ page }) => {
         photo: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/A1cAAAAASUVORK5CYII='
       }
     }));
+    window.__playwrightPageErrors = [];
+    window.__playwrightUnhandledRejections = [];
+    window.addEventListener('error', event => window.__playwrightPageErrors.push({
+      message: event.message || '',
+      filename: event.filename || '',
+      line: event.lineno || 0,
+      column: event.colno || 0
+    }));
+    window.addEventListener('unhandledrejection', event => window.__playwrightUnhandledRejections.push(
+      String(event.reason?.stack || event.reason?.message || event.reason)
+    ));
     window.addEventListener('salarypro:state-ready', () => {
       window.__salaryProStartupReady = true;
     }, { once: true });
@@ -45,7 +56,47 @@ test.beforeEach(async ({ page }) => {
   // Do not wait for the browser's load lifecycle; the real application has
   // deferred scripts. Wait for the app's own secure-startup gate to release.
   await page.goto('/', { waitUntil: 'commit', timeout: 15000 });
-  await page.waitForFunction(() => window.__salaryProStartupReady === true, null, { timeout: 30000 });
+  try {
+    await page.waitForFunction(() => window.__salaryProStartupReady === true, null, { timeout: 30000 });
+  } catch (startupWaitError) {
+    const diagnostics = await page.evaluate(async () => {
+      const readLexical = name => {
+        try { return eval(name); } catch (error) { return 'unavailable: ' + error.name; }
+      };
+      let idbState = 'unavailable';
+      try {
+        if (indexedDB.databases) idbState = await indexedDB.databases();
+        else idbState = 'databases() unsupported';
+      } catch (error) {
+        idbState = 'error: ' + error.name + ': ' + error.message;
+      }
+      return {
+        readyState: document.readyState,
+        language: document.documentElement.lang,
+        bootGateDisplay: document.getElementById('appBootGate')?.style.display,
+        bootGateText: document.getElementById('appBootGate')?.innerText,
+        appShellVisibility: document.getElementById('appShell')?.style.visibility,
+        startupReadyEventObserved: window.__salaryProStartupReady === true,
+        appReady: readLexical('appReady'),
+        vaultBootPending: readLexical('vaultBootPending'),
+        profileStartupAuthWait: readLexical('profileStartupAuthWait'),
+        authStateInitialized: readLexical('authStateInitialized'),
+        startupStorageUnverified: readLexical('startupStorageUnverified'),
+        startupDataError: readLexical('startupDataError'),
+        vaultMarker: localStorage.getItem('salaryProVaultEnabled'),
+        vaultApiAvailable: !!window.SalaryProVault,
+        vaultUnlocked: window.SalaryProVault?.isUnlocked?.() ?? null,
+        indexedDbDatabases: idbState,
+        pageErrors: window.__playwrightPageErrors || [],
+        unhandledRejections: window.__playwrightUnhandledRejections || []
+      };
+    });
+    await test.info().attach('salary-pro-startup-diagnostics.json', {
+      body: JSON.stringify(diagnostics, null, 2),
+      contentType: 'application/json'
+    });
+    throw new Error('Salary Pro secure startup did not release its boot gate: ' + JSON.stringify(diagnostics) + '; original wait: ' + startupWaitError.message);
+  }
   await expect(page.locator('#appBootGate')).toBeHidden({ timeout: 10000 });
   await expect(page.locator('#appShell')).toBeVisible({ timeout: 30000 });
 });
