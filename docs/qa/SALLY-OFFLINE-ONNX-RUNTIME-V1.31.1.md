@@ -39,3 +39,15 @@ Install the debug APK on TECNO KM7. In Sally tools, run **Sally Offline Intellig
 ## Strict limits
 
 This phase does not yet add Transformers.js, multilingual embeddings, a language model, semantic document search, translation, or text classification. It does not call the cloud, fetch a model, access Salary Pro records, write to Firebase, or change salary calculations.
+
+## Android WebView loading fix (follow-up)
+
+The first device run exposed a packaging/entry-point mismatch: the runtime attempted to dynamically import the JSEP helper `ort-wasm-simd-threaded.jsep.mjs`, which is intentionally not part of the CPU/WASM-only asset set.
+
+The follow-up fix:
+- Imports `onnxruntime-web/wasm` (official conditional WASM-only entry).
+- Explicitly sets both `env.wasm.wasmPaths.mjs` and `env.wasm.wasmPaths.wasm` to the bundled local assets.
+- Extends CI assertions to forbid JSEP asset requests.
+- Continues to disable WebGPU and use the CPU/WASM provider only.
+
+This fix requires a fresh Android APK and a repeat of the TECNO KM7 runtime-card test. The earlier #1108 APK is known to reproduce the missing JSEP helper error and must not be reused for this retest.
