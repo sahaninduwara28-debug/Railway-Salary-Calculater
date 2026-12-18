@@ -33,7 +33,7 @@ if (!fs.existsSync(wasmEntry) || fs.statSync(wasmEntry).size < 10000) {
   throw new Error('The WASM-only JavaScript entry point is required: ' + wasmEntry);
 }
 
-if (!fs.existsSync(licenseSource))
+if (!fs.existsSync(licenseSource)) {
   throw new Error('The checked-in Microsoft ONNX Runtime MIT license file is missing.');
 }
 
