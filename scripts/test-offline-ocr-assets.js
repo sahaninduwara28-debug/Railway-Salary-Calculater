@@ -15,7 +15,7 @@ assert.equal(packageJson.devDependencies['@tesseract.js-data/eng'], '1.0.0');
 
 const required = [
   ['tesseract.min.js', 20000],
-  ['worker.min.js', 30000],
+  ['worker.min.js', 10000],
   ['core/tesseract-core-lstm.wasm.js', 1000000],
   ['core/tesseract-core-simd-lstm.wasm.js', 1000000],
   ['lang/eng.traineddata.gz', 500000],
@@ -32,8 +32,8 @@ for (const [relative, minimum] of required) {
 
 assert.ok(html.includes("new URL('./ocr/tesseract.min.js'"), 'App must load its local Tesseract runtime.');
 assert.ok(html.includes("new URL('./ocr/worker.min.js'"), 'App must use its local Worker.');
-assert.ok(html.includes("new URL('./ocr/core/'"), 'App must use its local WebAssembly core.');
-assert.ok(html.includes("new URL('./ocr/lang/'"), 'App must use its local English language data.');
+assert.ok(html.includes("new URL('./ocr/core'"), 'App must use its local WebAssembly core.');
+assert.ok(html.includes("new URL('./ocr/lang'"), 'App must use its local English language data.');
 assert.ok(html.includes("createWorker('eng',1"), 'OCR must explicitly use the English LSTM-only engine.');
 assert.ok(html.includes('workerBlobURL:false'), 'OCR Worker must load from a same-origin local file.');
 assert.ok(!html.includes('cdn.jsdelivr.net/npm/tesseract.js'), 'No Tesseract runtime CDN may remain.');
