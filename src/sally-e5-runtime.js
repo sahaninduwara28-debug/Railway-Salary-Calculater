@@ -1,4 +1,4 @@
-import { env, pipeline } from '@huggingface/transformers';
+import { env, pipeline, ModelRegistry } from '@huggingface/transformers';
 
 (() => {
   'use strict';
@@ -20,39 +20,85 @@ import { env, pipeline } from '@huggingface/transformers';
   env.allowRemoteModels = true; // Only the pinned public model files are fetched on explicit user action.
   env.allowLocalModels = true;
   env.useBrowserCache = true;
+  env.useWasmCache = true;
+  // Isolate this model's browser cache from earlier interrupted test downloads.
+  env.cacheKey = 'salary-pro-sally-e5-cache-v1';
   env.backends.onnx.wasm.wasmPaths = {
     mjs: new URL('./onnx/ort-wasm-simd-threaded.mjs', document.baseURI).href,
     wasm: new URL('./onnx/ort-wasm-simd-threaded.wasm', document.baseURI).href
   };
   env.backends.onnx.wasm.numThreads = 1;
 
+  async function inspectModelAssets(onProgress) {
+    const options = { revision: MODEL_REVISION, dtype: MODEL_DTYPE, device: 'wasm' };
+    const files = await ModelRegistry.get_pipeline_files('feature-extraction', MODEL_ID, options);
+    const metadata = await Promise.all(files.map(async file => {
+      try {
+        const item = await ModelRegistry.get_file_metadata(MODEL_ID, file, options);
+        return {
+          file,
+          exists: item.exists === true,
+          size: Number(item.size) || 0,
+          fromCache: item.fromCache === true
+        };
+      } catch (error) {
+        return { file, exists: false, size: 0, fromCache: false, metadataError: String(error?.message || error) };
+      }
+    }));
+    const totalBytes = metadata.reduce((sum, item) => sum + item.size, 0);
+    const manifest = {
+      files: metadata,
+      totalBytes,
+      modelBytes: metadata.filter(item => /onnx\/.*\.onnx$/i.test(item.file)).reduce((sum, item) => sum + item.size, 0),
+      cachedFiles: metadata.filter(item => item.fromCache).length
+    };
+    if (typeof onProgress === 'function') {
+      try { onProgress({ status: 'manifest', ...manifest }); } catch (_) { /* UI callbacks must not interrupt model loading */ }
+    }
+    return manifest;
+  }
+
   function ensureModel(onProgress) {
     if (extractorInstance) return Promise.resolve(extractorInstance);
     if (extractorPromise) return extractorPromise;
 
-    extractorPromise = pipeline('feature-extraction', MODEL_ID, {
-      revision: MODEL_REVISION,
-      device: 'wasm',
-      dtype: MODEL_DTYPE,
-      progress_callback: detail => {
+    extractorPromise = (async () => {
+      let manifest = null;
+      try {
+        manifest = await inspectModelAssets(onProgress);
+      } catch (error) {
         if (typeof onProgress === 'function') {
-          try { onProgress(detail || {}); } catch (_) { /* UI callbacks must not interrupt model loading */ }
+          try {
+            onProgress({
+              status: 'preflight_warning',
+              message: String(error?.message || error).slice(0, 220)
+            });
+          } catch (_) { /* UI callbacks must not interrupt model loading */ }
         }
       }
-    }).then(extractor => {
+
+      const extractor = await pipeline('feature-extraction', MODEL_ID, {
+        revision: MODEL_REVISION,
+        device: 'wasm',
+        dtype: MODEL_DTYPE,
+        progress_callback: detail => {
+          if (typeof onProgress === 'function') {
+            try { onProgress(detail || {}); } catch (_) { /* UI callbacks must not interrupt model loading */ }
+          }
+        }
+      });
       if (!extractor || typeof extractor !== 'function') {
         throw new Error('Transformers.js did not return a feature-extraction pipeline.');
       }
       extractorInstance = extractor;
       return extractorInstance;
-    }).catch(error => {
+    })().catch(error => {
       extractorPromise = null;
       throw error;
     });
 
     return extractorPromise;
   }
-
   function vectorFromTensor(tensor, row, expectedRows) {
     if (!tensor || !Array.isArray(tensor.dims) || tensor.dims.length !== 2) {
       throw new Error('The E5 model returned an unexpected embedding tensor.');
