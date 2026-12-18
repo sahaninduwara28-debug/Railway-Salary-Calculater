@@ -16,6 +16,20 @@ assert.ok(runtime.includes('env.useBrowserCache = true'));
 assert.ok(runtime.includes('env.useWasmCache = true'));
 assert.ok(runtime.includes('ModelRegistry.get_pipeline_files'));
 assert.ok(runtime.includes('ModelRegistry.get_file_metadata'));
+const downloader = fs.readFileSync(path.join(root, 'src', 'sally-e5-download.mjs'), 'utf8');
+assert.ok(runtime.includes("import { createResumableFetch } from './sally-e5-download.mjs'"));
+assert.ok(runtime.includes('ModelRegistry.is_pipeline_cached_files'));
+assert.ok(runtime.includes('The E5 model loaded but its full offline cache could not be verified'));
+assert.ok(downloader.includes("headers.set('Range', 'bytes=' + rangeStart + '-')"));
+assert.ok(downloader.includes("status: 'network_retry'"));
+assert.ok(downloader.includes("status: 'network_resume'"));
+assert.ok(downloader.includes("status: 'network_resumed'"));
+assert.ok(downloader.includes("status: 'network_resume_failed'"));
+assert.ok(downloader.includes('idleTimeoutMs'));
+assert.ok(downloader.includes("resumed.response.status !== 206"));
+assert.ok(downloader.includes('knownSize !== null && loaded < knownSize'));
+assert.ok(downloader.includes('isMetadataRange'));
+
 
 assert.ok(html.includes('id="sallyE5ProgressFill"'));
 assert.ok(html.includes('id="sallyE5ProgressText"'));
@@ -36,7 +50,7 @@ assert.ok(html.includes("if(searchButton)searchButton.disabled=true;"));
 assert.ok(html.includes("if(searchButton)searchButton.disabled=false;"));
 assert.ok(html.includes('NOT READY'));
 
-console.log('PASS E5 loader uses an isolated browser cache and model-file preflight.');
+console.log('PASS E5 loader uses an isolated browser cache, model-file preflight and full-cache verification.');
 console.log('PASS UI handles manifest, initiate, download, file progress, total progress, done and ready events.');
-console.log('PASS UI reports storage quota errors and waiting-for-progress state.');
+console.log('PASS UI reports storage quota errors, waiting-for-progress, network retry/resume and cache verification states.');
 console.log('PASS semantic search remains disabled until model preparation succeeds.');
