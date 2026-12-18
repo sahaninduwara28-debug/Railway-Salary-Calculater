@@ -1,4 +1,4 @@
-import * as ort from 'onnxruntime-web';
+import * as ort from 'onnxruntime-web/wasm';
 
 (() => {
   'use strict';
@@ -8,7 +8,10 @@ import * as ort from 'onnxruntime-web';
 
   // The app ships both runtime loader and WASM binary locally. Use CPU/WASM
   // with one thread so it does not require cross-origin isolation or WebGPU.
-  ort.env.wasm.wasmPaths = new URL('./onnx/', document.baseURI).href;
+  ort.env.wasm.wasmPaths = {
+    mjs: new URL('./onnx/ort-wasm-simd-threaded.mjs', document.baseURI).href,
+    wasm: new URL('./onnx/ort-wasm-simd-threaded.wasm', document.baseURI).href
+  };
   ort.env.wasm.numThreads = 1;
 
   async function runSmokeTest() {
