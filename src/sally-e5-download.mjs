@@ -108,6 +108,15 @@ export function createResumableFetch({
         };
 
         try {
+          emit({
+            status: 'network_request',
+            file: resource,
+            attempt: attempt + 1,
+            maxAttempts: maxRetries + 1,
+            phase: rangeStart === null ? 'full' : 'resume',
+            rangeStart,
+            expectedBytes: expectedFromRegistry
+          });
           headerTimer = setTimeout(() => {
             timedOut = true;
             controller.abort(new Error('The model server did not respond before the request timeout.'));
@@ -121,6 +130,18 @@ export function createResumableFetch({
           });
           if (headerTimer !== null) clearTimeout(headerTimer);
           headerTimer = null;
+          emit({
+            status: 'network_response',
+            file: resource,
+            attempt: attempt + 1,
+            httpStatus: response.status,
+            contentLength: response.headers.get('content-length'),
+            contentEncoding: response.headers.get('content-encoding') || 'identity',
+            acceptRanges: response.headers.get('accept-ranges') || 'not advertised',
+            contentRange: response.headers.get('content-range'),
+            redirected: response.redirected === true,
+            finalHost: (() => { try { return new URL(response.url).host; } catch (_) { return 'unknown'; } })()
+          });
 
           if (RETRYABLE_HTTP.has(response.status) && attempt < maxRetries) {
             const delay = retryDelay(response, attempt, baseDelayMs, maxDelayMs);
@@ -186,6 +207,8 @@ export function createResumableFetch({
     let loaded = 0;
     let resumeAttempts = 0;
     let finished = false;
+    let lastChunkEventAt = Date.now();
+    let lastChunkEventLoaded = 0;
 
     // Transformers.js allocates its destination buffer from Content-Length.
     // Prefer the Hub's uncompressed Range metadata if it is available.
@@ -309,6 +332,7 @@ export function createResumableFetch({
               }
               finished = true;
               activeCleanup();
+              emit({status:'network_stream_complete',file:resource,loaded,total:knownSize});
               output.close();
               return;
             }
@@ -316,6 +340,18 @@ export function createResumableFetch({
             const chunk = item.value instanceof Uint8Array ? item.value : new Uint8Array(item.value);
             if (chunk.byteLength === 0) continue;
             loaded += chunk.byteLength;
+            const now = Date.now();
+            if (loaded - lastChunkEventLoaded >= 1024 * 1024 || now - lastChunkEventAt >= 1500) {
+              emit({
+                status: 'network_chunk',
+                file: resource,
+                loaded,
+                total: knownSize,
+                progress: knownSize ? Math.min(100, loaded / knownSize * 100) : null
+              });
+              lastChunkEventLoaded = loaded;
+              lastChunkEventAt = now;
+            }
             if (knownSize !== null && loaded > knownSize) {
               throw new Error('The server sent more bytes than the model manifest declared.');
             }
