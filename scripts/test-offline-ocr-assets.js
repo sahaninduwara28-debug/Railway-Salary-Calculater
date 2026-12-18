@@ -241,7 +241,7 @@ assert.ok(viewStart >= 0 && viewEnd > viewStart, 'Saved paysheet View handler mu
 const viewSource = html.slice(viewStart, viewEnd);
 assert.ok(!/getElementById\\(['"]ps_(?:month|basic|cola|inc|ot|bata|epf|ded|net)['"]\\)/.test(viewSource),
   'View must not refill or modify the paysheet edit form.');
-assert.ok(!/scrollIntoView|\\.focus\\(/.test(viewSource),
+assert.ok(!viewSource.includes('scrollIntoView') && !viewSource.includes('.focus('),
   'View must not navigate to or focus the edit form.');
 const viewFields = Object.create(null);
 let dialogOpened = false;
