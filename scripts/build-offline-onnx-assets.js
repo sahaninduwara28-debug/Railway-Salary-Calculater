@@ -28,7 +28,12 @@ for (const [file, minimumBytes] of required) {
 }
 
 const licenseSource = path.join(root, 'licenses', 'MIT-ONNXRuntime.txt');
-if (!fs.existsSync(licenseSource)) {
+const wasmEntry = path.join(packageRoot, 'dist', 'ort.wasm.min.mjs');
+if (!fs.existsSync(wasmEntry) || fs.statSync(wasmEntry).size < 10000) {
+  throw new Error('The WASM-only JavaScript entry point is required: ' + wasmEntry);
+}
+
+if (!fs.existsSync(licenseSource))
   throw new Error('The checked-in Microsoft ONNX Runtime MIT license file is missing.');
 }
 
@@ -58,6 +63,7 @@ const notice = [
   'Salary Pro Ultimate — local ONNX Runtime Web smoke-test assets',
   '',
   'onnxruntime-web ' + VERSION + ' — MIT License (LICENSE.txt)',
+  'The WASM-only package entry is used with explicit local .mjs and .wasm paths.',
   'The WASM CPU execution provider is used with numThreads=1.',
   'The included identity-smoke.onnx model is a tiny synthetic Identity graph',
   'created for local runtime validation; it contains no user or Railway data.',
