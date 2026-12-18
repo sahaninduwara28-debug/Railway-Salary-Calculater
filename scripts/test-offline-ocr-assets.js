@@ -61,6 +61,12 @@ assert.ok(html.includes('Verify values before saving.'), 'OCR values must remain
 
 assert.ok(html.includes('async function preprocessPaysheetImageForOcr(dataUrl)'),
   'Paysheet photos must be locally upscaled and contrast-normalized before recognition.');
+assert.ok(html.includes('const tileColumns=8,tileRows=8'),
+  'Paysheet image preprocessing must use local contrast equalization for faint printed rows.');
+assert.ok(html.includes('const clipLimit=Math.max(1,Math.floor(tilePixels/256*2.0))'),
+  'Adaptive image enhancement must limit histogram clipping rather than over-amplifying noise.');
+assert.ok(html.includes('const derivedNotes=[]') && html.includes('parsed.otDerived') && html.includes('parsed.dedDerived'),
+  'OCR must tell the user when OT or deductions were calculated from paysheet totals.');
 assert.ok(html.includes("tessedit_pageseg_mode:'6'"),
   'Paysheet OCR must use a consistent text-block page segmentation mode.');
 assert.ok(html.includes("preserve_interword_spaces:'1'"),
@@ -77,8 +83,12 @@ assert.ok(html.includes('paysheetConfirmReview'),
   'Saving must require an explicit human review confirmation.');
 assert.ok(html.includes('userConfirmedAmounts:true'),
   'Saved paysheet records must retain the user-confirmation marker.');
-assert.ok(html.includes('The paysheet totals do not balance.'),
-  'Gross pay, total deductions and net salary must be cross-checked before saving.');
+assert.ok(html.includes('The totals do not balance.') && html.includes('will not store an unreconciled paysheet'),
+  'Gross pay, total deductions and net salary must be a hard save gate, not an overrideable warning.');
+assert.ok(html.includes("const requiredEarnings=['basic','cola','inc','ot','bata']"),
+  'All core earnings rows must be checked before saving.');
+assert.ok(html.includes('The earnings do not balance.'),
+  'Core earnings must reconcile to the printed From Pay amount before saving.');
 assert.ok(html.includes('for="ps_ded">Total deductions'),
   'The deductions field must be labelled as the paysheet total, not other deductions.');
 
@@ -95,31 +105,31 @@ assert.ok(sw.includes("'./paysheet-ocr-parser.js'"),
 const railwayPaysheetFixture = [
   'DEPARTMENT OF RAILWAYS PAY REPORT FOR OCTOBER 2026',
   'EARNINGS',
-  'Basic 48,488.00',
-  'Language All 150.00',
-  'C.O.L.A 7,380.00',
-  'Incentive 3,188.50',
-  'Travelling 700.00',
-  'OT 1.25 / 1.0 10,247.51',
-  'OT 1.5 38,009.42',
-  'From Pay 119,292.43',
+  'Basic 45,000.00',
+  'Language AId 100.00',
+  '€.0.b 15,000.00',
+  'Incentive 3,000.00',
+  'Travelling 500.00',
+  'OT 1.25 / 1.0 8,000.00',
+  'OT 1.5 31,000.00',
+  'From Pay 103,600.00',
   'DEDUCTIONS',
-  'Tot.Ded. 31,377.83',
-  'N.I.PAY 87,914.60',
+  'Tot.Ded. 250,000.00',
+  'N.I.PAY 78,600.00',
   'OT Hrs 45.50 PH Days 146.50',
   'PrevBal, Fest Adv. Instlm, Intrst 5625.00 1875.00 0.00'
-].join('\n');
+].join('\\n');
 const parsed = parser.parse(railwayPaysheetFixture);
-const extractorDeclarations = html.match(/function\s+extractPaysheetValues\s*\(/g) || [];
+const extractorDeclarations = html.match(/function\\s+extractPaysheetValues\\s*\\(/g) || [];
 assert.equal(extractorDeclarations.length, 1,
   'The app must define exactly one paysheet extractor; later duplicate declarations can override the tested implementation.');
-assert.ok(!/\bparsePaysheetText\s*\(/.test(html),
+assert.ok(!/\\bparsePaysheetText\\s*\\(/.test(html),
   'The app must not call the removed/undefined parsePaysheetText function.');
 
 // Execute the exact browser extractor source with a lightweight DOM. This
 // catches runtime errors that parser-only unit tests cannot detect.
 const extractorStart = html.indexOf('function extractPaysheetValues(text){');
-const extractorEnd = html.indexOf('\nasync function savePaysheet()', extractorStart);
+const extractorEnd = html.indexOf('\\nasync function savePaysheet()', extractorStart);
 assert.ok(extractorStart >= 0 && extractorEnd > extractorStart,
   'The single paysheet extractor must be present before savePaysheet().');
 const extractionFields = Object.create(null);
@@ -137,26 +147,28 @@ const extractedValues = vm.runInContext(
   'extractPaysheetValues(' + JSON.stringify(railwayPaysheetFixture) + ')',
   extractorSandbox
 );
-assert.equal(extractedValues.basic, 48488, 'App extraction must populate Basic from the shared parser.');
-assert.equal(extractedValues.ot, 48256.93, 'App extraction must populate the combined OT amount.');
-assert.equal(extractedValues.bata, 850, 'App extraction must populate combined allowances.');
-assert.equal(extractionFields.ps_basic.value, '48488', 'Basic must be written into the actual salary input.');
-assert.equal(extractionFields.ps_ot.value, '48256.93', 'OT must be written into the actual salary input.');
-assert.equal(extractionFields.ps_bata.value, '850', 'Allowances must be written into the actual salary input.');
-assert.equal(extractionFields.ps_ded.value, '31377.83', 'Total deductions must be written into the actual salary input.');
-assert.equal(extractionFields.ps_net.value, '87914.6', 'Net salary must be written into the actual salary input.');
+assert.equal(extractedValues.basic, 45000, 'App extraction must populate Basic from the shared parser.');
+assert.equal(extractedValues.ot, 40000, 'App extraction must populate the reconciled OT amount.');
+assert.equal(extractedValues.bata, 600, 'App extraction must populate combined allowances.');
+assert.equal(extractionFields.ps_basic.value, '45000', 'Basic must be written into the actual salary input.');
+assert.equal(extractionFields.ps_ot.value, '40000', 'OT must be written into the actual salary input.');
+assert.equal(extractionFields.ps_bata.value, '600', 'Allowances must be written into the actual salary input.');
+assert.equal(extractionFields.ps_ded.value, '25000', 'Reconciled total deductions must be written into the actual salary input.');
+assert.equal(extractionFields.ps_net.value, '78600', 'Net salary must be written into the actual salary input.');
 assert.equal(extractionFields.ps_month.value, '2026-10', 'Paysheet month must be written into the actual month input.');
-assert.equal(extractorSandbox.paysheetLastParse.basic, 48488,
+assert.equal(extractorSandbox.paysheetLastParse.basic, 45000,
   'The app must retain the most recently parsed paysheet result.');
 assert.equal(parsed.month, '2026-10', 'Paysheet month must come from the printed pay-period header.');
-assert.equal(parsed.basic, 48488, 'Basic salary must be read from the Basic row.');
-assert.equal(parsed.cola, 7380, 'COLA must be read from the C.O.L.A row.');
-assert.equal(parsed.inc, 3188.5, 'Incentive must be read from the Incentive row.');
-assert.equal(parsed.bata, 850, 'Language and travelling allowances must both map into the allowance field.');
-assert.equal(parsed.ot, 48256.93, 'All OT payment rows must be added; OT hours and rates must not be included.');
-assert.equal(parsed.ded, 31377.83, 'Tot.Ded. must map to total deductions.');
-assert.equal(parsed.net, 87914.6, 'N.I.PAY must map to net salary.');
-assert.equal(parsed.gross, 119292.43, 'From Pay must be retained for arithmetic validation.');
+assert.equal(parsed.basic, 45000, 'Basic salary must be read from the Basic row.');
+assert.equal(parsed.cola, 15000, 'C.O.L. without a final A and common OCR substitutions must be recognized.');
+assert.equal(parsed.inc, 3000, 'Incentive must be read from the Incentive row.');
+assert.equal(parsed.bata, 600, 'Language and travelling allowances must both map into the allowance field.');
+assert.equal(parsed.ot, 40000, 'OT must reconcile to From Pay when OCR misreads an OT payment row.');
+assert.equal(parsed.otDerived, true, 'The parser must identify when OT is derived from earnings arithmetic.');
+assert.equal(parsed.ded, 25000, 'Total deductions must reconcile to From Pay minus Net Pay.');
+assert.equal(parsed.dedDerived, true, 'The parser must identify when deductions are derived from gross and net.');
+assert.equal(parsed.net, 78600, 'N.I.PAY must map to net salary.');
+assert.equal(parsed.gross, 103600, 'From Pay must be retained for arithmetic validation.');
 assert.equal(parsed.epf, null, 'An absent EPF row must remain blank rather than being guessed.');
 assert.equal(Number((parsed.gross - parsed.ded).toFixed(2)), parsed.net,
   'Fixture paysheet gross minus deductions must reconcile to net pay.');
