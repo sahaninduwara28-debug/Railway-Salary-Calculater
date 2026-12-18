@@ -25,6 +25,10 @@ function flattenKeys(value, prefix = '') {
 }
 
 async function main() {
+  assert.ok(html.includes("document.addEventListener('DOMContentLoaded',()=>applyLanguage(),{once:true})"),
+    'DOMContentLoaded must invoke applyLanguage without passing the Event object as its root.');
+  assert.ok(!html.includes("document.addEventListener('DOMContentLoaded',applyLanguage,{once:true})"),
+    'applyLanguage must not be registered directly as an event listener because it expects a DOM root, not an Event.');
   assert.deepEqual(flattenKeys(si), flattenKeys(en),
     'English and Sinhala i18next resources must contain exactly the same keys.');
   assert.deepEqual(Object.keys(siLegacy).sort(), Object.keys(enLegacy).sort(),
