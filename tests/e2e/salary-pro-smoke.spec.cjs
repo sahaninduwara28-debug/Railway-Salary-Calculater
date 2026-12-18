@@ -30,6 +30,25 @@ test.beforeEach(async ({ page }) => {
     }));
     window.__playwrightPageErrors = [];
     window.__playwrightUnhandledRejections = [];
+    window.__playwrightIDBEvents = [];
+    const originalIndexedDbOpen = indexedDB.open.bind(indexedDB);
+    indexedDB.open = function (...args) {
+      const event = { phase: 'open-called', name: String(args[0]), version: args[1] ?? null, at: performance.now() };
+      window.__playwrightIDBEvents.push(event);
+      try {
+        const request = originalIndexedDbOpen(...args);
+        for (const phase of ['blocked', 'upgradeneeded', 'success', 'error']) {
+          request.addEventListener(phase, () => window.__playwrightIDBEvents.push({
+            phase, name: event.name, at: performance.now(),
+            error: request.error ? String(request.error.name + ': ' + request.error.message) : null
+          }));
+        }
+        return request;
+      } catch (error) {
+        window.__playwrightIDBEvents.push({ phase: 'open-threw', name: event.name, error: String(error) });
+        throw error;
+      }
+    };
     window.addEventListener('error', event => window.__playwrightPageErrors.push({
       message: event.message || '',
       filename: event.filename || '',
@@ -63,13 +82,6 @@ test.beforeEach(async ({ page }) => {
       const readLexical = name => {
         try { return eval(name); } catch (error) { return 'unavailable: ' + error.name; }
       };
-      let idbState = 'unavailable';
-      try {
-        if (indexedDB.databases) idbState = await indexedDB.databases();
-        else idbState = 'databases() unsupported';
-      } catch (error) {
-        idbState = 'error: ' + error.name + ': ' + error.message;
-      }
       return {
         readyState: document.readyState,
         language: document.documentElement.lang,
@@ -86,7 +98,8 @@ test.beforeEach(async ({ page }) => {
         vaultMarker: localStorage.getItem('salaryProVaultEnabled'),
         vaultApiAvailable: !!window.SalaryProVault,
         vaultUnlocked: window.SalaryProVault?.isUnlocked?.() ?? null,
-        indexedDbDatabases: idbState,
+        indexedDbAvailable: typeof indexedDB !== 'undefined',
+        indexedDbEvents: window.__playwrightIDBEvents || [],
         pageErrors: window.__playwrightPageErrors || [],
         unhandledRejections: window.__playwrightUnhandledRejections || []
       };
