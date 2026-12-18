@@ -27,11 +27,10 @@ for (const [file, minimumBytes] of required) {
   }
 }
 
-const licenseCandidates = ['LICENSE', 'LICENSE.txt', 'LICENSE.md'];
-const licenseSource = licenseCandidates
-  .map(name => path.join(packageRoot, name))
-  .find(file => fs.existsSync(file));
-if (!licenseSource) throw new Error('ONNX Runtime Web MIT license file is missing.');
+const licenseSource = path.join(root, 'licenses', 'MIT-ONNXRuntime.txt');
+if (!fs.existsSync(licenseSource)) {
+  throw new Error('The checked-in Microsoft ONNX Runtime MIT license file is missing.');
+}
 
 const fixturePath = path.join(root, 'scripts', 'fixtures', 'sally-identity-smoke.onnx.b64');
 if (!fs.existsSync(fixturePath)) throw new Error('The local synthetic ONNX smoke fixture is missing.');
