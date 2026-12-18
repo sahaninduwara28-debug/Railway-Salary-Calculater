@@ -1967,7 +1967,9 @@ body.light #profileGate .profile-gate-step{color:#2565bb}
     <p class="subtle text-xs mb-2">First-time model preparation downloads approximately 140 MB from Hugging Face. The pinned model is cached on this device. After it is prepared, Sally can create embeddings and search locally; search text is not uploaded.</p>
     <p class="subtle text-xs mb-3">මෙය Sinhala සහ English අර්ථමය සෙවුම් පරීක්ෂාවකි. පළමු වරට model එක download කිරීමට Wi-Fi භාවිත කරන්න. පසුව model එක device එක තුළින්ම ක්‍රියා කරයි.</p>
     <button id="sallyE5PrepareBtn" class="btn w-full" type="button" onclick="sallyPrepareE5Model()">Download / prepare offline model · ~140 MB</button>
-    <p id="sallyE5Status" class="subtle text-xs mt-2" role="status" aria-live="polite">Model not prepared yet. No model file will download until you press the button.</p>
+    <div class="mt-3 rounded-full bg-white/10 h-2 overflow-hidden" role="progressbar" aria-label="E5 model download progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="sallyE5ProgressFill" class="h-full rounded-full bg-sky-400" style="width:0%"></div></div>
+    <p id="sallyE5ProgressText" class="subtle text-xs mt-1" aria-live="polite">0% · Model not prepared yet.</p>
+    <p id="sallyE5Status" class="subtle text-xs mt-2" role="status" aria-live="polite">No model file will download until you press the button. Keep this screen open during the first download.</p>
     <label class="block text-xs font-semibold mt-3 mb-1" for="sallyE5Query">Sinhala / English search query</label>
     <input id="sallyE5Query" class="input w-full" type="search" value="වාර්ෂික නිවාඩු ලබා ගැනීමට අයදුම් කරන්නේ කෙසේද?" placeholder="Search in Sinhala or English" autocomplete="off" disabled>
     <button id="sallyE5SearchBtn" class="btn w-full mt-2" type="button" onclick="sallyRunE5DemoSearch()" disabled>Search local demo knowledge · සොයන්න</button>
@@ -6372,40 +6374,140 @@ async function sallyGetE5Runtime(){
  }
  return sallyE5RuntimeLoadPromise;
 }
+function sallyFormatE5Bytes(value){
+ const bytes=Number(value)||0;
+ if(bytes<1024)return bytes+' B';
+ if(bytes<1048576)return (bytes/1024).toFixed(1)+' KB';
+ return (bytes/1048576).toFixed(1)+' MB';
+}
 async function sallyPrepareE5Model(){
  const button=document.getElementById('sallyE5PrepareBtn');
  const status=document.getElementById('sallyE5Status');
+ const progressText=document.getElementById('sallyE5ProgressText');
+ const progressFill=document.getElementById('sallyE5ProgressFill');
+ const progressBar=progressFill?.parentElement;
  const searchButton=document.getElementById('sallyE5SearchBtn');
  const query=document.getElementById('sallyE5Query');
  if(!status)return;
  const isSi=(document.documentElement.lang||'').toLowerCase().startsWith('si')||(typeof lang!=='undefined'&&lang==='si');
  const show=(en,si)=>{status.textContent=isSi?si:en};
- if(button)button.disabled=true;
+ const setProgress=(pct,labelEn,labelSi)=>{
+  const safe=Math.max(0,Math.min(100,Number(pct)||0));
+  if(progressFill)progressFill.style.width=safe.toFixed(1)+'%';
+  if(progressBar)progressBar.setAttribute('aria-valuenow',String(Math.round(safe)));
+  if(progressText)progressText.textContent=(isSi?labelSi:labelEn)||safe.toFixed(1)+'%';
+ };
+ const startedAt=Date.now();
+ let lastActivity=startedAt;
+ let lastFile='model manifest';
+ let latestOverall=0;
+ let completedFiles=0;
+ const format=sallyFormatE5Bytes;
+ const buttonOriginal=button?.textContent||'Download / prepare offline model';
+ if(button){button.disabled=true;button.setAttribute('aria-busy','true');button.textContent=isSi?'Model එක සූදානම් කරමින්…':'Preparing offline model…';}
  if(searchButton)searchButton.disabled=true;
- show('Loading the local runtime and preparing the pinned E5 model. The first run may download about 140 MB…','Local runtime එක load කර E5 model එක සූදානම් කරමින්. පළමු වරට 140 MB පමණ download විය හැකියි…');
+ setProgress(0,'0% · Checking required model files…','0% · අවශ්‍ය model ගොනු පරීක්ෂා කරමින්…');
+ show('Checking the pinned model files and available storage…','Pinned model ගොනු සහ device storage පරීක්ෂා කරමින්…');
+ let availableBytes=null;
+ try{
+  if(navigator.storage&&typeof navigator.storage.estimate==='function'){
+   const estimate=await navigator.storage.estimate();
+   if(Number.isFinite(estimate?.quota)&&Number.isFinite(estimate?.usage)){
+    availableBytes=Math.max(0,estimate.quota-estimate.usage);
+    const storageText='Browser storage available (estimated): '+format(availableBytes)+'.';
+    show(storageText,'Browser storage හි ඇස්තමේන්තුගත ඉඩ: '+format(availableBytes)+'.');
+   }
+  }
+ }catch(_){/* Storage estimate is optional on Android WebView. */}
+ let watchdog=null;
  try{
   const runtime=await sallyGetE5Runtime();
+  watchdog=setInterval(()=>{
+   const idle=Math.floor((Date.now()-lastActivity)/1000);
+   if(idle>=35){
+    const elapsed=Math.floor((Date.now()-startedAt)/1000);
+    const en='Still preparing '+lastFile+' · no progress event for '+idle+' s · elapsed '+elapsed+' s. Keep Salary Pro open and use a stable Wi-Fi connection.';
+    const si=lastFile+' සූදානම් කරමින් · තත්පර '+idle+' කින් progress update එකක් ලැබී නැහැ · ගතවූ කාලය '+elapsed+' s. Salary Pro විවෘතව තබා ස්ථාවර Wi-Fi භාවිත කරන්න.';
+    show(en,si);
+   }
+  },10000);
   const ready=await runtime.prepare(info=>{
-   const file=String(info?.file||'model resource').split('/').pop();
-   if(info?.status==='progress'&&Number.isFinite(info.progress)){
-    const pct=Math.max(0,Math.min(100,Math.round(info.progress)));
-    show('Downloading / caching '+file+' · '+pct+'%','Model download / cache කරමින්: '+file+' · '+pct+'%');
-   }else if(info?.status==='done'){
-    show('Saved model resource: '+file,'Model ගොනුව සුරැකුණා: '+file);
+   lastActivity=Date.now();
+   const file=String(info?.file||info?.files?.[0]?.file||'model files');
+   lastFile=file.split('/').pop()||file;
+   if(info?.status==='manifest'){
+    const total=Number(info.totalBytes)||0;
+    const model=Number(info.modelBytes)||0;
+    const count=Array.isArray(info.files)?info.files.length:0;
+    const cached=Number(info.cachedFiles)||0;
+    const sizeText=total?format(total):'size not reported';
+    const en='Model manifest checked · '+count+' files · '+sizeText+' total · '+(model?format(model)+' ONNX weights':'ONNX size pending')+' · '+cached+' already cached.';
+    const si='Model ගොනු පරීක්ෂා කළා · ගොනු '+count+' · එකතුව '+sizeText+' · ONNX weights '+(model?format(model):'තවම හඳුනාගෙන නැහැ')+' · දැනට cache වී ඇති ගොනු '+cached+'.';
+    show(en,si);
+    setProgress(0,'0% · Model manifest ready','0% · Model ගොනු ලැයිස්තුව සූදානම්');
+   }else if(info?.status==='preflight_warning'){
+    show('Model size pre-check was unavailable; continuing with the pinned model download. '+String(info.message||'').slice(0,160),'Model size කලින් පරීක්ෂා කළ නොහැකි වුණා; download එක දිගටම කරනවා. '+String(info.message||'').slice(0,160));
    }else if(info?.status==='initiate'){
-    show('Preparing model resource: '+file,'Model ගොනුව සූදානම් කරමින්: '+file);
+    show('Preparing '+lastFile+'…',' '+lastFile+' සූදානම් කරමින්…');
+   }else if(info?.status==='download'){
+    show('Downloading '+lastFile+'… This can take several minutes for the 118 MB ONNX weights.','Download කරමින්: '+lastFile+'… 118 MB ONNX weights සඳහා මිනිත්තු කිහිපයක් ගත විය හැකියි.');
+   }else if(info?.status==='progress'){
+    const pct=Number(info.progress);
+    const loaded=Number(info.loaded);
+    const total=Number(info.total);
+    if(Number.isFinite(pct)){
+     const fileText=Number.isFinite(loaded)&&Number.isFinite(total)&&total>0
+      ?format(loaded)+' / '+format(total)
+      :(Math.round(pct)+'%');
+     const en='Downloading '+lastFile+' · '+pct.toFixed(1)+'% · '+fileText;
+     const si='Download කරමින්: '+lastFile+' · '+pct.toFixed(1)+'% · '+fileText;
+     show(en,si);
+     if(Number.isFinite(total)&&total>0&&Number.isFinite(loaded)){
+      const base=latestOverall;
+      const filePct=Math.max(0,Math.min(100,pct));
+      setProgress(Math.max(base,filePct),'File '+filePct.toFixed(1)+'% · '+fileText,'ගොනුව '+filePct.toFixed(1)+'% · '+fileText);
+     }
+    }
+   }else if(info?.status==='progress_total'){
+    const pct=Number(info.progress);
+    if(Number.isFinite(pct)){
+     latestOverall=Math.max(latestOverall,Math.min(100,Math.max(0,pct)));
+     const en='Overall model download · '+latestOverall.toFixed(1)+'%';
+     const si='සම්පූර්ණ model download · '+latestOverall.toFixed(1)+'%';
+     setProgress(latestOverall,en,si);
+     show(en,si);
+    }
+   }else if(info?.status==='done'){
+    completedFiles++;
+    const en='Saved '+lastFile+' · '+completedFiles+' file(s) completed.';
+    const si='සුරැකුවා: '+lastFile+' · සම්පූර්ණ කළ ගොනු '+completedFiles+'.';
+    show(en,si);
+   }else if(info?.status==='ready'){
+    setProgress(100,'100% · Model loaded','100% · Model එක load වුණා');
+    show('Model files loaded; initializing the local WASM inference session…','Model ගොනු load වුණා; local WASM inference session එක ආරම්භ කරමින්…');
    }
   });
-  show('READY · Multilingual E5 Small is loaded. Search embeddings run locally with WASM CPU. Model revision: '+ready.revision.slice(0,7)+'.','සූදානම් · Multilingual E5 Small load වුණා. Search embeddings WASM CPU මඟින් device එක තුළින්ම ක්‍රියා කරයි. Model revision: '+ready.revision.slice(0,7)+'.');
+  setProgress(100,'100% · Model ready','100% · Model එක සූදානම්');
+  const elapsed=((Date.now()-startedAt)/1000).toFixed(1);
+  show('READY · Multilingual E5 Small is loaded and cached. Local WASM CPU search is ready. Model revision: '+ready.revision.slice(0,7)+' · '+elapsed+' s.','සූදානම් · Multilingual E5 Small load කර cache කළා. Local WASM CPU search සූදානම්. Model revision: '+ready.revision.slice(0,7)+' · '+elapsed+' s.');
   if(searchButton)searchButton.disabled=false;
   if(query)query.disabled=false;
  }catch(error){
-  const detail=String(error?.message||'Model preparation failed.').slice(0,280);
-  show('NOT READY · '+detail+'. Check the connection and free device storage, then retry.','සූදානම් නැහැ · '+detail+'. අන්තර්ජාල සම්බන්ධතාව සහ device storage පරීක්ෂා කර නැවත උත්සාහ කරන්න.');
+  const name=String(error?.name||'Error');
+  const detail=String(error?.message||'Model preparation failed.').slice(0,360);
+  const quota=name==='QuotaExceededError'||/quota|storage full|disk full/i.test(detail);
+  if(quota){
+   show('NOT READY · Device/browser storage is full. Free at least 300 MB, reopen Salary Pro and retry. '+detail,'සූදානම් නැහැ · Device/browser storage ඉඩ මදි. අවම වශයෙන් 300 MB නිදහස් කර Salary Pro නැවත විවෘත කර උත්සාහ කරන්න. '+detail);
+  }else{
+   show('NOT READY · '+name+': '+detail+'. Check Wi-Fi/data, free storage, then retry.','සූදානම් නැහැ · '+name+': '+detail+'. Wi-Fi/data connection සහ free storage පරීක්ෂා කර නැවත උත්සාහ කරන්න.');
+  }
+  if(progressText)progressText.textContent=isSi?'Download සම්පූර්ණ වී නැහැ.':'Download incomplete.';
  }finally{
-  if(button)button.disabled=false;
+  if(watchdog)clearInterval(watchdog);
+  if(button){button.disabled=false;button.removeAttribute('aria-busy');button.textContent=buttonOriginal;}
  }
 }
+
 async function sallyRunE5DemoSearch(){
  const button=document.getElementById('sallyE5SearchBtn');
  const status=document.getElementById('sallyE5Status');
