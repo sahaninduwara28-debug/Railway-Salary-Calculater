@@ -37,3 +37,6 @@ window.SalaryProCalendarAuthorization = registerPlugin('SalaryProCalendarAuthori
 
 // Native, checksum-verified Android APK updater (system installer confirmation remains required).
 window.SalaryProUpdater = registerPlugin('SalaryProUpdater');
+
+// Read-only on-device Gemini Nano availability probe for Sally.
+window.SalaryProGeminiNano = registerPlugin('SalaryProGeminiNano');
