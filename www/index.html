@@ -6501,6 +6501,9 @@ async function sallyPrepareE5Model(){
     showNetwork('received '+loaded+' / '+total+' '+pct+' · '+lastFile);
    }else if(info?.status==='network_stream_complete'){
     showNetwork('file stream complete · '+format(info.loaded)+' / '+(Number(info.total)>0?format(info.total):format(info.loaded))+' · '+lastFile);
+   }else if(info?.status==='network_request_failed'){
+    showNetwork('REQUEST FAILED after '+Number(info.attempts||0)+' attempts · '+String(info.message||'unknown error').slice(0,220));
+    show('NOT READY · model network request failed. See download diagnostics below.','සූදානම් නැහැ · model network request අසාර්ථකයි. පහත download diagnostics බලන්න.');
    }else if(info?.status==='network_retry'){
     const attempt=Number(info.attempt)||1;
     const max=Number(info.maxAttempts)||4;
