@@ -60,7 +60,7 @@ const cameraPicker = html.match(/<input id="paysheetCameraFile"[^>]*>/)?.[0] || 
 assert.ok(galleryPicker, 'Paysheet OCR must provide a separate Gallery / Files picker.');
 assert.ok(galleryPicker.includes('type="file"') && galleryPicker.includes('accept="image/*"'),
   'Gallery / Files picker must accept image files.');
-assert.ok(!/\\bcapture(?:=|\\s|>)/.test(galleryPicker),
+assert.ok(!/\bcapture(?:=|\s|>)/.test(galleryPicker),
   'Gallery / Files picker must not force the Android camera capture intent.');
 assert.ok(cameraPicker.includes('type="file"') && cameraPicker.includes('accept="image/*"') && cameraPicker.includes('capture="environment"'),
   'Paysheet OCR must keep a separate rear-camera capture picker.');
