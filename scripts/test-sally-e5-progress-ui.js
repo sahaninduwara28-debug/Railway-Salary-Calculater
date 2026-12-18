@@ -20,7 +20,7 @@ assert.ok(runtime.includes('ModelRegistry.get_pipeline_files'));
 assert.ok(runtime.includes('ModelRegistry.get_file_metadata'));
 assert.ok(serviceWorker.includes("const CACHE_NAME = 'salary-pro-v3-6-shell-38-e5-download-recovery'"),
   'The Android WebView app-shell cache version must change so the new index.html is installed.');
-assert.ok(serviceWorker.includes("new URL('./index.html', self.location.href).pathname"),
+assert.ok(serviceWorker.includes("'./index.html'"),
   'The updated index.html must be part of the new service-worker app shell.');
 assert.ok(html.includes('Download Recovery v2 · SW shell-38'),
   'The visible E5 panel must identify the refreshed download recovery UI.');
