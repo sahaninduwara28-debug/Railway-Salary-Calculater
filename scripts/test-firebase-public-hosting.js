@@ -18,6 +18,12 @@ const required = [
   'tailwind.css',
   'licenses/i18next-MIT.txt',
   'licenses/tailwindcss-MIT.txt',
+  'ocr/tesseract.min.js',
+  'ocr/worker.min.js',
+  'ocr/core/tesseract-core-lstm.wasm.js',
+  'ocr/core/tesseract-core-simd-lstm.wasm.js',
+  'ocr/lang/eng.traineddata.gz',
+  'ocr/NOTICE.txt',
   'icon-192.png',
   'icon-512.png',
   'about.html',
@@ -35,6 +41,8 @@ for (const name of required) {
 const app = read('index.html');
 assert.ok(app.includes('Salary Pro Ultimate'), 'Public root must keep the Salary Pro app entry point.');
 assert.ok(app.includes('href="./tailwind.css"'), 'Public app must use its bundled local Tailwind stylesheet.');
+assert.ok(app.includes("new URL('./ocr/tesseract.min.js'"), 'Public app must load the local OCR runtime.');
+assert.ok(!app.includes('cdn.jsdelivr.net/npm/tesseract.js'), 'Public app must not load the OCR runtime from a CDN.');
 assert.ok(app.includes('https://railwaysalarypro.dpdns.org/delete-account.html'),
   'App must point to the public account-deletion page.');
 
