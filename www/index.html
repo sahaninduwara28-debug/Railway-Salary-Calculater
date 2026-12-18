@@ -1963,12 +1963,13 @@ body.light #profileGate .profile-gate-step{color:#2565bb}
     <p id="sallyOnnxRuntimeStatus" class="subtle text-xs mt-2" role="status" aria-live="polite">Not tested yet. The first web/PWA test needs to cache the local runtime files; Android APK files are bundled.</p>
    </div>
    <div class="card p-3" id="sallyE5SemanticCard">
-    <div class="flex items-center justify-between gap-2 flex-wrap mb-2"><b class="text-sm">Sally Sinhala / English Semantic Search · E5 Small</b><span class="pill">Experimental · On-device</span></div>
+    <div class="flex items-center justify-between gap-2 flex-wrap mb-2"><b class="text-sm">Sally Sinhala / English Semantic Search · E5 Small</b><span class="pill">On-device · Download Recovery v2 · SW shell-38</span></div>
     <p class="subtle text-xs mb-2">First-time model preparation downloads approximately 140 MB from Hugging Face. The pinned model is cached on this device. After it is prepared, Sally can create embeddings and search locally; search text is not uploaded.</p>
     <p class="subtle text-xs mb-3">මෙය Sinhala සහ English අර්ථමය සෙවුම් පරීක්ෂාවකි. පළමු වරට model එක download කිරීමට Wi-Fi භාවිත කරන්න. පසුව model එක device එක තුළින්ම ක්‍රියා කරයි.</p>
     <button id="sallyE5PrepareBtn" class="btn w-full" type="button" onclick="sallyPrepareE5Model()">Download / prepare offline model · ~140 MB</button>
     <div class="mt-3 rounded-full bg-white/10 h-2 overflow-hidden" role="progressbar" aria-label="E5 model download progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="sallyE5ProgressFill" class="h-full rounded-full bg-sky-400" style="width:0%"></div></div>
     <p id="sallyE5ProgressText" class="subtle text-xs mt-1" aria-live="polite">0% · Model not prepared yet.</p>
+    <p id="sallyE5NetworkStatus" class="subtle text-xs mt-1" aria-live="polite">Download diagnostics v2 · no model request captured yet.</p>
     <p id="sallyE5Status" class="subtle text-xs mt-2" role="status" aria-live="polite">No model file will download until you press the button. Keep this screen open during the first download.</p>
     <label class="block text-xs font-semibold mt-3 mb-1" for="sallyE5Query">Sinhala / English search query</label>
     <input id="sallyE5Query" class="input w-full" type="search" value="වාර්ෂික නිවාඩු ලබා ගැනීමට අයදුම් කරන්නේ කෙසේද?" placeholder="Search in Sinhala or English" autocomplete="off" disabled>
@@ -6384,6 +6385,8 @@ async function sallyPrepareE5Model(){
  const button=document.getElementById('sallyE5PrepareBtn');
  const status=document.getElementById('sallyE5Status');
  const progressText=document.getElementById('sallyE5ProgressText');
+ const networkStatus=document.getElementById('sallyE5NetworkStatus');
+
  const progressFill=document.getElementById('sallyE5ProgressFill');
  const progressBar=progressFill?.parentElement;
  const searchButton=document.getElementById('sallyE5SearchBtn');
@@ -6391,6 +6394,8 @@ async function sallyPrepareE5Model(){
  if(!status)return;
  const isSi=(document.documentElement.lang||'').toLowerCase().startsWith('si')||(typeof lang!=='undefined'&&lang==='si');
  const show=(en,si)=>{status.textContent=isSi?si:en};
+ const showNetwork=message=>{if(networkStatus)networkStatus.textContent='Download diagnostics v2 · '+message;};
+
  const setProgress=(pct,labelEn,labelSi)=>{
   const safe=Math.max(0,Math.min(100,Number(pct)||0));
   if(progressFill)progressFill.style.width=safe.toFixed(1)+'%';
@@ -6485,6 +6490,17 @@ async function sallyPrepareE5Model(){
     const en='Saved '+lastFile+' · '+completedFiles+' file(s) completed.';
     const si='සුරැකුවා: '+lastFile+' · සම්පූර්ණ කළ ගොනු '+completedFiles+'.';
     show(en,si);
+   }else if(info?.status==='network_request'){
+    showNetwork('request '+(info.attempt||1)+'/'+(info.maxAttempts||4)+' · '+lastFile+' · '+(info.phase||'full')+' request · size '+(Number(info.expectedBytes)>0?format(info.expectedBytes):'unknown'));
+   }else if(info?.status==='network_response'){
+    showNetwork('HTTP '+info.httpStatus+' · '+lastFile+' · length '+(info.contentLength||'unknown')+' · encoding '+(info.contentEncoding||'identity')+' · ranges '+(info.acceptRanges||'unknown')+' · '+(info.finalHost||'host unknown'));
+   }else if(info?.status==='network_chunk'){
+    const loaded=format(info.loaded);
+    const total=Number(info.total)>0?format(info.total):'size unknown';
+    const pct=Number.isFinite(Number(info.progress))?Number(info.progress).toFixed(1)+'%':'';
+    showNetwork('received '+loaded+' / '+total+' '+pct+' · '+lastFile);
+   }else if(info?.status==='network_stream_complete'){
+    showNetwork('file stream complete · '+format(info.loaded)+' / '+(Number(info.total)>0?format(info.total):format(info.loaded))+' · '+lastFile);
    }else if(info?.status==='network_retry'){
     const attempt=Number(info.attempt)||1;
     const max=Number(info.maxAttempts)||4;
