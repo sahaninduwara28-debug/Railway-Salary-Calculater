@@ -66,8 +66,8 @@ assert.ok(html.includes("preserve_interword_spaces:'1'"),
   'Paysheet OCR must preserve spacing between table columns where possible.');
 assert.ok(html.includes('worker.recognize(preparedImageData)'),
   'Tesseract must recognize the locally preprocessed image.');
-assert.ok(html.includes('function parsePaysheetText(text)'),
-  'Paysheet OCR must use a paysheet-aware parser rather than broad keyword matching.');
+assert.ok(html.includes('window.SalaryPaysheetParser.parse(text)'),
+  'The app must call its shared offline Railway paysheet parser.');
 assert.ok(html.includes("if(values.basic===null)"),
   'Saving must be blocked when Basic salary has not been confirmed.');
 assert.ok(html.includes("if(values.net===null)"),
@@ -81,13 +81,16 @@ assert.ok(html.includes('The paysheet totals do not balance.'),
 assert.ok(html.includes('for="ps_ded">Total deductions'),
   'The deductions field must be labelled as the paysheet total, not other deductions.');
 
-// Run the production parser against a synthetic transcription of the Railway
-// paysheet layout shown during device QA. This avoids brittle source-only tests.
-const parserStart = html.indexOf('function paysheetAmountCandidates(line){');
-const parserEnd = html.indexOf('function extractPaysheetValues(text){', parserStart);
-assert.ok(parserStart >= 0 && parserEnd > parserStart, 'Pure paysheet parsing functions must be present.');
-const parserSource = html.slice(parserStart, parserEnd);
-const parsePaysheetText = new Function(parserSource + '\nreturn parsePaysheetText;')();
+// Execute the same pure parser module used by the browser app.
+const parserPath = path.join(root, 'www', 'paysheet-ocr-parser.js');
+assert.ok(fs.existsSync(parserPath), 'The shared paysheet parser must be packaged with the app.');
+const parser = require(parserPath);
+assert.equal(typeof parser.parse, 'function', 'The paysheet parser must expose a pure parse function.');
+assert.ok(html.includes('<script src="./paysheet-ocr-parser.js"></script>'),
+  'The shared paysheet parser must load before the app code.');
+assert.ok(sw.includes("'./paysheet-ocr-parser.js'"),
+  'The shared paysheet parser must be included in the offline app shell.');
+
 const railwayPaysheetFixture = [
   'DEPARTMENT OF RAILWAYS PAY REPORT FOR OCTOBER 2026',
   'EARNINGS',
@@ -105,7 +108,7 @@ const railwayPaysheetFixture = [
   'OT Hrs 45.50 PH Days 146.50',
   'PrevBal, Fest Adv. Instlm, Intrst 5625.00 1875.00 0.00'
 ].join('\n');
-const parsed = parsePaysheetText(railwayPaysheetFixture);
+const parsed = parser.parse(railwayPaysheetFixture);
 assert.equal(parsed.month, '2026-10', 'Paysheet month must come from the printed pay-period header.');
 assert.equal(parsed.basic, 48488, 'Basic salary must be read from the Basic row.');
 assert.equal(parsed.cola, 7380, 'COLA must be read from the C.O.L.A row.');
@@ -116,13 +119,14 @@ assert.equal(parsed.ded, 31377.83, 'Tot.Ded. must map to total deductions.');
 assert.equal(parsed.net, 87914.6, 'N.I.PAY must map to net salary.');
 assert.equal(parsed.gross, 119292.43, 'From Pay must be retained for arithmetic validation.');
 assert.equal(parsed.epf, null, 'An absent EPF row must remain blank rather than being guessed.');
-assert.equal(119292.43 - parsed.ded, parsed.net,
+assert.equal(Number((parsed.gross - parsed.ded).toFixed(2)), parsed.net,
   'Fixture paysheet gross minus deductions must reconcile to net pay.');
 
-const incomplete = parsePaysheetText('EARNINGS\nOT Hrs 45.50\nDEDUCTIONS\nW & OP 3,411.84');
+const incomplete = parser.parse('EARNINGS\nOT Hrs 45.50\nDEDUCTIONS\nW & OP 3,411.84');
 assert.equal(incomplete.basic, null, 'Missing salary rows must remain null.');
 assert.equal(incomplete.net, null, 'Missing Net Pay must remain null.');
 assert.equal(incomplete.ot, null, 'OT hours must not be mistaken for OT payment.');
+
 
 
 const galleryPicker = html.match(/<input id="paysheetGalleryFile"[^>]*>/)?.[0] || '';
