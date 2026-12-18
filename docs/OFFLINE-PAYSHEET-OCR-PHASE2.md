@@ -21,14 +21,14 @@
 
 ## Accuracy and save-safety follow-up
 
-- A local browser-side image preprocessing step upscales small paysheet photos and normalizes grayscale contrast before passing the image to Tesseract. The image remains on the device.
+- A local browser-side image preprocessing step bounds the longest image dimension to 2,200 pixels, upscales small paysheet photos when useful, and applies 8×8 tile contrast-limited adaptive histogram equalization (CLAHE-style) for faint printed rows before Tesseract. The image remains on the device.
 - Tesseract uses page-segmentation mode 6, preserves inter-word spacing, and is given a 300 DPI hint for printed paysheet text.
 - The paysheet parser is a separate, offline-compatible module (www/paysheet-ocr-parser.js) and is shared with Node regression tests.
-- The parser recognizes the Railway pay-report rows: Basic, C.O.L.A, Incentive, Travelling allowance, EPF when explicitly printed, Tot.Ded, N.I.PAY / Net Pay, and From Pay.
-- Multiple OT payment rows are added together. OT Hrs / hours / day counts and rate multipliers are excluded from OT pay.
+- The parser recognizes common Railway pay-report labels including C.O.L. without a trailing A, common OCR confusions in the C.O.L. label, Basic, Incentive, Language allowance, Travelling allowance, EPF when explicitly printed, Tot.Ded, N.I.PAY / Net Pay, and From Pay.
+- Multiple OT payment rows are added together. OT Hrs / hours / day counts and rate multipliers are excluded from OT pay. When a printed OT amount is badly misread, OT can be derived from From Pay minus Basic, C.O.L., Incentive and the combined Language/Travelling allowance, but only when all components are present; the UI identifies this calculation.
 - The printed month is parsed from the paysheet header. Missing values remain blank; the parser does not guess or substitute the current month.
-- Save requires Basic salary, Net salary, and an explicit user confirmation that every amount was checked against the source image. If From Pay minus Total deductions differs materially from Net salary, the app warns and asks for an explicit decision before saving.
-- The offline parser is included in the Service Worker app-shell cache. Its behavior is covered by a synthetic Railway paysheet fixture, including two OT rows and the gross-minus-deductions check.
+- Save requires the five core earnings fields (Basic, C.O.L., Incentive, OT and Bata/allowances), Net salary, and an explicit user confirmation that every amount was checked against the source image. Blank earnings must be entered manually (or set to zero only when the row is not present). The five earnings fields must reconcile to From Pay, and From Pay minus Total deductions must reconcile to Net salary. Unreconciled paysheets are blocked; there is no override button. If OCR badly misreads Tot.Ded, the parser can calculate it from From Pay minus Net Pay and explicitly identifies the derived value.
+- The offline parser is included in the Service Worker app-shell cache. Its behavior is covered by synthetic Railway paysheet fixtures that simulate OCR-corrupted C.O.L., OT and Tot.Ded labels/amounts, verify derived values and test that the app writes the parsed values into the actual form fields.
 
 ## Language and scope limits
 
