@@ -5892,6 +5892,8 @@ async function scanPaysheet(){
   document.getElementById('paysheetText').value=text;
   const parsed=extractPaysheetValues(text);
   const derivedNotes=[];
+  if(parsed.colaCorrected)derivedNotes.push('C.O.L. needed an OCR label / number correction. Check this amount against the original paysheet.');
+  else if(parsed.colaInferred)derivedNotes.push('C.O.L. was identified from its position between Language and Incentive. Check this amount against the original paysheet.');
   if(parsed.otDerived)derivedNotes.push('OT was calculated from Gross Pay minus the other earnings.');
   if(parsed.dedDerived)derivedNotes.push('Total deductions were calculated from Gross Pay minus Net Pay.');
   setPaysheetOcrStatus(derivedNotes.length
@@ -6021,7 +6023,7 @@ async function savePaysheet(){
  const validationText=window.SalaryPaysheetParser.parse(text);
  if(validationText.gross===null)return alert('Gross Pay / From Pay could not be verified by OCR. Check the OCR text and scan a clearer full paysheet photo.');
  const earningsTotal=requiredEarnings.reduce((sum,key)=>sum+values[key],0);
- const tolerance=Math.max(5,validationText.gross*0.001);
+ const tolerance=0.02;
  if(Math.abs(earningsTotal-validationText.gross)>tolerance)return alert(
   'The earnings do not balance. Basic + COLA + Incentive + OT + Bata/allowances = '+
   earningsTotal.toFixed(2)+', but From Pay = '+validationText.gross.toFixed(2)+

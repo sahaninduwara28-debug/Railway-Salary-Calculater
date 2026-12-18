@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'salary-pro-v3-6-shell-36-offline-ocr-clahe-reconcile';
+const CACHE_NAME = 'salary-pro-v3-6-shell-37-offline-ocr-row-aware-parser';
 
 const APP_SHELL = [
   './',

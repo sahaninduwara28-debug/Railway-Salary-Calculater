@@ -89,6 +89,7 @@ assert.ok(html.includes('The totals do not balance.') && html.includes('will not
   'Gross pay, total deductions and net salary must be a hard save gate, not an overrideable warning.');
 assert.ok(html.includes("const requiredEarnings=['basic','cola','inc','ot','bata']"),
   'All core earnings rows must be checked before saving.');
+assert.ok(html.includes('const tolerance=0.02;'), 'Paysheet save reconciliation must allow at most two cents of rounding difference.');
 assert.ok(html.includes('The earnings do not balance.'),
   'Core earnings must reconcile to the printed From Pay amount before saving.');
 assert.ok(html.includes('for="ps_ded">Total deductions'),
@@ -175,6 +176,56 @@ assert.equal(parsed.epf, null, 'An absent EPF row must remain blank rather than 
 assert.equal(Number((parsed.gross - parsed.ded).toFixed(2)), parsed.net,
   'Fixture paysheet gross minus deductions must reconcile to net pay.');
 
+const observedRailwayOcrFixture = [
+  'DEPARTMENT OF RAILWAYS PAY REPORT FOR MON : OCTOBER 2026',
+  'EARNINGS',
+  "'Basic : 48,898.00 1",
+  '= i Language All. : 150.00 i',
+  'ae By oR : 117,800.00 : (c)',
+  'i 1 : 1',
+  'a \\ Incentive y 3,487.50 H',
+  '= ! Travelling 3 700.00 \\',
+  '— Vie BF 103570 OB Tana. 51 J (R)',
+  '= OI 1.5 : 38,009.42 i',
+  '—0 | Gross Pay : 119,292.43 \\ @',
+  'LBUE DOUCET O INS',
+  'W & OP : 3,911.84',
+  'D.D.S : 589.00',
+  'Electricity : 489.93',
+  'Fest Adv. : 1,875.00',
+  'Dist.Loan : 2,776.06',
+  '| Tot.Ded. : 31,377 183 ! (4)',
+  'B/F:0.00 PAID: 87914.60 C/R:0.00',
+  'PrevBal, Fest Adv. Instlm,Intrst 5625.00 1875.00 0.00',
+  'OT Hrs: 45.50 PH Days:146.50'
+].join('\n');
+const observedParsed = parser.parse(observedRailwayOcrFixture);
+assert.equal(observedParsed.basic, 48898, 'Observed Railway OCR must read Basic salary.');
+assert.equal(observedParsed.cola, 17800, 'Observed Railway OCR must recover the C.O.L. amount from the earnings-row position and correct the extra OCR digit.');
+assert.equal(observedParsed.colaCorrected, true, 'A C.O.L. numeric correction must be surfaced for human verification.');
+assert.equal(observedParsed.inc, 3487.5, 'Observed Railway OCR must read Incentive.');
+assert.equal(observedParsed.bata, 850, 'Observed Railway OCR must sum only Language and Travelling allowances.');
+assert.equal(observedParsed.ot, 48256.93, 'Observed Railway OCR must derive total OT from Gross Pay when one OT row is unreadable.');
+assert.equal(observedParsed.otDerived, true, 'Derived OT must be explicitly flagged.');
+assert.equal(observedParsed.ded, 31377.83, 'Observed Railway OCR must repair a malformed Tot.Ded amount using Gross minus Net.');
+assert.equal(observedParsed.dedDerived, true, 'Derived deductions must be explicitly flagged.');
+assert.equal(observedParsed.net, 87914.6, 'Observed Railway OCR must use the amount after PAID, not the trailing C/R balance.');
+assert.equal(observedParsed.gross, 119292.43, 'Observed Railway OCR must read Gross Pay.');
+assert.equal(observedParsed.month, '2026-10', 'Observed Railway OCR must read the pay period.');
+assert.equal(Number((observedParsed.basic + observedParsed.cola + observedParsed.inc + observedParsed.ot + observedParsed.bata).toFixed(2)), observedParsed.gross,
+  'Observed Railway earnings must reconcile to Gross Pay.');
+assert.equal(Number((observedParsed.gross - observedParsed.ded).toFixed(2)), observedParsed.net,
+  'Observed Railway deductions and net must reconcile to Gross Pay.');
+const observedFields = vm.runInContext(
+  'extractPaysheetValues(' + JSON.stringify(observedRailwayOcrFixture) + ')',
+  extractorSandbox
+);
+assert.equal(observedFields.cola, 17800, 'The real-slip parser result must populate the C.O.L. form field.');
+assert.equal(observedFields.ot, 48256.93, 'The real-slip parser result must populate the OT form field.');
+assert.equal(observedFields.bata, 850, 'The real-slip parser result must populate the allowance form field.');
+assert.equal(extractionFields.ps_ded.value, '31377.83', 'The real-slip parser result must populate the corrected deduction field.');
+assert.equal(extractionFields.ps_net.value, '87914.6', 'The real-slip parser result must populate the net salary field.');
+
 const incomplete = parser.parse('EARNINGS\nOT Hrs 45.50\nDEDUCTIONS\nW & OP 3,411.84');
 assert.equal(incomplete.basic, null, 'Missing salary rows must remain null.');
 assert.equal(incomplete.net, null, 'Missing Net Pay must remain null.');
@@ -229,7 +280,7 @@ for (const relative of [
 }
 assert.ok(sw.includes('OCR_CACHE_NAME'), 'Service Worker must use a separate on-demand OCR cache.');
 assert.ok(sw.includes('OCR_ASSET_PATHS.has(url.pathname)'), 'Service Worker must cache OCR assets on demand.');
-assert.ok(sw.includes('salary-pro-v3-6-shell-36-offline-ocr-clahe-reconcile'), 'Service Worker cache version must be advanced.');
+assert.ok(sw.includes('salary-pro-v3-6-shell-37-offline-ocr-row-aware-parser'), 'Service Worker cache version must be advanced.');
 
 console.log('PASS: Tesseract.js, Worker, LSTM core variants and English model are bundled locally.');
 console.log('PASS: OCR runs on-device with local worker/core/language paths and no OCR CDN request.');

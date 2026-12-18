@@ -2,107 +2,145 @@
 
 (function attachPaysheetParser(root, factory) {
   const api = factory();
-  if (typeof module === 'object' && module.exports) {
-    module.exports = api;
-  } else {
-    root.SalaryPaysheetParser = api;
-  }
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.SalaryPaysheetParser = api;
 })(typeof self !== 'undefined' ? self : this, function createPaysheetParser() {
   function amountCandidates(line) {
-    const matches = String(line || '').match(
-      /(?:\d{1,3}(?:[,\s]\d{3})+|\d{4,})(?:\.\d{1,2})?|\d{1,3}\.\d{2}/g
-    ) || [];
-    return matches
-      .map(value => Number(value.replace(/[,\s]/g, '')))
-      .filter(value => Number.isFinite(value) && value >= 0);
+    const matches = String(line || '').match(/(?:\d{1,3}(?:[,\s]\d{3})+|\d{4,})(?:\.\d{1,2})?|\d{1,3}\.\d{2}/g) || [];
+    return matches.map(value => Number(value.replace(/[,\s]/g, ''))).filter(value => Number.isFinite(value) && value >= 0);
   }
-
-  function money(value) {
-    return Number(Number(value).toFixed(2));
+  function lineAmount(line) {
+    const amounts = amountCandidates(line);
+    return amounts.length ? amounts[amounts.length - 1] : null;
   }
+  function money(value) { return Number(Number(value).toFixed(2)); }
 
   function parse(text) {
     const source = String(text || '');
     const lines = source.split(/\r?\n/).map(line => line.replace(/\s+/g, ' ').trim()).filter(Boolean);
-
     const findLineAmount = (pattern, exclude) => {
       for (const line of lines) {
         if (!pattern.test(line) || (exclude && exclude.test(line))) continue;
-        const amounts = amountCandidates(line);
-        if (amounts.length) return amounts[amounts.length - 1];
+        const amount = lineAmount(line);
+        if (amount !== null) return amount;
+      }
+      return null;
+    };
+    const findFirstAmountAfterLabel = pattern => {
+      for (const line of lines) {
+        const match = pattern.exec(line);
+        if (!match) continue;
+        const amounts = amountCandidates(line.slice(match.index + match[0].length));
+        if (amounts.length) return amounts[0];
       }
       return null;
     };
 
-    const sumLineAmounts = pattern => {
-      const values = [];
-      for (const line of lines) {
-        if (!pattern.test(line)) continue;
-        const amounts = amountCandidates(line);
-        if (amounts.length) values.push(amounts[amounts.length - 1]);
+    const gross = findLineAmount(/\bfrom\s*pay\b|\bgross(?:\s*pay)?\b/i);
+    const languageIndex = lines.findIndex(line => /\blang(?:uage)?\b/i.test(line));
+    const incentiveIndex = lines.findIndex(line => /\bincentive\b|\bbonus\b/i.test(line));
+    const colaPattern = /(?:\b(?:c|e|€)\s*\.?\s*(?:o|0)\s*\.?\s*(?:l|1|i|b)\s*\.?\s*a?\b|\bcost\s+of\s+living\b)/i;
+    let cola = findLineAmount(colaPattern);
+    let colaInferred = false;
+
+    // Railway C.O.L. is printed between Language and Incentive. If OCR mangles
+    // the label, read only the intervening earnings row, never a later balance.
+    if (cola === null && languageIndex >= 0 && incentiveIndex > languageIndex) {
+      for (let i = languageIndex + 1; i < incentiveIndex; i++) {
+        const candidate = lineAmount(lines[i]);
+        if (candidate !== null && candidate >= 1000) {
+          cola = candidate;
+          colaInferred = true;
+          break;
+        }
       }
-      const distinctValues = Array.from(new Set(values));
-      return distinctValues.length
-        ? money(distinctValues.reduce((sum, value) => sum + value, 0))
-        : null;
-    };
+    }
 
     const result = {
       basic: findLineAmount(/\bbasic\b/i),
-      // Printed Railway reports commonly use "C.O.L." without a final A.
-      // Allow common OCR substitutions for C / L as well.
-      cola: findLineAmount(/(?:\bc\s*\.?\s*o\s*\.?\s*(?:l|1|b)\s*\.?\s*a?\b|€\s*\.?\s*[o0]\s*\.?\s*(?:l|1|b)\s*\.?\s*a?\b|cost\s+of\s+living)/i),
+      cola,
       inc: findLineAmount(/\bincentive\b|\bbonus\b/i),
       ot: null,
-      bata: sumLineAmounts(/\bbata\b|\bbatta\b|\btravell?ing\b|\btravel(?:ing)?\s+allowance\b|\bspecial\s+allowance\b|\blang(?:uage)?\b/i),
+      bata: null,
       epf: findLineAmount(/\be\s*\.?\s*p\s*\.?\s*f\b|\bprovident\s+fund\b/i),
       ded: findLineAmount(/\btot(?:al)?\s*\.?\s*ded(?:uctions?)?\b/i),
-      net: findLineAmount(/\bnet\s*(?:salary|pay)\b|\bn\s*\.?\s*i\s*\.?\s*pay\b|\btake\s*home\b/i),
-      gross: findLineAmount(/\bfrom\s*pay\b|\bgross(?:\s*pay)?\b/i),
+      net: findLineAmount(/\bnet\s*(?:salary|pay)\b|\bn\s*\.?\s*i\s*\.?\s*pay\b|\bn\s*\.?\s*e\s*\.?\s*t\s*\.?\s*p\s*\.?\s*a\s*\.?\s*y\b|\btake\s*home\b/i),
+      gross,
       month: null,
       otDerived: false,
-      dedDerived: false
+      dedDerived: false,
+      colaInferred,
+      colaCorrected: false
     };
 
-    // First read the printed OT rows. Hours, days and rate multipliers are not pay.
+    // Allowance rows must be inside Earnings and before Gross Pay. This stops
+    // unrelated deduction / previous-balance lines from inflating the total.
+    const grossIndex = lines.findIndex(line => /\bfrom\s*pay\b|\bgross(?:\s*pay)?\b/i.test(line));
+    const earningsLines = lines.slice(0, grossIndex >= 0 ? grossIndex : lines.length);
+    const allowanceValues = [];
+    for (const line of earningsLines) {
+      if (!/\blang(?:uage)?\b|\btravell?ing\b|\btravel(?:ing)?\b|\bbata\b|\bbatta\b|\bspecial\s+allowance\b/i.test(line)) continue;
+      const value = lineAmount(line);
+      if (value !== null) allowanceValues.push(value);
+    }
+    const distinctAllowances = Array.from(new Set(allowanceValues));
+    result.bata = distinctAllowances.length
+      ? money(distinctAllowances.reduce((sum, value) => sum + value, 0))
+      : null;
+
+    // OI / O1 are common OCR confusions for the printed OT label.
+    // Ignore hours and days; only payment rows are included.
     const otAmounts = [];
-    for (const line of lines) {
-      if (!/\bot\b|\bovertime\b/i.test(line) || /\b(?:hrs?|hours|days?)\b/i.test(line)) continue;
-      const amounts = amountCandidates(line);
-      if (amounts.length) otAmounts.push(amounts[amounts.length - 1]);
+    for (const line of earningsLines) {
+      if (!/\b(?:ot|overtime|o[i1])\b/i.test(line) || /\b(?:hrs?|hours|days?)\b/i.test(line)) continue;
+      const amount = lineAmount(line);
+      if (amount !== null) otAmounts.push(amount);
     }
     const uniqueOtAmounts = Array.from(new Set(otAmounts));
-    if (uniqueOtAmounts.length) {
-      result.ot = money(uniqueOtAmounts.reduce((sum, value) => sum + value, 0));
+    if (uniqueOtAmounts.length) result.ot = money(uniqueOtAmounts.reduce((sum, value) => sum + value, 0));
+
+    // Correct a leading OCR "1" in C.O.L. (17,800 -> 117,800) only when
+    // the uncorrected value cannot fit below Gross Pay and removing that
+    // character leaves a valid non-negative OT remainder. Flag for review.
+    if (result.cola !== null && result.gross !== null &&
+        result.basic !== null && result.inc !== null && result.bata !== null) {
+      const knownOt = result.ot || 0;
+      const maxCola = money(result.gross - result.basic - result.inc - result.bata - knownOt);
+      const rawDigits = String(Math.round(result.cola));
+      if (result.cola > maxCola && rawDigits.length >= 5 && rawDigits[0] === '1') {
+        const corrected = Number(rawDigits.slice(1));
+        if (corrected > 0 && corrected <= maxCola) {
+          result.cola = money(corrected);
+          result.colaCorrected = true;
+        }
+      }
     }
 
-    // Railway earnings are independently printed and must reconcile to From Pay.
-    // When OCR misreads one or more OT figures, derive OT only if every other
-    // earnings component and the printed gross amount are available.
+    // Gross Pay can recover total OT when one or more OT rows are unreadable,
+    // provided every non-OT earning is known. Use cent-level tolerance only.
     const nonOtEarnings = [result.basic, result.cola, result.inc, result.bata];
     if (result.gross !== null && nonOtEarnings.every(value => value !== null)) {
       const derivedOt = money(result.gross - nonOtEarnings.reduce((sum, value) => sum + value, 0));
-      const tolerance = Math.max(5, result.gross * 0.001);
-      if (derivedOt >= 0 && (result.ot === null || Math.abs(result.ot - derivedOt) > tolerance)) {
+      if (derivedOt >= 0 && (result.ot === null || Math.abs(result.ot - derivedOt) > 0.02)) {
         result.ot = derivedOt;
         result.otDerived = true;
       }
     }
 
-    // Total deductions can be reconstructed from the printed gross and net
-    // totals when OCR corrupts the Tot.Ded amount. Surface the derivation to UI.
+    // N.I.PAY may be unreadable while "PAID: amount" is clear. Take the first
+    // amount after PAID, not the trailing C/R balance.
+    if (result.net === null) result.net = findFirstAmountAfterLabel(/\bpaid\b\s*[:=]?/i);
+
+    // Repair malformed Tot.Ded OCR from Gross Pay minus Net Pay.
     if (result.gross !== null && result.net !== null) {
       const derivedDed = money(result.gross - result.net);
-      const tolerance = Math.max(5, result.gross * 0.001);
-      if (derivedDed >= 0 && (result.ded === null || Math.abs(result.ded - derivedDed) > tolerance)) {
+      if (derivedDed >= 0 && (result.ded === null || Math.abs(result.ded - derivedDed) > 0.02)) {
         result.ded = derivedDed;
         result.dedDerived = true;
       }
     }
 
-    const monthMatch = source.match(
-      /\b(january|jan|february|feb|march|mar|april|apr|may|june|jun|july|jul|august|aug|september|sep|sept|october|oct|november|nov|december|dec)\b[\s,./-]*(20\d{2})\b/i
-    );
+    const monthMatch = source.match(/\b(january|jan|february|feb|march|mar|april|apr|may|june|jun|july|jul|august|aug|september|sep|sept|october|oct|november|nov|december|dec)\b[\s,./-]*(20\d{2})\b/i);
     if (monthMatch) {
       const monthNumbers = {
         jan: 1, january: 1, feb: 2, february: 2, mar: 3, march: 3,
@@ -113,9 +151,7 @@
       const key = monthMatch[1].toLowerCase();
       result.month = monthMatch[2] + '-' + String(monthNumbers[key]).padStart(2, '0');
     }
-
     return result;
   }
-
   return { parse, amountCandidates };
 });
