@@ -20,9 +20,17 @@ for (const [name, version] of Object.entries(expected)) {
 const tesseractRoot = path.join(root, 'node_modules', 'tesseract.js');
 const coreRoot = path.join(root, 'node_modules', 'tesseract.js-core');
 const englishRoot = path.join(root, 'node_modules', '@tesseract.js-data', 'eng');
-const coreVersion = JSON.parse(fs.readFileSync(path.join(coreRoot, 'package.json'), 'utf8')).version;
-if (coreVersion !== '5.1.1') {
-  throw new Error(`Expected tesseract.js-core@5.1.1; found ${coreVersion}.`);
+const tesseractPackage = JSON.parse(fs.readFileSync(path.join(tesseractRoot, 'package.json'), 'utf8'));
+const corePackage = JSON.parse(fs.readFileSync(path.join(coreRoot, 'package.json'), 'utf8'));
+const englishPackage = JSON.parse(fs.readFileSync(path.join(englishRoot, 'package.json'), 'utf8'));
+if (tesseractPackage.version !== '5.1.1' || tesseractPackage.license !== 'Apache-2.0') {
+  throw new Error('Expected tesseract.js 5.1.1 under Apache-2.0.');
+}
+if (corePackage.version !== '5.1.1' || corePackage.license !== 'Apache-2.0') {
+  throw new Error('Expected tesseract.js-core 5.1.1 under Apache-2.0.');
+}
+if (englishPackage.version !== '1.0.0' || englishPackage.license !== 'MIT') {
+  throw new Error('Expected @tesseract.js-data/eng 1.0.0 under MIT.');
 }
 
 const outRoot = path.join(root, 'www', 'ocr');
@@ -52,22 +60,22 @@ for (const [source, destination, minimumBytes] of assets) {
 const notices = [
   'Salary Pro Ultimate — bundled offline paysheet OCR assets',
   '',
-  'tesseract.js 5.1.1 — Apache-2.0',
-  'tesseract.js-core 5.1.1 — Apache-2.0',
-  '@tesseract.js-data/eng 1.0.0 (4.0.0_best_int) — MIT',
+  'tesseract.js 5.1.1 — Apache-2.0 (LICENSE-Apache-2.0.txt)',
+  'tesseract.js-core 5.1.1 — Apache-2.0 (LICENSE-Apache-2.0.txt)',
+  'English model data from tessdata_best — Apache-2.0 (LICENSE-Apache-2.0.txt)',
+  '@tesseract.js-data/eng 1.0.0 package — MIT (LICENSE-MIT-Eng-Training-Data.txt)',
   '',
   'The OCR engine is configured for English LSTM-only recognition.',
   'The selected paysheet image is processed locally by the app.'
 ].join('\n') + '\n';
 fs.writeFileSync(path.join(outRoot, 'NOTICE.txt'), notices, 'utf8');
 
-const optionalLicenses = [
-  [path.join(tesseractRoot, 'LICENSE'), path.join(outRoot, 'LICENSE-tesseract.js.txt')],
-  [path.join(coreRoot, 'LICENSE'), path.join(outRoot, 'LICENSE-tesseract.js-core.txt')],
-  [path.join(englishRoot, 'LICENSE'), path.join(outRoot, 'LICENSE-eng-traineddata.txt')]
+const licenseFiles = [
+  [path.join(root, 'licenses', 'Apache-2.0.txt'), path.join(outRoot, 'LICENSE-Apache-2.0.txt')],
+  [path.join(root, 'licenses', 'MIT-Eng-Training-Data.txt'), path.join(outRoot, 'LICENSE-MIT-Eng-Training-Data.txt')]
 ];
-for (const [source, destination] of optionalLicenses) {
-  if (!fs.existsSync(source)) throw new Error('Required OCR dependency license is missing: ' + source);
+for (const [source, destination] of licenseFiles) {
+  if (!fs.existsSync(source)) throw new Error('Required OCR license source is missing: ' + source);
   fs.copyFileSync(source, destination);
 }
 
