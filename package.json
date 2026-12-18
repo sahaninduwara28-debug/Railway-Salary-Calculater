@@ -14,7 +14,9 @@
     "build:offline-assets": "tailwindcss -c tailwind.config.cjs -i src/tailwind.css -o www/tailwind.css --minify",
     "test:offline-assets": "node scripts/test-offline-assets.js",
     "build:offline-ocr-assets": "node scripts/build-offline-ocr-assets.js",
-    "test:offline-ocr-assets": "node scripts/test-offline-ocr-assets.js"
+    "test:offline-ocr-assets": "node scripts/test-offline-ocr-assets.js",
+    "build:offline-onnx-assets": "node scripts/build-offline-onnx-assets.js && esbuild src/sally-onnx-runtime.js --bundle --format=iife --platform=browser --target=es2020 --outfile=www/sally-onnx-runtime.js",
+    "test:offline-onnx-runtime": "node scripts/test-offline-onnx-runtime.js"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",
@@ -38,7 +40,8 @@
     "@firebase/rules-unit-testing": "4.0.1",
     "tailwindcss": "3.4.17",
     "@tesseract.js-data/eng": "1.0.0",
-    "tesseract.js": "5.1.1"
+    "tesseract.js": "5.1.1",
+    "onnxruntime-web": "1.31.1"
   },
   "overrides": {
     "@grpc/grpc-js": "^1.14.7"
