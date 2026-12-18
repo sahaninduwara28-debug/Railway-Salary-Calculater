@@ -40,7 +40,10 @@ assert.ok(sw.includes("'./onnx/ort-wasm-simd-threaded.wasm'"));
 assert.ok(sw.includes("const ONNX_CACHE_NAME = 'salary-pro-onnx-runtime-v1.31.1'"));
 assert.ok(sw.includes("if (ONNX_ASSET_PATHS.has(url.pathname))"));
 assert.ok(sw.includes("ONNX Runtime's WASM and smoke-model files are cached on first use"));
-assert.ok(runtimeSource.includes("new URL('./onnx/', document.baseURI).href"));
+assert.ok(runtimeSource.includes("from 'onnxruntime-web/wasm'"), 'Browser bundle must import the WASM-only entry, not the JSEP-enabled default entry.');
+assert.ok(runtimeSource.includes("mjs: new URL('./onnx/ort-wasm-simd-threaded.mjs', document.baseURI).href"));
+assert.ok(runtimeSource.includes("wasm: new URL('./onnx/ort-wasm-simd-threaded.wasm', document.baseURI).href"));
+assert.ok(!runtimeSource.includes('jsep.mjs') && !runtimeSource.includes('jsep.wasm'), 'WASM-only runtime must not request JSEP assets.');
 assert.ok(runtimeSource.includes('ort.env.wasm.numThreads = 1'));
 assert.ok(runtimeSource.includes("executionProviders: ['wasm']"));
 assert.ok(runtimeSource.includes("new URL('./onnx/identity-smoke.onnx', document.baseURI).href"));
@@ -48,9 +51,12 @@ assert.ok(!runtimeSource.includes('http://') && !runtimeSource.includes('https:/
   'The ONNX runtime must not reference a remote endpoint.');
 
 (async () => {
-  const ort = await import('onnxruntime-web');
+  const ort = await import('onnxruntime-web/wasm');
   const distRoot = path.join(root, 'node_modules', 'onnxruntime-web', 'dist');
-  ort.env.wasm.wasmPaths = pathToFileURL(distRoot + path.sep).href;
+  ort.env.wasm.wasmPaths = {
+    mjs: pathToFileURL(path.join(distRoot, 'ort-wasm-simd-threaded.mjs')).href,
+    wasm: pathToFileURL(path.join(distRoot, 'ort-wasm-simd-threaded.wasm')).href
+  };
   ort.env.wasm.numThreads = 1;
 
   const modelBytes = new Uint8Array(fs.readFileSync(path.join(assetRoot, 'identity-smoke.onnx')));
@@ -68,7 +74,8 @@ assert.ok(!runtimeSource.includes('http://') && !runtimeSource.includes('https:/
     await session.release();
   }
 
-  console.log('PASS ONNX Runtime Web ' + ort.env.versions.web + ' executes a real synthetic ONNX model through WASM.');
+  console.log('PASS ONNX Runtime Web ' + ort.env.versions.web + ' WASM-only entry executes a real synthetic ONNX model.');
+  console.log('PASS explicit local .mjs and .wasm overrides avoid JSEP/WebGPU helper imports.');
   console.log('PASS local WASM, loader, model and MIT license assets are bundled.');
   console.log('PASS Sally status UI and first-use offline PWA cache are wired locally.');
   console.log('PASS no remote model endpoint or Salary Pro user data is used by this smoke test.');
