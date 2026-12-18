@@ -84,8 +84,10 @@ assert.ok(!html.includes('worker.recognize(file)'),
 const selectionHandlerStart = html.indexOf('function handlePaysheetFileSelection(event)');
 const selectionHandlerEnd = html.indexOf('function setPaysheetOcrStatus', selectionHandlerStart);
 const selectionHandler = html.slice(selectionHandlerStart, selectionHandlerEnd);
-assert.ok(selectionHandler.indexOf('readPaysheetImageAsDataUrl(file)') < selectionHandler.indexOf("input.value=''"),
-  'Selected image must start conversion before the native file input is cleared.');
+const conversionStart = selectionHandler.indexOf('const selectionPromise=readPaysheetImageAsDataUrl(file);');
+const inputClearAfterConversionStarts = selectionHandler.indexOf("if(input)input.value='';", conversionStart);
+assert.ok(conversionStart >= 0 && inputClearAfterConversionStarts > conversionStart,
+  'Valid selected image must start conversion before the native file input is cleared.');
 
 const shellStart = sw.indexOf('const APP_SHELL = [');
 const shellEnd = sw.indexOf('];', shellStart);
