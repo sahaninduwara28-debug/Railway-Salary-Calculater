@@ -182,11 +182,15 @@ export function createResumableFetch({
         }
       }
 
-      throw new Error(
-        'Model download request failed after ' + (maxRetries + 1) + ' attempts for ' + resource +
-        ': ' + String(lastError?.message || lastError || 'transient HTTP response').slice(0, 220),
-        { cause: lastError || undefined }
-      );
+      const message = 'Model download request failed after ' + (maxRetries + 1) + ' attempts for ' + resource +
+        ': ' + String(lastError?.message || lastError || 'transient HTTP response').slice(0, 220);
+      emit({
+        status: 'network_request_failed',
+        file: resource,
+        attempts: maxRetries + 1,
+        message
+      });
+      throw new Error(message, { cause: lastError || undefined });
     }
 
     const first = await requestWithRetry();
@@ -341,7 +345,9 @@ export function createResumableFetch({
             if (chunk.byteLength === 0) continue;
             loaded += chunk.byteLength;
             const now = Date.now();
-            if (loaded - lastChunkEventLoaded >= 1024 * 1024 || now - lastChunkEventAt >= 1500) {
+            if ((knownSize !== null && loaded === knownSize) ||
+                loaded - lastChunkEventLoaded >= 1024 * 1024 ||
+                now - lastChunkEventAt >= 1500) {
               emit({
                 status: 'network_chunk',
                 file: resource,
