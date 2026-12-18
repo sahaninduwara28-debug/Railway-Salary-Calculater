@@ -3686,7 +3686,7 @@ function toggleLang(){
 window.toggleLang=toggleLang;
 try{lang=localStorage.getItem('salaryProLanguage')==='si'?'si':'en'}catch(e){lang='en'}
 if(document.readyState==='loading'){
- document.addEventListener('DOMContentLoaded',applyLanguage,{once:true});
+ document.addEventListener('DOMContentLoaded',()=>applyLanguage(),{once:true});
  document.addEventListener('DOMContentLoaded',()=>window.SalaryProI18n?.changeLanguage(lang)?.then?.(()=>renderSalaryProUpdateBadge()),{once:true});
 }else{applyLanguage();window.SalaryProI18n?.changeLanguage(lang)?.then?.(()=>renderSalaryProUpdateBadge());}
 function downloadRawRecovery(){const raw=localStorage.getItem('salaryProRecoveryRaw');if(!raw)return alert('No raw recovery copy is available in this browser.');downloadBlob(new Blob([raw],{type:'application/octet-stream'}),'salary-pro-raw-recovery.txt')}
