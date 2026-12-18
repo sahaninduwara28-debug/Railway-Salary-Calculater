@@ -19,7 +19,10 @@ const required = [
   ['core/tesseract-core-lstm.wasm.js', 1000000],
   ['core/tesseract-core-simd-lstm.wasm.js', 1000000],
   ['lang/eng.traineddata.gz', 500000],
-  ['NOTICE.txt', 100]
+  ['NOTICE.txt', 100],
+  ['LICENSE-tesseract.js.txt', 100],
+  ['LICENSE-tesseract.js-core.txt', 100],
+  ['LICENSE-eng-traineddata.txt', 100]
 ];
 let totalBytes = 0;
 for (const [relative, minimum] of required) {
@@ -34,6 +37,12 @@ assert.ok(html.includes("new URL('./ocr/tesseract.min.js'"), 'App must load its 
 assert.ok(html.includes("new URL('./ocr/worker.min.js'"), 'App must use its local Worker.');
 assert.ok(html.includes("new URL('./ocr/core'"), 'App must use its local WebAssembly core.');
 assert.ok(html.includes("new URL('./ocr/lang'"), 'App must use its local English language data.');
+assert.ok(html.includes("langPath:new URL('./ocr/lang',document.baseURI).href"), 'Local trained-data directory must not end in a slash.');
+assert.ok(html.includes("corePath:new URL('./ocr/core',document.baseURI).href"), 'Local core directory must be configured as a directory path.');
+const notice = fs.readFileSync(path.join(ocrRoot, 'NOTICE.txt'), 'utf8');
+assert.ok(notice.includes('tesseract.js 5.1.1'), 'OCR notice must identify the Tesseract.js version.');
+assert.ok(notice.includes('@tesseract.js-data/eng 1.0.0'), 'OCR notice must identify the bundled trained-data package.');
+assert.ok(notice.includes('\n'), 'OCR notice must be written with separate readable lines.');
 assert.ok(html.includes("createWorker('eng',1"), 'OCR must explicitly use the English LSTM-only engine.');
 assert.ok(html.includes('workerBlobURL:false'), 'OCR Worker must load from a same-origin local file.');
 assert.ok(!html.includes('cdn.jsdelivr.net/npm/tesseract.js'), 'No Tesseract runtime CDN may remain.');
