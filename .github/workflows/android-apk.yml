@@ -21,6 +21,7 @@ on:
     branches:
       - feature/payroll-calculation-settings-build-283
       - restore/build-950-v3.6.50
+      - feature/phase1-offline-reliability-v3.6.51
   push:
     branches:
       - feature/sally-ai-v2
@@ -59,6 +60,7 @@ on:
       - feature/security-testing-build-930
       - feature/backlog-polish-after-build-939
       - feature/phase1-offline-reliability-v3.6.51
+      - feature/offline-paysheet-ocr-build-987
 
 jobs:
   build:
