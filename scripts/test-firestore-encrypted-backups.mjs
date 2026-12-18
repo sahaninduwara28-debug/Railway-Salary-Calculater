@@ -1,3 +1,5 @@
+'use strict';
+
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -47,6 +49,7 @@ function encryptedBackup(uid, backup = encryptedEnvelope) {
     dataEncrypted: true,
     email: null,
     privacyConsent: consent(uid),
+    accountLegalConsent: null,
     updatedAt: '2026-12-18T00:00:00.000Z',
     schemaVersion: 3.5
   };
@@ -103,6 +106,27 @@ async function main() {
       format: 'unknown-format'
     })));
 
+  await check('a client cannot add plaintext fields beside a valid encrypted backup', 'deny',
+    () => setDoc(doc(owner, 'users', 'plaintext-extra-top-level'), {
+      ...encryptedBackup('new-owner'),
+      salaryDetails: { netPay: 123456, employeeNote: 'synthetic-only' }
+    }));
+
+  await check('a client cannot add plaintext fields inside a valid encrypted envelope', 'deny',
+    () => setDoc(doc(owner, 'users', 'plaintext-extra-envelope'), encryptedBackup('new-owner', {
+      ...encryptedEnvelope,
+      salarySnapshot: { netPay: 123456 }
+    })));
+
+  await check('a client cannot add an unexpected field to the recovery wrapper', 'deny',
+    () => setDoc(doc(owner, 'users', 'plaintext-extra-recovery'), encryptedBackup('new-owner', {
+      ...encryptedEnvelope,
+      recovery: {
+        ...encryptedEnvelope.recovery,
+        debugMetadata: { employeeName: 'synthetic-only' }
+      }
+    })));
+
   await check('an owner can still read an existing legacy backup for restore', 'allow',
     () => getDoc(doc(legacyOwner, 'users', 'legacy-owner')));
 
@@ -111,6 +135,9 @@ async function main() {
       state: { entries: [], profile: { name: 'Changed' } },
       privacyConsent: consent('legacy-owner')
     }));
+
+  await check('an owner can migrate a legacy backup by replacing it with an encrypted envelope', 'allow',
+    () => setDoc(doc(legacyOwner, 'users', 'legacy-owner'), encryptedBackup('legacy-owner')));
 
   await check('a user cannot read another account backup', 'deny',
     () => getDoc(doc(owner, 'users', 'legacy-owner')));
@@ -125,7 +152,7 @@ async function main() {
     () => deleteDoc(doc(owner, 'users', 'new-owner')));
 
   console.log('PASS all ' + passed + ' encrypted Cloud Backup Firestore Emulator checks.');
-  assert.equal(passed, 10);
+  assert.equal(passed, 14);
 }
 
 main()
