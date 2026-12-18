@@ -122,7 +122,8 @@ vm.runInContext(html.slice(renderStart, revokeStart) +
   "\nglobalThis.__acceptCloudConsent = acceptCloudConsent;",
   consentContext);
 
-check("accepting Cloud Sync consent keeps the saved consent tick ON and enables Auto Sync", () => {
+check("accepting Cloud Sync consent with Vault ON keeps the saved consent tick ON and enables encrypted Auto Sync", () => {
+  consentValues.set("salaryProVaultEnabled", "1");
   consentUi.cloudConsentCheck.checked = true;
   consentContext.__acceptCloudConsent();
   const saved = JSON.parse(consentValues.get("salaryProCloudConsent:user-A"));
@@ -138,7 +139,7 @@ check("accepting Cloud Sync consent keeps the saved consent tick ON and enables 
   assert.equal(consentUi.autoSyncToggle.disabled, false);
   assert.equal(consentUi.autoSyncLabel.textContent, "On");
   assert.match(consentUi.cloudConsentStatus.textContent, /Consent accepted/);
-  assert.match(consentUi.cloudStatus.textContent, /Cloud Sync is enabled/);
+  assert.match(consentUi.cloudStatus.textContent, /Encrypted Cloud Sync is available/);
   assert.equal(queuedCloudSyncs, 1);
 });
 
