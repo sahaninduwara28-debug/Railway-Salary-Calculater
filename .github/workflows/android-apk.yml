@@ -99,6 +99,21 @@ jobs:
           else
             npm install --no-audit --no-fund
           fi
+      - name: Commit regenerated ONNX dependency lockfile on the isolated development branch
+        if: ${{ github.ref == 'refs/heads/feature/sally-offline-onnx-runtime-build-1087' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: lock ONNX Runtime Web 1.31.1 dependencies"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          else
+            echo "ONNX dependency lockfile is already current."
+          fi
+
       - name: Build local offline i18next runtime
         run: npm run build:i18n
       - name: Build local offline Tailwind CSS
