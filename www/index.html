@@ -5890,9 +5890,16 @@ async function scanPaysheet(){
   const result=await worker.recognize(preparedImageData);
   const text=result?.data?.text||'';
   document.getElementById('paysheetText').value=text;
-  extractPaysheetValues(text);
-  setPaysheetOcrStatus('OCR complete. Verify every amount before saving.');
-  alert('OCR complete. Verify values before saving.');
+  const parsed=extractPaysheetValues(text);
+  const derivedNotes=[];
+  if(parsed.otDerived)derivedNotes.push('OT was calculated from Gross Pay minus the other earnings.');
+  if(parsed.dedDerived)derivedNotes.push('Total deductions were calculated from Gross Pay minus Net Pay.');
+  setPaysheetOcrStatus(derivedNotes.length
+   ?'OCR complete. '+derivedNotes.join(' ')+' Verify these calculated values and every other amount.'
+   :'OCR complete. Verify every amount before saving.');
+  alert(derivedNotes.length
+   ?'OCR complete. Some totals were calculated from the paysheet arithmetic. Verify all amounts before saving.'
+   :'OCR complete. Verify values before saving.');
  }catch(error){
   if(paysheetOcrWorker){try{await paysheetOcrWorker.terminate()}catch{}}
   paysheetOcrWorker=null;
@@ -5910,8 +5917,8 @@ async function scanPaysheet(){
    try{
     const sourceMax=Math.max(image.naturalWidth||image.width,image.naturalHeight||image.height);
     if(!sourceMax){resolve(dataUrl);return}
-    // Paysheets are often photographed at a small size. Upscale locally and
-    // normalize luminance/contrast before recognition; no image leaves device.
+    // Preserve detail in small phone photos, then use local contrast-limited
+    // adaptive histogram equalization (CLAHE-style) for faint dot-matrix print.
     const scale=Math.max(1,Math.min(3,1800/sourceMax));
     const canvas=document.createElement('canvas');
     canvas.width=Math.max(1,Math.round(image.width*scale));
@@ -5923,21 +5930,53 @@ async function scanPaysheet(){
     context.drawImage(image,0,0,canvas.width,canvas.height);
     const frame=context.getImageData(0,0,canvas.width,canvas.height);
     const pixels=frame.data;
-    const histogram=new Uint32Array(256);
-    const luminanceAt=index=>Math.round(pixels[index]*0.299+pixels[index+1]*0.587+pixels[index+2]*0.114);
-    for(let i=0;i<pixels.length;i+=4)histogram[luminanceAt(i)]++;
-    const total=pixels.length/4;
-    const percentile=p=>{
-     const target=Math.floor(total*p);let seen=0;
-     for(let value=0;value<256;value++){seen+=histogram[value];if(seen>=target)return value}
-     return 255;
-    };
-    const low=percentile(0.03),high=percentile(0.97),range=Math.max(32,high-low);
-    for(let i=0;i<pixels.length;i+=4){
-     const gray=luminanceAt(i);
-     const stretched=Math.max(0,Math.min(255,((gray-low)*255)/range));
-     const enhanced=Math.max(0,Math.min(255,(stretched-128)*1.12+128));
-     pixels[i]=pixels[i+1]=pixels[i+2]=enhanced;
+    const grayAt=i=>Math.max(0,Math.min(255,Math.round(
+     pixels[i]*0.299+pixels[i+1]*0.587+pixels[i+2]*0.114
+    )));
+    const tileColumns=8,tileRows=8;
+    const tileWidth=Math.ceil(canvas.width/tileColumns);
+    const tileHeight=Math.ceil(canvas.height/tileRows);
+    const maps=new Array(tileColumns*tileRows);
+    for(let ty=0;ty<tileRows;ty++){
+     const y0=ty*tileHeight,y1=Math.min(canvas.height,y0+tileHeight);
+     if(y0>=y1)continue;
+     for(let tx=0;tx<tileColumns;tx++){
+      const x0=tx*tileWidth,x1=Math.min(canvas.width,x0+tileWidth);
+      if(x0>=x1)continue;
+      const histogram=new Uint32Array(256);
+      for(let y=y0;y<y1;y++){
+       for(let x=x0;x<x1;x++)histogram[grayAt((y*canvas.width+x)*4)]++;
+      }
+      const tilePixels=(x1-x0)*(y1-y0);
+      const clipLimit=Math.max(1,Math.floor(tilePixels/256*2.0));
+      let excess=0;
+      for(let i=0;i<256;i++){
+       if(histogram[i]>clipLimit){excess+=histogram[i]-clipLimit;histogram[i]=clipLimit;}
+      }
+      const share=Math.floor(excess/256),remainder=excess-share*256;
+      if(share)for(let i=0;i<256;i++)histogram[i]+=share;
+      for(let i=0;i<remainder;i++)histogram[i]++;
+      const lut=new Uint8Array(256);
+      let cumulative=0,firstNonZero=-1;
+      for(let i=0;i<256;i++){
+       cumulative+=histogram[i];
+       if(firstNonZero<0&&histogram[i]>0)firstNonZero=cumulative;
+       const denominator=Math.max(1,tilePixels-(firstNonZero<0?0:firstNonZero));
+       lut[i]=Math.max(0,Math.min(255,Math.round((cumulative-(firstNonZero<0?0:firstNonZero))*255/denominator)));
+      }
+      maps[ty*tileColumns+tx]=lut;
+     }
+    }
+    for(let y=0;y<canvas.height;y++){
+     const ty=Math.min(tileRows-1,Math.floor(y/tileHeight));
+     for(let x=0;x<canvas.width;x++){
+      const tx=Math.min(tileColumns-1,Math.floor(x/tileWidth));
+      const i=(y*canvas.width+x)*4;
+      const lut=maps[ty*tileColumns+tx];
+      const equalized=lut?lut[grayAt(i)]:grayAt(i);
+      const enhanced=Math.max(0,Math.min(255,(equalized-128)*1.08+128));
+      pixels[i]=pixels[i+1]=pixels[i+2]=enhanced;
+     }
     }
     context.putImageData(frame,0,0);
     resolve(canvas.toDataURL('image/png'));
@@ -5970,19 +6009,30 @@ async function savePaysheet(){
   values[key]=raw===''?null:Number(raw);
   if(values[key]!==null&&(!Number.isFinite(values[key])||values[key]<0))return alert('Check the '+key+' amount.');
  }
- if(values.basic===null)return alert('Basic salary is missing. Read it from the paysheet and enter it manually before saving.');
+ const requiredEarnings=['basic','cola','inc','ot','bata'];
+ const missingEarnings=requiredEarnings.filter(key=>values[key]===null);
+ if(missingEarnings.length)return alert(
+  'Complete these earnings fields before saving: '+missingEarnings.join(', ')+
+  '. Enter 0 only when that item is not printed on the paysheet.'
+ );
  if(values.net===null)return alert('Net salary is missing. Read N.I.PAY / Net Pay from the paysheet and enter it manually before saving.');
  const text=document.getElementById('paysheetText').value.trim();
  const validationText=window.SalaryPaysheetParser.parse(text);
- if(validationText.gross!==null&&values.ded!==null){
-  const expectedNet=validationText.gross-values.ded;
-  const difference=Math.abs(expectedNet-values.net);
-  const tolerance=Math.max(5,validationText.gross*0.02);
-  if(difference>tolerance&&!confirm(
-   'The paysheet totals do not balance. From Pay minus Total deductions is '+expectedNet.toFixed(2)+
-   ', but Net salary entered is '+values.net.toFixed(2)+'. Check the figures carefully. Save anyway?'
-  ))return;
- }
+ if(validationText.gross===null)return alert('Gross Pay / From Pay could not be verified by OCR. Check the OCR text and scan a clearer full paysheet photo.');
+ const earningsTotal=requiredEarnings.reduce((sum,key)=>sum+values[key],0);
+ const tolerance=Math.max(5,validationText.gross*0.001);
+ if(Math.abs(earningsTotal-validationText.gross)>tolerance)return alert(
+  'The earnings do not balance. Basic + COLA + Incentive + OT + Bata/allowances = '+
+  earningsTotal.toFixed(2)+', but From Pay = '+validationText.gross.toFixed(2)+
+  '. Correct the fields against the paysheet before saving.'
+ );
+ if(values.ded===null)return alert('Total deductions are missing. Read Tot.Ded. from the paysheet before saving.');
+ const expectedNet=validationText.gross-values.ded;
+ if(Math.abs(expectedNet-values.net)>tolerance)return alert(
+  'The totals do not balance. From Pay minus Total deductions = '+
+  expectedNet.toFixed(2)+', but Net salary entered = '+values.net.toFixed(2)+
+  '. Correct the fields before saving. The app will not store an unreconciled paysheet.'
+ );
  const record={
   month:m,values,
   gross:validationText.gross,
