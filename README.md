@@ -14,3 +14,8 @@ CI follow-up: V3.6.48 profile durability assertions aligned with the updated app
 
 
 Phase 1 offline reliability work from the Build #950 baseline is isolated on `feature/phase1-offline-reliability-v3.6.51`. See [the Phase 1 design and acceptance checks](docs/OFFLINE-RELIABILITY-PHASE1.md). This branch is a QA candidate and is not a production release.
+
+
+## Offline paysheet OCR (Phase 2 QA)
+
+The paysheet OCR runtime is packaged locally for Android and Firebase Hosting builds. It uses pinned Tesseract.js 5.1.1 with the English LSTM-only model. The app does not upload the selected paysheet image for OCR; text and extracted values remain editable and must be checked before saving. Large OCR assets are cached on first use rather than during the app's initial Service Worker install.

@@ -1782,6 +1782,7 @@ body.light #profileGate .profile-gate-step{color:#2565bb}
 @media(prefers-reduced-motion:reduce){#sally .sally-msg{animation:none!important}#sally .sally-streaming.sally-thinking:after{animation:none!important}}
 
 </style></head><body>
+<script src="./paysheet-ocr-parser.js"></script>
 <div id="appBootGate" role="status" aria-live="polite" style="position:fixed;inset:0;z-index:45;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse at 10% 0%,rgba(65,130,245,.22),transparent 40%),linear-gradient(145deg,#07101e,#101a2b);color:#edf4ff;font-family:Inter,'Noto Sans Sinhala',sans-serif">
  <div style="width:min(100%,340px);padding:25px 22px;border:1px solid rgba(255,255,255,.16);border-radius:24px;background:rgba(255,255,255,.07);text-align:center;box-shadow:0 18px 48px rgba(0,0,0,.25)">
   <div style="font-size:32px;margin-bottom:12px">🔐</div>
@@ -1964,7 +1965,51 @@ body.light #profileGate .profile-gate-step{color:#2565bb}
   </div>
  </details>
 </section>
-<section id="paysheet" class="tabview hidden paysheet-view"><div class="grid lg:grid-cols-2 gap-3 paysheet-workspace"><div class="card p-4 paysheet-capture-card"><div class="paysheet-step-heading"><span>01</span><div><h2 class="font-bold text-lg mb-1">Paysheet photo OCR</h2><p class="subtle text-xs">Capture your monthly paysheet</p></div></div><p class="subtle text-sm mb-3">Upload or capture a paysheet photo. Review OCR results before saving.</p><input id="paysheetFile" class="input" type="file" accept="image/*" capture="environment"><div id="paysheetPreview" class="mt-2"></div><button class="btn primary w-full mt-3" onclick="scanPaysheet()">Scan photo</button><label class="subtle text-xs mt-3 block" for="paysheetText">OCR text</label><textarea id="paysheetText" class="input mt-1" rows="6"></textarea></div><div class="card p-4 paysheet-verify-card"><div class="paysheet-step-heading"><span>02</span><div><h3 class="font-bold mb-1">Verify values</h3><p class="subtle text-xs">Check every amount before saving</p></div></div><div class="grid grid-cols-2 gap-2"><div><label class="subtle text-xs" for="ps_basic">Basic salary</label><input id="ps_basic" class="input" type="number"></div><div><label class="subtle text-xs" for="ps_cola">COLA</label><input id="ps_cola" class="input" type="number"></div><div><label class="subtle text-xs" for="ps_inc">Incentive</label><input id="ps_inc" class="input" type="number"></div><div><label class="subtle text-xs" for="ps_ot">OT pay</label><input id="ps_ot" class="input" type="number"></div><div><label class="subtle text-xs" for="ps_bata">Bata/allowance</label><input id="ps_bata" class="input" type="number"></div><div><label class="subtle text-xs" for="ps_epf">EPF deduction</label><input id="ps_epf" class="input" type="number"></div><div><label class="subtle text-xs" for="ps_ded">Other deductions</label><input id="ps_ded" class="input" type="number"></div><div><label class="subtle text-xs" for="ps_net">Net salary</label><input id="ps_net" class="input" type="number"></div><div class="col-span-2"><label class="subtle text-xs" for="ps_month">Month</label><input id="ps_month" class="input" type="month"></div></div><button class="btn primary w-full mt-3" onclick="savePaysheet()">Save paysheet</button><div id="paysheetCompare" class="subtle text-sm mt-3"></div></div></div><div class="card p-4 mt-3 paysheet-saved-card"><div class="paysheet-step-heading"><span>03</span><div><h3 class="font-bold mb-1">Saved monthly sheets</h3><p class="subtle text-xs">Compare saved figures with your app calculation</p></div></div><div class="overflow-x-auto"><table><thead><tr><th>Month</th><th>Net</th><th>App calculation</th><th>Difference</th><th></th></tr></thead><tbody id="paysheetRows"></tbody></table></div></div></section><section id="profile" class="tabview hidden profile-view">
+<section id="paysheet" class="tabview hidden paysheet-view"><div class="grid lg:grid-cols-2 gap-3 paysheet-workspace"><div class="card p-4 paysheet-capture-card"><div class="paysheet-step-heading"><span>01</span><div><h2 class="font-bold text-lg mb-1">Paysheet photo OCR</h2><p class="subtle text-xs">Capture your monthly paysheet</p></div></div><p class="subtle text-sm mb-3">Upload or capture a paysheet photo. Review OCR results before saving.</p><div class="grid grid-cols-2 gap-2 mt-2 paysheet-source-actions"><button type="button" class="btn" onclick="document.getElementById('paysheetGalleryFile').click()">🖼 Gallery / Files</button><button type="button" class="btn" onclick="document.getElementById('paysheetCameraFile').click()">📷 Camera</button></div><input id="paysheetGalleryFile" class="hidden" type="file" accept="image/*"><input id="paysheetCameraFile" class="hidden" type="file" accept="image/*" capture="environment"><p id="paysheetSelectedFile" class="subtle text-xs mt-2" role="status" aria-live="polite">No paysheet image selected.</p><div id="paysheetPreview" class="mt-2"></div><button id="scanPaysheetBtn" class="btn primary w-full mt-3" onclick="scanPaysheet()">Scan photo</button><p id="paysheetOcrStatus" class="subtle text-xs mt-2" role="status" aria-live="polite">English OCR runs locally on this device. Check every extracted value before saving.</p><label class="subtle text-xs mt-3 block" for="paysheetText">OCR text</label><textarea id="paysheetText" class="input mt-1" rows="6"></textarea></div><div class="card p-4 paysheet-verify-card"><div class="paysheet-step-heading"><span>02</span><div><h3 class="font-bold mb-1">Verify values</h3><p class="subtle text-xs">Check every amount before saving</p></div></div><div class="grid grid-cols-2 gap-2"><div><label class="subtle text-xs" for="ps_basic">Basic salary</label><input id="ps_basic" class="input" type="number"></div><div><label class="subtle text-xs" for="ps_cola">COLA</label><input id="ps_cola" class="input" type="number"></div><div><label class="subtle text-xs" for="ps_inc">Incentive</label><input id="ps_inc" class="input" type="number"></div><div><label class="subtle text-xs" for="ps_ot">OT pay</label><input id="ps_ot" class="input" type="number"></div><div><label class="subtle text-xs" for="ps_bata">Bata/allowance</label><input id="ps_bata" class="input" type="number"></div><div><label class="subtle text-xs" for="ps_epf">EPF deduction</label><input id="ps_epf" class="input" type="number"></div><div><label class="subtle text-xs" for="ps_ded">Total deductions</label><input id="ps_ded" class="input" type="number" min="0" step="0.01"></div><div><label class="subtle text-xs" for="ps_net">Net salary</label><input id="ps_net" class="input" type="number"></div><div class="col-span-2"><label class="subtle text-xs" for="ps_month">Month</label><input id="ps_month" class="input" type="month"></div></div><label class="flex items-start gap-2 subtle text-xs mt-3"><input id="paysheetConfirmReview" type="checkbox" class="mt-1"><span>I checked the OCR text and every amount against the original paysheet.</span></label><button class="btn primary w-full mt-3" onclick="savePaysheet()">Save paysheet</button><div id="paysheetCompare" class="subtle text-sm mt-3"></div></div></div><div class="card p-4 mt-3 paysheet-saved-card"><div class="paysheet-step-heading"><span>03</span><div><h3 class="font-bold mb-1">Saved monthly sheets</h3><p class="subtle text-xs">Compare saved figures with your app calculation</p></div></div><div class="overflow-x-auto"><table><thead><tr><th>Month</th><th>Net</th><th>App calculation</th><th>Difference</th><th></th></tr></thead><tbody id="paysheetRows"></tbody></table></div></div></section>
+<dialog id="paysheetViewDialog" class="paysheet-view-dialog" aria-labelledby="paysheetViewTitle">
+  <div class="paysheet-view-panel">
+    <div class="paysheet-view-header">
+      <div class="paysheet-view-heading">
+        <span class="paysheet-view-kicker">SALARY PRO · SAVED PAYSHEET</span>
+        <h2 id="paysheetViewTitle">Paysheet details</h2>
+        <p id="paysheetViewSubtitle" class="subtle text-xs">Monthly salary record</p>
+      </div>
+      <button class="paysheet-view-close" type="button" aria-label="Close paysheet details" onclick="document.getElementById('paysheetViewDialog').close()">×</button>
+    </div>
+    <div class="paysheet-view-net">
+      <div class="paysheet-view-net-label">NET TAKE-HOME</div>
+      <strong id="psViewNet">—</strong>
+      <div class="paysheet-view-net-meta">
+        <div><span>Gross pay</span><b id="psViewGross">—</b></div>
+        <div><span>Total deductions</span><b id="psViewDeductions">—</b></div>
+      </div>
+    </div>
+    <div class="paysheet-view-section-title">EARNINGS BREAKDOWN</div>
+    <div class="paysheet-view-grid">
+      <div class="paysheet-view-item"><span>Basic salary</span><b id="psViewBasic">—</b></div>
+      <div class="paysheet-view-item"><span>COLA</span><b id="psViewCola">—</b></div>
+      <div class="paysheet-view-item"><span>Incentive</span><b id="psViewIncentive">—</b></div>
+      <div class="paysheet-view-item"><span>OT pay</span><b id="psViewOt">—</b></div>
+      <div class="paysheet-view-item"><span>Bata / allowances</span><b id="psViewBata">—</b></div>
+    </div>
+    <div class="paysheet-view-section-title">DEDUCTIONS & COMPARISON</div>
+    <div class="paysheet-view-grid">
+      <div class="paysheet-view-item"><span>EPF deduction</span><b id="psViewEpf">—</b></div>
+      <div class="paysheet-view-item"><span>Total deductions</span><b id="psViewDeductionsDetail">—</b></div>
+      <div class="paysheet-view-item"><span>App calculated net</span><b id="psViewAppNet">—</b></div>
+      <div class="paysheet-view-item"><span>Difference (app − paysheet)</span><b id="psViewDifference">—</b></div>
+    </div>
+    <details class="paysheet-view-ocr">
+      <summary>Original OCR text</summary>
+      <pre id="psViewOcrText">No OCR text was saved with this record.</pre>
+    </details>
+    <div class="paysheet-view-footer">
+      <span class="subtle text-xs">Read-only saved record · Your saved salary data is unchanged.</span>
+      <button class="btn primary" type="button" onclick="document.getElementById('paysheetViewDialog').close()">Done</button>
+    </div>
+  </div>
+</dialog>
+<section id="profile" class="tabview hidden profile-view">
 <div class="card profile-hero-card p-4 md:p-6 mb-3"><div class="profile-hero-header flex items-center gap-3 mb-5"><div id="profileAvatar" class="w-16 h-16 rounded-2xl grid place-items-center text-xl font-extrabold bg-blue-500/20 text-blue-300 overflow-hidden flex-none">👤</div><div><h2 class="font-bold text-xl">Personal Details</h2><p class="subtle text-sm">ඔබගේ පුද්ගලික සහ රැකියා තොරතුරු මෙතැනින් ඇතුළත් කරන්න</p><div class="profile-photo-actions flex gap-2 mt-2"><button class="btn" style="padding:5px 10px;font-size:12px" onclick="document.getElementById('photoFile').click()">📷 Change photo</button><button class="btn" style="padding:5px 10px;font-size:12px" onclick="removePhoto()">Remove</button></div><input type="file" id="photoFile" accept="image/*" class="hidden" onchange="handlePhoto(event)"></div></div>
 <div class="profile-form-grid grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
 <div><label class="text-xs subtle" for="p_name">Full name / සම්පූර්ණ නම *</label><input class="input mt-1" id="p_name" placeholder="Your full name"></div>
@@ -2469,6 +2514,46 @@ body.light #profileGate .profile-gate-step{color:#2565bb}
 #railwayOTAdvisor a{color:var(--accent)}
 #railwayOTAdvisor input[type="checkbox"]{width:18px;height:18px;flex:none;accent-color:var(--accent)}
 @media(max-width:640px){#railwayOTAdvisor .railway-advisor-stats b{font-size:12px}}
+
+/* Saved paysheet read-only detail popup */
+.paysheet-view-dialog{
+ width:min(580px,calc(100vw - 24px));max-width:580px;max-height:min(88dvh,820px);
+ padding:0!important;overflow:hidden;border:1px solid var(--glass-edge)!important;
+ border-radius:27px!important;background:transparent!important;color:var(--txt);
+ box-shadow:0 28px 90px rgba(0,0,0,.48)!important;
+}
+.paysheet-view-dialog::backdrop{background:rgba(3,9,19,.72);backdrop-filter:blur(8px)}
+.paysheet-view-panel{
+ max-height:min(88dvh,820px);overflow-y:auto;overscroll-behavior:contain;
+ padding:clamp(15px,4vw,23px);
+ background:linear-gradient(155deg,rgba(28,43,65,.985),rgba(13,23,38,.99));
+}
+body.light .paysheet-view-panel{background:linear-gradient(155deg,#fff,#f3f7fc)}
+.paysheet-view-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:17px}
+.paysheet-view-heading{min-width:0}
+.paysheet-view-kicker{display:block;margin-bottom:6px;color:var(--accent);font-size:9px;font-weight:850;letter-spacing:.13em}
+.paysheet-view-heading h2{font-size:23px;font-weight:850;letter-spacing:-.045em;line-height:1.15}
+.paysheet-view-heading p{margin-top:5px}
+.paysheet-view-close{width:38px;height:38px;flex:none;border:1px solid var(--glass-edge);border-radius:13px;background:rgba(255,255,255,.07);font-size:25px;line-height:1}
+.paysheet-view-net{padding:18px;border:1px solid rgba(100,160,255,.25);border-radius:21px;background:linear-gradient(130deg,rgba(55,126,235,.19),rgba(50,193,160,.10));}
+.paysheet-view-net-label{font-size:9px;font-weight:850;letter-spacing:.12em;color:var(--muted)}
+.paysheet-view-net>strong{display:block;margin:5px 0 16px;font-size:clamp(25px,7vw,34px);font-weight:900;letter-spacing:-.045em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.paysheet-view-net-meta{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-top:12px;border-top:1px solid var(--glass-edge)}
+.paysheet-view-net-meta div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.paysheet-view-net-meta span,.paysheet-view-item span{font-size:10px;color:var(--muted)}
+.paysheet-view-net-meta b{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.paysheet-view-section-title{margin:17px 0 8px;font-size:9px;font-weight:850;letter-spacing:.12em;color:var(--muted)}
+.paysheet-view-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.paysheet-view-item{display:flex;flex-direction:column;justify-content:space-between;gap:8px;min-width:0;min-height:62px;padding:11px 12px;border:1px solid var(--glass-edge);border-radius:15px;background:rgba(255,255,255,.045)}
+body.light .paysheet-view-item{background:rgba(35,70,115,.035)}
+.paysheet-view-item b{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.paysheet-view-ocr{margin-top:14px;border:1px solid var(--glass-edge);border-radius:15px;background:rgba(255,255,255,.035)}
+.paysheet-view-ocr summary{padding:12px;font-size:11px;font-weight:750;cursor:pointer}
+.paysheet-view-ocr pre{max-height:190px;overflow:auto;margin:0 12px 12px;padding:10px;border-radius:10px;background:rgba(0,0,0,.15);font:10px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.paysheet-view-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:15px;padding-top:13px;border-top:1px solid var(--glass-edge)}
+.paysheet-view-footer .btn{min-width:84px}
+@media(max-width:390px){.paysheet-view-net{padding:15px}.paysheet-view-grid{gap:7px}.paysheet-view-item{padding:10px;min-height:58px}.paysheet-view-item b{font-size:12px}.paysheet-view-footer{align-items:flex-start;flex-direction:column}.paysheet-view-footer .btn{width:100%}}
+
 </style>
 
 <div class="app-footer subtle text-xs text-center pb-3">Salary Pro Ultimate V3.6.50 · Offline-ready app shell · FLAG_SECURE protects screenshots and Recent Apps previews on Android. AES-256-GCM Master Password vault available on supported devices.</div>
@@ -5752,7 +5837,308 @@ function renderCalendarSettings(){
 function setAutoSync(enabled){if(enabled&&!isCloudConsentAccepted()){renderCloudConsent();alert('Accept the Cloud Data Privacy & Consent notice first.');return}localStorage.setItem('salaryProAutoSync',enabled?'1':'0');const l=document.getElementById('autoSyncLabel');if(l)l.textContent=enabled?'On':'Off';if(enabled)queueCloudSync()}
 function renderSyncSettings(){const t=document.getElementById('autoSyncToggle'),enabled=isCloudConsentAccepted()&&localStorage.getItem('salaryProAutoSync')!=='0';if(t){t.checked=enabled;t.disabled=!isCloudConsentAccepted()}const l=document.getElementById('autoSyncLabel');if(l)l.textContent=enabled?'On':'Off';const last=document.getElementById('lastSyncLabel');if(last)last.textContent=localStorage.getItem('salaryProLastSyncAt')||'Never';const net=document.getElementById('syncNetworkStatus');if(net)net.textContent=navigator.onLine?'Online':'Offline';const p=document.getElementById('syncProgressBar');if(p)p.style.width='0%';renderCloudConsent()}
 window.addEventListener('online',()=>{const n=document.getElementById('syncNetworkStatus');if(n)n.textContent='Online'});window.addEventListener('offline',()=>{const n=document.getElementById('syncNetworkStatus');if(n)n.textContent='Offline'});
-let paysheetUrl='';document.getElementById('paysheetFile')?.addEventListener('change',e=>{const f=e.target.files?.[0];if(!f)return;if(paysheetUrl)URL.revokeObjectURL(paysheetUrl);paysheetUrl=URL.createObjectURL(f);document.getElementById('paysheetPreview').innerHTML=`<img src="${paysheetUrl}" style="max-height:230px;max-width:100%;border-radius:12px" alt="Paysheet preview">`});async function scanPaysheet(){const f=document.getElementById('paysheetFile').files?.[0];if(!f)return alert('Select a paysheet photo first');try{if(!window.Tesseract)await new Promise((ok,no)=>{let sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)});document.getElementById('paysheetText').value='Scanning…';let r=await Tesseract.recognize(f,'eng');let txt=r.data.text||'';document.getElementById('paysheetText').value=txt;extractPaysheetValues(txt);alert('OCR complete. Verify values before saving.')}catch(e){alert('OCR failed. Check internet and try again: '+e.message)}}function extractPaysheetValues(t){let lines=t.split(/\n/),rx={basic:/basic salary/i,cola:/cola|cost of living/i,inc:/incentive|bonus/i,ot:/overtime|\bot\b/i,bata:/bata|allowance/i,epf:/epf/i,ded:/advance|deduction/i,net:/net salary|net pay|take home/i};for(let k in rx){let ln=lines.find(x=>rx[k].test(x));if(ln){let nums=ln.match(/[0-9][0-9,]*(?:\.\d+)?/g);if(nums)document.getElementById('ps_'+k).value=Number(nums.at(-1).replace(/,/g,''))}}document.getElementById('ps_month').value=month()}async function savePaysheet(){let m=document.getElementById('ps_month').value;if(!validMonthString(m))return alert('Choose month');let v={};for(let k of ['basic','cola','inc','ot','bata','epf','ded','net']){let x=document.getElementById('ps_'+k).value;v[k]=x===''?null:Number(x);if(v[k]!==null&&(!Number.isFinite(v[k])||v[k]<0))return alert('Check '+k+' amount')}let prev=state.paysheets;state.paysheets=prev.filter(x=>x.month!==m).concat([{month:m,values:v,text:document.getElementById('paysheetText').value.slice(0,5000),savedAt:new Date().toISOString()}]);if(!await persistAndConfirm()){state.paysheets=prev;renderPaysheets();return}renderPaysheets();if(lang==='si'&&typeof applyLanguage==='function')applyLanguage();alert('Paysheet saved') }function renderPaysheets(){let tb=document.getElementById('paysheetRows');if(!tb)return;tb.innerHTML=(state.paysheets||[]).slice().sort((a,b)=>b.month.localeCompare(a.month)).map(x=>{let n=x.values?.net,app=calc(x.month).net;return `<tr><td>${x.month}</td><td>${n==null?'—':money(n)}</td><td>${money(app)}</td><td>${n==null?'—':money(app-n)}</td><td><button class="btn" onclick="viewPaysheet('${x.month}')">View</button><button class="btn" onclick="removePaysheet('${x.month}')">Delete</button></td></tr>`}).join('')||'<tr><td colspan="5">No saved paysheets</td></tr>';let chosen=state.paysheets.find(x=>x.month===month());document.getElementById('paysheetCompare').textContent=chosen?`For ${chosen.month}: App net ${money(calc(chosen.month).net)} vs paysheet net ${chosen.values.net==null?'not entered':money(chosen.values.net)}.`:'No paysheet saved for selected month.'}function viewPaysheet(m){let x=state.paysheets.find(a=>a.month===m);if(!x)return;document.getElementById('ps_month').value=m;for(let k of ['basic','cola','inc','ot','bata','epf','ded','net'])document.getElementById('ps_'+k).value=x.values[k]??'';document.getElementById('paysheetText').value=x.text||''}async function removePaysheet(m){if(!confirm('Delete '+m+' paysheet?'))return;let prev=state.paysheets;state.paysheets=prev.filter(x=>x.month!==m);if(!await persistAndConfirm()){state.paysheets=prev;renderPaysheets();return}renderPaysheets()}
+let paysheetSelectedFile=null,paysheetSelectedImageData='',paysheetSelectedImagePromise=null,paysheetUrl='',paysheetOcrScriptPromise=null,paysheetOcrWorkerPromise=null,paysheetOcrWorker=null,paysheetLastParse=null;
+function readPaysheetImageAsDataUrl(file){
+ return new Promise((resolve,reject)=>{
+  const reader=new FileReader();
+  reader.onload=()=>{
+   const dataUrl=reader.result;
+   if(typeof dataUrl!=='string'||!/^data:image\/[a-z0-9.+-]+;base64,/i.test(dataUrl)){
+    reject(new Error('The selected file could not be converted to an image data URL.'));
+    return;
+   }
+   resolve(dataUrl);
+  };
+  reader.onerror=()=>reject(new Error('The selected image could not be read in the app (FileReader code '+(reader.error?.code??'unknown')+').'));
+  reader.onabort=()=>reject(new Error('Reading the selected image was cancelled.'));
+  reader.readAsDataURL(file);
+ });
+}
+function handlePaysheetFileSelection(event){
+ const input=event?.target,file=input?.files?.[0];
+ if(!file)return;
+ if(!file.type||!file.type.startsWith('image/')){
+  alert('Please choose an image file for paysheet OCR.');
+  if(input)input.value='';
+  return;
+ }
+ paysheetSelectedFile=file;
+ paysheetSelectedImageData='';
+ const selectionPromise=readPaysheetImageAsDataUrl(file);
+ paysheetSelectedImagePromise=selectionPromise.then(dataUrl=>{
+  if(paysheetSelectedFile===file){
+   paysheetSelectedImageData=dataUrl;
+   if(input)input.value='';
+   setPaysheetOcrStatus('Photo ready for offline OCR. Tap Scan photo.');
+  }
+  return dataUrl;
+ }).catch(error=>{
+  if(paysheetSelectedFile===file){
+   paysheetSelectedImageData='';
+   if(input)input.value='';
+   setPaysheetOcrStatus('Photo preparation failed: '+(error?.message||String(error)));
+  }
+  throw error;
+ });
+ paysheetSelectedImagePromise.catch(()=>{});
+ if(paysheetUrl)URL.revokeObjectURL(paysheetUrl);
+ paysheetUrl=URL.createObjectURL(file);
+ const preview=document.getElementById('paysheetPreview');
+ if(preview)preview.innerHTML='<img src="'+paysheetUrl+'" style="max-height:230px;max-width:100%;border-radius:12px" alt="Paysheet preview">';
+ const selected=document.getElementById('paysheetSelectedFile');
+ if(selected)selected.textContent=file.name||'Paysheet image selected';
+ // Keep the picker value until the page-thread FileReader finishes, then clear it.
+ // The resulting data URL avoids FileReader-on-File inside Android's OCR Worker.
+ setPaysheetOcrStatus('Preparing photo for offline OCR…');
+}
+document.getElementById('paysheetGalleryFile')?.addEventListener('change',handlePaysheetFileSelection);
+document.getElementById('paysheetCameraFile')?.addEventListener('change',handlePaysheetFileSelection);
+function setPaysheetOcrStatus(message){const node=document.getElementById('paysheetOcrStatus');if(node)node.textContent=message}
+function loadPaysheetOcrRuntime(){
+ if(window.Tesseract?.createWorker)return Promise.resolve();
+ if(!paysheetOcrScriptPromise){
+  paysheetOcrScriptPromise=new Promise((resolve,reject)=>{
+   const script=document.createElement('script');
+   script.src=new URL('./ocr/tesseract.min.js',document.baseURI).href;
+   script.async=true;
+   script.onload=()=>window.Tesseract?.createWorker?resolve():reject(new Error('Local OCR library did not initialize.'));
+   script.onerror=()=>reject(new Error('Local OCR library could not be loaded from this app build.'));
+   document.head.appendChild(script);
+  }).catch(error=>{paysheetOcrScriptPromise=null;throw error});
+ }
+ return paysheetOcrScriptPromise;
+}
+async function getPaysheetOcrWorker(){
+ if(paysheetOcrWorker)return paysheetOcrWorker;
+ if(!paysheetOcrWorkerPromise){
+  paysheetOcrWorkerPromise=(async()=>{
+   await loadPaysheetOcrRuntime();
+   // OEM 1 is LSTM_ONLY. Android's APK packager strips ".gz" and stores the
+   // inflated model as eng.traineddata; browser hosting keeps eng.traineddata.gz.
+   const androidApk=isNativeSalaryProAndroid();
+   let rejectWorkerFailure;
+   const workerFailure=new Promise((_,reject)=>{rejectWorkerFailure=reject;});
+   const workerStart=window.Tesseract.createWorker('eng',1,{
+    workerPath:new URL('./ocr/worker.min.js',document.baseURI).href,
+    corePath:new URL('./ocr/core',document.baseURI).href,
+    langPath:new URL('./ocr/lang',document.baseURI).href,
+    workerBlobURL:false,
+    gzip:!androidApk,
+    cacheMethod:'none',
+    logger:message=>{
+     const percent=typeof message.progress==='number'?' '+Math.round(message.progress*100)+'%':'';
+     setPaysheetOcrStatus((message.status||'Preparing on-device OCR')+percent);
+    },
+    errorHandler:error=>{
+     const reason=error?.message||String(error);
+     setPaysheetOcrStatus('OCR worker error: '+reason);
+     rejectWorkerFailure(new Error(reason));
+    }
+   });
+   const worker=await Promise.race([workerStart,workerFailure]);
+   if(typeof worker.setParameters==='function'){
+    await worker.setParameters({
+     tessedit_pageseg_mode:'6',
+     preserve_interword_spaces:'1',
+     user_defined_dpi:'300'
+    });
+   }
+   return worker;
+  })();
+ }
+ try{
+  paysheetOcrWorker=await paysheetOcrWorkerPromise;
+  return paysheetOcrWorker;
+ }catch(error){
+  paysheetOcrWorkerPromise=null;
+  throw error;
+ }
+}
+async function scanPaysheet(){
+ const file=paysheetSelectedFile;
+ if(!file)return alert('Choose a paysheet image from Gallery / Files or take a photo first.');
+ const button=document.getElementById('scanPaysheetBtn');
+ if(button)button.disabled=true;
+ document.getElementById('paysheetText').value='Scanning…';
+ setPaysheetOcrStatus('Preparing selected image…');
+ try{
+  // Send a base64 data URL to Tesseract. This avoids FileReader failures for
+  // Android Photo Picker content URIs inside the Web Worker (FileReader Code=0).
+  const imageData=paysheetSelectedImageData||(paysheetSelectedImagePromise?await paysheetSelectedImagePromise:null);
+  if(typeof imageData!=='string'||!/^data:image\/[a-z0-9.+-]+;base64,/i.test(imageData)){
+   throw new Error('The selected paysheet image is not ready for OCR. Please choose it again.');
+  }
+  const worker=await getPaysheetOcrWorker();
+  setPaysheetOcrStatus('Recognizing image on this device…');
+  const preparedImageData=await preprocessPaysheetImageForOcr(imageData);
+  const result=await worker.recognize(preparedImageData);
+  const text=result?.data?.text||'';
+  document.getElementById('paysheetText').value=text;
+  const parsed=extractPaysheetValues(text);
+  const derivedNotes=[];
+  if(parsed.colaCorrected)derivedNotes.push('C.O.L. needed an OCR label / number correction. Check this amount against the original paysheet.');
+  else if(parsed.colaInferred)derivedNotes.push('C.O.L. was identified from its position between Language and Incentive. Check this amount against the original paysheet.');
+  if(parsed.otDerived)derivedNotes.push('OT was calculated from Gross Pay minus the other earnings.');
+  if(parsed.dedDerived)derivedNotes.push('Total deductions were calculated from Gross Pay minus Net Pay.');
+  setPaysheetOcrStatus(derivedNotes.length
+   ?'OCR complete. '+derivedNotes.join(' ')+' Verify these calculated values and every other amount.'
+   :'OCR complete. Verify every amount before saving.');
+  alert(derivedNotes.length
+   ?'OCR complete. Some totals were calculated from the paysheet arithmetic. Verify all amounts before saving.'
+   :'OCR complete. Verify values before saving.');
+ }catch(error){
+  if(paysheetOcrWorker){try{await paysheetOcrWorker.terminate()}catch{}}
+  paysheetOcrWorker=null;
+  paysheetOcrWorkerPromise=null;
+  const reason=error?.message||String(error);
+  setPaysheetOcrStatus('Offline OCR failed: '+reason);
+  alert('OCR failed on this device: '+reason);
+ }finally{
+  if(button)button.disabled=false;
+ }
+}async function preprocessPaysheetImageForOcr(dataUrl){
+ return new Promise(resolve=>{
+  const image=new Image();
+  image.onload=()=>{
+   try{
+    const sourceMax=Math.max(image.naturalWidth||image.width,image.naturalHeight||image.height);
+    if(!sourceMax){resolve(dataUrl);return}
+    // Preserve detail in small phone photos, then use local contrast-limited
+    // adaptive histogram equalization (CLAHE-style) for faint dot-matrix print.
+    const targetMax=2200;
+    const scale=Math.min(3,targetMax/sourceMax);
+    const canvas=document.createElement('canvas');
+    canvas.width=Math.max(1,Math.round(image.width*scale));
+    canvas.height=Math.max(1,Math.round(image.height*scale));
+    const context=canvas.getContext('2d',{willReadFrequently:true});
+    if(!context){resolve(dataUrl);return}
+    context.imageSmoothingEnabled=true;
+    context.imageSmoothingQuality='high';
+    context.drawImage(image,0,0,canvas.width,canvas.height);
+    const frame=context.getImageData(0,0,canvas.width,canvas.height);
+    const pixels=frame.data;
+    const grayAt=i=>Math.max(0,Math.min(255,Math.round(
+     pixels[i]*0.299+pixels[i+1]*0.587+pixels[i+2]*0.114
+    )));
+    const tileColumns=8,tileRows=8;
+    const tileWidth=Math.ceil(canvas.width/tileColumns);
+    const tileHeight=Math.ceil(canvas.height/tileRows);
+    const maps=new Array(tileColumns*tileRows);
+    for(let ty=0;ty<tileRows;ty++){
+     const y0=ty*tileHeight,y1=Math.min(canvas.height,y0+tileHeight);
+     if(y0>=y1)continue;
+     for(let tx=0;tx<tileColumns;tx++){
+      const x0=tx*tileWidth,x1=Math.min(canvas.width,x0+tileWidth);
+      if(x0>=x1)continue;
+      const histogram=new Uint32Array(256);
+      for(let y=y0;y<y1;y++){
+       for(let x=x0;x<x1;x++)histogram[grayAt((y*canvas.width+x)*4)]++;
+      }
+      const tilePixels=(x1-x0)*(y1-y0);
+      const clipLimit=Math.max(1,Math.floor(tilePixels/256*2.0));
+      let excess=0;
+      for(let i=0;i<256;i++){
+       if(histogram[i]>clipLimit){excess+=histogram[i]-clipLimit;histogram[i]=clipLimit;}
+      }
+      const share=Math.floor(excess/256),remainder=excess-share*256;
+      if(share)for(let i=0;i<256;i++)histogram[i]+=share;
+      for(let i=0;i<remainder;i++)histogram[i]++;
+      const lut=new Uint8Array(256);
+      let cumulative=0,firstNonZero=-1;
+      for(let i=0;i<256;i++){
+       cumulative+=histogram[i];
+       if(firstNonZero<0&&histogram[i]>0)firstNonZero=cumulative;
+       const denominator=Math.max(1,tilePixels-(firstNonZero<0?0:firstNonZero));
+       lut[i]=Math.max(0,Math.min(255,Math.round((cumulative-(firstNonZero<0?0:firstNonZero))*255/denominator)));
+      }
+      maps[ty*tileColumns+tx]=lut;
+     }
+    }
+    for(let y=0;y<canvas.height;y++){
+     const ty=Math.min(tileRows-1,Math.floor(y/tileHeight));
+     for(let x=0;x<canvas.width;x++){
+      const tx=Math.min(tileColumns-1,Math.floor(x/tileWidth));
+      const i=(y*canvas.width+x)*4;
+      const lut=maps[ty*tileColumns+tx];
+      const equalized=lut?lut[grayAt(i)]:grayAt(i);
+      const enhanced=Math.max(0,Math.min(255,(equalized-128)*1.08+128));
+      pixels[i]=pixels[i+1]=pixels[i+2]=enhanced;
+     }
+    }
+    context.putImageData(frame,0,0);
+    resolve(canvas.toDataURL('image/png'));
+   }catch(_){resolve(dataUrl)}
+  };
+  image.onerror=()=>resolve(dataUrl);
+  image.src=dataUrl;
+ });
+}
+function extractPaysheetValues(text){
+ if(!window.SalaryPaysheetParser?.parse)throw new Error('Local paysheet parser is not available.');
+ const parsed=window.SalaryPaysheetParser.parse(text);
+ paysheetLastParse=parsed;
+ for(const key of ['basic','cola','inc','ot','bata','epf','ded','net']){
+  const field=document.getElementById('ps_'+key);
+  if(field)field.value=parsed[key]===null?'':String(parsed[key]);
+ }
+ const monthField=document.getElementById('ps_month');
+ if(monthField)monthField.value=parsed.month||'';
+ return parsed;
+}
+async function savePaysheet(){
+ const m=document.getElementById('ps_month').value;
+ if(!validMonthString(m))return alert('Choose the paysheet month. OCR could not confirm it automatically.');
+ const review=document.getElementById('paysheetConfirmReview');
+ if(!review?.checked)return alert('Please confirm that you checked every amount against the paysheet before saving.');
+ const values={};
+ for(const key of ['basic','cola','inc','ot','bata','epf','ded','net']){
+  const raw=document.getElementById('ps_'+key).value.trim();
+  values[key]=raw===''?null:Number(raw);
+  if(values[key]!==null&&(!Number.isFinite(values[key])||values[key]<0))return alert('Check the '+key+' amount.');
+ }
+ const requiredEarnings=['basic','cola','inc','ot','bata'];
+ const missingEarnings=requiredEarnings.filter(key=>values[key]===null);
+ if(missingEarnings.length)return alert(
+  'Complete these earnings fields before saving: '+missingEarnings.join(', ')+
+  '. Enter 0 only when that item is not printed on the paysheet.'
+ );
+ if(values.net===null)return alert('Net salary is missing. Read N.I.PAY / Net Pay from the paysheet and enter it manually before saving.');
+ const text=document.getElementById('paysheetText').value.trim();
+ const validationText=window.SalaryPaysheetParser.parse(text);
+ if(validationText.gross===null)return alert('Gross Pay / From Pay could not be verified by OCR. Check the OCR text and scan a clearer full paysheet photo.');
+ const earningsTotal=requiredEarnings.reduce((sum,key)=>sum+values[key],0);
+ const tolerance=0.02;
+ if(Math.abs(earningsTotal-validationText.gross)>tolerance)return alert(
+  'The earnings do not balance. Basic + COLA + Incentive + OT + Bata/allowances = '+
+  earningsTotal.toFixed(2)+', but From Pay = '+validationText.gross.toFixed(2)+
+  '. Correct the fields against the paysheet before saving.'
+ );
+ if(values.ded===null)return alert('Total deductions are missing. Read Tot.Ded. from the paysheet before saving.');
+ const expectedNet=validationText.gross-values.ded;
+ if(Math.abs(expectedNet-values.net)>tolerance)return alert(
+  'The totals do not balance. From Pay minus Total deductions = '+
+  expectedNet.toFixed(2)+', but Net salary entered = '+values.net.toFixed(2)+
+  '. Correct the fields before saving. The app will not store an unreconciled paysheet.'
+ );
+ const record={
+  month:m,values,
+  gross:validationText.gross,
+  text:text.slice(0,5000),
+  savedAt:new Date().toISOString(),
+  userConfirmedAmounts:true
+ };
+ const previous=state.paysheets;
+ state.paysheets=previous.filter(item=>item.month!==m).concat([record]);
+ if(!await persistAndConfirm()){
+  state.paysheets=previous;
+  renderPaysheets();
+  return;
+ }
+ review.checked=false;
+ renderPaysheets();
+ if(lang==='si'&&typeof applyLanguage==='function')applyLanguage();
+ alert('Paysheet saved. The figures you confirmed are stored for comparison only.');
+}function renderPaysheets(){let tb=document.getElementById('paysheetRows');if(!tb)return;tb.innerHTML=(state.paysheets||[]).slice().sort((a,b)=>b.month.localeCompare(a.month)).map(x=>{let n=x.values?.net,app=calc(x.month).net;return `<tr><td>${x.month}</td><td>${n==null?'—':money(n)}</td><td>${money(app)}</td><td>${n==null?'—':money(app-n)}</td><td><button class="btn" onclick="viewPaysheet('${x.month}')">View</button><button class="btn" onclick="removePaysheet('${x.month}')">Delete</button></td></tr>`}).join('')||'<tr><td colspan="5">No saved paysheets</td></tr>';let chosen=state.paysheets.find(x=>x.month===month());document.getElementById('paysheetCompare').textContent=chosen?`For ${chosen.month}: App net ${money(calc(chosen.month).net)} vs paysheet net ${chosen.values.net==null?'not entered':money(chosen.values.net)}.`:'No paysheet saved for selected month.'}function viewPaysheet(m){const record=(state.paysheets||[]).find(item=>item.month===m);if(!record){alert('Saved paysheet not found.');return false;}const values=record.values||{};const amount=value=>{if(value===null||value===undefined||value===''||!Number.isFinite(Number(value)))return '—';return 'Rs. '+Number(value).toLocaleString('en-LK',{minimumFractionDigits:2,maximumFractionDigits:2});};const set=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};const earnings=['basic','cola','inc','ot','bata'].reduce((sum,key)=>sum+(Number(values[key])||0),0);const gross=record.gross??earnings;let appNet=null;try{appNet=calc(record.month).net;}catch{}const difference=appNet===null||values.net===null||values.net===undefined?null:Number(appNet)-Number(values.net);set('paysheetViewTitle','Paysheet details');set('paysheetViewSubtitle',record.month);set('psViewNet',amount(values.net));set('psViewGross',amount(gross));set('psViewDeductions',amount(values.ded));set('psViewBasic',amount(values.basic));set('psViewCola',amount(values.cola));set('psViewIncentive',amount(values.inc));set('psViewOt',amount(values.ot));set('psViewBata',amount(values.bata));set('psViewEpf',amount(values.epf));set('psViewDeductionsDetail',amount(values.ded));set('psViewAppNet',amount(appNet));set('psViewDifference',difference===null?'—':amount(difference));set('psViewOcrText',record.text||'No OCR text was saved with this record.');const dialog=document.getElementById('paysheetViewDialog');if(!dialog||typeof dialog.showModal!=='function'){alert('Paysheet details popup is unavailable in this app version.');return false;}dialog.showModal();return true;}async function removePaysheet(m){if(!confirm('Delete '+m+' paysheet?'))return;let prev=state.paysheets;state.paysheets=prev.filter(x=>x.month!==m);if(!await persistAndConfirm()){state.paysheets=prev;renderPaysheets();return}renderPaysheets()}
 // V3 live local clock/date; display only, uses device local timezone.
 function updateLiveClock(){const now=new Date(),clock=document.getElementById('liveClock'),date=document.getElementById('liveDate');if(!clock||!date)return;clock.textContent=new Intl.DateTimeFormat(window.SalaryProI18n?.locale?.()||(lang==='si'?'si-LK':'en-LK'),{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true}).format(now);date.textContent=new Intl.DateTimeFormat(window.SalaryProI18n?.locale?.()||(lang==='si'?'si-LK':'en-LK'),{weekday:'short',year:'numeric',month:'short',day:'numeric'}).format(now)}
 function clearSensitiveDialogFields(){
