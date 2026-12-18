@@ -16,7 +16,9 @@
     "build:offline-ocr-assets": "node scripts/build-offline-ocr-assets.js",
     "test:offline-ocr-assets": "node scripts/test-offline-ocr-assets.js",
     "build:offline-onnx-assets": "node scripts/build-offline-onnx-assets.js && esbuild src/sally-onnx-runtime.js --bundle --format=iife --platform=browser --target=es2020 --outfile=www/sally-onnx-runtime.js",
-    "test:offline-onnx-runtime": "node scripts/test-offline-onnx-runtime.js"
+    "test:offline-onnx-runtime": "node scripts/test-offline-onnx-runtime.js",
+    "build:sally-e5-runtime": "esbuild src/sally-e5-runtime.js --bundle --format=iife --platform=browser --target=es2022 --outfile=www/sally-e5-runtime.js",
+    "test:sally-e5-model": "node scripts/test-sally-e5-model.js"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",
@@ -41,9 +43,15 @@
     "tailwindcss": "3.4.17",
     "@tesseract.js-data/eng": "1.0.0",
     "tesseract.js": "5.1.1",
-    "onnxruntime-web": "1.31.1"
+    "onnxruntime-web": "1.31.1",
+    "@huggingface/transformers": "4.3.2",
+    "onnxruntime-node": "1.31.1"
   },
   "overrides": {
-    "@grpc/grpc-js": "^1.14.7"
+    "@grpc/grpc-js": "^1.14.7",
+    "@huggingface/transformers": {
+      "onnxruntime-web": "$onnxruntime-web",
+      "onnxruntime-node": "$onnxruntime-node"
+    }
   }
 }
