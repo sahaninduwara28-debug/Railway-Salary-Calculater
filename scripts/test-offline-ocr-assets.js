@@ -229,6 +229,60 @@ assert.equal(observedFields.bata, 850, 'The real-slip parser result must populat
 assert.equal(extractionFields.ps_ded.value, '31377.83', 'The real-slip parser result must populate the corrected deduction field.');
 assert.equal(extractionFields.ps_net.value, '87914.6', 'The real-slip parser result must populate the net salary field.');
 
+
+const viewStart = html.indexOf('function viewPaysheet(m){');
+const viewEnd = html.indexOf('async function removePaysheet', viewStart);
+assert.ok(viewStart >= 0 && viewEnd > viewStart,
+  'Saved paysheet View action must be present and testable.');
+const viewFields = Object.create(null);
+let viewScrollCalled = false;
+let viewFocusCalled = false;
+const savedViewRecord = {
+  month: '2026-10',
+  values: { basic: 48898, cola: 17800, inc: 3487.5, ot: 48256.93, bata: 850, epf: null, ded: 31377.83, net: 87914.6 },
+  text: 'Original recognized paysheet text'
+};
+const viewSandbox = vm.createContext({
+  state: { paysheets: [savedViewRecord] },
+  document: {
+    getElementById(id) {
+      if (!viewFields[id]) {
+        viewFields[id] = { value: '', checked: true, textContent: '' };
+        if (id === 'paysheetVerifyCard') {
+          viewFields[id].scrollIntoView = options => {
+            viewScrollCalled = options?.behavior === 'smooth' && options?.block === 'start';
+          };
+        }
+        if (id === 'ps_basic') {
+          viewFields[id].focus = options => {
+            viewFocusCalled = options?.preventScroll === true;
+          };
+        }
+      }
+      return viewFields[id];
+    }
+  },
+  alert() {}
+});
+vm.runInContext(html.slice(viewStart, viewEnd), viewSandbox);
+assert.equal(vm.runInContext("viewPaysheet('2026-10')", viewSandbox), true,
+  'View must load the selected saved paysheet.');
+assert.equal(viewFields.ps_month.value, '2026-10', 'View must restore the saved month.');
+assert.equal(viewFields.ps_basic.value, 48898, 'View must restore Basic salary.');
+assert.equal(viewFields.ps_cola.value, 17800, 'View must restore COLA.');
+assert.equal(viewFields.ps_inc.value, 3487.5, 'View must restore Incentive.');
+assert.equal(viewFields.ps_ot.value, 48256.93, 'View must restore OT pay.');
+assert.equal(viewFields.ps_bata.value, 850, 'View must restore allowance.');
+assert.equal(viewFields.ps_ded.value, 31377.83, 'View must restore total deductions.');
+assert.equal(viewFields.ps_net.value, 87914.6, 'View must restore Net salary.');
+assert.equal(viewFields.paysheetText.value, 'Original recognized paysheet text', 'View must restore OCR text.');
+assert.equal(viewFields.paysheetConfirmReview.checked, false, 'View must require a fresh review confirmation before another save.');
+assert.ok(viewFields.paysheetOcrStatus.textContent.includes('2026-10'), 'View must tell the user which saved month was loaded.');
+assert.equal(viewScrollCalled, true, 'View must automatically scroll to the verification form.');
+assert.equal(viewFocusCalled, true, 'View must focus the first salary field after loading.');
+assert.equal(vm.runInContext("viewPaysheet('2026-11')", viewSandbox), false,
+  'View must safely handle a missing saved month.');
+
 const incomplete = parser.parse('EARNINGS\nOT Hrs 45.50\nDEDUCTIONS\nW & OP 3,411.84');
 assert.equal(incomplete.basic, null, 'Missing salary rows must remain null.');
 assert.equal(incomplete.net, null, 'Missing Net Pay must remain null.');
