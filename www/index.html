@@ -5752,7 +5752,58 @@ function renderCalendarSettings(){
 function setAutoSync(enabled){if(enabled&&!isCloudConsentAccepted()){renderCloudConsent();alert('Accept the Cloud Data Privacy & Consent notice first.');return}localStorage.setItem('salaryProAutoSync',enabled?'1':'0');const l=document.getElementById('autoSyncLabel');if(l)l.textContent=enabled?'On':'Off';if(enabled)queueCloudSync()}
 function renderSyncSettings(){const t=document.getElementById('autoSyncToggle'),enabled=isCloudConsentAccepted()&&localStorage.getItem('salaryProAutoSync')!=='0';if(t){t.checked=enabled;t.disabled=!isCloudConsentAccepted()}const l=document.getElementById('autoSyncLabel');if(l)l.textContent=enabled?'On':'Off';const last=document.getElementById('lastSyncLabel');if(last)last.textContent=localStorage.getItem('salaryProLastSyncAt')||'Never';const net=document.getElementById('syncNetworkStatus');if(net)net.textContent=navigator.onLine?'Online':'Offline';const p=document.getElementById('syncProgressBar');if(p)p.style.width='0%';renderCloudConsent()}
 window.addEventListener('online',()=>{const n=document.getElementById('syncNetworkStatus');if(n)n.textContent='Online'});window.addEventListener('offline',()=>{const n=document.getElementById('syncNetworkStatus');if(n)n.textContent='Offline'});
-let paysheetSelectedFile=null,paysheetUrl='',paysheetOcrScriptPromise=null,paysheetOcrWorkerPromise=null,paysheetOcrWorker=null;function handlePaysheetFileSelection(event){const input=event?.target,file=input?.files?.[0];if(!file)return;if(!file.type||!file.type.startsWith('image/')){alert('Please choose an image file for paysheet OCR.');if(input)input.value='';return}paysheetSelectedFile=file;if(paysheetUrl)URL.revokeObjectURL(paysheetUrl);paysheetUrl=URL.createObjectURL(file);const preview=document.getElementById('paysheetPreview');if(preview)preview.innerHTML='<img src="'+paysheetUrl+'" style="max-height:230px;max-width:100%;border-radius:12px" alt="Paysheet preview">';const selected=document.getElementById('paysheetSelectedFile');if(selected)selected.textContent=file.name||'Paysheet image selected';if(input)input.value='';setPaysheetOcrStatus('Photo selected. Tap Scan photo to run offline OCR.')}document.getElementById('paysheetGalleryFile')?.addEventListener('change',handlePaysheetFileSelection);document.getElementById('paysheetCameraFile')?.addEventListener('change',handlePaysheetFileSelection);function setPaysheetOcrStatus(message){const node=document.getElementById('paysheetOcrStatus');if(node)node.textContent=message}
+let paysheetSelectedFile=null,paysheetSelectedImageData='',paysheetSelectedImagePromise=null,paysheetUrl='',paysheetOcrScriptPromise=null,paysheetOcrWorkerPromise=null,paysheetOcrWorker=null;
+function readPaysheetImageAsDataUrl(file){
+ return new Promise((resolve,reject)=>{
+  const reader=new FileReader();
+  reader.onload=()=>{
+   const dataUrl=reader.result;
+   if(typeof dataUrl!=='string'||!/^data:image\/[a-z0-9.+-]+;base64,/i.test(dataUrl)){
+    reject(new Error('The selected file could not be converted to an image data URL.'));
+    return;
+   }
+   resolve(dataUrl);
+  };
+  reader.onerror=()=>reject(new Error('The selected image could not be read in the app (FileReader code '+(reader.error?.code??'unknown')+').'));
+  reader.onabort=()=>reject(new Error('Reading the selected image was cancelled.'));
+  reader.readAsDataURL(file);
+ });
+}
+function handlePaysheetFileSelection(event){
+ const input=event?.target,file=input?.files?.[0];
+ if(!file)return;
+ if(!file.type||!file.type.startsWith('image/')){
+  alert('Please choose an image file for paysheet OCR.');
+  if(input)input.value='';
+  return;
+ }
+ paysheetSelectedFile=file;
+ paysheetSelectedImageData='';
+ const selectionPromise=readPaysheetImageAsDataUrl(file);
+ paysheetSelectedImagePromise=selectionPromise.then(dataUrl=>{
+  if(paysheetSelectedFile===file)paysheetSelectedImageData=dataUrl;
+  return dataUrl;
+ });
+ paysheetSelectedImagePromise.catch(error=>{
+  if(paysheetSelectedFile===file){
+   paysheetSelectedImageData='';
+   setPaysheetOcrStatus('Photo preparation failed: '+(error?.message||String(error)));
+  }
+ });
+ if(paysheetUrl)URL.revokeObjectURL(paysheetUrl);
+ paysheetUrl=URL.createObjectURL(file);
+ const preview=document.getElementById('paysheetPreview');
+ if(preview)preview.innerHTML='<img src="'+paysheetUrl+'" style="max-height:230px;max-width:100%;border-radius:12px" alt="Paysheet preview">';
+ const selected=document.getElementById('paysheetSelectedFile');
+ if(selected)selected.textContent=file.name||'Paysheet image selected';
+ // Start reading the native picker File before clearing the input. The data URL is
+ // retained in the page thread, avoiding FileReader-on-File inside Android's OCR Worker.
+ if(input)input.value='';
+ setPaysheetOcrStatus('Preparing photo for offline OCR…');
+}
+document.getElementById('paysheetGalleryFile')?.addEventListener('change',handlePaysheetFileSelection);
+document.getElementById('paysheetCameraFile')?.addEventListener('change',handlePaysheetFileSelection);
+function setPaysheetOcrStatus(message){const node=document.getElementById('paysheetOcrStatus');if(node)node.textContent=message}
 function loadPaysheetOcrRuntime(){
  if(window.Tesseract?.createWorker)return Promise.resolve();
  if(!paysheetOcrScriptPromise){
@@ -5811,11 +5862,17 @@ async function scanPaysheet(){
  const button=document.getElementById('scanPaysheetBtn');
  if(button)button.disabled=true;
  document.getElementById('paysheetText').value='Scanning…';
- setPaysheetOcrStatus('Loading local English OCR engine…');
+ setPaysheetOcrStatus('Preparing selected image…');
  try{
+  // Send a base64 data URL to Tesseract. This avoids FileReader failures for
+  // Android Photo Picker content URIs inside the Web Worker (FileReader Code=0).
+  const imageData=paysheetSelectedImageData||(paysheetSelectedImagePromise?await paysheetSelectedImagePromise:null);
+  if(typeof imageData!=='string'||!/^data:image\/[a-z0-9.+-]+;base64,/i.test(imageData)){
+   throw new Error('The selected paysheet image is not ready for OCR. Please choose it again.');
+  }
   const worker=await getPaysheetOcrWorker();
   setPaysheetOcrStatus('Recognizing image on this device…');
-  const result=await worker.recognize(file);
+  const result=await worker.recognize(imageData);
   const text=result?.data?.text||'';
   document.getElementById('paysheetText').value=text;
   extractPaysheetValues(text);
