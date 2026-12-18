@@ -10,6 +10,24 @@ test.beforeEach(async ({ page }) => {
     localStorage.setItem('salaryProTheme', 'dark');
     localStorage.setItem('salaryProHaptics', '0');
     localStorage.setItem('salaryProAutoSync', '0');
+    localStorage.setItem('salaryProVaultEnabled', '0');
+    localStorage.setItem('salaryProOnboardingFlowV2', '1');
+    localStorage.setItem('salaryProOnboardingV1', '1');
+    // Synthetic-only profile prevents the real first-run profile gate from
+    // obscuring the navigation controls under test.
+    localStorage.setItem('salaryProUltimate', JSON.stringify({
+      entries: [],
+      history: [],
+      profile: {
+        name: 'Synthetic Test User',
+        nic: '200101012345',
+        dob: '2001-01-01',
+        gender: 'Male',
+        phone: '0712345678',
+        employeeId: 'TEST-0001',
+        photo: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/A1cAAAAASUVORK5CYII='
+      }
+    }));
   });
   await page.route('https://www.gstatic.com/**', route => route.abort());
   await page.goto('/');
