@@ -2,6 +2,7 @@
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const vm = require('node:vm');
 const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
@@ -109,6 +110,44 @@ const railwayPaysheetFixture = [
   'PrevBal, Fest Adv. Instlm, Intrst 5625.00 1875.00 0.00'
 ].join('\n');
 const parsed = parser.parse(railwayPaysheetFixture);
+const extractorDeclarations = html.match(/function\\s+extractPaysheetValues\\s*\\(/g) || [];
+assert.equal(extractorDeclarations.length, 1,
+  'The app must define exactly one paysheet extractor; later duplicate declarations can override the tested implementation.');
+assert.ok(!/\\bparsePaysheetText\\s*\\(/.test(html),
+  'The app must not call the removed/undefined parsePaysheetText function.');
+
+// Execute the exact browser extractor source with a lightweight DOM. This
+// catches runtime errors that parser-only unit tests cannot detect.
+const extractorStart = html.indexOf('function extractPaysheetValues(text){');
+const extractorEnd = html.indexOf('\\nasync function savePaysheet()', extractorStart);
+assert.ok(extractorStart >= 0 && extractorEnd > extractorStart,
+  'The single paysheet extractor must be present before savePaysheet().');
+const extractionFields = Object.create(null);
+const extractorSandbox = vm.createContext({
+  window: { SalaryPaysheetParser: parser },
+  document: {
+    getElementById(id) {
+      return extractionFields[id] || (extractionFields[id] = { value: '' });
+    }
+  },
+  paysheetLastParse: null
+});
+vm.runInContext(html.slice(extractorStart, extractorEnd), extractorSandbox);
+const extractedValues = vm.runInContext(
+  'extractPaysheetValues(' + JSON.stringify(railwayPaysheetFixture) + ')',
+  extractorSandbox
+);
+assert.equal(extractedValues.basic, 48488, 'App extraction must populate Basic from the shared parser.');
+assert.equal(extractedValues.ot, 48256.93, 'App extraction must populate the combined OT amount.');
+assert.equal(extractedValues.bata, 850, 'App extraction must populate combined allowances.');
+assert.equal(extractionFields.ps_basic.value, '48488', 'Basic must be written into the actual salary input.');
+assert.equal(extractionFields.ps_ot.value, '48256.93', 'OT must be written into the actual salary input.');
+assert.equal(extractionFields.ps_bata.value, '850', 'Allowances must be written into the actual salary input.');
+assert.equal(extractionFields.ps_ded.value, '31377.83', 'Total deductions must be written into the actual salary input.');
+assert.equal(extractionFields.ps_net.value, '87914.6', 'Net salary must be written into the actual salary input.');
+assert.equal(extractionFields.ps_month.value, '2026-10', 'Paysheet month must be written into the actual month input.');
+assert.equal(extractorSandbox.paysheetLastParse.basic, 48488,
+  'The app must retain the most recently parsed paysheet result.');
 assert.equal(parsed.month, '2026-10', 'Paysheet month must come from the printed pay-period header.');
 assert.equal(parsed.basic, 48488, 'Basic salary must be read from the Basic row.');
 assert.equal(parsed.cola, 7380, 'COLA must be read from the C.O.L.A row.');
