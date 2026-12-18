@@ -14,7 +14,7 @@ on:
       - ".github/workflows/playwright-smoke.yml"
   pull_request:
     branches:
-      - fix/startup-v3.6.58-admin-preserved
+      - fix/i18n-domcontentloaded-handler-v3.6.58
     paths:
       - "www/**"
       - "src/**"
