@@ -20,9 +20,8 @@ const required = [
   ['core/tesseract-core-simd-lstm.wasm.js', 1000000],
   ['lang/eng.traineddata.gz', 500000],
   ['NOTICE.txt', 100],
-  ['LICENSE-tesseract.js.txt', 100],
-  ['LICENSE-tesseract.js-core.txt', 100],
-  ['LICENSE-eng-traineddata.txt', 100]
+  ['LICENSE-Apache-2.0.txt', 10000],
+  ['LICENSE-MIT-Eng-Training-Data.txt', 1000]
 ];
 let totalBytes = 0;
 for (const [relative, minimum] of required) {
@@ -42,7 +41,14 @@ assert.ok(html.includes("corePath:new URL('./ocr/core',document.baseURI).href"),
 const notice = fs.readFileSync(path.join(ocrRoot, 'NOTICE.txt'), 'utf8');
 assert.ok(notice.includes('tesseract.js 5.1.1'), 'OCR notice must identify the Tesseract.js version.');
 assert.ok(notice.includes('@tesseract.js-data/eng 1.0.0'), 'OCR notice must identify the bundled trained-data package.');
+assert.ok(notice.includes('tessdata_best'), 'OCR notice must identify the upstream model source.');
+assert.ok(notice.includes('LICENSE-Apache-2.0.txt'), 'OCR notice must reference the Apache license.');
+assert.ok(notice.includes('LICENSE-MIT-Eng-Training-Data.txt'), 'OCR notice must reference the MIT license.');
 assert.ok(notice.includes('\n'), 'OCR notice must be written with separate readable lines.');
+assert.ok(fs.readFileSync(path.join(ocrRoot, 'LICENSE-Apache-2.0.txt'), 'utf8').includes('Apache License'),
+  'Apache license text must be included.');
+assert.ok(fs.readFileSync(path.join(ocrRoot, 'LICENSE-MIT-Eng-Training-Data.txt'), 'utf8').includes('MIT License'),
+  'MIT license text must be included.');
 assert.ok(html.includes("createWorker('eng',1"), 'OCR must explicitly use the English LSTM-only engine.');
 assert.ok(html.includes('workerBlobURL:false'), 'OCR Worker must load from a same-origin local file.');
 assert.ok(!html.includes('cdn.jsdelivr.net/npm/tesseract.js'), 'No Tesseract runtime CDN may remain.');
