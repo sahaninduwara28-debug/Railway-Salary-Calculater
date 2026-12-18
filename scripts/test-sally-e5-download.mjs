@@ -52,10 +52,11 @@ async function testInterruptedStreamResumesAtExactByte() {
         assert.equal(range, 'bytes=5-');
         return makeResumeResponse(5);
       }
+      let sent = false;
       return new Response(new ReadableStream({
         pull(controller) {
-          if (!this.sent) {
-            this.sent = true;
+          if (!sent) {
+            sent = true;
             controller.enqueue(payload.slice(0, 5));
           } else {
             controller.error(new TypeError('simulated connection reset'));
@@ -126,10 +127,11 @@ async function testInvalidRangeIsRejected() {
   const fetch = createResumableFetch({
     fetchImpl: async (_url, init) => {
       if (new Headers(init.headers).has('range')) return makeResumeResponse(4, payload.length, 2);
+      let sent = false;
       return new Response(new ReadableStream({
         pull(controller) {
-          if (!this.sent) {
-            this.sent = true;
+          if (!sent) {
+            sent = true;
             controller.enqueue(payload.slice(0, 4));
           } else {
             controller.error(new TypeError('simulated connection reset'));
