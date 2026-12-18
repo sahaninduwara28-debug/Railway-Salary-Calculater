@@ -5959,17 +5959,6 @@ function extractPaysheetValues(text){
  if(monthField)monthField.value=parsed.month||'';
  return parsed;
 }
-function extractPaysheetValues(text){
- const parsed=parsePaysheetText(text);
- paysheetLastParse=parsed;
- for(const key of ['basic','cola','inc','ot','bata','epf','ded','net']){
-  const field=document.getElementById('ps_'+key);
-  if(field)field.value=parsed[key]===null?'':String(parsed[key]);
- }
- const monthField=document.getElementById('ps_month');
- if(monthField)monthField.value=parsed.month||'';
- return parsed;
-}
 async function savePaysheet(){
  const m=document.getElementById('ps_month').value;
  if(!validMonthString(m))return alert('Choose the paysheet month. OCR could not confirm it automatically.');
