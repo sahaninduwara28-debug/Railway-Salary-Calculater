@@ -13,6 +13,9 @@ on:
       - "scripts/test-account-deletion.js"
       - "scripts/test-salary-pro-security-lifecycle.js"
       - "scripts/test-android-security-hardening.py"
+      - "scripts/test-firestore-encrypted-backups.mjs"
+      - "firestore.rules"
+      - "package.json"
       - ".github/workflows/security-cloud-sync-tests.yml"
   pull_request:
     branches:
@@ -48,6 +51,18 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: 22
+
+      - name: Setup Java for Firestore Emulator
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install Firestore Emulator test dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Test encrypted-only Firestore backup writes
+        run: npm run test:firestore-encrypted-backups
 
       - name: Check Cloud Sync consent guard
         run: node scripts/test-cloud-consent.js
