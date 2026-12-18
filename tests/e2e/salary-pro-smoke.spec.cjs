@@ -31,24 +31,6 @@ test.beforeEach(async ({ page }) => {
     window.__playwrightPageErrors = [];
     window.__playwrightUnhandledRejections = [];
     window.__playwrightIDBEvents = [];
-    const originalIndexedDbOpen = indexedDB.open.bind(indexedDB);
-    indexedDB.open = function (...args) {
-      const event = { phase: 'open-called', name: String(args[0]), version: args[1] ?? null, at: performance.now() };
-      window.__playwrightIDBEvents.push(event);
-      try {
-        const request = originalIndexedDbOpen(...args);
-        for (const phase of ['blocked', 'upgradeneeded', 'success', 'error']) {
-          request.addEventListener(phase, () => window.__playwrightIDBEvents.push({
-            phase, name: event.name, at: performance.now(),
-            error: request.error ? String(request.error.name + ': ' + request.error.message) : null
-          }));
-        }
-        return request;
-      } catch (error) {
-        window.__playwrightIDBEvents.push({ phase: 'open-threw', name: event.name, error: String(error) });
-        throw error;
-      }
-    };
     window.addEventListener('error', event => window.__playwrightPageErrors.push({
       message: event.message || '',
       filename: event.filename || '',
@@ -76,9 +58,10 @@ test.beforeEach(async ({ page }) => {
   // deferred scripts. Wait for the app's own secure-startup gate to release.
   await page.goto('/', { waitUntil: 'commit', timeout: 15000 });
   try {
-    await page.waitForFunction(() => window.__salaryProStartupReady === true, null, { timeout: 20000 });
+    await page.waitForFunction(() => window.__salaryProStartupReady === true, null, { timeout: 12000 });
   } catch (startupWaitError) {
-    const diagnostics = await page.evaluate(async () => {
+    let diagnostics;
+    try { diagnostics = await page.evaluate(async () => {
       const readLexical = name => {
         try { return eval(name); } catch (error) { return 'unavailable: ' + error.name; }
       };
@@ -103,7 +86,8 @@ test.beforeEach(async ({ page }) => {
         pageErrors: window.__playwrightPageErrors || [],
         unhandledRejections: window.__playwrightUnhandledRejections || []
       };
-    });
+    }, { timeout: 3000 }); }
+    catch (diagnosticError) { diagnostics = { diagnosticCaptureError: diagnosticError.message, pageUrl: page.url() }; }
     await test.info().attach('salary-pro-startup-diagnostics.json', {
       body: JSON.stringify(diagnostics, null, 2),
       contentType: 'application/json'
