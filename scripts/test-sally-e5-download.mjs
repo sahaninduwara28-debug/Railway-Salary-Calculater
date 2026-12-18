@@ -36,6 +36,10 @@ async function testTransientHttpRetry() {
   assert.deepEqual(await asArray(response), payload);
   assert.equal(calls, 2);
   assert.ok(events.some(e => e.status === 'network_retry' && e.httpStatus === 503));
+  assert.ok(events.some(e => e.status === 'network_request'));
+  assert.ok(events.some(e => e.status === 'network_response' && e.httpStatus === 200));
+  assert.ok(events.some(e => e.status === 'network_chunk' && e.loaded === payload.length));
+  assert.ok(events.some(e => e.status === 'network_stream_complete' && e.loaded === payload.length));
   console.log('PASS transient HTTP 503 retries before model download.');
 }
 
