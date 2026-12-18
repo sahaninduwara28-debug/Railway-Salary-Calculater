@@ -50,6 +50,9 @@ assert.ok(fs.readFileSync(path.join(ocrRoot, 'LICENSE-Apache-2.0.txt'), 'utf8').
 assert.ok(fs.readFileSync(path.join(ocrRoot, 'LICENSE-MIT-Eng-Training-Data.txt'), 'utf8').includes('MIT License'),
   'MIT license text must be included.');
 assert.ok(html.includes("createWorker('eng',1"), 'OCR must explicitly use the English LSTM-only engine.');
+assert.ok(html.includes('gzip:!androidApk'), 'Android APK must request the uncompressed .traineddata asset while Web requests .traineddata.gz.');
+assert.ok(html.includes("cacheMethod:'none'"), 'Bundled offline OCR must not depend on a stale IndexedDB language cache.');
+assert.ok(html.includes('errorHandler:error=>'), 'OCR worker startup errors must be surfaced instead of leaving the scan waiting silently.');
 assert.ok(html.includes('workerBlobURL:false'), 'OCR Worker must load from a same-origin local file.');
 assert.ok(!html.includes('cdn.jsdelivr.net/npm/tesseract.js'), 'No Tesseract runtime CDN may remain.');
 assert.ok(!html.includes('Tesseract.recognize('), 'The old CDN-default convenience call must be removed.');
