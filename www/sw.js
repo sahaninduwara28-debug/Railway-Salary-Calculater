@@ -12,6 +12,7 @@ const APP_SHELL = [
   './vault.js',
   './vault-public-key.pem',
   './native-auth.js',
+  './sally-onnx-runtime.js',
   './railway-profile-integration.js',
   './railway-salary-reference.js',
   './railway-ot-holiday-engine.js',
@@ -38,6 +39,18 @@ const APP_SHELL = [
   './icon-192.png',
   './icon-512.png'
 ];
+
+const ONNX_CACHE_NAME = 'salary-pro-onnx-runtime-v1.31.1';
+const ONNX_ASSETS = [
+  './onnx/ort-wasm-simd-threaded.mjs',
+  './onnx/ort-wasm-simd-threaded.wasm',
+  './onnx/identity-smoke.onnx',
+  './onnx/NOTICE.txt',
+  './onnx/LICENSE.txt'
+];
+const ONNX_ASSET_PATHS = new Set(
+  ONNX_ASSETS.map(path => new URL(path, self.location.href).pathname)
+);
 
 const APP_SHELL_PATHS = new Set(
   APP_SHELL.map(path => new URL(path, self.location.href).pathname)
@@ -71,7 +84,8 @@ self.addEventListener('activate', event => {
       keys
         .filter(key => (
           (key.startsWith('salary-pro-v3-') && key !== CACHE_NAME) ||
-          (key.startsWith('salary-pro-ocr-') && key !== OCR_CACHE_NAME)
+          (key.startsWith('salary-pro-ocr-') && key !== OCR_CACHE_NAME) ||
+          (key.startsWith('salary-pro-onnx-') && key !== ONNX_CACHE_NAME)
         ))
         .map(key => caches.delete(key))
     );
@@ -85,6 +99,24 @@ self.addEventListener('fetch', event => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+
+  // ONNX Runtime's WASM and smoke-model files are cached on first use.
+  // Keeping these large files out of the app-shell install avoids blocking startup.
+  if (ONNX_ASSET_PATHS.has(url.pathname)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(ONNX_CACHE_NAME);
+      const cached = await cache.match(request);
+      if (cached) return cached;
+      try {
+        const response = await fetch(request);
+        if (response && response.ok) await cache.put(request, response.clone());
+        return response;
+      } catch (_) {
+        return Response.error();
+      }
+    })());
+    return;
+  }
 
   // Large OCR assets are cached on first use, not during app installation.
   // This keeps first startup small while allowing later offline OCR sessions.

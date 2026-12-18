@@ -1956,6 +1956,12 @@ body.light #profileGate .profile-gate-step{color:#2565bb}
     <button id="sallyGeminiNanoCheckBtn" class="btn w-full" type="button" onclick="sallyCheckGeminiNanoAvailability()">Check Gemini Nano availability · පරීක්ෂා කරන්න</button>
     <p id="sallyGeminiNanoStatus" class="subtle text-xs mt-2" role="status" aria-live="polite">Not checked yet. No model download or AI prompt will run in this step.</p>
    </div>
+   <div class="card p-3" id="sallyOnnxRuntimeCard">
+    <div class="flex items-center justify-between gap-2 flex-wrap mb-2"><b class="text-sm">Sally Offline Intelligence · ONNX Runtime</b><span class="pill">Local WASM · Runtime test</span></div>
+    <p class="subtle text-xs mb-3">Test the bundled ONNX Runtime Web engine with a tiny synthetic model. This test uses the local CPU/WASM engine only and does not read salary, attendance, leave or saved Sally knowledge.</p>
+    <button id="sallyOnnxRuntimeCheckBtn" class="btn w-full" type="button" onclick="sallyCheckOnnxRuntime()">Test offline AI engine · Offline පරීක්ෂාව</button>
+    <p id="sallyOnnxRuntimeStatus" class="subtle text-xs mt-2" role="status" aria-live="polite">Not tested yet. The first web/PWA test needs to cache the local runtime files; Android APK files are bundled.</p>
+   </div>
    <div class="card p-3">
     <div class="flex items-center justify-between gap-2 flex-wrap mb-2"><b class="text-sm">Sally Learning · Hybrid ML</b><span class="pill">On-device · Local data only</span></div>
     <p class="subtle text-xs mb-3">Machine-learning insights use your saved Salary Pro records on this device. Cloud AI is separate and never receives these records.</p>
@@ -2713,6 +2719,7 @@ body.light .paysheet-view-item{background:rgba(35,70,115,.035)}
 <script src="./native-auth.js"></script>
 <script src="./vault.js"></script>
 <script src="./i18n.js"></script>
+<script src="./sally-onnx-runtime.js"></script>
 <script>
 /* ===== Developer diagnostics: local-only, bounded and privacy-filtered ===== */
 (function installSalaryProDiagnostics(){
@@ -6303,6 +6310,36 @@ async function sallySpeak(message){
  }catch(e){console.warn('Sally speech output unavailable:',e);}
 }
 function sallySetStatus(t){const el=document.getElementById('sallyStatus');if(el)el.textContent=t}
+
+
+async function sallyCheckOnnxRuntime(){
+ const button=document.getElementById('sallyOnnxRuntimeCheckBtn');
+ const output=document.getElementById('sallyOnnxRuntimeStatus');
+ if(!output)return;
+ const isSi=(document.documentElement.lang||'').toLowerCase().startsWith('si')||(typeof lang!=='undefined'&&lang==='si');
+ const show=(en,si)=>{output.textContent=isSi?si:en};
+ const runtime=window.SalaryProOnnxRuntime;
+ if(!runtime||typeof runtime.smokeTest!=='function'){
+  show('ONNX Runtime bundle is not available. Rebuild and install the Sally ONNX test APK.','ONNX Runtime bundle එක හමු වුණේ නැහැ. Sally ONNX test APK එක නැවත build කර install කරන්න.');
+  return;
+ }
+ if(button)button.disabled=true;
+ show('Loading the local ONNX Runtime WASM engine and running a synthetic test…','Local ONNX Runtime WASM engine එක load කර synthetic test එකක් ක්‍රියාත්මක කරමින්…');
+ try{
+  const result=await runtime.smokeTest();
+  if(!result||result.ok!==true)throw new Error(result?.error||'The local ONNX smoke test did not pass.');
+  const elapsed=Number(result.elapsedMs);
+  const time=Number.isFinite(elapsed)?elapsed.toFixed(0)+' ms':'n/a';
+  const en='PASS · ONNX Runtime '+result.version+' executed a local synthetic model with the WASM CPU provider. Result: '+result.output+' · '+time+'. No internet or Salary Pro records were used.';
+  const si='සාර්ථකයි · ONNX Runtime '+result.version+' WASM CPU provider එකෙන් local synthetic model එක ක්‍රියාත්මක කළා. ප්‍රතිඵලය: '+result.output+' · '+time+'. Internet හෝ Salary Pro records භාවිත කළේ නැහැ.';
+  output.textContent=isSi?si:en;
+ }catch(error){
+  const detail=String(error?.message||'ONNX Runtime test failed.').slice(0,260);
+  show('FAILED · ONNX Runtime could not execute the local test: '+detail,'අසාර්ථකයි · ONNX Runtime local test එක ක්‍රියාත්මක කළ නොහැකි වුණා: '+detail);
+ }finally{
+  if(button)button.disabled=false;
+ }
+}
 
 async function sallyCheckGeminiNanoAvailability(){
  const button=document.getElementById('sallyGeminiNanoCheckBtn');

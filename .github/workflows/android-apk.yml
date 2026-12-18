@@ -62,6 +62,7 @@ on:
       - feature/phase1-offline-reliability-v3.6.51
       - feature/offline-paysheet-ocr-build-987
       - feature/sally-gemini-nano-probe-build-1087
+      - feature/sally-offline-onnx-runtime-build-1087
 
 jobs:
   build:
@@ -90,11 +91,29 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [ -f package-lock.json ]; then
+          if [ "${GITHUB_REF:-}" = "refs/heads/feature/sally-offline-onnx-runtime-build-1087" ]; then
+            npm install --package-lock-only --no-audit --no-fund
+            npm ci --no-audit --no-fund
+          elif [ -f package-lock.json ]; then
             npm ci --no-audit --no-fund
           else
             npm install --no-audit --no-fund
           fi
+      - name: Commit regenerated ONNX dependency lockfile on the isolated development branch
+        if: ${{ github.ref == 'refs/heads/feature/sally-offline-onnx-runtime-build-1087' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: lock ONNX Runtime Web 1.31.1 dependencies"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          else
+            echo "ONNX dependency lockfile is already current."
+          fi
+
       - name: Build local offline i18next runtime
         run: npm run build:i18n
       - name: Build local offline Tailwind CSS
@@ -103,6 +122,18 @@ jobs:
         run: npm run build:offline-ocr-assets
       - name: Test local offline paysheet OCR assets
         run: npm run test:offline-ocr-assets
+      - name: Build local offline ONNX Runtime Web assets
+        run: npm run build:offline-onnx-assets
+      - name: Test local offline ONNX Runtime Web inference
+        run: npm run test:offline-onnx-runtime
+      - name: Upload generated ONNX dependency lockfile for repository sync
+        if: ${{ github.ref == 'refs/heads/feature/sally-offline-onnx-runtime-build-1087' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: salary-pro-onnx-package-lock
+          path: package-lock.json
+          if-no-files-found: error
+          retention-days: 1
       - name: Test Sally Gemini Nano status-only availability probe
         run: python3 scripts/test-android-gemini-nano.py && node scripts/test-sally-gemini-nano-probe.js
       - name: Confirm pinned Capacitor Local Notifications version
