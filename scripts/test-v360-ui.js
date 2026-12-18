@@ -182,7 +182,7 @@ assert.ok(html.includes('id="attendanceCalendar"') && html.includes('id="allEntr
 assert.match(html, /@media\(max-width:620px\)[\s\S]*?#entries \.overflow-x-auto tbody tr,[\s\S]*?#history \.overflow-x-auto tbody tr,[\s\S]*?#paysheet \.overflow-x-auto tbody tr\{[\s\S]*?display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/, 'Attendance, salary history and paysheet tables must convert into mobile row cards.');
 assert.ok(html.includes('class="tabview hidden paysheet-view"'), 'Paysheet screen must retain its dedicated workflow styling.');
 assert.ok(html.includes('paysheet-step-heading') && html.includes('paysheet-saved-card'), 'Paysheet capture, verification and saved sheets must have step hierarchy.');
-for (const id of ['paysheetFile','paysheetPreview','paysheetText','ps_basic','ps_cola','ps_inc','ps_ot','ps_bata','ps_epf','ps_ded','ps_net','ps_month','paysheetCompare','paysheetRows']) {
+for (const id of ['paysheetGalleryFile','paysheetCameraFile','paysheetSelectedFile','paysheetPreview','paysheetText','ps_basic','ps_cola','ps_inc','ps_ot','ps_bata','ps_epf','ps_ded','ps_net','ps_month','paysheetCompare','paysheetRows']) {
   assert.ok(html.includes('id="'+id+'"'), 'Paysheet OCR/verification target must remain: '+id);
 }
 assert.ok(html.includes('class="tabview hidden profile-view"'), 'Profile must retain its dedicated mobile form layout.');
