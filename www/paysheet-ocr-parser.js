@@ -51,7 +51,7 @@
       basic: findLineAmount(/\bbasic\b/i),
       // Printed Railway reports commonly use "C.O.L." without a final A.
       // Allow common OCR substitutions for C / L as well.
-      cola: findLineAmount(/(?:\bc\s*\.?\s*o\s*\.?\s*(?:l|1|b)\s*\.?\s*a?\b|€\s*\.?\s*o\s*\.?\s*(?:l|1|b)\s*\.?\s*a?\b|cost\s+of\s+living)/i),
+      cola: findLineAmount(/(?:\bc\s*\.?\s*o\s*\.?\s*(?:l|1|b)\s*\.?\s*a?\b|€\s*\.?\s*[o0]\s*\.?\s*(?:l|1|b)\s*\.?\s*a?\b|cost\s+of\s+living)/i),
       inc: findLineAmount(/\bincentive\b|\bbonus\b/i),
       ot: null,
       bata: sumLineAmounts(/\bbata\b|\bbatta\b|\btravell?ing\b|\btravel(?:ing)?\s+allowance\b|\bspecial\s+allowance\b|\blang(?:uage)?\b/i),
