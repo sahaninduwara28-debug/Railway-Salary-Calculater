@@ -19,6 +19,35 @@ service cloud.firestore {
         && request.resource.data.privacyConsent.acceptedAt is string;
     }
 
+
+    // Client-created cloud backups must contain a supported encrypted vault
+    // envelope. Legacy plaintext documents remain readable for restore, but
+    // clients cannot create or replace a backup with plaintext application state.
+    function hasEncryptedCloudBackup() {
+      let backup = request.resource.data.encryptedBackup;
+      return request.resource.data.keys().hasAll(['encryptedBackup', 'dataEncrypted', 'privacyConsent'])
+        && request.resource.data.dataEncrypted == true
+        && !request.resource.data.keys().hasAny(['state'])
+        && backup is map
+        && backup.keys().hasAll(['format', 'algorithm', 'kdf', 'salt', 'wrapIv', 'wrappedKey',
+          'kdfIterations', 'dataIv', 'ciphertext', 'recovery', 'updatedAt'])
+        && backup.format == 'salarypro-vault-v1'
+        && backup.algorithm == 'AES-256-GCM'
+        && backup.kdf == 'PBKDF2-SHA256'
+        && backup.salt is string
+        && backup.wrapIv is string
+        && backup.wrappedKey is string
+        && backup.kdfIterations is int
+        && backup.kdfIterations >= 100000
+        && backup.kdfIterations <= 1000000
+        && backup.dataIv is string
+        && backup.ciphertext is string
+        && backup.recovery is map
+        && backup.recovery.algorithm == 'RSA-OAEP-SHA256'
+        && backup.recovery.wrappedKey is string
+        && backup.updatedAt is string;
+    }
+
     match /users/{userId} {
       // User clients can read only their own backup. Admin access is server-mediated
       // through consent-checking callable functions; direct admin reads are denied.
@@ -27,7 +56,8 @@ service cloud.firestore {
       // Every user write must carry explicit cloud-consent metadata.
       allow create, update: if signedIn()
         && request.auth.uid == userId
-        && hasCloudConsent();
+        && hasCloudConsent()
+        && hasEncryptedCloudBackup();
 
       // A user may delete their own cloud backup; admin is read-only here.
       allow delete: if signedIn() && request.auth.uid == userId;
