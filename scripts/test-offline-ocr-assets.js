@@ -148,8 +148,8 @@ assert.ok(html.includes('function readPaysheetImageAsDataUrl(file)'),
   'Selected image files must be converted to a data URL on the page thread before OCR.'); 
 assert.ok(html.includes('reader.readAsDataURL(file)'),
   'Android-compatible OCR input must be prepared as a Base64 data URL.'); 
-assert.ok(html.includes('worker.recognize(imageData)'),
-  'Tesseract Worker must receive the prepared data URL rather than the native File object.'); 
+assert.ok(html.includes('worker.recognize(preparedImageData)'),
+  'Tesseract Worker must receive the enhanced data URL rather than the native File object.'); 
 assert.ok(!html.includes('worker.recognize(file)'),
   'OCR must not pass the Android Photo Picker File object into the Worker.'); 
 const selectionHandlerStart = html.indexOf('function handlePaysheetFileSelection(event)');
