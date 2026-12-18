@@ -166,6 +166,7 @@ export function createResumableFetch({
     const firstResponse = first.response;
 
     if (!isGet || isMetadataRange || firstResponse.status !== 200 || !firstResponse.body) {
+      first.cleanup();
       return firstResponse;
     }
 
