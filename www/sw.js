@@ -4,6 +4,7 @@ const CACHE_NAME = 'salary-pro-v3-6-shell-34-offline-ocr-phase2-build987';
 const APP_SHELL = [
   './',
   './index.html',
+  './paysheet-ocr-parser.js',
   './i18n.js',
   './tailwind.css',
   './licenses/i18next-MIT.txt',
