@@ -15,12 +15,29 @@ function cosine(a, b) {
 }
 
 (async () => {
-  const { env, pipeline } = await import('@huggingface/transformers');
+  const { env, pipeline, ModelRegistry } = await import('@huggingface/transformers');
   env.allowRemoteModels = true;
   env.allowLocalModels = true;
   env.useFSCache = true;
   env.useBrowserCache = false;
   env.cacheDir = path.join(os.tmpdir(), 'salary-pro-e5-model-cache');
+
+  const modelFiles = await ModelRegistry.get_pipeline_files('feature-extraction', MODEL_ID, {
+    revision: MODEL_REVISION,
+    dtype: 'q8',
+    device: 'cpu'
+  });
+  assert.ok(modelFiles.some(file => /\.onnx$/i.test(file)), 'Model manifest must include an ONNX file.');
+  const fileMetadata = await Promise.all(modelFiles.map(async file => ({
+    file,
+    metadata: await ModelRegistry.get_file_metadata(MODEL_ID, file, { revision: MODEL_REVISION })
+  })));
+  const modelWeights = fileMetadata.filter(item => /\.onnx$/i.test(item.file));
+  const modelWeightBytes = modelWeights.reduce((sum, item) => sum + (Number(item.metadata?.size) || 0), 0);
+  assert.ok(modelWeightBytes >= 100 * 1024 * 1024,
+    'Pinned q8 model manifest must include the expected large ONNX weights; received ' + modelWeightBytes + ' bytes.');
+  console.log('Pinned model files:', modelFiles.join(', '));
+  console.log('Expected ONNX weight download:', (modelWeightBytes / 1048576).toFixed(1), 'MiB');
 
   const progressFiles = new Set();
   const extractor = await pipeline('feature-extraction', MODEL_ID, {
