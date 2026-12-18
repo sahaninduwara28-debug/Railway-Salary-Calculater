@@ -29,8 +29,14 @@ test.beforeEach(async ({ page }) => {
       }
     }));
   });
-  await page.route('https://www.gstatic.com/**', route => route.abort());
-  await page.goto('/');
+  // Keep the app shell entirely local; block Firebase/CDN/auth network calls.
+  await page.route('**/*', route => {
+    const url = new URL(route.request().url());
+    return url.origin === 'http://127.0.0.1:4173' ? route.continue() : route.abort();
+  });
+  // DOMContentLoaded is the correct readiness boundary for this offline shell.
+  // The app deliberately starts optional cloud work after the local UI is parsed.
+  await page.goto('/', { waitUntil: 'domcontentloaded', timeout: 15000 });
 });
 
 test('loads the Salary Pro dashboard and primary navigation shell', async ({ page }) => {
