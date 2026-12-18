@@ -8,16 +8,17 @@ on:
         description: "Successful Android build run ID containing the APK artifact"
         required: true
         type: string
-        default: "49830524664"
+        default: "50067925358"
       artifact_name:
         description: "Exact GitHub Actions artifact name"
         required: true
         type: string
-        default: "Salary-Pro-Android-Debug-V3.6.50"
+        default: "Salary-Pro-Android-Release-Test-V3.6.50"
   # This branch-scoped push trigger works without changing main or the protected baseline.
   push:
     branches:
       - feature/security-testing-build-930
+      - security/mobsf-qa-build-959
     paths:
       - ".github/workflows/mobsf-static-analysis.yml"
       - "scripts/run-mobsf-scan.py"
@@ -45,7 +46,7 @@ jobs:
           python3 - "$RUN_JSON" <<'PY'
           import json, sys
           run = json.loads(sys.argv[1])
-          allowed = {"stability/build-857-stable", "feature/security-testing-build-930"}
+          allowed = {"stability/build-857-stable", "feature/security-testing-build-930", "release-test/v3.6.50-raw-recovery-build-950"}
           if run.get("conclusion") != "success":
               raise SystemExit("Selected source build must have conclusion=success.")
           if run.get("headBranch") not in allowed:
