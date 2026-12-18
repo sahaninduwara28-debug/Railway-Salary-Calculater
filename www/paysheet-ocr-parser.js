@@ -10,10 +10,10 @@
 })(typeof self !== 'undefined' ? self : this, function createPaysheetParser() {
   function amountCandidates(line) {
     const matches = String(line || '').match(
-      /(?:\\d{1,3}(?:[,\\s]\\d{3})+|\\d{4,})(?:\\.\\d{1,2})?|\\d{1,3}\\.\\d{2}/g
+      /(?:\d{1,3}(?:[,\s]\d{3})+|\d{4,})(?:\.\d{1,2})?|\d{1,3}\.\d{2}/g
     ) || [];
     return matches
-      .map(value => Number(value.replace(/[,\\s]/g, '')))
+      .map(value => Number(value.replace(/[,\s]/g, '')))
       .filter(value => Number.isFinite(value) && value >= 0);
   }
 
@@ -23,7 +23,7 @@
 
   function parse(text) {
     const source = String(text || '');
-    const lines = source.split(/\\r?\\n/).map(line => line.replace(/\\s+/g, ' ').trim()).filter(Boolean);
+    const lines = source.split(/\r?\n/).map(line => line.replace(/\s+/g, ' ').trim()).filter(Boolean);
 
     const findLineAmount = (pattern, exclude) => {
       for (const line of lines) {
@@ -48,17 +48,17 @@
     };
 
     const result = {
-      basic: findLineAmount(/\\bbasic\\b/i),
+      basic: findLineAmount(/\bbasic\b/i),
       // Printed Railway reports commonly use "C.O.L." without a final A.
       // Allow common OCR substitutions for C / L as well.
-      cola: findLineAmount(/(?:\\bc\\s*\\.?\\s*o\\s*\\.?\\s*(?:l|1|b)\\s*\\.?\\s*a?\\b|€\\s*\\.?\\s*o\\s*\\.?\\s*(?:l|1|b)\\s*\\.?\\s*a?\\b|cost\\s+of\\s+living)/i),
-      inc: findLineAmount(/\\bincentive\\b|\\bbonus\\b/i),
+      cola: findLineAmount(/(?:\bc\s*\.?\s*o\s*\.?\s*(?:l|1|b)\s*\.?\s*a?\b|€\s*\.?\s*o\s*\.?\s*(?:l|1|b)\s*\.?\s*a?\b|cost\s+of\s+living)/i),
+      inc: findLineAmount(/\bincentive\b|\bbonus\b/i),
       ot: null,
-      bata: sumLineAmounts(/\\bbata\\b|\\bbatta\\b|\\btravell?ing\\b|\\btravel(?:ing)?\\s+allowance\\b|\\bspecial\\s+allowance\\b|\\blang(?:uage)?\\b/i),
-      epf: findLineAmount(/\\be\\s*\\.?\\s*p\\s*\\.?\\s*f\\b|\\bprovident\\s+fund\\b/i),
-      ded: findLineAmount(/\\btot(?:al)?\\s*\\.?\\s*ded(?:uctions?)?\\b/i),
-      net: findLineAmount(/\\bnet\\s*(?:salary|pay)\\b|\\bn\\s*\\.?\\s*i\\s*\\.?\\s*pay\\b|\\btake\\s*home\\b/i),
-      gross: findLineAmount(/\\bfrom\\s*pay\\b|\\bgross(?:\\s*pay)?\\b/i),
+      bata: sumLineAmounts(/\bbata\b|\bbatta\b|\btravell?ing\b|\btravel(?:ing)?\s+allowance\b|\bspecial\s+allowance\b|\blang(?:uage)?\b/i),
+      epf: findLineAmount(/\be\s*\.?\s*p\s*\.?\s*f\b|\bprovident\s+fund\b/i),
+      ded: findLineAmount(/\btot(?:al)?\s*\.?\s*ded(?:uctions?)?\b/i),
+      net: findLineAmount(/\bnet\s*(?:salary|pay)\b|\bn\s*\.?\s*i\s*\.?\s*pay\b|\btake\s*home\b/i),
+      gross: findLineAmount(/\bfrom\s*pay\b|\bgross(?:\s*pay)?\b/i),
       month: null,
       otDerived: false,
       dedDerived: false
@@ -67,7 +67,7 @@
     // First read the printed OT rows. Hours, days and rate multipliers are not pay.
     const otAmounts = [];
     for (const line of lines) {
-      if (!/\\bot\\b|\\bovertime\\b/i.test(line) || /\\b(?:hrs?|hours|days?)\\b/i.test(line)) continue;
+      if (!/\bot\b|\bovertime\b/i.test(line) || /\b(?:hrs?|hours|days?)\b/i.test(line)) continue;
       const amounts = amountCandidates(line);
       if (amounts.length) otAmounts.push(amounts[amounts.length - 1]);
     }
@@ -101,7 +101,7 @@
     }
 
     const monthMatch = source.match(
-      /\\b(january|jan|february|feb|march|mar|april|apr|may|june|jun|july|jul|august|aug|september|sep|sept|october|oct|november|nov|december|dec)\\b[\\s,./-]*(20\\d{2})\\b/i
+      /\b(january|jan|february|feb|march|mar|april|apr|may|june|jun|july|jul|august|aug|september|sep|sept|october|oct|november|nov|december|dec)\b[\s,./-]*(20\d{2})\b/i
     );
     if (monthMatch) {
       const monthNumbers = {
