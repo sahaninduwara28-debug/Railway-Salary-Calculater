@@ -205,6 +205,9 @@ assert.equal(observedParsed.cola, 17800, 'Observed Railway OCR must recover the 
 assert.equal(observedParsed.colaCorrected, true, 'A C.O.L. numeric correction must be surfaced for human verification.');
 assert.equal(observedParsed.inc, 3487.5, 'Observed Railway OCR must read Incentive.');
 assert.equal(observedParsed.bata, 850, 'Observed Railway OCR must sum only Language and Travelling allowances.');
+assert.equal(parser.parse('EARNINGS\nLanguage All. : 150.00\nTravelling 3 700.00\nGross Pay 119292.43').bata, 850, 'A stray OCR column digit before Travelling must not be merged into the rupee amount.');
+assert.equal(parser.parse('EARNINGS\nLanguage All. : 150.00\nTravelling 3,700.00\nGross Pay 119292.43').bata, 3850, 'Comma-grouped legitimate allowance amounts must remain intact.');
+
 assert.equal(observedParsed.ot, 48256.93, 'Observed Railway OCR must derive total OT from Gross Pay when one OT row is unreadable.');
 assert.equal(observedParsed.otDerived, true, 'Derived OT must be explicitly flagged.');
 assert.equal(observedParsed.ded, 31377.83, 'Observed Railway OCR must repair a malformed Tot.Ded amount using Gross minus Net.');

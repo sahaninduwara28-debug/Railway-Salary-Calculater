@@ -15,6 +15,18 @@
   }
   function money(value) { return Number(Number(value).toFixed(2)); }
 
+  // Prefer the last decimal money token after an allowance label. OCR sometimes
+  // joins a nearby serial/column digit with a space-grouped number, e.g.
+  // "Travelling 3 700.00" for the printed amount "700.00".
+  function labeledMoneyAmount(line, pattern) {
+    const match = pattern.exec(line);
+    if (!match) return lineAmount(line);
+    const tail = line.slice(match.index + match[0].length);
+    const decimals = tail.match(/(?:\d{1,3}(?:,\d{3})+|\d{4,}|\d{1,3})\.\d{2}\b/g) || [];
+    if (decimals.length) return Number(decimals[decimals.length - 1].replace(/,/g, ''));
+    return lineAmount(tail);
+  }
+
   function parse(text) {
     const source = String(text || '');
     const lines = source.split(/\r?\n/).map(line => line.replace(/\s+/g, ' ').trim()).filter(Boolean);
@@ -77,10 +89,11 @@
     // unrelated deduction / previous-balance lines from inflating the total.
     const grossIndex = lines.findIndex(line => /\bfrom\s*pay\b|\bgross(?:\s*pay)?\b/i.test(line));
     const earningsLines = lines.slice(0, grossIndex >= 0 ? grossIndex : lines.length);
+    const allowanceLabelPattern = /\blang(?:uage)?\b|\btravell?ing\b|\btravel(?:ing)?\b|\bbata\b|\bbatta\b|\bspecial\s+allowance\b/i;
     const allowanceValues = [];
     for (const line of earningsLines) {
-      if (!/\blang(?:uage)?\b|\btravell?ing\b|\btravel(?:ing)?\b|\bbata\b|\bbatta\b|\bspecial\s+allowance\b/i.test(line)) continue;
-      const value = lineAmount(line);
+      if (!allowanceLabelPattern.test(line)) continue;
+      const value = labeledMoneyAmount(line, allowanceLabelPattern);
       if (value !== null) allowanceValues.push(value);
     }
     const distinctAllowances = Array.from(new Set(allowanceValues));
