@@ -55,6 +55,12 @@ jobs:
       - name: Build local offline Tailwind CSS
         run: npm run build:offline-assets
 
+      - name: Build local offline paysheet OCR assets
+        run: npm run build:offline-ocr-assets
+
+      - name: Test local offline paysheet OCR assets
+        run: npm run test:offline-ocr-assets
+
       - name: Test offline app assets
         run: npm run test:offline-assets
 
