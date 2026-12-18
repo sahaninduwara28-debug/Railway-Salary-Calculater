@@ -55,6 +55,22 @@ assert.ok(!html.includes('cdn.jsdelivr.net/npm/tesseract.js'), 'No Tesseract run
 assert.ok(!html.includes('Tesseract.recognize('), 'The old CDN-default convenience call must be removed.');
 assert.ok(html.includes('Verify values before saving.'), 'OCR values must remain user-verified before saving.');
 
+const galleryPicker = html.match(/<input id="paysheetGalleryFile"[^>]*>/)?.[0] || '';
+const cameraPicker = html.match(/<input id="paysheetCameraFile"[^>]*>/)?.[0] || '';
+assert.ok(galleryPicker, 'Paysheet OCR must provide a separate Gallery / Files picker.');
+assert.ok(galleryPicker.includes('type="file"') && galleryPicker.includes('accept="image/*"'),
+  'Gallery / Files picker must accept image files.');
+assert.ok(!/\\bcapture(?:=|\\s|>)/.test(galleryPicker),
+  'Gallery / Files picker must not force the Android camera capture intent.');
+assert.ok(cameraPicker.includes('type="file"') && cameraPicker.includes('accept="image/*"') && cameraPicker.includes('capture="environment"'),
+  'Paysheet OCR must keep a separate rear-camera capture picker.');
+assert.ok(html.includes("getElementById('paysheetGalleryFile').click()"),
+  'Gallery / Files button must open the gallery picker.');
+assert.ok(html.includes("getElementById('paysheetCameraFile').click()"),
+  'Camera button must open the camera picker.');
+assert.ok(html.includes('const file=paysheetSelectedFile;'),
+  'OCR scanning must process the image selected from either picker.');
+
 const shellStart = sw.indexOf('const APP_SHELL = [');
 const shellEnd = sw.indexOf('];', shellStart);
 const appShell = sw.slice(shellStart, shellEnd);
