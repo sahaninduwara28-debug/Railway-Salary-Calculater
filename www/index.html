@@ -5775,8 +5775,8 @@ async function getPaysheetOcrWorker(){
    // OEM 1 is LSTM_ONLY. Package the matching SIMD and non-SIMD LSTM cores only.
    return window.Tesseract.createWorker('eng',1,{
     workerPath:new URL('./ocr/worker.min.js',document.baseURI).href,
-    corePath:new URL('./ocr/core/',document.baseURI).href,
-    langPath:new URL('./ocr/lang/',document.baseURI).href,
+    corePath:new URL('./ocr/core',document.baseURI).href,
+    langPath:new URL('./ocr/lang',document.baseURI).href,
     workerBlobURL:false,
     logger:message=>{
      const percent=typeof message.progress==='number'?' '+Math.round(message.progress*100)+'%':'';
