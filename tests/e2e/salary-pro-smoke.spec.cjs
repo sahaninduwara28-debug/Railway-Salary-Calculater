@@ -34,9 +34,16 @@ test.beforeEach(async ({ page }) => {
     const url = new URL(route.request().url());
     return url.origin === 'http://127.0.0.1:4173' ? route.continue() : route.abort();
   });
-  // DOMContentLoaded is the correct readiness boundary for this offline shell.
-  // The app deliberately starts optional cloud work after the local UI is parsed.
-  await page.goto('/', { waitUntil: 'domcontentloaded', timeout: 15000 });
+  page.on('pageerror', error => console.error('[Salary Pro page error]', error.message));
+  page.on('console', message => {
+    if (message.type() === 'error') console.error('[Salary Pro console error]', message.text());
+  });
+
+  // Do not wait for the browser's load lifecycle; the real application has
+  // deferred scripts. Wait for the app's own secure-startup gate to release.
+  await page.goto('/', { waitUntil: 'commit', timeout: 15000 });
+  await expect(page.locator('#appBootGate')).toBeHidden({ timeout: 30000 });
+  await expect(page.locator('#appShell')).toBeVisible({ timeout: 30000 });
 });
 
 test('loads the Salary Pro dashboard and primary navigation shell', async ({ page }) => {
