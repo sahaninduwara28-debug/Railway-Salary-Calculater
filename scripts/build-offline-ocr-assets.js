@@ -34,7 +34,7 @@ fs.mkdirSync(langOut, { recursive: true });
 
 const assets = [
   [path.join(tesseractRoot, 'dist', 'tesseract.min.js'), path.join(outRoot, 'tesseract.min.js'), 20000],
-  [path.join(tesseractRoot, 'dist', 'worker.min.js'), path.join(outRoot, 'worker.min.js'), 30000],
+  [path.join(tesseractRoot, 'dist', 'worker.min.js'), path.join(outRoot, 'worker.min.js'), 10000],
   [path.join(coreRoot, 'tesseract-core-lstm.wasm.js'), path.join(coreOut, 'tesseract-core-lstm.wasm.js'), 1000000],
   [path.join(coreRoot, 'tesseract-core-simd-lstm.wasm.js'), path.join(coreOut, 'tesseract-core-simd-lstm.wasm.js'), 1000000],
   [path.join(englishRoot, '4.0.0_best_int', 'eng.traineddata.gz'), path.join(langOut, 'eng.traineddata.gz'), 500000]
@@ -58,7 +58,7 @@ const notices = [
   '',
   'The OCR engine is configured for English LSTM-only recognition.',
   'The selected paysheet image is processed locally by the app.'
-].join('\\n') + '\\n';
+].join('\n') + '\n';
 fs.writeFileSync(path.join(outRoot, 'NOTICE.txt'), notices, 'utf8');
 
 const optionalLicenses = [
