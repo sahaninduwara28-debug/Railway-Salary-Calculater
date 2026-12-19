@@ -3,6 +3,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'www', 'index.html'), 'utf8');
@@ -20,6 +21,12 @@ assert.ok(runtime.includes('ModelRegistry.get_pipeline_files'));
 assert.ok(runtime.includes('ModelRegistry.get_file_metadata'));
 assert.ok(serviceWorker.includes("const CACHE_NAME = 'salary-pro-v3-6-shell-38-e5-download-recovery'"),
   'The Android WebView app-shell cache version must change so the new index.html is installed.');
+
+const E5_RUNTIME_CACHE_NAME = 'salary-pro-e5-runtime-v4.3.3-download-recovery';
+assert.ok(serviceWorker.includes("const E5_RUNTIME_CACHE_NAME = '" + E5_RUNTIME_CACHE_NAME + "'"),
+  'The E5 runtime bundle cache must be versioned whenever its download-recovery code changes.');
+assert.ok(serviceWorker.includes("(key.startsWith('salary-pro-e5-runtime-') && key !== E5_RUNTIME_CACHE_NAME)"),
+  'Activation must delete previous E5 runtime bundle caches.');
 assert.ok(serviceWorker.includes("'./index.html'"),
   'The updated index.html must be part of the new service-worker app shell.');
 assert.ok(html.includes('Download Recovery v2 · SW shell-38'),
@@ -75,3 +82,74 @@ console.log('PASS E5 loader uses an isolated browser cache, model-file preflight
 console.log('PASS UI handles manifest, initiate, download, file progress, total progress, done and ready events.');
 console.log('PASS UI reports storage quota errors, waiting-for-progress, network retry/resume and cache verification states.');
 console.log('PASS semantic search remains disabled until model preparation succeeds.');
+
+async function testE5RuntimeCacheInvalidation() {
+  const handlers = {};
+  const deletedCaches = [];
+  const openedCaches = [];
+  let clientsClaimed = false;
+  const cacheNames = [
+    'salary-pro-e5-runtime-v4.3.2',
+    'salary-pro-e5-runtime-v4.3.1',
+    E5_RUNTIME_CACHE_NAME,
+    'unrelated-cache'
+  ];
+  const runtimeCache = {
+    match: async () => null,
+    put: async () => {}
+  };
+  const sandbox = {
+    URL,
+    Set,
+    Response,
+    fetch: async () => new Response('fresh E5 runtime bundle', { status: 200 }),
+    caches: {
+      keys: async () => cacheNames,
+      delete: async name => { deletedCaches.push(name); return true; },
+      open: async name => { openedCaches.push(name); return runtimeCache; }
+    },
+    self: {
+      location: { href: 'https://salary-pro.test/sw.js' },
+      addEventListener: (name, handler) => { handlers[name] = handler; },
+      skipWaiting: async () => {},
+      clients: { claim: async () => { clientsClaimed = true; } }
+    }
+  };
+
+  vm.runInNewContext(serviceWorker, sandbox, { filename: 'www/sw.js' });
+
+  let activationPromise;
+  handlers.activate({ waitUntil: promise => { activationPromise = promise; } });
+  assert.ok(activationPromise, 'Service Worker activation must register its cache cleanup task.');
+  await activationPromise;
+
+  assert.deepEqual(
+    [...deletedCaches].sort(),
+    ['salary-pro-e5-runtime-v4.3.1', 'salary-pro-e5-runtime-v4.3.2'].sort(),
+    'Activation must delete stale E5 runtime caches but keep the current cache.'
+  );
+  assert.equal(clientsClaimed, true, 'The updated Service Worker must claim existing clients.');
+
+  let responsePromise;
+  handlers.fetch({
+    request: {
+      method: 'GET',
+      url: 'https://salary-pro.test/sally-e5-runtime.js',
+      mode: 'cors'
+    },
+    respondWith: promise => { responsePromise = promise; }
+  });
+  assert.ok(responsePromise, 'The local E5 runtime request must be handled by the versioned cache.');
+  const response = await responsePromise;
+  assert.equal(response.status, 200);
+  assert.equal(await response.text(), 'fresh E5 runtime bundle');
+  assert.deepEqual(openedCaches, [E5_RUNTIME_CACHE_NAME],
+    'The E5 runtime must be stored under the new cache version.');
+
+  console.log('PASS Service Worker removes stale E5 runtime caches and serves the runtime through the new cache.');
+}
+
+testE5RuntimeCacheInvalidation().catch(error => {
+  console.error('FAIL E5 runtime Service Worker cache invalidation:', error);
+  process.exitCode = 1;
+});
