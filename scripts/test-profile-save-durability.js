@@ -22,8 +22,8 @@ function bodyOf(source, start, end) {
 
 (async () => {
   assert.equal(packageJson.version, '3.6.51');
-  assert.match(html, /application-version" content="3\.6\.50"/);
-  assert.match(html, /V3\.6\.50/);
+  assert.match(html, /application-version" content="3\.6\.51"/);
+  assert.match(html, /V3\.6\.51/);
 
   const confirm = bodyOf(html, 'async function persistAndConfirm(){', 'let cloudTimer=');
   assert.match(confirm, /localStorage\.getItem\('salaryProUltimate'\)/);
