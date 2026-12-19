@@ -6545,7 +6545,7 @@ async function sallyPrepareE5Model(){
   });
   setProgress(100,'100% · Model ready','100% · Model එක සූදානම්');
   const elapsed=((Date.now()-startedAt)/1000).toFixed(1);
-  show('READY · Multilingual E5 Small is loaded and cached. Local WASM CPU search is ready. Model revision: '+ready.revision.slice(0,7)+' · '+elapsed+' s.','සූදානම් · Multilingual E5 Small load කර cache කළා. Local WASM CPU search සූදානම්. Model revision: '+ready.revision.slice(0,7)+' · '+elapsed+' s.');
+  show('READY · Multilingual E5 Small is loaded on this device. Local WASM CPU search is ready. Model revision: '+ready.revision.slice(0,7)+' · '+elapsed+' s.','සූදානම් · Multilingual E5 Small device එකට load කළා. Local WASM CPU search සූදානම්. Model revision: '+ready.revision.slice(0,7)+' · '+elapsed+' s.');
   if(searchButton)searchButton.disabled=false;
   if(query)query.disabled=false;
  }catch(error){
