@@ -1,4 +1,5 @@
 import { env, pipeline, ModelRegistry } from '@huggingface/transformers';
+import { createResumableFetch } from './sally-e5-download.mjs';
 
 (() => {
   'use strict';
@@ -9,6 +10,8 @@ import { env, pipeline, ModelRegistry } from '@huggingface/transformers';
   const EMBEDDING_SIZE = 384;
   let extractorPromise = null;
   let extractorInstance = null;
+  let activeProgressCallback = null;
+  const expectedAssetSizes = new Map();
 
   // Use the WASM-only ONNX Runtime already loaded by Sally's verified runtime
   // bridge. No WebGPU/JSEP provider is enabled on this experimental path.
@@ -23,6 +26,29 @@ import { env, pipeline, ModelRegistry } from '@huggingface/transformers';
   env.useWasmCache = true;
   // Isolate this model's browser cache from earlier interrupted test downloads.
   env.cacheKey = 'salary-pro-sally-e5-cache-v1';
+
+  function assetPathFromUrl(input) {
+    try {
+      const raw = typeof input === 'string' || input instanceof URL ? String(input) : input.url;
+      const segments = new URL(raw, document.baseURI).pathname.split('/').filter(Boolean);
+      const resolveAt = segments.lastIndexOf('resolve');
+      const encodedPath = resolveAt >= 0 ? segments.slice(resolveAt + 2) : segments.slice(-1);
+      return encodedPath.map(part => decodeURIComponent(part)).join('/');
+    } catch (_) {
+      return '';
+    }
+  }
+
+  env.fetch = createResumableFetch({
+    getExpectedSize(input) {
+      return expectedAssetSizes.get(assetPathFromUrl(input)) ?? null;
+    },
+    onEvent(event) {
+      if (typeof activeProgressCallback === 'function') {
+        try { activeProgressCallback(event); } catch (_) { /* Diagnostics must not interrupt downloads. */ }
+      }
+    }
+  });
   env.backends.onnx.wasm.wasmPaths = {
     mjs: new URL('./onnx/ort-wasm-simd-threaded.mjs', document.baseURI).href,
     wasm: new URL('./onnx/ort-wasm-simd-threaded.wasm', document.baseURI).href
@@ -45,6 +71,10 @@ import { env, pipeline, ModelRegistry } from '@huggingface/transformers';
         return { file, exists: false, size: 0, fromCache: false, metadataError: String(error?.message || error) };
       }
     }));
+    expectedAssetSizes.clear();
+    for (const item of metadata) {
+      if (item.size > 0) expectedAssetSizes.set(item.file, item.size);
+    }
     const totalBytes = metadata.reduce((sum, item) => sum + item.size, 0);
     const manifest = {
       files: metadata,
@@ -63,35 +93,70 @@ import { env, pipeline, ModelRegistry } from '@huggingface/transformers';
     if (extractorPromise) return extractorPromise;
 
     extractorPromise = (async () => {
-      let manifest = null;
+      activeProgressCallback = typeof onProgress === 'function' ? onProgress : null;
       try {
-        manifest = await inspectModelAssets(onProgress);
-      } catch (error) {
-        if (typeof onProgress === 'function') {
-          try {
-            onProgress({
-              status: 'preflight_warning',
-              message: String(error?.message || error).slice(0, 220)
-            });
-          } catch (_) { /* UI callbacks must not interrupt model loading */ }
-        }
-      }
-
-      const extractor = await pipeline('feature-extraction', MODEL_ID, {
-        revision: MODEL_REVISION,
-        device: 'wasm',
-        dtype: MODEL_DTYPE,
-        progress_callback: detail => {
+        let manifest = null;
+        try {
+          manifest = await inspectModelAssets(onProgress);
+        } catch (error) {
           if (typeof onProgress === 'function') {
-            try { onProgress(detail || {}); } catch (_) { /* UI callbacks must not interrupt model loading */ }
+            try {
+              onProgress({
+                status: 'preflight_warning',
+                message: String(error?.message || error).slice(0, 220)
+              });
+            } catch (_) { /* UI callbacks must not interrupt model loading. */ }
           }
         }
-      });
-      if (!extractor || typeof extractor !== 'function') {
-        throw new Error('Transformers.js did not return a feature-extraction pipeline.');
+
+        const extractor = await pipeline('feature-extraction', MODEL_ID, {
+          revision: MODEL_REVISION,
+          device: 'wasm',
+          dtype: MODEL_DTYPE,
+          progress_callback: detail => {
+            if (typeof onProgress === 'function') {
+              try { onProgress(detail || {}); } catch (_) { /* UI callbacks must not interrupt model loading. */ }
+            }
+          }
+        });
+        if (!extractor || typeof extractor !== 'function') {
+          throw new Error('Transformers.js did not return a feature-extraction pipeline.');
+        }
+
+        // Loading the model once is not enough: verify every required asset
+        // is present in the persistent Cache API before enabling offline search.
+        if (env.useBrowserCache) {
+          const cacheState = await ModelRegistry.is_pipeline_cached_files(
+            'feature-extraction',
+            MODEL_ID,
+            { revision: MODEL_REVISION, dtype: MODEL_DTYPE, device: 'wasm' }
+          );
+          if (!cacheState?.allCached) {
+            const missing = (cacheState?.files || [])
+              .filter(item => !item.cached)
+              .map(item => item.file || item.name || 'unknown asset');
+            throw new Error(
+              'The E5 model loaded but its full offline cache could not be verified. ' +
+              'Missing cached assets: ' + (missing.join(', ') || 'one or more model files') +
+              '. Check free storage and retry.'
+            );
+          }
+          if (typeof onProgress === 'function') {
+            try {
+              onProgress({
+                status: 'cache_verified',
+                fileCount: (cacheState.files || []).length,
+                totalBytes: manifest?.totalBytes || 0
+              });
+            } catch (_) { /* Diagnostics must not interrupt model loading. */ }
+          }
+        }
+
+        extractorInstance = extractor;
+        return extractorInstance;
+      } finally {
+        activeProgressCallback = null;
       }
-      extractorInstance = extractor;
-      return extractorInstance;
     })().catch(error => {
       extractorPromise = null;
       throw error;

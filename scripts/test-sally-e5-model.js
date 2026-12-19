@@ -53,6 +53,16 @@ function cosine(a, b) {
     }
   });
 
+  const cacheStatus = await ModelRegistry.is_pipeline_cached_files('feature-extraction', MODEL_ID, {
+    revision: MODEL_REVISION,
+    dtype: 'q8',
+    device: 'cpu'
+  });
+  assert.equal(cacheStatus.allCached, true,
+    'Every E5 model, tokenizer and config file must be present in persistent cache after model load. Missing: ' +
+    cacheStatus.files.filter(item => !item.cached).map(item => item.file).join(', '));
+  console.log('PASS all E5 pipeline assets are present in the persistent test cache.');
+
   const englishQuery = 'query: How do I apply for annual leave?';
   const sinhalaQuery = 'query: වාර්ෂික නිවාඩු ලබා ගැනීමට අයදුම් කරන්නේ කෙසේද?';
   const passages = [
