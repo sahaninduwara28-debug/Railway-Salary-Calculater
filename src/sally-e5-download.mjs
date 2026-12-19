@@ -122,10 +122,17 @@ export function createResumableFetch({
             controller.abort(new Error('The model server did not respond before the request timeout.'));
           }, requestTimeoutMs);
 
+          // Transformers.js ModelRegistry.get_file_metadata() probes files with
+          // Range: bytes=0-0. Chromium can store that 206 partial response in
+          // its HTTP cache under the same URL and later serve it to the full
+          // model GET as if it were complete (Chromium issue 490137346).
+          // Bypass the browser HTTP cache for model GETs; Transformers.js'
+          // separate Cache API (env.useBrowserCache) remains enabled.
           const response = await fetchImpl(input, {
             ...init,
             method,
             headers,
+            cache: method === 'GET' ? 'no-store' : init.cache,
             signal: controller.signal
           });
           if (headerTimer !== null) clearTimeout(headerTimer);
