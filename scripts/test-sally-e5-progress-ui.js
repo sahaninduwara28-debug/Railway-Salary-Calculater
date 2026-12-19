@@ -109,7 +109,7 @@ async function testE5RuntimeCacheInvalidation() {
       open: async name => { openedCaches.push(name); return runtimeCache; }
     },
     self: {
-      location: { href: 'https://salary-pro.test/sw.js' },
+      location: { href: 'https://salary-pro.test/sw.js', origin: 'https://salary-pro.test' },
       addEventListener: (name, handler) => { handlers[name] = handler; },
       skipWaiting: async () => {},
       clients: { claim: async () => { clientsClaimed = true; } }
