@@ -19,6 +19,8 @@ assert.ok(runtime.includes('env.useBrowserCache = true'));
 assert.ok(runtime.includes("env.localModelPath = '/models/'"));
 assert.ok(runtime.includes('env.allowRemoteModels = false'));
 assert.ok(runtime.includes('configureModelSource'));
+assert.ok(runtime.includes("part === 'Xenova' && segments[index + 1] === 'multilingual-e5-small'"),
+  'Local APK model URLs must resolve their full relative asset path for expected byte counts.');
 assert.ok(runtime.includes('asset_bundle_verified'));
 assert.ok(runtime.includes("env.cacheKey = 'salary-pro-sally-e5-cache-v3-bundled-assets'"),
   'The Transformers.js model cache must be rotated to avoid reusing files corrupted by prior partial Range responses.');

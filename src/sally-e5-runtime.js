@@ -38,7 +38,12 @@ import { createResumableFetch } from './sally-e5-download.mjs';
       const raw = typeof input === 'string' || input instanceof URL ? String(input) : input.url;
       const segments = new URL(raw, document.baseURI).pathname.split('/').filter(Boolean);
       const resolveAt = segments.lastIndexOf('resolve');
-      const encodedPath = resolveAt >= 0 ? segments.slice(resolveAt + 2) : segments.slice(-1);
+      const modelAt = segments.findIndex((part, index) => part === 'Xenova' && segments[index + 1] === 'multilingual-e5-small');
+      const encodedPath = resolveAt >= 0
+        ? segments.slice(resolveAt + 2)
+        : modelAt >= 0
+          ? segments.slice(modelAt + 2)
+          : segments.slice(-1);
       return encodedPath.map(part => decodeURIComponent(part)).join('/');
     } catch (_) {
       return '';
