@@ -50,3 +50,25 @@ Follow-up actions:
 - Surface exhausted request failures explicitly instead of leaving the last small tokenizer file's completed status visible.
 
 This build is a diagnostic/compatibility retest. The screenshot after install must first show `SW shell-38`; the request diagnostics then tell whether the model weights request actually starts, receives an HTTP response, and transfers bytes.
+
+
+## Build #1145 — Chromium partial-Range HTTP-cache poisoning fix
+
+Root-cause research identified a matching upstream Transformers.js issue: [huggingface/transformers.js#1561](https://github.com/huggingface/transformers.js/issues/1561), fixed upstream by [PR #1564](https://github.com/huggingface/transformers.js/pull/1564). The upstream patch adds `cache: 'no-store'` to the `Range: bytes=0-0` metadata request because Chromium can store a 206 one-byte response against the resource URL and later reuse it for a full GET.
+
+Salary Pro uses a custom `env.fetch` wrapper, so it must apply the cache policy itself rather than relying on a library patch that may not be present in the pinned Transformers.js bundle.
+
+Changes in this build:
+- Every model GET handled by the Sally fetch wrapper uses `cache: 'no-store'`. This covers metadata Range probes, full model GETs (also bypassing any previously poisoned browser HTTP-cache entry), and byte-range resume requests.
+- The Transformers.js Cache API remains enabled separately. Successfully completed model files continue to be persisted under `env.cacheKey`.
+- Rotate the model Cache API namespace from `salary-pro-sally-e5-cache-v1` to `salary-pro-sally-e5-cache-v2-range-no-store` so a partial/corrupt cached ONNX or tokenizer file from earlier attempts is not reused.
+- Rotate Service Worker shell and E5 runtime cache versions to `shell-39` and `salary-pro-e5-runtime-v4.3.4-range-no-store`.
+- Update the visible panel label to `Download Recovery v3 · SW shell-39`.
+
+Regression coverage:
+- Metadata `Range: bytes=0-0` keeps its original Range header but forces `cache: 'no-store'`, even when the caller requests `force-cache`.
+- Full GET retries and resumed Range GETs both use `cache: 'no-store'`.
+- Existing transient retry, stream interruption, byte-range integrity, and idle-timeout tests remain required.
+- The Service Worker integration test verifies old E5 runtime cache versions are deleted and the new cache is used.
+
+Device acceptance remains mandatory: the TECNO KM7 must show shell-39, then the ONNX request must report a full HTTP response and increasing received bytes, complete the expected ONNX file size, verify the full model cache, and finish Sinhala/English inference. CI success alone does not prove the physical Android WebView transfer succeeds.
