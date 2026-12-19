@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'salary-pro-v3-6-shell-38-e5-download-recovery';
+const CACHE_NAME = 'salary-pro-v3-6-shell-39-chromium-range-cache-fix';
 
 const APP_SHELL = [
   './',
@@ -56,7 +56,7 @@ const APP_SHELL_PATHS = new Set(
   APP_SHELL.map(path => new URL(path, self.location.href).pathname)
 );
 
-const E5_RUNTIME_CACHE_NAME = 'salary-pro-e5-runtime-v4.3.3-download-recovery';
+const E5_RUNTIME_CACHE_NAME = 'salary-pro-e5-runtime-v4.3.4-range-no-store';
 const E5_RUNTIME_PATH = new URL('./sally-e5-runtime.js', self.location.href).pathname;
 
 const OCR_CACHE_NAME = 'salary-pro-ocr-v1-tesseract-5.1.1';
