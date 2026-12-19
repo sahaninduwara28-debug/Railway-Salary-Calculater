@@ -25,7 +25,8 @@ import { createResumableFetch } from './sally-e5-download.mjs';
   env.useBrowserCache = true;
   env.useWasmCache = true;
   // Isolate this model's browser cache from earlier interrupted test downloads.
-  env.cacheKey = 'salary-pro-sally-e5-cache-v1';
+  // Invalidate any partial/corrupt model files cached by pre-fix Chromium downloads.
+  env.cacheKey = 'salary-pro-sally-e5-cache-v2-range-no-store';
 
   function assetPathFromUrl(input) {
     try {
