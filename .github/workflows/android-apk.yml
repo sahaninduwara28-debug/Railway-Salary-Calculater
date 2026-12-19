@@ -64,6 +64,7 @@ on:
       - feature/sally-gemini-nano-probe-build-1087
       - feature/sally-offline-onnx-runtime-build-1087
       - feature/sally-e5-multilingual-embeddings-build-1087
+      - fix/sally-e5-resumable-download-qa-1087
 
 jobs:
   build:
@@ -127,15 +128,24 @@ jobs:
         run: npm run build:offline-onnx-assets
       - name: Test local offline ONNX Runtime Web inference
         run: npm run test:offline-onnx-runtime
+      - name: Download and verify pinned Sally E5 assets for the offline Android APK
+        if: ${{ github.ref == 'refs/heads/feature/sally-e5-multilingual-embeddings-build-1087' || github.ref == 'refs/heads/fix/sally-e5-resumable-download-qa-1087' }}
+        run: npm run build:sally-e5-assets
+      - name: Verify bundled Sally E5 asset sizes and SHA-256 checksums
+        if: ${{ github.ref == 'refs/heads/feature/sally-e5-multilingual-embeddings-build-1087' || github.ref == 'refs/heads/fix/sally-e5-resumable-download-qa-1087' }}
+        run: npm run test:sally-e5-assets
       - name: Build local Sally multilingual E5 runtime bundle
-        if: ${{ github.ref == 'refs/heads/feature/sally-e5-multilingual-embeddings-build-1087' }}
+        if: ${{ github.ref == 'refs/heads/feature/sally-e5-multilingual-embeddings-build-1087' || github.ref == 'refs/heads/fix/sally-e5-resumable-download-qa-1087' }}
         run: npm run build:sally-e5-runtime
       - name: Test actual Sinhala and English E5 q8 model inference
-        if: ${{ github.ref == 'refs/heads/feature/sally-e5-multilingual-embeddings-build-1087' }}
+        if: ${{ github.ref == 'refs/heads/feature/sally-e5-multilingual-embeddings-build-1087' || github.ref == 'refs/heads/fix/sally-e5-resumable-download-qa-1087' }}
         run: npm run test:sally-e5-model
       - name: Test Sally E5 download progress and cache diagnostics
-        if: ${{ github.ref == 'refs/heads/feature/sally-e5-multilingual-embeddings-build-1087' }}
+        if: ${{ github.ref == 'refs/heads/feature/sally-e5-multilingual-embeddings-build-1087' || github.ref == 'refs/heads/fix/sally-e5-resumable-download-qa-1087' }}
         run: node scripts/test-sally-e5-progress-ui.js
+      - name: Test Sally E5 resumable download, timeout and integrity checks
+        if: ${{ github.ref == 'refs/heads/feature/sally-e5-multilingual-embeddings-build-1087' || github.ref == 'refs/heads/fix/sally-e5-resumable-download-qa-1087' }}
+        run: npm run test:sally-e5-download
       - name: Upload generated ONNX dependency lockfile for repository sync
         if: ${{ github.ref == 'refs/heads/feature/sally-offline-onnx-runtime-build-1087' || github.ref == 'refs/heads/feature/sally-e5-multilingual-embeddings-build-1087' }}
         uses: actions/upload-artifact@v7

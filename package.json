@@ -1,6 +1,6 @@
 {
   "name": "salary-pro-ultimate",
-  "version": "3.6.50",
+  "version": "3.6.51",
   "private": true,
   "description": "Salary Pro Ultimate V3.6.50 - offline-first salary, attendance, payroll and reliable opt-in Sally official-source auto-learning",
   "scripts": {
@@ -18,7 +18,10 @@
     "build:offline-onnx-assets": "node scripts/build-offline-onnx-assets.js && esbuild src/sally-onnx-runtime.js --bundle --format=iife --platform=browser --target=es2020 --outfile=www/sally-onnx-runtime.js",
     "test:offline-onnx-runtime": "node scripts/test-offline-onnx-runtime.js",
     "build:sally-e5-runtime": "esbuild src/sally-e5-runtime.js --bundle --format=iife --platform=browser --target=es2022 --outfile=www/sally-e5-runtime.js",
-    "test:sally-e5-model": "node scripts/test-sally-e5-model.js"
+    "test:sally-e5-model": "node scripts/test-sally-e5-model.js",
+    "test:sally-e5-download": "node scripts/test-sally-e5-download.mjs",
+    "build:sally-e5-assets": "node scripts/build-sally-e5-assets.mjs",
+    "test:sally-e5-assets": "node scripts/test-sally-e5-assets.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",

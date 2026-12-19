@@ -1,4 +1,5 @@
 import { env, pipeline, ModelRegistry } from '@huggingface/transformers';
+import { createResumableFetch } from './sally-e5-download.mjs';
 
 (() => {
   'use strict';
@@ -9,6 +10,12 @@ import { env, pipeline, ModelRegistry } from '@huggingface/transformers';
   const EMBEDDING_SIZE = 384;
   let extractorPromise = null;
   let extractorInstance = null;
+  let activeProgressCallback = null;
+  const expectedAssetSizes = new Map();
+  const MODEL_ASSET_BASE = '/models/Xenova/multilingual-e5-small/';
+  const MODEL_MANIFEST_URL = MODEL_ASSET_BASE + 'sally-e5-manifest.json';
+  let bundledManifestPromise = null;
+  let bundledManifest = null;
 
   // Use the WASM-only ONNX Runtime already loaded by Sally's verified runtime
   // bridge. No WebGPU/JSEP provider is enabled on this experimental path.
@@ -19,41 +26,143 @@ import { env, pipeline, ModelRegistry } from '@huggingface/transformers';
 
   env.allowRemoteModels = true; // Only the pinned public model files are fetched on explicit user action.
   env.allowLocalModels = true;
+  env.localModelPath = '/models/';
   env.useBrowserCache = true;
   env.useWasmCache = true;
   // Isolate this model's browser cache from earlier interrupted test downloads.
-  env.cacheKey = 'salary-pro-sally-e5-cache-v1';
+  // Invalidate any partial/corrupt model files cached by pre-fix Chromium downloads.
+  env.cacheKey = 'salary-pro-sally-e5-cache-v3-bundled-assets';
+
+  function assetPathFromUrl(input) {
+    try {
+      const raw = typeof input === 'string' || input instanceof URL ? String(input) : input.url;
+      const segments = new URL(raw, document.baseURI).pathname.split('/').filter(Boolean);
+      const resolveAt = segments.lastIndexOf('resolve');
+      const modelAt = segments.findIndex((part, index) => part === 'Xenova' && segments[index + 1] === 'multilingual-e5-small');
+      const encodedPath = resolveAt >= 0
+        ? segments.slice(resolveAt + 2)
+        : modelAt >= 0
+          ? segments.slice(modelAt + 2)
+          : segments.slice(-1);
+      return encodedPath.map(part => decodeURIComponent(part)).join('/');
+    } catch (_) {
+      return '';
+    }
+  }
+
+  env.fetch = createResumableFetch({
+    getExpectedSize(input) {
+      return expectedAssetSizes.get(assetPathFromUrl(input)) ?? null;
+    },
+    onEvent(event) {
+      if (typeof activeProgressCallback === 'function') {
+        try { activeProgressCallback(event); } catch (_) { /* Diagnostics must not interrupt downloads. */ }
+      }
+    }
+  });
   env.backends.onnx.wasm.wasmPaths = {
     mjs: new URL('./onnx/ort-wasm-simd-threaded.mjs', document.baseURI).href,
     wasm: new URL('./onnx/ort-wasm-simd-threaded.wasm', document.baseURI).href
   };
   env.backends.onnx.wasm.numThreads = 1;
 
-  async function inspectModelAssets(onProgress) {
+  function isNativeAndroidApp() {
+    const capacitor = globalThis.Capacitor || globalThis.window?.Capacitor;
+    try {
+      return capacitor?.isNativePlatform?.() === true && capacitor?.getPlatform?.() === 'android';
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function configureModelSource(onProgress) {
+    if (!bundledManifestPromise) {
+      bundledManifestPromise = (async () => {
+        let response = null;
+        try {
+          response = await globalThis.fetch(MODEL_MANIFEST_URL, { cache: 'no-store' });
+        } catch (_) {}
+        if (!response?.ok) {
+          if (isNativeAndroidApp()) {
+            throw new Error('This Android APK does not contain the pinned Sally E5 model bundle. Install the bundled-model APK build; do not retry the 140 MB network download.');
+          }
+          return null;
+        }
+        const manifest = await response.json();
+        if (manifest?.schema !== 'salary-pro-sally-e5-bundle/v1' ||
+            manifest?.modelId !== MODEL_ID ||
+            manifest?.revision !== MODEL_REVISION ||
+            manifest?.dtype !== MODEL_DTYPE ||
+            !Array.isArray(manifest.files)) {
+          throw new Error('The bundled Sally E5 asset manifest is invalid or belongs to another model revision.');
+        }
+        const assets = new Map(manifest.files.map(item => [item.path, item]));
+        const required = ['config.json', 'tokenizer.json', 'tokenizer_config.json', 'onnx/model_quantized.onnx'];
+        const missing = required.filter(file => !assets.has(file) || !(Number(assets.get(file).size) > 0));
+        if (missing.length) throw new Error('The Sally E5 APK bundle is incomplete. Missing: ' + missing.join(', '));
+        env.localModelPath = '/models/';
+        env.allowLocalModels = true;
+        env.allowRemoteModels = false;
+        env.useBrowserCache = false;
+        bundledManifest = manifest;
+        return manifest;
+      })().catch(error => {
+        bundledManifestPromise = null;
+        throw error;
+      });
+    }
+    const manifest = await bundledManifestPromise;
+    if (manifest && typeof onProgress === 'function') {
+      try {
+        onProgress({
+          status: 'asset_bundle',
+          fileCount: manifest.files.length,
+          totalBytes: manifest.totalBytes || 0,
+          model: MODEL_ID,
+          revision: MODEL_REVISION
+        });
+      } catch (_) {}
+    }
+    return manifest;
+  }
+
+  async function inspectModelAssets(onProgress, localBundle = null) {
     const options = { revision: MODEL_REVISION, dtype: MODEL_DTYPE, device: 'wasm' };
     const files = await ModelRegistry.get_pipeline_files('feature-extraction', MODEL_ID, options);
-    const metadata = await Promise.all(files.map(async file => {
-      try {
-        const item = await ModelRegistry.get_file_metadata(MODEL_ID, file, options);
-        return {
-          file,
-          exists: item.exists === true,
-          size: Number(item.size) || 0,
-          fromCache: item.fromCache === true
-        };
-      } catch (error) {
-        return { file, exists: false, size: 0, fromCache: false, metadataError: String(error?.message || error) };
-      }
-    }));
+    let metadata;
+    if (localBundle) {
+      const bundledFiles = new Map(localBundle.files.map(item => [item.path, item]));
+      const missing = files.filter(file => !bundledFiles.has(file));
+      if (missing.length) throw new Error('The bundled E5 APK is missing required pipeline files: ' + missing.join(', '));
+      metadata = files.map(file => ({
+        file,
+        exists: true,
+        size: Number(bundledFiles.get(file).size) || 0,
+        fromCache: false,
+        bundled: true
+      }));
+    } else {
+      metadata = await Promise.all(files.map(async file => {
+        try {
+          const item = await ModelRegistry.get_file_metadata(MODEL_ID, file, options);
+          return { file, exists: item.exists === true, size: Number(item.size) || 0, fromCache: item.fromCache === true };
+        } catch (error) {
+          return { file, exists: false, size: 0, fromCache: false, metadataError: String(error?.message || error) };
+        }
+      }));
+    }
+    expectedAssetSizes.clear();
+    for (const item of metadata) if (item.size > 0) expectedAssetSizes.set(item.file, item.size);
     const totalBytes = metadata.reduce((sum, item) => sum + item.size, 0);
     const manifest = {
       files: metadata,
       totalBytes,
       modelBytes: metadata.filter(item => /onnx\/.*\.onnx$/i.test(item.file)).reduce((sum, item) => sum + item.size, 0),
-      cachedFiles: metadata.filter(item => item.fromCache).length
+      cachedFiles: metadata.filter(item => item.fromCache).length,
+      bundled: !!localBundle
     };
     if (typeof onProgress === 'function') {
-      try { onProgress({ status: 'manifest', ...manifest }); } catch (_) { /* UI callbacks must not interrupt model loading */ }
+      try { onProgress({ status: 'manifest', ...manifest }); } catch (_) {}
     }
     return manifest;
   }
@@ -63,35 +172,83 @@ import { env, pipeline, ModelRegistry } from '@huggingface/transformers';
     if (extractorPromise) return extractorPromise;
 
     extractorPromise = (async () => {
-      let manifest = null;
+      activeProgressCallback = typeof onProgress === 'function' ? onProgress : null;
       try {
-        manifest = await inspectModelAssets(onProgress);
-      } catch (error) {
-        if (typeof onProgress === 'function') {
-          try {
-            onProgress({
-              status: 'preflight_warning',
-              message: String(error?.message || error).slice(0, 220)
-            });
-          } catch (_) { /* UI callbacks must not interrupt model loading */ }
-        }
-      }
-
-      const extractor = await pipeline('feature-extraction', MODEL_ID, {
-        revision: MODEL_REVISION,
-        device: 'wasm',
-        dtype: MODEL_DTYPE,
-        progress_callback: detail => {
+        const localBundle = await configureModelSource(onProgress);
+        let manifest = null;
+        try {
+          manifest = await inspectModelAssets(onProgress, localBundle);
+        } catch (error) {
           if (typeof onProgress === 'function') {
-            try { onProgress(detail || {}); } catch (_) { /* UI callbacks must not interrupt model loading */ }
+            try {
+              onProgress({
+                status: 'preflight_warning',
+                message: String(error?.message || error).slice(0, 220)
+              });
+            } catch (_) { /* UI callbacks must not interrupt model loading. */ }
           }
         }
-      });
-      if (!extractor || typeof extractor !== 'function') {
-        throw new Error('Transformers.js did not return a feature-extraction pipeline.');
+
+        const extractor = await pipeline('feature-extraction', MODEL_ID, {
+          revision: MODEL_REVISION,
+          device: 'wasm',
+          dtype: MODEL_DTYPE,
+          progress_callback: detail => {
+            if (typeof onProgress === 'function') {
+              try { onProgress(detail || {}); } catch (_) { /* UI callbacks must not interrupt model loading. */ }
+            }
+          }
+        });
+        if (!extractor || typeof extractor !== 'function') {
+          throw new Error('Transformers.js did not return a feature-extraction pipeline.');
+        }
+
+        // Bundled Android assets are read directly from the APK; do not duplicate 140 MB in Cache API.
+        // Web/PWA first-use downloads still require complete persistent-cache verification.
+        if (localBundle) {
+          const required = ['config.json', 'tokenizer.json', 'tokenizer_config.json', 'onnx/model_quantized.onnx'];
+          const bundleFiles = new Set(localBundle.files.map(item => item.path));
+          const missing = required.filter(file => !bundleFiles.has(file));
+          if (missing.length) throw new Error('The packaged E5 model is incomplete: ' + missing.join(', '));
+          if (typeof onProgress === 'function') {
+            try {
+              onProgress({
+                status: 'asset_bundle_verified',
+                fileCount: localBundle.files.length,
+                totalBytes: localBundle.totalBytes || manifest?.totalBytes || 0
+              });
+            } catch (_) {}
+          }
+        } else if (env.useBrowserCache) {
+          const cacheState = await ModelRegistry.is_pipeline_cached_files(
+            'feature-extraction',
+            MODEL_ID,
+            { revision: MODEL_REVISION, dtype: MODEL_DTYPE, device: 'wasm' }
+          );
+          if (!cacheState?.allCached) {
+            const missing = (cacheState?.files || []).filter(item => !item.cached).map(item => item.file || item.name || 'unknown asset');
+            throw new Error(
+              'The E5 model loaded but its full offline cache could not be verified. ' +
+              'Missing cached assets: ' + (missing.join(', ') || 'one or more model files') +
+              '. Check free storage and retry.'
+            );
+          }
+          if (typeof onProgress === 'function') {
+            try {
+              onProgress({
+                status: 'cache_verified',
+                fileCount: (cacheState.files || []).length,
+                totalBytes: manifest?.totalBytes || 0
+              });
+            } catch (_) {}
+          }
+        }
+
+        extractorInstance = extractor;
+        return extractorInstance;
+      } finally {
+        activeProgressCallback = null;
       }
-      extractorInstance = extractor;
-      return extractorInstance;
     })().catch(error => {
       extractorPromise = null;
       throw error;
@@ -171,7 +328,7 @@ import { env, pipeline, ModelRegistry } from '@huggingface/transformers';
         embeddingSize: EMBEDDING_SIZE,
         device: 'wasm',
         provider: 'wasm',
-        cache: env.useBrowserCache ? 'browser-cache-enabled' : 'browser-cache-disabled'
+        cache: bundledManifest ? 'bundled-apk-assets' : env.useBrowserCache ? 'browser-cache-enabled' : 'browser-cache-disabled'
       };
     },
     async search(query, documents) {
