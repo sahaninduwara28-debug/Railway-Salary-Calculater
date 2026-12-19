@@ -13,27 +13,34 @@ const downloadHelper = fs.readFileSync(path.join(root, 'src', 'sally-e5-download
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 
 assert.equal(pkg.devDependencies['@huggingface/transformers'], '4.3.2');
-assert.ok(runtime.includes("env.cacheKey = 'salary-pro-sally-e5-cache-v2-range-no-store'"),
+assert.ok(runtime.includes("env.cacheKey = 'salary-pro-sally-e5-cache-v3-bundled-assets'"),
   'A dedicated E5 cache key must isolate prior incomplete model-cache attempts.');
 assert.ok(runtime.includes('env.useBrowserCache = true'));
-assert.ok(runtime.includes("env.cacheKey = 'salary-pro-sally-e5-cache-v2-range-no-store'"),
+assert.ok(runtime.includes("env.localModelPath = '/models/'"));
+assert.ok(runtime.includes('env.allowRemoteModels = false'));
+assert.ok(runtime.includes('configureModelSource'));
+assert.ok(runtime.includes('asset_bundle_verified'));
+assert.ok(runtime.includes("env.cacheKey = 'salary-pro-sally-e5-cache-v3-bundled-assets'"),
   'The Transformers.js model cache must be rotated to avoid reusing files corrupted by prior partial Range responses.');
 assert.ok(runtime.includes('env.useWasmCache = true'));
 assert.ok(runtime.includes('ModelRegistry.get_pipeline_files'));
 assert.ok(runtime.includes('ModelRegistry.get_file_metadata'));
-assert.ok(serviceWorker.includes("const CACHE_NAME = 'salary-pro-v3-6-shell-39-chromium-range-cache-fix'"),
+assert.ok(serviceWorker.includes("const CACHE_NAME = 'salary-pro-v3-6-shell-40-bundled-e5-model'"),
   'The Android WebView app-shell cache version must change so the new index.html is installed.');
 
-const E5_RUNTIME_CACHE_NAME = 'salary-pro-e5-runtime-v4.3.4-range-no-store';
+const E5_RUNTIME_CACHE_NAME = 'salary-pro-e5-runtime-v4.3.5-bundled-assets';
 assert.ok(serviceWorker.includes("const E5_RUNTIME_CACHE_NAME = '" + E5_RUNTIME_CACHE_NAME + "'"),
   'The E5 runtime bundle cache must be versioned whenever its download-recovery code changes.');
 assert.ok(serviceWorker.includes("(key.startsWith('salary-pro-e5-runtime-') && key !== E5_RUNTIME_CACHE_NAME)"),
   'Activation must delete previous E5 runtime bundle caches.');
 assert.ok(serviceWorker.includes("'./index.html'"),
   'The updated index.html must be part of the new service-worker app shell.');
-assert.ok(html.includes('Download Recovery v3 · SW shell-39'),
+assert.ok(html.includes('Bundled E5 model · SW shell-40'),
   'The visible E5 panel must identify the refreshed download recovery UI.');
 assert.ok(html.includes('id="sallyE5NetworkStatus"'));
+assert.ok(html.includes('Android APK includes the pinned E5 model on-device'));
+assert.ok(html.includes("info?.status==='asset_bundle'"));
+assert.ok(html.includes("info?.status==='asset_bundle_verified'"));
 assert.ok(html.includes("info?.status==='network_request'"));
 assert.ok(html.includes("info?.status==='network_response'"));
 assert.ok(html.includes("info?.status==='network_chunk'"));

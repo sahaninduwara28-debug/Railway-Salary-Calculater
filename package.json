@@ -19,7 +19,9 @@
     "test:offline-onnx-runtime": "node scripts/test-offline-onnx-runtime.js",
     "build:sally-e5-runtime": "esbuild src/sally-e5-runtime.js --bundle --format=iife --platform=browser --target=es2022 --outfile=www/sally-e5-runtime.js",
     "test:sally-e5-model": "node scripts/test-sally-e5-model.js",
-    "test:sally-e5-download": "node scripts/test-sally-e5-download.mjs"
+    "test:sally-e5-download": "node scripts/test-sally-e5-download.mjs",
+    "build:sally-e5-assets": "node scripts/build-sally-e5-assets.mjs",
+    "test:sally-e5-assets": "node scripts/test-sally-e5-assets.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",

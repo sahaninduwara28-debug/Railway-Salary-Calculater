@@ -1963,13 +1963,13 @@ body.light #profileGate .profile-gate-step{color:#2565bb}
     <p id="sallyOnnxRuntimeStatus" class="subtle text-xs mt-2" role="status" aria-live="polite">Not tested yet. The first web/PWA test needs to cache the local runtime files; Android APK files are bundled.</p>
    </div>
    <div class="card p-3" id="sallyE5SemanticCard">
-    <div class="flex items-center justify-between gap-2 flex-wrap mb-2"><b class="text-sm">Sally Sinhala / English Semantic Search · E5 Small</b><span class="pill">On-device · Download Recovery v3 · SW shell-39</span></div>
-    <p class="subtle text-xs mb-2">First-time model preparation downloads approximately 140 MB from Hugging Face. The pinned model is cached on this device. After it is prepared, Sally can create embeddings and search locally; search text is not uploaded.</p>
-    <p class="subtle text-xs mb-3">මෙය Sinhala සහ English අර්ථමය සෙවුම් පරීක්ෂාවකි. පළමු වරට model එක download කිරීමට Wi-Fi භාවිත කරන්න. පසුව model එක device එක තුළින්ම ක්‍රියා කරයි.</p>
-    <button id="sallyE5PrepareBtn" class="btn w-full" type="button" onclick="sallyPrepareE5Model()">Download / prepare offline model · ~140 MB</button>
+    <div class="flex items-center justify-between gap-2 flex-wrap mb-2"><b class="text-sm">Sally Sinhala / English Semantic Search · E5 Small</b><span class="pill">On-device · Bundled E5 model · SW shell-40</span></div>
+    <p class="subtle text-xs mb-2">Android APK includes the pinned E5 model on-device, so no 140 MB first-run download is required. Browser/PWA installs download and cache it on first use. Sally creates embeddings and searches locally; search text is not uploaded.</p>
+    <p class="subtle text-xs mb-3">Android APK එක තුළ model files ඇතුළත් බැවින් පළමු වරට 140 MB download කිරීම අවශ්‍ය නැත. Web/PWA version එකේ පළමු වරට පමණක් download වේ. Search එක device එක තුළ ක්‍රියා කරයි.</p>
+    <button id="sallyE5PrepareBtn" class="btn w-full" type="button" onclick="sallyPrepareE5Model()">Prepare offline model · included in Android APK</button>
     <div class="mt-3 rounded-full bg-white/10 h-2 overflow-hidden" role="progressbar" aria-label="E5 model download progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="sallyE5ProgressFill" class="h-full rounded-full bg-sky-400" style="width:0%"></div></div>
     <p id="sallyE5ProgressText" class="subtle text-xs mt-1" aria-live="polite">0% · Model not prepared yet.</p>
-    <p id="sallyE5NetworkStatus" class="subtle text-xs mt-1" aria-live="polite">Download diagnostics v2 · no model request captured yet.</p>
+    <p id="sallyE5NetworkStatus" class="subtle text-xs mt-1" aria-live="polite">Model diagnostics v3 · checking packaged model assets first.</p>
     <p id="sallyE5Status" class="subtle text-xs mt-2" role="status" aria-live="polite">No model file will download until you press the button. Keep this screen open during the first download.</p>
     <label class="block text-xs font-semibold mt-3 mb-1" for="sallyE5Query">Sinhala / English search query</label>
     <input id="sallyE5Query" class="input w-full" type="search" value="වාර්ෂික නිවාඩු ලබා ගැනීමට අයදුම් කරන්නේ කෙසේද?" placeholder="Search in Sinhala or English" autocomplete="off" disabled>
@@ -6394,7 +6394,7 @@ async function sallyPrepareE5Model(){
  if(!status)return;
  const isSi=(document.documentElement.lang||'').toLowerCase().startsWith('si')||(typeof lang!=='undefined'&&lang==='si');
  const show=(en,si)=>{status.textContent=isSi?si:en};
- const showNetwork=message=>{if(networkStatus)networkStatus.textContent='Download diagnostics v2 · '+message;};
+ const showNetwork=message=>{if(networkStatus)networkStatus.textContent='Model diagnostics v3 · '+message;};
 
  const setProgress=(pct,labelEn,labelSi)=>{
   const safe=Math.max(0,Math.min(100,Number(pct)||0));
@@ -6440,7 +6440,14 @@ async function sallyPrepareE5Model(){
    lastActivity=Date.now();
    const file=String(info?.file||info?.files?.[0]?.file||'model files');
    lastFile=file.split('/').pop()||file;
-   if(info?.status==='manifest'){
+   if(info?.status==='asset_bundle'){
+    bundledAssets=true;
+    const total=Number(info.totalBytes)||0;
+    showNetwork('Android APK model bundle · '+Number(info.fileCount||0)+' files · '+format(total)+' · no Hugging Face download required');
+    show('Using the E5 model files included in this Android APK. No 140 MB network download is needed.',
+     'මෙම Android APK එක තුළම ඇති E5 model files භාවිත කරයි. 140 MB network download එකක් අවශ්‍ය නැහැ.');
+    setProgress(0,'0% · Loading bundled model assets…','0% · APK එක තුළ ඇති model ගොනු load කරමින්…');
+   }else if(info?.status==='manifest'){
     const total=Number(info.totalBytes)||0;
     const model=Number(info.modelBytes)||0;
     const count=Array.isArray(info.files)?info.files.length:0;
@@ -6455,7 +6462,11 @@ async function sallyPrepareE5Model(){
    }else if(info?.status==='initiate'){
     show('Preparing '+lastFile+'…',' '+lastFile+' සූදානම් කරමින්…');
    }else if(info?.status==='download'){
-    show('Downloading '+lastFile+'… This can take several minutes for the 118 MB ONNX weights.','Download කරමින්: '+lastFile+'… 118 MB ONNX weights සඳහා මිනිත්තු කිහිපයක් ගත විය හැකියි.');
+    if(bundledAssets){
+     show('Loading packaged '+lastFile+' from this device…','මෙම device එකේ APK එක තුළ ඇති '+lastFile+' load කරමින්…');
+    }else{
+     show('Downloading '+lastFile+'… This can take several minutes for the 118 MB ONNX weights.','Download කරමින්: '+lastFile+'… 118 MB ONNX weights සඳහා මිනිත්තු කිහිපයක් ගත විය හැකියි.');
+    }
    }else if(info?.status==='progress'){
     const pct=Number(info.progress);
     const loaded=Number(info.loaded);
@@ -6521,6 +6532,9 @@ async function sallyPrepareE5Model(){
    }else if(info?.status==='network_resume_failed'){
     show('Automatic resume failed for '+lastFile+': '+String(info.message||'unknown error').slice(0,220),
      lastFile+' සඳහා ස්වයංක්‍රීයව නැවත ආරම්භ කිරීම අසාර්ථකයි: '+String(info.message||'නොදන්නා දෝෂයක්').slice(0,220));
+   }else if(info?.status==='asset_bundle_verified'){
+    showNetwork('APK bundle verified · '+Number(info.fileCount||0)+' files · '+format(Number(info.totalBytes)||0)+' · remote downloads disabled');
+    show('Bundled model assets verified. Sally is preparing local WASM inference.','APK එකේ model files නිවැරදි බව තහවුරු කළා. Sally local WASM inference සූදානම් කරමින්.');
    }else if(info?.status==='cache_verified'){
     show('Offline cache verified · all '+Number(info.fileCount||0)+' required model files are stored on this device.',
      'Offline cache තහවුරු කළා · අවශ්‍ය model ගොනු '+Number(info.fileCount||0)+' ම මේ device එකේ සුරක්ෂිතව ඇත.');

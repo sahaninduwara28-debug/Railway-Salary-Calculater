@@ -16,11 +16,11 @@ function cosine(a, b) {
 
 (async () => {
   const { env, pipeline, ModelRegistry } = await import('@huggingface/transformers');
-  env.allowRemoteModels = true;
+  env.allowRemoteModels = false; // The model test must pass without a network fallback.
   env.allowLocalModels = true;
-  env.useFSCache = true;
+  env.localModelPath = path.join(process.cwd(), 'www', 'models');
+  env.useFSCache = false;
   env.useBrowserCache = false;
-  env.cacheDir = path.join(os.tmpdir(), 'salary-pro-e5-model-cache');
 
   const modelFiles = await ModelRegistry.get_pipeline_files('feature-extraction', MODEL_ID, {
     revision: MODEL_REVISION,
@@ -53,15 +53,9 @@ function cosine(a, b) {
     }
   });
 
-  const cacheStatus = await ModelRegistry.is_pipeline_cached_files('feature-extraction', MODEL_ID, {
-    revision: MODEL_REVISION,
-    dtype: 'q8',
-    device: 'cpu'
-  });
-  assert.equal(cacheStatus.allCached, true,
-    'Every E5 model, tokenizer and config file must be present in persistent cache after model load. Missing: ' +
-    cacheStatus.files.filter(item => !item.cached).map(item => item.file).join(', '));
-  console.log('PASS all E5 pipeline assets are present in the persistent test cache.');
+  assert.ok(modelFiles.every(file => fileMetadata.some(item => item.file === file && item.metadata.exists)),
+    'Every required E5 pipeline file must be present in the bundled local model directory.');
+  console.log('PASS E5 pipeline assets are loaded locally with remote downloads disabled.');
 
   const englishQuery = 'query: How do I apply for annual leave?';
   const sinhalaQuery = 'query: වාර්ෂික නිවාඩු ලබා ගැනීමට අයදුම් කරන්නේ කෙසේද?';

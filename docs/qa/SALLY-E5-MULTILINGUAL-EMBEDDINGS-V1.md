@@ -72,3 +72,14 @@ Regression coverage:
 - The Service Worker integration test verifies old E5 runtime cache versions are deleted and the new cache is used.
 
 Device acceptance remains mandatory: the TECNO KM7 must show shell-39, then the ONNX request must report a full HTTP response and increasing received bytes, complete the expected ONNX file size, verify the full model cache, and finish Sinhala/English inference. CI success alone does not prove the physical Android WebView transfer succeeds.
+
+
+## Build #1153 — Bundle the pinned E5 model into Android APKs
+
+The TECNO KM7 retest of Build #1152 remained at 12.6%: tokenizer/config assets completed, but the large ONNX model did not complete. Repeated retry, Range-resume and Chromium HTTP-cache workarounds did not make the Android WebView transfer reliable.
+
+The Android workflow now downloads the exact pinned model files during the build, verifies SHA-256 for every asset, writes a local manifest under `www/models/Xenova/multilingual-e5-small/`, and runs the actual Sinhala/English ONNX inference test with remote downloads disabled. Capacitor then copies the model files into the APK.
+
+At runtime, Android prefers the packaged `/models/` assets, disables remote model downloads and avoids creating a second 140 MB Cache API copy. Web/PWA remains compatible with its existing first-use download/cache path when the packaged manifest is absent. A native Android APK missing the bundle fails clearly rather than silently retrying the same failing network download.
+
+The APK will be substantially larger (approximately 140 MB of model files in addition to the app). The pinned model is MIT-licensed and every bundled file is SHA-256 checked during the build. This removes the unreliable first-run model transfer from Android; actual TECNO KM7 inference still requires device acceptance testing.
