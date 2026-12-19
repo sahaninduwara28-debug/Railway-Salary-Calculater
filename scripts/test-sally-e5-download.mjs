@@ -17,10 +17,12 @@ const makeResumeResponse = (start, total = payload.length, rangeStart = start) =
 
 async function testTransientHttpRetry() {
   let calls = 0;
+  const cacheModes = [];
   const events = [];
   const fetch = createResumableFetch({
-    fetchImpl: async () => {
+    fetchImpl: async (_url, init) => {
       calls++;
+      cacheModes.push(init.cache);
       if (calls === 1) return new Response('temporary unavailable', { status: 503 });
       return new Response(payload, { headers: { 'content-length': String(payload.length) } });
     },
@@ -35,6 +37,8 @@ async function testTransientHttpRetry() {
   const response = await fetch('https://huggingface.co/example/model.bin');
   assert.deepEqual(await asArray(response), payload);
   assert.equal(calls, 2);
+  assert.deepEqual(cacheModes, ['no-store', 'no-store'],
+    'Full model GET retries must bypass the Chromium HTTP cache.');
   assert.ok(events.some(e => e.status === 'network_retry' && e.httpStatus === 503));
   assert.ok(events.some(e => e.status === 'network_request'));
   assert.ok(events.some(e => e.status === 'network_response' && e.httpStatus === 200));
@@ -46,10 +50,12 @@ async function testTransientHttpRetry() {
 async function testInterruptedStreamResumesAtExactByte() {
   let calls = 0;
   const ranges = [];
+  const cacheModes = [];
   const events = [];
   const fetch = createResumableFetch({
     fetchImpl: async (_url, init) => {
       calls++;
+      cacheModes.push(init.cache);
       const range = new Headers(init.headers).get('range');
       if (range) {
         ranges.push(range);
@@ -86,6 +92,8 @@ async function testInterruptedStreamResumesAtExactByte() {
   assert.deepEqual(await asArray(response), payload);
   assert.equal(calls, 2);
   assert.deepEqual(ranges, ['bytes=5-']);
+  assert.deepEqual(cacheModes, ['no-store', 'no-store'],
+    'Initial and resumed model GETs must both bypass the Chromium HTTP cache.');
   assert.ok(events.some(e => e.status === 'network_resume' && e.loaded === 5));
   assert.ok(events.some(e => e.status === 'network_resumed' && e.loaded === 5));
   console.log('PASS interrupted model stream resumes at the exact received byte without duplication.');
@@ -157,9 +165,11 @@ async function testInvalidRangeIsRejected() {
 
 async function testMetadataRangeIsNotWrapped() {
   let calls = 0;
+  let cacheMode;
   const fetch = createResumableFetch({
     fetchImpl: async (_url, init) => {
       calls++;
+      cacheMode = init.cache;
       assert.equal(new Headers(init.headers).get('range'), 'bytes=0-0');
       return new Response(Uint8Array.of(0), {
         status: 206,
@@ -174,12 +184,14 @@ async function testMetadataRangeIsNotWrapped() {
 
   const response = await fetch('https://huggingface.co/example/model.bin', {
     headers: { Range: 'bytes=0-0' },
-    cache: 'no-store'
+    cache: 'force-cache'
   });
   assert.equal(response.status, 206);
   assert.equal((await response.arrayBuffer()).byteLength, 1);
   assert.equal(calls, 1);
-  console.log('PASS Transformers.js one-byte metadata Range request stays intact.');
+  assert.equal(cacheMode, 'no-store',
+    'The Range: bytes=0-0 metadata probe must force cache: no-store, even if the caller requested cache.');
+  console.log('PASS metadata Range request preserves its byte range and bypasses Chromium HTTP cache.');
 }
 
 await testTransientHttpRetry();
