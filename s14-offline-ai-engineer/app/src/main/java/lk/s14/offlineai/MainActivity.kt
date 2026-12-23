@@ -1647,7 +1647,7 @@ Braking, traction, high voltage, engine control සහ safety interlock පද�
         searchButton.isEnabled = false
         resultsView.text = "Manual පිටු සොයමින් සිංහල විශ්ලේෂණය සකස් කරමින්..."
         worker.execute {
-            val requestedCodes = Regex("""(?<!\\d)\\d{6}(?!\\d)""")
+            val requestedCodes = Regex("""(?<!\d)\d{6}(?!\d)""")
                 .findAll(query)
                 .map { it.value }
                 .toSet()
@@ -1666,34 +1666,34 @@ Braking, traction, high voltage, engine control සහ safety interlock පද�
 
                 if (exactHits.isEmpty() && exactRecords.isEmpty()) {
                     buildString {
-                        append("ඉල්ලූ Fault Code එක Manual සෙවුමෙන් හමු වුණේ නැහැ.\\n\\n")
-                        append("සෙවූ Code: ").append(requestedCodes.joinToString(", ")).append("\\n\\n")
+                        append("ඉල්ලූ Fault Code එක Manual සෙවුමෙන් හමු වුණේ නැහැ.\n\n")
+                        append("සෙවූ Code: ").append(requestedCodes.joinToString(", ")).append("\n\n")
                         append("මෙම code එක අදාළ imported S14 Manual වල text index තුළ තහවුරු කළ නොහැකි වුණා. ")
-                        append("වෙනත් Engine / PAU Engine පිටු මෙයට අදාළ සාක්ෂි ලෙස පෙන්වන්නේ නැහැ.\\n\\n")
+                        append("වෙනත් Engine / PAU Engine පිටු මෙයට අදාළ සාක්ෂි ලෙස පෙන්වන්නේ නැහැ.\n\n")
                         append("කරුණාකර display එකේ code අංකය නැවත පරීක්ෂා කරන්න. ")
                         append("අදාළ PDF එක import කර තිබෙනවාද බලන්න. Scanned page එකක් නම් OCR මගින් අංකය වැරදිව කියවා තිබිය හැකි නිසා මුල් PDF පිටුවත් බලන්න.")
                     }
                 } else {
                     buildString {
-                        append("EXACT FAULT CODE MATCH — MANUAL LOOKUP\\n\\n")
+                        append("EXACT FAULT CODE MATCH — MANUAL LOOKUP\n\n")
                         exactRecords.forEach { record ->
-                            append("Fault Code: ").append(record.code).append("\\n")
-                            append("Manual text description: ").append(record.description).append("\\n")
+                            append("Fault Code: ").append(record.code).append("\n")
+                            append("Manual text description: ").append(record.description).append("\n")
                             append("Source: ").append(record.documentName)
                                 .append(" — PDF පිටුව ").append(record.pageNumber)
-                                .append(" (").append(record.extraction).append(")\\n\\n")
+                                .append(" (").append(record.extraction).append(")\n\n")
                         }
                         if (exactRecords.isEmpty()) {
                             append("Code අංකය අඩංගු Manual excerpt එක හමු වුණා; ")
-                            append("නමුත් ව්‍යුහගත Fault Code description එකක් ස්වයංක්‍රීයව වෙන්කරගත නොහැකි වුණා.\\n\\n")
+                            append("නමුත් ව්‍යුහගත Fault Code description එකක් ස්වයංක්‍රීයව වෙන්කරගත නොහැකි වුණා.\n\n")
                         }
                         if (exactHits.isNotEmpty()) {
-                            append("Exact code අඩංගු මුල් Manual excerpt:\\n")
+                            append("Exact code අඩංගු මුල් Manual excerpt:\n")
                             exactHits.take(4).forEach { hit ->
                                 append("• ").append(hit.documentName)
                                     .append(" — පිටුව ").append(hit.pageNumber)
-                                    .append(" (").append(hit.extraction).append(")\\n")
-                                append(hit.snippet.take(320)).append("\\n\\n")
+                                    .append(" (").append(hit.extraction).append(")\n")
+                                append(hit.snippet.take(320)).append("\n\n")
                             }
                         }
                         append("වැදගත්: මෙය Manual එකේ Alarm/Fault description එක සොයාගැනීම පමණයි. ")
@@ -1711,7 +1711,7 @@ Braking, traction, high voltage, engine control සහ safety interlock පද�
                         generated.contains("context", ignoreCase = true) ||
                         generated.contains("දිග වැඩියි")
                     ) {
-                        "LOCAL AI සඳහා context/RAM සීමාවක් ඇති වුණා. Manual සාක්ෂි මත සාරාංශය පෙන්වයි.\\n\\n" +
+                        "LOCAL AI සඳහා context/RAM සීමාවක් ඇති වුණා. Manual සාක්ෂි මත සාරාංශය පෙන්වයි.\n\n" +
                             SinhalaDiagnosisFormatter.format(query, privateHits)
                     } else generated
                 } else {
@@ -1739,7 +1739,7 @@ Braking, traction, high voltage, engine control සහ safety interlock පද�
                 }
                 searchButton.isEnabled = true
                 resultsView.text = if (requestedCodes.isEmpty() && LocalLlamaRuntime.isLoaded()) {
-                    "LOCAL AI පිළිතුර (Manual සාක්ෂි සමඟ)\\n\\n$report"
+                    "LOCAL AI පිළිතුර (Manual සාක්ෂි සමඟ)\n\n$report"
                 } else report
                 showDiagramPreviews(renderedPreviews, diagramHits.isNotEmpty())
             }
