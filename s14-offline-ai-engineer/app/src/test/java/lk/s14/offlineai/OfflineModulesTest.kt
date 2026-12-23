@@ -105,7 +105,7 @@ class OfflineModulesTest {
         )
 
         assertTrue(report.contains("Starter / Starting circuit"))
-        assertTrue(report.contains("පසුබිම් සඳහන් කිරීම් පමණයි"))
+        assertTrue(report.contains("Keyword / Alarm text හමුවූ පසුබිම් පිටු පමණයි"))
         assertFalse(report.contains("විශ්වාස මට්ටම: අඩුයි"))
     }
 
