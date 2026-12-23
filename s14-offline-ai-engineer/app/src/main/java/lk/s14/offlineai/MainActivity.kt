@@ -45,6 +45,17 @@ class MainActivity : Activity() {
             setPadding(dp(18), dp(18), dp(18), dp(28))
             setBackgroundColor(page)
         }
+        // Android 15 enforces edge-to-edge for apps targeting API 35.
+        // Apply system-bar insets so the heading never sits underneath the status bar.
+        root.setOnApplyWindowInsetsListener { view, insets ->
+            view.setPadding(
+                dp(18),
+                dp(18) + insets.systemWindowInsetTop,
+                dp(18),
+                dp(28) + insets.systemWindowInsetBottom
+            )
+            insets
+        }
 
         val header = card().apply {
             gravity = Gravity.CENTER_HORIZONTAL
