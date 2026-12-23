@@ -14,7 +14,7 @@
 
     <application
         android:allowBackup="false"
-        android:label="S14 Offline AI Engineer"
+        android:label="S14 Offline AI Beta 0.7"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
 
