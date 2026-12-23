@@ -951,7 +951,7 @@ class MainActivity : Activity() {
             speechRecognizer = recognizer
             recognizer.setRecognitionListener(object : RecognitionListener {
                 override fun onReadyForSpeech(params: android.os.Bundle?) {
-                    runOnUiThread { resultsView.text = "Offline voice input අහගෙන ඉන්නවා..." }
+                    runOnUiThread { resultsView.text = "Offline Sinhala voice input අහගෙන ඉන්නවා..." }
                 }
                 override fun onBeginningOfSpeech() {}
                 override fun onRmsChanged(rmsdB: Float) {}
@@ -961,7 +961,7 @@ class MainActivity : Activity() {
                 }
                 override fun onError(error: Int) {
                     runOnUiThread {
-                        resultsView.text = "On-device voice recognition අසාර්ථකයි (code " + error + "). Text එකෙන් ඇතුළත් කරන්න."
+                        resultsView.text = "On-device voice recognition අසාර්ථකයි (code " + error + "). Sinhala offline language model එක නොමැති හෝ හඬ පැහැදිලි නැති විය හැකියි. Text එකෙන් ඇතුළත් කරන්න."
                         speechRecognizer?.destroy()
                         speechRecognizer = null
                     }
@@ -986,7 +986,41 @@ class MainActivity : Activity() {
                 putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
                 putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
             }
-            recognizer.startListening(intent)
+
+            if (Build.VERSION.SDK_INT >= 33) {
+                resultsView.text = "මෙම phone එකේ Sinhala on-device language model එක පරීක්ෂා කරමින්..."
+                recognizer.checkRecognitionSupport(
+                    intent,
+                    mainExecutor,
+                    object : android.speech.RecognitionSupportCallback {
+                        override fun onSupportResult(support: android.speech.RecognitionSupport) {
+                            val installed = support.installedOnDeviceLanguages.orEmpty()
+                            val sinhalaAvailable = installed.any {
+                                it.equals("si", ignoreCase = true) ||
+                                    it.equals("si-LK", ignoreCase = true) ||
+                                    it.startsWith("si-", ignoreCase = true)
+                            }
+                            if (sinhalaAvailable) {
+                                recognizer.startListening(intent)
+                            } else {
+                                resultsView.text = "මෙම phone එකේ Sinhala offline speech model එක install වී නැහැ. Android voice/language settings වල Sinhala offline model එක තිබේද බලන්න. Online recognition වෙත මාරු වන්නේ නැහැ."
+                                recognizer.destroy()
+                                if (speechRecognizer === recognizer) speechRecognizer = null
+                            }
+                        }
+
+                        override fun onError(error: Int) {
+                            // The recognizer is still explicitly on-device; this fallback never uses a cloud service.
+                            resultsView.text = "Sinhala language support එක කලින් තහවුරු කළ නොහැකි වුණා. On-device Sinhala recognition එක පමණක් උත්සාහ කරමින්..."
+                            recognizer.startListening(intent)
+                        }
+                    }
+                )
+            } else {
+                // Android 12/12L does not expose installed-language support checks.
+                // createOnDeviceSpeechRecognizer still prevents a cloud recognizer fallback.
+                recognizer.startListening(intent)
+            }
         }.onFailure {
             resultsView.text = "Offline voice input ආරම්භ කළ නොහැක: " + (it.message ?: "unknown error")
             speechRecognizer?.destroy()
