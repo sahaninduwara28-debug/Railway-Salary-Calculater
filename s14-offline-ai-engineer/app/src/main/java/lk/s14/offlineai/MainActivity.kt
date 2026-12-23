@@ -797,6 +797,7 @@ class MainActivity : Activity() {
     private fun showBackupMenu() {
         AlertDialog.Builder(this)
             .setTitle("Encrypted Backup")
+            .setMessage("මෙම backup එකට Maintenance History සටහන් පමණක් ඇතුළත් වේ. Import කළ රහස් Manual PDF ගොනු මෙම backup එකට ඇතුළත් නොවේ; නව install එකකදී ඒවා නැවත import කළ යුතුයි.")
             .setItems(arrayOf("Encrypted backup export", "Restore encrypted backup")) { _, which ->
                 if (which == 0) {
                     val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
