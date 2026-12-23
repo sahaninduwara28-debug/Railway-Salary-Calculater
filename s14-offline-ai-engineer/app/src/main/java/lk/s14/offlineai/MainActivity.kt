@@ -415,15 +415,15 @@ class MainActivity : Activity() {
             "පණගන්", "පණ ගන්", "ගැන්වෙ", "ඇරඹ", "ස්ටාර්ට්", "ස්ටාට්"
         ).any { question.lowercase().contains(it) }
         val directStartEvidence = Regex(
-            """\\b(?:start(?:er|ing)?|crank(?:ing)?|no start|start failure)\\b""",
+            """\b(?:start(?:er|ing)?|crank(?:ing)?|no start|start failure)\b""",
             RegexOption.IGNORE_CASE
         )
         val evidence = if (hits.isEmpty()) {
             "අදාළ S14 Manual සාක්ෂි සොයාගත නොහැකි විය."
-        } else hits.take(8).joinToString("\\n\\n") {
+        } else hits.take(8).joinToString("\n\n") {
             val direct = !noStartQuery || directStartEvidence.containsMatchIn(it.snippet)
             val evidenceType = if (direct) "සෘජු ගැළපීම" else "පසුබිම් සඳහන පමණයි; දෝෂයට හේතුවක් ලෙස භාවිතා නොකරන්න"
-            "[සාක්ෂි වර්ගය: $evidenceType | ලේඛනය: ${it.documentName} | පිටුව: ${it.pageNumber} | ${it.extraction}]\\n${it.snippet}"
+            "[සාක්ෂි වර්ගය: $evidenceType | ලේඛනය: ${it.documentName} | පිටුව: ${it.pageNumber} | ${it.extraction}]\n${it.snippet}"
         }
         val system = """
 ඔබ ශ්‍රී ලංකා දුම්රිය සේවයේ S14 DEMU සඳහා සහායක නඩත්තු ඉංජිනේරු AI පද්ධතියකි.
