@@ -5,7 +5,7 @@ Private Android-only project area. This project is intentionally isolated under 
 ## Non-negotiable privacy boundary
 - Never commit S14 manuals, fault-code documents, wiring diagrams, scans, extracted text, embeddings, or other confidential railway material.
 - No cloud inference, analytics, telemetry, remote document indexing, or runtime network dependency.
-- Model files and approved knowledge packs are imported locally and stored in app-private storage.
+- User manuals are selected from phone storage, processed on the phone, and stored in app-private encrypted storage.
 - Build-time dependency downloads are separate from runtime behavior; the installed app must remain usable with all network access disabled.
 
 ## Target device
@@ -15,24 +15,31 @@ Private Android-only project area. This project is intentionally isolated under 
 - 8 GB physical RAM
 - 40+ GB free storage (user-reported)
 
-## Initial engineering approach
-1. Verify ABI and runtime compatibility on the actual handset.
-2. Start with a small quantized GGUF model and a conservative context window.
-3. Integrate an on-device inference runtime (llama.cpp Android/Kotlin binding) behind a replaceable interface.
-4. Implement local-only model import, metadata validation, unload/delete, and memory-aware loading.
-5. Add an offline retrieval layer for user-approved documents only after local inference passes.
-6. Require exact source/page references; label unsupported statements as unverified.
-7. Enforce safety boundaries for braking, traction, high-voltage, and protection systems.
+## Implemented in prototype 0.2.0
+- Local PDF picker (single or multiple files).
+- Digital PDF text extraction through PdfBox-Android.
+- Scanned-page / wiring-diagram text recognition using Android PdfRenderer and bundled ML Kit Latin OCR.
+- Original PDF and extracted page index encrypted using AES-GCM with a key generated in Android Keystore.
+- Page-level local keyword search with document and page references.
+- Brief public S14 / MTU reference facts bundled separately with publisher and source URL.
+- INTERNET and ACCESS_NETWORK_STATE permissions explicitly removed from the merged manifest; Android backup disabled.
+- Confidential PDFs, OCR output, page indexes and GGUF models are not included in GitHub or CI artifacts.
+
+## Not implemented yet
+1. llama.cpp Android/Kotlin GGUF inference runtime and AI chat UI.
+2. Semantic/vector retrieval, Sinhala query expansion and reranking.
+3. Original diagram page preview from encrypted vault.
+4. PIN/biometric app lock and secure document deletion.
+5. Real-device verification of OCR accuracy, memory use, thermals and offline operation.
+6. Final merged-APK permission audit and APK smoke test.
 
 ## Model selection
 Do not hard-code an unverified model URL or assume a model is compatible. Evaluate a small multilingual instruct model first, then benchmark a larger candidate on the target phone. Record model license, exact revision, SHA-256, file size, load memory, tokens/sec, thermal behavior, and Sinhala/English test results before recommending it.
 
-## Security
-- No `INTERNET` permission in the production app manifest unless a reviewed, documented exception is approved.
-- Do not include confidential content in GitHub Actions artifacts or logs.
-- Use Android Keystore-backed encryption for locally imported knowledge packs.
-- Keep model packages separate from APK delivery.
-- Never treat app obfuscation or device activation as copy-proof protection.
-
-## Current status
-Architecture and privacy boundary only. No APK has been built or tested yet. No S14 confidential material is present in this directory.
+## Important source and safety rules
+- User-imported manual information must retain the document name and page number.
+- Public MTU PowerLine information is generic unless an S14-specific approved document confirms the configuration.
+- OCR output from wiring diagrams is approximate and must be checked against the original page image.
+- Do not give operational fault-repair instructions where the source does not support them.
+- Braking, traction, high-voltage and safety-protection systems require approved railway procedures, competent authorization and proper isolation/LOTO.
+- This prototype is currently a document-import and retrieval foundation, not yet an AI maintenance assistant.
