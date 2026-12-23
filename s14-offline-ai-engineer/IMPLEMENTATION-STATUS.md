@@ -30,3 +30,6 @@ Build tooling: GitHub Actions uses Gradle 8.10.2 with Android Gradle Plugin 8.7.
 
 
 Native build verification is pending in GitHub Actions; no APK with the new llama.cpp runtime is considered verified until that job succeeds.
+
+
+Build pipeline note: CI now installs Android NDK and CMake directly with sdkmanager; the prior setup-android action failed while trying to resolve the obsolete `tools` SDK package.
