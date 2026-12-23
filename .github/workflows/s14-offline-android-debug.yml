@@ -39,7 +39,7 @@ jobs:
             echo "sdkmanager was not found in the Android SDK installation."
             exit 1
           fi
-          yes | "$SDKMANAGER" --licenses
+          "$SDKMANAGER" --licenses < <(printf 'y\\n%.0s' {1..100})
           "$SDKMANAGER" --install "ndk;27.2.12479018" "cmake;3.22.1"
 
       - uses: gradle/actions/setup-gradle@v6
