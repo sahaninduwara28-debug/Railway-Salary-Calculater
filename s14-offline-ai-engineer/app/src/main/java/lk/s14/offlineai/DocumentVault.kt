@@ -222,7 +222,7 @@ object DocumentVault {
     )
 
     private fun searchConcepts(query: String): List<SearchConcept> {
-        val tokens = Regex("[\\p{L}\\p{N}]+")
+        val tokens = Regex("[\\p{L}\\p{M}\\p{N}]+")
             .findAll(query.lowercase())
             .map { it.value }
             .map { sinhalaAliases[it] ?: it }
