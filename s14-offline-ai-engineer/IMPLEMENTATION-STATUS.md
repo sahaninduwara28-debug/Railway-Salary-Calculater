@@ -1,18 +1,19 @@
 # S14 Offline AI — implementation status
 
-## Prototype 0.2.0
+## Prototype 0.3.0
 - Native Android project scaffold created for the TECNO SPARK 40 Pro+ target.
 - PDF picker supports importing one or multiple manuals from local phone storage.
 - Digital PDF text extraction is performed on-device with PdfBox-Android.
 - Scanned/diagram pages are rendered locally with Android PdfRenderer and processed by the bundled Latin ML Kit text-recognition model.
 - Original PDFs and page-text indexes are encrypted with AES-256-GCM using a key generated in Android Keystore.
-- Local page search returns document name, page number and extraction method.
+- Sinhala / English mixed symptom search recognizes common Sinhala terms and ranks related technical variants (for example, engine / start / starter / crank).
+- Search output is formatted as a structured Sinhala report: problem summary, detected subsystem labels from matched manual text, evidence excerpts, page references, limits on physical-location claims, and safety notes.
 - Android backup is disabled; INTERNET and ACCESS_NETWORK_STATE permissions are explicitly removed from the merged manifest.
 - No confidential manuals, OCR output, indexes or GGUF weights are included in source control or CI artifacts.
 
 ## Not implemented yet
-- llama.cpp GGUF inference runtime and chat UI.
-- Semantic/vector retrieval, Sinhala query expansion and reranking.
+- llama.cpp GGUF inference runtime and chat UI for model-generated Sinhala answers.
+- Full semantic/vector retrieval and model-based Sinhala query understanding / reranking.
 - Original diagram page preview from the encrypted vault.
 - PIN/biometric app lock and explicit secure deletion workflow.
 - Merged-manifest and installed-APK network-permission audit on a real device.
@@ -20,7 +21,7 @@
 
 ## Limitations and safety
 - OCR from dense wiring diagrams is approximate. A recognized wire label or connector ID must be checked against the original page image.
-- The current search screen retrieves page text only. It is not yet an LLM assistant and does not diagnose faults.
+- Prototype 0.3.0 produces an evidence-based Sinhala report from keyword/synonym-ranked manual passages. It is not yet a local LLM and must not be presented as a confirmed fault diagnosis.
 - The MTU PowerLine fault-code document is for PAU Engine / ECU4, plant numbers 210 and 212, and is dated 2013-09. Confirm applicability to the exact train/power car and current approved documentation before maintenance decisions.
 - This prototype must not be used to direct operational maintenance, bypass safety systems, or perform live electrical work.
 
