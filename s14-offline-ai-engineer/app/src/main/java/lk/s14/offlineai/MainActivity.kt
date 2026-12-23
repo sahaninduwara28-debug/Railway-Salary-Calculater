@@ -1585,11 +1585,12 @@ Braking, traction, high voltage, engine control සහ safety interlock පද�
                             try {
                                 bitmap.eraseColor(Color.WHITE)
                                 pdfPage.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                                val diagramLike = Regex(
-                                    """wiring|diagram|electrical|schematic|circuit|connector|pinout""",
+                                val hasDiagramText = Regex(
+                                    """wiring|diagram|electrical|schematic|circuit|connector|pinout|starter|starting circuit|relay|harness""",
                                     RegexOption.IGNORE_CASE
-                                ).containsMatchIn(hit.documentName + " " + hit.snippet)
-                                RenderedManualPage(hit, bitmap, diagramLike)
+                                ).containsMatchIn(hit.snippet) &&
+                                    !hit.snippet.contains("text/OCR සාක්ෂි නොමැත")
+                                RenderedManualPage(hit, bitmap, hasDiagramText)
                             } catch (error: Exception) {
                                 bitmap.recycle()
                                 throw error
@@ -1619,7 +1620,7 @@ Braking, traction, high voltage, engine control සහ safety interlock පද�
             val message = if (diagramPageWasFound) {
                 "අදාළ PDF පිටුව සොයාගත් නමුත් preview render කිරීමට නොහැකි වුණා. Manual Viewer එකෙන් එම පිටුව විවෘත කරන්න."
             } else {
-                "Text/OCR index එකෙන් ගැළපෙන wiring-diagram පිටුවක් තහවුරු කළ නොහැකි වුණා. එබැවින් අනුමාන diagram image එකක් නොපෙන්වයි. Manual Viewer එකෙන් මුල් wiring manual එක පරීක්ෂා කරන්න."
+                "OCR/Text සාක්ෂි මගින් නිශ්චිත wiring-diagram පිටුවක් තහවුරු කළ නොහැකි වුණා. එබැවින් AI විසින් diagram එක විශ්ලේෂණය කළා ලෙස නොකියයි. Manual Viewer එකෙන් මුල් wiring manual එක විවෘත කර පිටුව ඔබම පරීක්ෂා කරන්න."
             }
             diagramPreviewContainer.addView(label(message, 12, muted))
             return
@@ -1777,7 +1778,10 @@ Braking, traction, high voltage, engine control සහ safety interlock පද�
                 resultsView.text = if (requestedCodes.isEmpty() && LocalLlamaRuntime.isLoaded()) {
                     "LOCAL AI පිළිතුර (Manual සාක්ෂි සමඟ)\n\n$report"
                 } else report
-                showDiagramPreviews(renderedPreviews, diagramHits.isNotEmpty())
+                showDiagramPreviews(
+                    renderedPreviews,
+                    renderedPreviews.any { it.isDiagramPage }
+                )
             }
         }
     }
