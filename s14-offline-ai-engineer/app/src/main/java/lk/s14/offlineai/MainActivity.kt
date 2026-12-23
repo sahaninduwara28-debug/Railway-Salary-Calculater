@@ -1426,12 +1426,13 @@ class MainActivity : FragmentActivity() {
         modelLoadButton.isEnabled = false
         modelStatusView.text = "llama.cpp මගින් model එක load කරමින්... මේ සඳහා මිනිත්තු කිහිපයක් ගත විය හැකියි."
         worker.execute {
-            val result = runCatching { LocalLlamaRuntime.load(model.file.absolutePath) }
+            val result = runCatching { LocalLlamaRuntime.load(applicationContext, model.file.absolutePath) }
             runOnUiThread {
                 modelLoadButton.isEnabled = true
                 result.onSuccess { message ->
-                    modelStatusView.text = if (message == "OK") {
+                    modelStatusView.text = if (message.startsWith("OK|")) {
                         "● LOCAL AI READY\n${model.name}\n${ModelVault.formatSize(model.sizeBytes)}\n" +
+                            "Runtime profile: " + message.removePrefix("OK|") + "\n" +
                             "Model එක phone එකේ CPU මත load කර ඇත. Network අවශ්‍ය නැහැ."
                     } else "Model load අසාර්ථකයි: $message"
                 }.onFailure { error ->
