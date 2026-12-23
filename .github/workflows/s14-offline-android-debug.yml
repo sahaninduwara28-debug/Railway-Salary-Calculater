@@ -37,7 +37,7 @@ jobs:
             echo "Confidential documents/model files must not be committed."
             exit 1
           fi
-      - name: Build debug APK
+      # CMake builds the pinned llama.cpp JNI runtime for arm64-v8a as part of assembleDebug.\n      - name: Build debug APK
         run: gradle --no-daemon :app:assembleDebug
       - uses: actions/upload-artifact@v7
         with:
