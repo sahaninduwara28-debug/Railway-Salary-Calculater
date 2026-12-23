@@ -591,13 +591,14 @@ class MainActivity : FragmentActivity() {
     private fun showPinSetup() {
         val first = pinInput("අංක 6ක් හෝ වැඩි PIN එකක්")
         AlertDialog.Builder(this)
-            .setTitle("S14 App ආරක්ෂාව")
-            .setMessage("මෙම දුරකථනයේ S14 Manual සහ Maintenance දත්ත ආරක්ෂා කිරීමට PIN එකක් සකස් කරන්න.")
+            .setTitle("S14 Supervisor account")
+            .setMessage("පළමු Supervisor account එක සඳහා PIN එකක් සකස් කරන්න. පසුව Supervisor විසින් Technician accounts එකතු කළ හැකියි.")
             .setView(first)
             .setCancelable(false)
             .setPositiveButton("ඊළඟ") { _, _ ->
                 val pin = first.text.toString().toCharArray()
                 if (pin.size < 6 || pin.any { !it.isDigit() }) {
+                    pin.fill('\u0000')
                     resultsViewOrToast("PIN එක අංක 6ක් හෝ වැඩි විය යුතුයි.")
                     showPinSetup()
                 } else {
@@ -614,43 +615,318 @@ class MainActivity : FragmentActivity() {
                                 resultsViewOrToast("PIN දෙක සමාන නැහැ.")
                                 showPinSetup()
                             } else {
-                                runCatching { AppLock.setPin(this, pin) }
-                                    .onSuccess { buildMainScreen() }
-                                    .onFailure {
-                                        resultsViewOrToast(it.message ?: "PIN setup error")
-                                        showPinSetup()
-                                    }
+                                val created = runCatching {
+                                    // Keep the old verifier as a one-time migration fallback.
+                                    AppLock.setPin(this, pin.copyOf())
+                                    UserAccountStore.create(
+                                        applicationContext,
+                                        "Supervisor",
+                                        LocalUserAccount.ROLE_SUPERVISOR,
+                                        pin.copyOf()
+                                    )
+                                }
+                                pin.fill('\u0000')
+                                second.fill('\u0000')
+                                created.onSuccess {
+                                    currentAccount = it
+                                    buildMainScreen()
+                                }.onFailure {
+                                    resultsViewOrToast(it.message ?: "Account setup error")
+                                    showPinSetup()
+                                }
                             }
                         }
-                        .setNegativeButton("අවලංගු කරන්න") { _, _ -> finish() }
+                        .setNegativeButton("අවලංගු කරන්න") { _, _ ->
+                            pin.fill('\u0000')
+                            finish()
+                        }
                         .show()
                 }
             }
-            .setNegativeButton("අවලංගු කරන්න") { _, _ -> finish() }
+            .setNegativeButton("අවලංගු කරන්න") { _, _ ->
+                finish()
+            }
             .show()
     }
 
-    private fun changeAppPin() {
-        val current = pinInput("දැනට භාවිතා කරන PIN එක")
+    /** One-time migration from the previous single-PIN build without clearing the encrypted manual vault. */
+    private fun showPinVerification() {
+        val field = pinInput("දැනට භාවිතා කරන S14 PIN එක")
         AlertDialog.Builder(this)
-            .setTitle("PIN වෙනස් කිරීම")
-            .setMessage("පළමුව දැනට ඇති PIN එක තහවුරු කරන්න.")
-            .setView(current)
+            .setTitle("S14 account migration")
+            .setMessage("පැරණි PIN එක තහවුරු කළ පසු එය පළමු Supervisor account එකට මාරු කරයි. Manuals සහ Maintenance දත්ත මකා නොදමයි.")
+            .setView(field)
+            .setCancelable(false)
             .setPositiveButton("තහවුරු කරන්න") { _, _ ->
-                val valid = runCatching {
-                    AppLock.verify(this, current.text.toString().toCharArray())
-                }.getOrDefault(false)
+                val entered = field.text.toString()
+                val valid = runCatching { AppLock.verify(this, entered.toCharArray()) }
+                    .getOrDefault(false)
                 if (!valid) {
-                    resultsView.text = "දැනට ඇති PIN එක වැරදියි."
+                    resultsViewOrToast("PIN එක වැරදියි.")
+                    showPinVerification()
                 } else {
-                    showNewPinFields()
+                    val created = runCatching {
+                        UserAccountStore.create(
+                            applicationContext,
+                            "Supervisor",
+                            LocalUserAccount.ROLE_SUPERVISOR,
+                            entered.toCharArray()
+                        )
+                    }
+                    created.onSuccess {
+                        currentAccount = it
+                        buildMainScreen()
+                    }.onFailure {
+                        resultsViewOrToast("Account migration අසාර්ථකයි: " + (it.message ?: "unknown error"))
+                        showPinVerification()
+                    }
+                }
+            }
+            .setNegativeButton("පිටවන්න") { _, _ -> finish() }
+            .show()
+    }
+
+    private fun showAccountLogin() {
+        val accounts = runCatching { UserAccountStore.all(this) }.getOrElse {
+            resultsViewOrToast("User account ගොනුව විවෘත කළ නොහැක: " + (it.message ?: "unknown error"))
+            if (AppLock.isConfigured(this)) showPinVerification() else finish()
+            return
+        }
+        if (accounts.isEmpty()) {
+            if (AppLock.isConfigured(this)) showPinVerification() else showPinSetup()
+            return
+        }
+        currentAccount = null
+        val labels = accounts.map { account ->
+            account.username + "  •  " + account.roleLabel +
+                if (account.biometricEnabled) "  •  Biometric" else "  •  PIN"
+        }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("S14 — User Login")
+            .setMessage("ඔබගේ account එක තෝරන්න.")
+            .setItems(labels) { _, which ->
+                val account = accounts[which]
+                if (account.biometricEnabled) authenticateWithBiometric(account, forEnrollment = false)
+                else promptAccountPin(account)
+            }
+            .setNegativeButton("පිටවන්න") { _, _ -> finish() }
+            .setCancelable(false)
+            .show()
+    }
+
+    private fun promptAccountPin(account: LocalUserAccount) {
+        val field = pinInput(account.username + " — PIN")
+        AlertDialog.Builder(this)
+            .setTitle("S14 PIN Login")
+            .setMessage(account.roleLabel + " account එකට PIN එක ඇතුළත් කරන්න.")
+            .setView(field)
+            .setCancelable(false)
+            .setPositiveButton("Login") { _, _ ->
+                val authenticated = runCatching {
+                    UserAccountStore.authenticate(
+                        applicationContext,
+                        account.username,
+                        field.text.toString().toCharArray()
+                    )
+                }.getOrNull()
+                if (authenticated != null) {
+                    currentAccount = authenticated
+                    buildMainScreen()
+                } else {
+                    resultsViewOrToast("Username හෝ PIN එක වැරදියි.")
+                    showAccountLogin()
+                }
+            }
+            .setNegativeButton("වෙනත් account", null)
+            .setNeutralButton("පිටවන්න") { _, _ -> finish() }
+            .show()
+    }
+
+    private fun biometricAvailable(): Boolean {
+        return BiometricManager.from(this).canAuthenticate(
+            BiometricManager.Authenticators.BIOMETRIC_STRONG
+        ) == BiometricManager.BIOMETRIC_SUCCESS
+    }
+
+    private fun authenticateWithBiometric(
+        account: LocalUserAccount,
+        forEnrollment: Boolean
+    ) {
+        if (!biometricAvailable()) {
+            if (forEnrollment) {
+                resultsViewOrToast("මෙම දුරකථනයේ ආරක්ෂිත biometric login එක සූදානම් නැහැ. PIN login භාවිතා කරන්න.")
+            } else {
+                promptAccountPin(account)
+            }
+            return
+        }
+        val prompt = BiometricPrompt(
+            this,
+            ContextCompat.getMainExecutor(this),
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    super.onAuthenticationSucceeded(result)
+                    if (forEnrollment) {
+                        runCatching {
+                            UserAccountStore.setBiometricEnabled(applicationContext, account.username, true)
+                        }.onSuccess {
+                            currentAccount = UserAccountStore.all(applicationContext)
+                                .firstOrNull { it.username.equals(account.username, true) }
+                            resultsView.text = "Biometric login මෙම account එකට සක්‍රිය කළා."
+                        }.onFailure {
+                            resultsViewOrToast("Biometric setting save කළ නොහැක: " + (it.message ?: "unknown error"))
+                        }
+                    } else {
+                        currentAccount = account
+                        buildMainScreen()
+                    }
+                }
+
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                    super.onAuthenticationError(errorCode, errString)
+                    if (forEnrollment) {
+                        resultsViewOrToast("Biometric setup අවලංගු වුණා. PIN login දිගටම භාවිතා කළ හැකියි.")
+                    } else {
+                        promptAccountPin(account)
+                    }
+                }
+
+                override fun onAuthenticationFailed() {
+                    super.onAuthenticationFailed()
+                }
+            }
+        )
+        val promptInfo = BiometricPrompt.PromptInfo.Builder()
+            .setTitle(if (forEnrollment) "Biometric login සක්‍රිය කරන්න" else "S14 biometric login")
+            .setSubtitle(account.username + " — " + account.roleLabel)
+            .setNegativeButtonText("PIN භාවිතා කරන්න")
+            .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+            .build()
+        prompt.authenticate(promptInfo)
+    }
+
+    private fun toggleBiometricLogin() {
+        val account = currentAccount ?: return
+        if (account.biometricEnabled) {
+            AlertDialog.Builder(this)
+                .setTitle("Biometric login අක්‍රිය කරන්නද?")
+                .setMessage("මෙම account එකට ඊළඟ login අවස්ථාවේ PIN එක භාවිතා කළ හැකියි.")
+                .setPositiveButton("අක්‍රිය කරන්න") { _, _ ->
+                    runCatching {
+                        UserAccountStore.setBiometricEnabled(this, account.username, false)
+                    }.onSuccess {
+                        currentAccount = UserAccountStore.all(this)
+                            .firstOrNull { it.username.equals(account.username, true) }
+                        resultsView.text = "Biometric login අක්‍රිය කළා."
+                    }.onFailure {
+                        resultsViewOrToast(it.message ?: "Biometric setting update failed.")
+                    }
+                }
+                .setNegativeButton("නැහැ", null)
+                .show()
+        } else {
+            authenticateWithBiometric(account, forEnrollment = true)
+        }
+    }
+
+    private fun manageUserAccounts() {
+        if (!requireSupervisor("User accounts වෙනස් කිරීම")) return
+        val accounts = runCatching { UserAccountStore.all(this) }.getOrDefault(emptyList())
+        val labels = accounts.map { it.username + " — " + it.roleLabel }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("Local User Accounts")
+            .setItems(labels) { _, which ->
+                val user = accounts[which]
+                AlertDialog.Builder(this)
+                    .setTitle(user.username)
+                    .setMessage("Role: " + user.roleLabel + "\\nBiometric: " +
+                        if (user.biometricEnabled) "Enabled" else "Disabled")
+                    .setPositiveButton("හරි", null)
+                    .show()
+            }
+            .setPositiveButton("නව account එකක්") { _, _ -> showCreateAccountDialog() }
+            .setNegativeButton("වසන්න", null)
+            .show()
+    }
+
+    private fun showCreateAccountDialog() {
+        if (!requireSupervisor("නව account සෑදීම")) return
+        val form = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(8), dp(18), dp(4))
+        }
+        val username = EditText(this).apply {
+            hint = "Username (අකුරු 3–32)"
+            setSingleLine(true)
+        }
+        val role = Spinner(this).apply {
+            adapter = ArrayAdapter(
+                this@MainActivity,
+                android.R.layout.simple_spinner_dropdown_item,
+                listOf("Technician", "Supervisor")
+            )
+        }
+        val pin = pinInput("අංක 6ක් හෝ වැඩි PIN එක")
+        val confirm = pinInput("PIN එක නැවත ඇතුළත් කරන්න")
+        form.addView(username)
+        form.addView(role)
+        form.addView(pin)
+        form.addView(confirm)
+        AlertDialog.Builder(this)
+            .setTitle("නව S14 account")
+            .setView(form)
+            .setPositiveButton("Create account") { _, _ ->
+                val first = pin.text.toString()
+                val second = confirm.text.toString()
+                if (first != second) {
+                    resultsView.text = "PIN දෙක සමාන නැහැ."
+                    return@setPositiveButton
+                }
+                val roleCode = if (role.selectedItemPosition == 0) {
+                    LocalUserAccount.ROLE_TECHNICIAN
+                } else LocalUserAccount.ROLE_SUPERVISOR
+                runCatching {
+                    UserAccountStore.create(
+                        applicationContext,
+                        username.text.toString(),
+                        roleCode,
+                        first.toCharArray()
+                    )
+                }.onSuccess {
+                    resultsView.text = it.username + " (" + it.roleLabel + ") account එක සෑදුවා."
+                }.onFailure {
+                    resultsView.text = "Account create අසාර්ථකයි: " + (it.message ?: "unknown error")
                 }
             }
             .setNegativeButton("අවලංගු කරන්න", null)
             .show()
     }
 
-    private fun showNewPinFields() {
+    private fun changeAppPin() {
+        val account = currentAccount ?: return
+        val current = pinInput("දැනට භාවිතා කරන account PIN එක")
+        AlertDialog.Builder(this)
+            .setTitle("PIN වෙනස් කිරීම — " + account.username)
+            .setView(current)
+            .setPositiveButton("තහවුරු කරන්න") { _, _ ->
+                val authenticated = runCatching {
+                    UserAccountStore.authenticate(
+                        applicationContext,
+                        account.username,
+                        current.text.toString().toCharArray()
+                    )
+                }.getOrNull()
+                if (authenticated == null) {
+                    resultsView.text = "දැනට ඇති PIN එක වැරදියි."
+                } else {
+                    showNewPinFields(account)
+                }
+            }
+            .setNegativeButton("අවලංගු කරන්න", null)
+            .show()
+    }
+
+    private fun showNewPinFields(account: LocalUserAccount) {
         val first = pinInput("අලුත් PIN එක — අංක 6ක් හෝ වැඩි")
         AlertDialog.Builder(this)
             .setTitle("අලුත් PIN එක")
@@ -672,14 +948,22 @@ class MainActivity : FragmentActivity() {
                                 second.fill('\u0000')
                                 resultsView.text = "PIN දෙක සමාන නැහැ."
                             } else {
-                                runCatching { AppLock.setPin(this, pin) }
-                                    .onSuccess {
-                                        resultsView.text = "අලුත් PIN එක සුරක්ෂිතව සුරැකුණා."
-                                    }
-                                    .onFailure {
-                                        pin.fill('\u0000')
-                                        resultsView.text = "PIN වෙනස් කිරීම අසාර්ථකයි: " + (it.message ?: "unknown error")
-                                    }
+                                val update = runCatching {
+                                    UserAccountStore.updatePin(
+                                        applicationContext,
+                                        account.username,
+                                        pin.copyOf()
+                                    )
+                                }
+                                pin.fill('\u0000')
+                                second.fill('\u0000')
+                                update.onSuccess {
+                                    currentAccount = UserAccountStore.all(applicationContext)
+                                        .firstOrNull { it.username.equals(account.username, true) }
+                                    resultsView.text = "අලුත් PIN එක සුරක්ෂිතව සුරැකුණා."
+                                }.onFailure {
+                                    resultsView.text = "PIN වෙනස් කිරීම අසාර්ථකයි: " + (it.message ?: "unknown error")
+                                }
                             }
                         }
                         .setNegativeButton("අවලංගු කරන්න") { _, _ -> pin.fill('\u0000') }
@@ -688,6 +972,19 @@ class MainActivity : FragmentActivity() {
             }
             .setNegativeButton("අවලංගු කරන්න", null)
             .show()
+    }
+
+    private fun switchAccount() {
+        currentAccount = null
+        reauthenticateOnResume = false
+        runCatching { LocalLlamaRuntime.shutdown() }
+        showAccountLogin()
+    }
+
+    private fun requireSupervisor(action: String): Boolean {
+        if (currentAccount?.isSupervisor == true) return true
+        resultsViewOrToast(action + " සඳහා Supervisor අවසරය අවශ්‍යයි.")
+        return false
     }
 
     private fun showPrivacyNotes() {
