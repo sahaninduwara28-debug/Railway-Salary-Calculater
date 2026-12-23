@@ -1,3 +1,4 @@
+// CI toolchain: Gradle 8.10.2; app dependencies and runtime remain unchanged.
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
