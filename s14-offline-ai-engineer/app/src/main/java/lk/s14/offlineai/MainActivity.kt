@@ -27,6 +27,8 @@ class MainActivity : Activity() {
     private lateinit var resultsView: TextView
     private lateinit var importButton: Button
     private lateinit var searchButton: Button
+    private lateinit var modelStatusView: TextView
+    private lateinit var modelButton: Button
 
     private val ink = Color.rgb(25, 39, 58)
     private val muted = Color.rgb(91, 107, 126)
@@ -102,6 +104,24 @@ class MainActivity : Activity() {
         root.addView(manualsCard, fullWidth())
 
         root.addView(gap(14))
+        val modelCard = card()
+        modelCard.addView(sectionHeading("Offline AI model", "GGUF MODEL"))
+        modelCard.addView(gap(8))
+        modelStatusView = label("AI model එක තවම import කරලා නැහැ.", 13, muted)
+        modelStatusView.setLineSpacing(dp(3).toFloat(), 1f)
+        modelCard.addView(modelStatusView, fullWidth())
+        modelCard.addView(gap(12))
+        modelButton = actionButton("＋  Import GGUF AI model")
+        modelButton.setOnClickListener { openModelPicker() }
+        modelCard.addView(modelButton, fullWidth())
+        modelCard.addView(gap(8))
+        modelCard.addView(label(
+            "Qwen3-1.7B Q4_K_M වැනි GGUF file එක phone එකට වෙනම download කරලා මෙතැනින් import කරන්න. Model එක GitHub හෝ APK එකට ඇතුළත් කරන්නේ නැහැ.",
+            12, muted
+        ))
+        root.addView(modelCard, fullWidth())
+
+        root.addView(gap(14))
         val searchCard = card()
         searchCard.addView(sectionHeading("S14 දෝෂය විශ්ලේෂණය කරන්න", "MANUAL SEARCH"))
         searchCard.addView(gap(6))
@@ -171,6 +191,7 @@ class MainActivity : Activity() {
         }
         setContentView(scroll)
         refreshDocuments()
+        refreshModelStatus()
     }
 
     private fun card(): LinearLayout = LinearLayout(this).apply {
@@ -237,6 +258,30 @@ class MainActivity : Activity() {
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).toInt()
 
+    private fun openModelPicker() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/octet-stream"
+            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf(
+                "application/octet-stream", "application/gzip", "application/x-gguf", "*/*"
+            ))
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        startActivityForResult(intent, REQUEST_MODEL)
+    }
+
+    private fun refreshModelStatus() {
+        val model = ModelVault.active(this)
+        modelStatusView.text = if (model == null) {
+            "AI model එක තවම import කරලා නැහැ. GGUF file එකක් import කරන්න."
+        } else {
+            "Imported: ${model.name}\n" +
+                "ප්‍රමාණය: ${ModelVault.formatSize(model.sizeBytes)}\n" +
+                "SHA-256: ${model.sha256}\n" +
+                "තත්ත්වය: model file එක local storage එකේ සූදානම්. Inference runtime එක ඊළඟ පියවරේ සම්බන්ධ වේ."
+        }
+    }
+
     private fun openPdfPicker() {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
@@ -250,7 +295,31 @@ class MainActivity : Activity() {
     @Deprecated("Handled for broad Android compatibility")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode != REQUEST_PDF || resultCode != RESULT_OK || data == null) return
+        if (resultCode != RESULT_OK || data == null) return
+
+        if (requestCode == REQUEST_MODEL) {
+            val uri = data.data ?: return
+            modelButton.isEnabled = false
+            modelStatusView.text = "GGUF model එක phone එකේ private storage එකට copy කරමින්..."
+            worker.execute {
+                val result = runCatching { ModelVault.import(applicationContext, uri) }
+                runOnUiThread {
+                    modelButton.isEnabled = true
+                    result.onSuccess { model ->
+                        modelStatusView.text =
+                            "Model import සාර්ථකයි: ${model.name}\n" +
+                            "ප්‍රමාණය: ${ModelVault.formatSize(model.sizeBytes)}\n" +
+                            "SHA-256: ${model.sha256}\n" +
+                            "තත්ත්වය: file එක සුරක්ෂිතව local storage එකේ ඇත. AI runtime එක තවම සම්බන්ධ කරමින් පවතී."
+                    }.onFailure { error ->
+                        modelStatusView.text = "Model import අසාර්ථකයි: ${error.message}"
+                    }
+                }
+            }
+            return
+        }
+
+        if (requestCode != REQUEST_PDF) return
 
         val selected = mutableListOf<Uri>()
         data.clipData?.let { clip ->
@@ -338,5 +407,6 @@ class MainActivity : Activity() {
 
     companion object {
         private const val REQUEST_PDF = 1401
+        private const val REQUEST_MODEL = 1402
     }
 }
