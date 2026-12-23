@@ -49,36 +49,56 @@ object UserAccountStore {
     @Synchronized
     fun all(context: Context): List<LocalUserAccount> {
         val file = File(context.filesDir, FILE_NAME)
-        if (!file.isFile) return emptyList()
-        val encrypted = file.readBytes()
-        require(encrypted.size > IV_BYTES + 16) { "User account file is incomplete." }
-        val plain = try {
-            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(
-                Cipher.DECRYPT_MODE,
-                key(),
-                GCMParameterSpec(128, encrypted.copyOfRange(0, IV_BYTES))
-            )
-            cipher.doFinal(encrypted, IV_BYTES, encrypted.size - IV_BYTES)
-        } finally {
-            encrypted.fill(0)
+        val backup = File(context.filesDir, "$FILE_NAME.backup")
+        if (!file.exists() && backup.isFile) {
+            check(backup.renameTo(file)) { "Previous user accounts could not be recovered." }
         }
-        return try {
-            val array = JSONArray(String(plain, Charsets.UTF_8))
-            (0 until array.length()).mapNotNull { index ->
-                runCatching {
+        if (!file.isFile) return emptyList()
+
+        fun readAccounts(source: File): List<LocalUserAccount> {
+            val encrypted = source.readBytes()
+            val plain = try {
+                require(encrypted.size > IV_BYTES + 16) { "User account file is incomplete." }
+                val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+                cipher.init(
+                    Cipher.DECRYPT_MODE,
+                    key(),
+                    GCMParameterSpec(128, encrypted.copyOfRange(0, IV_BYTES))
+                )
+                cipher.doFinal(encrypted, IV_BYTES, encrypted.size - IV_BYTES)
+            } finally {
+                encrypted.fill(0)
+            }
+            return try {
+                val array = JSONArray(String(plain, Charsets.UTF_8))
+                (0 until array.length()).map { index ->
                     val item = array.getJSONObject(index)
-                    LocalUserAccount(
+                    val account = LocalUserAccount(
                         username = item.getString("username"),
                         role = item.getString("role"),
                         saltB64 = item.getString("salt"),
                         hashB64 = item.getString("hash"),
                         biometricEnabled = item.optBoolean("biometricEnabled", false)
                     )
-                }.getOrNull()
+                    require(account.username.length in 3..32)
+                    require(account.role == LocalUserAccount.ROLE_SUPERVISOR ||
+                        account.role == LocalUserAccount.ROLE_TECHNICIAN)
+                    require(Base64.decode(account.saltB64, Base64.NO_WRAP).size == 16)
+                    require(Base64.decode(account.hashB64, Base64.NO_WRAP).size == 32)
+                    account
+                }
+            } finally {
+                plain.fill(0)
             }
-        } finally {
-            plain.fill(0)
+        }
+
+        return try {
+            readAccounts(file)
+        } catch (primaryError: Exception) {
+            if (!backup.isFile) throw primaryError
+            file.delete()
+            check(backup.renameTo(file)) { "User account backup restore failed." }
+            readAccounts(file)
         }
     }
 
