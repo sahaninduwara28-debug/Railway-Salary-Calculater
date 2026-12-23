@@ -287,7 +287,7 @@ object MaintenanceStore {
             iv.fill(0)
             derived.fill(0)
             encrypted.fill(0)
-            passphrase.fill('\\u0000')
+            passphrase.fill('\u0000')
         }
     }
 
@@ -350,7 +350,7 @@ object MaintenanceStore {
             encrypted.fill(0)
             derived.fill(0)
             plain.fill(0)
-            passphrase.fill('\\u0000')
+            passphrase.fill('\u0000')
         }
     }
 
@@ -492,7 +492,7 @@ object AppLock {
             }
         } finally {
             spec?.clearPassword()
-            pin.fill('\\u0000')
+            pin.fill('\u0000')
             salt.fill(0)
         }
     }
@@ -517,7 +517,7 @@ object AppLock {
             }
         } finally {
             spec?.clearPassword()
-            pin.fill('\\u0000')
+            pin.fill('\u0000')
             salt.fill(0)
             expected.fill(0)
         }
