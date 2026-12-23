@@ -546,15 +546,19 @@ class MainActivity : FragmentActivity() {
             var imported = 0
             val errors = mutableListOf<String>()
             selected.forEach { uri ->
+                val name = runCatching { displayName(uri) }
+                    .getOrDefault("S14 manual.pdf")
                 try {
-                    val name = displayName(uri)
                     PdfIngestor(applicationContext).importPdf(uri, name)
                     imported++
+                    val completed = imported
                     runOnUiThread {
-                        statusView.text = "●  IMPORTING  •  Indexed $imported of ${selected.size}"
+                        if (!isFinishing && !isDestroyed) {
+                            statusView.text = "●  IMPORTING  •  Indexed $completed of ${selected.size}"
+                        }
                     }
                 } catch (error: Exception) {
-                    errors += "${displayName(uri)}: ${error.message ?: "Import failed"}"
+                    errors += "$name: ${error.message ?: "Import failed"}"
                 }
             }
             runOnUiThread {
@@ -1496,7 +1500,7 @@ class MainActivity : FragmentActivity() {
             "පණගන්", "පණ ගන්", "ගැන්වෙ", "ඇරඹ", "ස්ටාර්ට්", "ස්ටාට්"
         ).any { question.lowercase().contains(it) }
         val directStartEvidence = Regex(
-            """\b(?:start(?:er|ing)?|crank(?:ing)?|no start|start failure)\b""",
+            """\b(?:starter(?:\s+motor)?|starting\s+(?:circuit|system|procedure|sequence)|no\s+start|start(?:ing)?\s+failure|cranking\s+(?:failure|speed))\b""",
             RegexOption.IGNORE_CASE
         )
         val evidence = if (hits.isEmpty()) {
