@@ -192,6 +192,8 @@ class MainActivity : FragmentActivity() {
         }
         toolsCard.addView(toolRow("Maintenance සටහන්", { showMaintenanceMenu() },
             "Dictionary", { showDictionary() }))
+        toolsCard.addView(toolRow("Maintenance Workspace", { openMaintenanceWorkspace() },
+            "Knowledge Links", { openMaintenanceWorkspace(openKnowledge = true) }))
         toolsCard.addView(toolRow("Voice Input (offline)", { startOfflineVoiceInput() },
             "Manual search", { queryInput.requestFocus() }))
         toolsCard.addView(toolRow("PIN වෙනස් කරන්න", { changeAppPin() },
@@ -1022,6 +1024,18 @@ class MainActivity : FragmentActivity() {
             .show()
     }
 
+    private fun openMaintenanceWorkspace(openKnowledge: Boolean = false) {
+        val account = currentAccount ?: return
+        openingLocalViewer = true
+        startActivity(
+            Intent(this, MaintenanceWorkspaceActivity::class.java).apply {
+                putExtra(MaintenanceWorkspaceActivity.EXTRA_USERNAME, account.username)
+                putExtra(MaintenanceWorkspaceActivity.EXTRA_SUPERVISOR, account.isSupervisor)
+                putExtra(MaintenanceWorkspaceActivity.EXTRA_OPEN_KNOWLEDGE, openKnowledge)
+            }
+        )
+    }
+
     private fun switchAccount() {
         currentAccount = null
         reauthenticateOnResume = false
@@ -1119,6 +1133,8 @@ class MainActivity : FragmentActivity() {
             putExtra(ManualViewerActivity.EXTRA_ID, id)
             putExtra(ManualViewerActivity.EXTRA_NAME, name)
             putExtra(ManualViewerActivity.EXTRA_PAGE, page)
+            putExtra(ManualViewerActivity.EXTRA_USERNAME, currentAccount?.username.orEmpty())
+            putExtra(ManualViewerActivity.EXTRA_SUPERVISOR, currentAccount?.isSupervisor == true)
         })
     }
 
@@ -1266,7 +1282,24 @@ class MainActivity : FragmentActivity() {
                         createdAt = System.currentTimeMillis()
                     )
                     runCatching { MaintenanceStore.add(applicationContext, record) }
-                        .onSuccess { resultsView.text = "Maintenance සටහන encrypted local storage එකේ සුරැකුණා." }
+                        .onSuccess {
+                            val accountName = currentAccount?.username ?: "Unknown"
+                            val approval = runCatching {
+                                MaintenanceWorkspaceStore.submitForApproval(
+                                    applicationContext,
+                                    "MAINTENANCE",
+                                    record.id,
+                                    "Maintenance record • ${record.date} • Car ${record.powerCar} • Fault ${record.faultCode}",
+                                    accountName
+                                )
+                            }
+                            resultsView.text = if (approval.isSuccess) {
+                                "Maintenance සටහන encrypted ලෙස සුරැකුණා. Supervisor approval සඳහා ඉදිරිපත් කළා."
+                            } else {
+                                "Maintenance සටහන සුරැකුණා; approval record එක සෑදීම අසාර්ථකයි: " +
+                                    (approval.exceptionOrNull()?.message ?: "unknown error")
+                            }
+                        }
                         .onFailure { resultsView.text = "Save error: " + (it.message ?: "unknown error") }
                 }
             }

@@ -1,63 +1,71 @@
 # S14 Offline AI — implementation status
 
-## Prototype 0.6.0
+## Beta 0.7 source status
 
-This is a private, Android-only prototype for local S14 maintenance-document lookup. It is not an approved railway maintenance instruction system.
+The Beta source includes an offline manual assistant and a separate Maintenance Workspace. It is not an approved railway maintenance instruction system.
 
 ### Implemented in source
 
-- Android project targeting API 35, minSdk 26, ARM64.
-- Import one or multiple PDF manuals locally.
-- Extract selectable PDF text on-device with PdfBox-Android.
-- Render scanned pages locally and run bundled ML Kit Latin OCR. OCR text from diagrams may be incomplete or wrong.
-- Encrypt source PDFs and page-text indexes with AES-256-GCM using an Android Keystore key.
-- Search local encrypted page indexes with Sinhala/English aliases and direct fault-code matching.
-- Extract six-digit fault-code rows from imported manual text where the code is followed by a component label and colon-style description; return source document and page.
-- Sinhala first-pass report that separates direct no-start evidence from contextual engine/system mentions.
-- Guided questionnaire to capture starting/cranking symptoms, alarm presence and affected power car. It records answers only; it does not independently establish a fault or prescribe a repair.
-- Local manual PDF viewer with page navigation. The PDF is decrypted to app-private cache only while viewing and deleted on close; stale view/import files are cleaned at next app launch.
-- Local technical English/Sinhala dictionary.
-- Maintenance log stored as encrypted AES-GCM JSON using an Android Keystore key.
-- Maintenance history PDF export.
-- Password-protected maintenance-history backup/restore using PBKDF2-HMAC-SHA256 and AES-GCM. This backup contains maintenance records only; it does not include imported manuals or GGUF model weights.
-- Local app PIN gate. PIN verifier is derived with PBKDF2-HMAC-SHA256 and a random salt; the app asks for the PIN on launch and after returning from background.
-- Optional microphone input uses Android's on-device SpeechRecognizer API only. It is enabled only on API 31+ when on-device recognition is reported available. Sinhala language support depends on the device's installed on-device recognizer; there is no online fallback.
-- INTERNET and ACCESS_NETWORK_STATE are removed from the merged manifest; Android backup is disabled.
-- Local GGUF model import and llama.cpp CPU runtime remain available as an experimental path. The GGUF file is not included in GitHub or the APK.
+- Android project under the dedicated S14 folder, minSdk 26, targetSdk 35, ARM64.
+- Local multi-PDF import, PDFBox text extraction, PdfRenderer page rendering, bundled Latin OCR and optional local Sinhala Tesseract OCR.
+- AES-256-GCM encrypted Manual vault and text index using Android Keystore.
+- Sinhala/English manual search and exact fault-code lookup with source PDF/page references.
+- Evidence-aware Sinhala first-pass formatter and guided starting/cranking questionnaire.
+- Related PDF page image previews in search results, with the same PDF page opening in the Manual Viewer.
+- Manual Viewer pinch zoom, pan, annotation and highlight with per-page encrypted annotations.
+- Bounded PDF import and image rendering to reduce memory spikes on mobile devices.
+- Local GGUF model import and experimental llama.cpp CPU runtime with RAM-aware context/thread profile.
+- On-device voice recognition only; Android 13+ checks for an installed Sinhala on-device language model before capture.
+- Local Technician/Supervisor accounts, PBKDF2 PIN verifier, encrypted account store and role-aware controls.
+- Separate PIN re-authentication when returning to the Workspace from background.
+- Daily Checklist records with explicit Not Checked / OK / Defect / N/A states.
+- Shift Handover records.
+- Photo Evidence image import, size/dimension limits, SHA-256 metadata and AES-GCM encrypted image files.
+- User-entered Spare Parts Catalogue with optional related Fault Code and Manual page link.
+- Fault History Analytics based on saved maintenance records.\n- Professional PDF report export combining checklist, handover, Maintenance History, spare-parts, approvals, training summary and bounded original photo previews.
+- Training Mode questions generated from locally extracted fault-code rows; scores stored locally.
+- QR generation and QR decoding from selected image files, with strict local Manual ID/page validation.
+- Knowledge links from Fault Code to source Manual page, user-entered parts and saved maintenance history.
+- Workspace metadata and photos in a separate AES-GCM encrypted app-private store.\n- Workspace backup/restore with PBKDF2-HMAC-SHA256 + AES-GCM encryption; it includes checklist, handover, parts, training and photo evidence data, with ZIP path/size/metadata validation and photo-folder rollback.
+- Offline manifest policy removes INTERNET and ACCESS_NETWORK_STATE; Android automatic backup is disabled.
 
-### Automated tests
+### Automated test coverage in source
 
-GitHub Actions now runs app:testDebugUnitTest before assembling the debug APK. Synthetic tests cover:
-- Adjacent fault codes parsed from a sample text block.
-- Rejection of a six-digit document identifier without a fault-description pattern.
-- Source document/page references in extracted fault-code rows.
-- No-start evidence separation in the Sinhala formatter.
-- Dictionary lookup.
+- Fault-code parser adjacent rows, false document reference rejection and page citation.
+- No-start formatter direct/context evidence separation.
+- Exact fault-code filtering and dictionary lookup.
+- Manual QR payload encode/decode and invalid-ID/page rejection.
+- Training question generation only from four or more unique imported fault codes.
+- Checklist status defaults do not imply an inspection passed.
 
-### Not implemented / not verified
+### Explicit limitations / not yet verified
 
-- No separate Technician/Supervisor accounts or role-specific permissions yet. Current PIN is one local app-access PIN.
-- No guarantee of secure physical overwrite when deleting files; flash storage may retain old blocks.
-- Maintenance backups exclude imported source PDFs and GGUF files.
-- The PDF viewer currently provides page navigation; pinch-zoom, diagram annotations and connector highlighting are not implemented.
-- Full semantic/vector retrieval, OCR improvements for fine wiring labels, model-based Sinhala reranking, and Sinhala speech quality validation.
-- On-device GGUF loading, token speed, RAM peaks, sustained thermal behavior and Sinhala technical answer quality on the TECNO SPARK 40 Pro+.
-- Real-device smoke tests for import, deletion, restore, voice input, model inference and offline behavior.
-- Final installed-APK permission inspection on the target handset.
-- Formal security review, penetration testing and railway engineering/OEM validation.
+- The local AI receives OCR/text snippets; it cannot visually inspect the rendered wiring diagram pixels. The user must inspect original page images for wire colour, connector pin, symbols and physical location.
+- The OCR/text index may not identify a specific wiring drawing. When no exact page is confirmed, the app must label the image as an unverified Manual preview rather than a confirmed diagram.
+- Sinhala OCR needs a user-imported valid `sin.traineddata` file. Sinhala speech recognition depends on device language-model availability.
+- The checklist is a generic record template, not an OEM/S14 approved inspection procedure.\n- Supervisor approval is a local workflow status and reviewer note, not a digital signature or an official Sri Lanka Railways approval.
+- Parts data and stock quantities are user-maintained and are not validated against an official parts database.
+- Training Mode is a fault-code memory quiz, not a practical competency assessment.
+- Analytics summarizes saved entries and does not calculate reliability/failure rates.
+- Current encrypted Maintenance History backup excludes confidential PDFs, GGUF files, Workspace records and photo binaries. Keep originals separately.
+- Photo evidence is imported from a file picker; live camera capture is not included.
+- Local Workspace records are not synchronized across devices. QR IDs resolve only in the installation where the Manual with that ID is imported.
+- The Beta package uses a separate application ID. The older app's encrypted files and Android Keystore keys are not automatically shared with the Beta.
+- Stable-signed updates require the private keystore and GitHub Actions secrets described in SIGNING-SETUP.md.
+- No real-device QA has verified this latest Beta on the TECNO SPARK 40 Pro+ yet. Large PDF import/render, gallery image providers, OCR, QR image decode, background lock, biometric behavior and GGUF thermal/RAM performance still need handset testing.
+- Formal security review, penetration testing and Railway/OEM engineering approval are outstanding.
 
 ## Safety and evidence rules
 
-- User-imported railway manuals, wiring diagrams, scans, OCR text and extracted indexes must never be committed to GitHub or uploaded to external services.
-- Public MTU PowerLine information is generic unless an approved S14-specific source confirms the exact configuration.
-- A fault-code description is not automatically a confirmed cause. Search output is a lead for investigation, not a diagnosis.
-- OCR results must be checked against the original PDF page, especially wiring labels and connector IDs.
-- Do not infer fuse/relay/connector positions, wire colours, voltage values or repair steps not explicitly supported by approved documents.
-- No bypass/live-work directions for braking, traction, high-voltage, engine-control or safety-interlock systems. Follow the current approved Sri Lanka Railways/OEM procedures, isolation, LOTO, discharge verification and competent authorization.
+- Never commit confidential railway manuals, wiring diagrams, scans, OCR text, extracted indexes, embeddings or GGUF weights.
+- A fault-code description is not automatically a confirmed root cause.
+- OCR must be checked against the original PDF, especially wiring labels and connector IDs.
+- Do not infer fuse/relay/connector positions, wire colours, voltage values or repair steps not supported by approved documents.
+- No bypass/live-work directions for braking, traction, high-voltage, engine-control or safety-interlock systems. Follow current approved Sri Lanka Railways/OEM procedures, isolation, LOTO, discharge verification and competent authorization.
 
 ## CI
 
 - Gradle 8.10.2, Android Gradle Plugin 8.7.3, Java 17.
 - Android NDK 27.2.12479018 and CMake 3.22.1.
-- The workflow checks that no PDF, GGUF or LiteRT-LM files are committed.
-- Passing CI means unit tests and compilation succeeded; it does not prove that the application is bug-free or operationally safe on a real train or handset.
+- The workflow checks that confidential PDF/GGUF/LiteRT-LM assets are not committed.
+- Passing CI proves only that configured automated tests and compilation succeeded; it does not prove the app is bug-free or approved for live maintenance use.

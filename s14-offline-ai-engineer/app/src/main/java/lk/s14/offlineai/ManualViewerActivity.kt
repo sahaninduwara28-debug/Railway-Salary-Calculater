@@ -53,11 +53,16 @@ class ManualViewerActivity : Activity() {
     private lateinit var highlightButton: Button
     private lateinit var statusLabel: TextView
     private var documentName = "S14 Manual"
+    private var username = ""
+    private var isSupervisor = false
+    private var needsReauthentication = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         documentName = intent.getStringExtra(EXTRA_NAME) ?: documentName
         documentId = intent.getStringExtra(EXTRA_ID).orEmpty()
+        username = intent.getStringExtra(EXTRA_USERNAME).orEmpty()
+        isSupervisor = intent.getBooleanExtra(EXTRA_SUPERVISOR, false)
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -216,6 +221,50 @@ class ManualViewerActivity : Activity() {
         }
     }
 
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        needsReauthentication = true
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (needsReauthentication && !isFinishing && !closing) {
+            needsReauthentication = false
+            showViewerReauthentication()
+        }
+    }
+
+    private fun showViewerReauthentication() {
+        val pin = android.widget.EditText(this).apply {
+            hint = "ඔබගේ S14 PIN එක"
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER or
+                android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            setSingleLine(true)
+        }
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Manual Viewer Locked")
+            .setMessage("Manual පිටුව නැවත බැලීමට ඔබගේ account PIN එක තහවුරු කරන්න.")
+            .setView(pin)
+            .setCancelable(false)
+            .setPositiveButton("Unlock") { _, _ ->
+                val authenticated = runCatching {
+                    UserAccountStore.authenticate(
+                        applicationContext,
+                        username,
+                        pin.text.toString().toCharArray()
+                    )
+                }.getOrNull()
+                if (authenticated != null && authenticated.isSupervisor == isSupervisor) {
+                    statusLabel.text = "PIN තහවුරු කළා. Manual Viewer සූදානම්."
+                } else {
+                    statusLabel.text = "PIN වැරදියි."
+                    showViewerReauthentication()
+                }
+            }
+            .setNegativeButton("පිටවන්න") { _, _ -> finish() }
+            .show()
+    }
+
     private fun updateAnnotationButtons() {
         markButton.text = if (pageView.isAnnotationMode) "✍️ සලකුණු ON" else "✍️ සලකුණු"
         highlightButton.text = if (pageView.isHighlightMode) "🟨 Highlight ON" else "🟨 Highlight"
@@ -306,6 +355,8 @@ class ManualViewerActivity : Activity() {
         const val EXTRA_ID = "s14.document.id"
         const val EXTRA_NAME = "s14.document.name"
         const val EXTRA_PAGE = "s14.document.page"
+        const val EXTRA_USERNAME = "s14.document.username"
+        const val EXTRA_SUPERVISOR = "s14.document.supervisor"
     }
 }
 

@@ -22,6 +22,9 @@
             android:name=".ManualViewerActivity"
             android:exported="false" />
         <activity
+            android:name=".MaintenanceWorkspaceActivity"
+            android:exported="false" />
+        <activity
             android:name=".MainActivity"
             android:exported="true">
             <intent-filter>

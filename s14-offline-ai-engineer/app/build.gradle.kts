@@ -65,6 +65,8 @@ dependencies {
     // Optional Sinhala script OCR engine; traineddata is imported locally by the user.
     implementation("cz.adaptech.tesseract4android:tesseract4android:4.9.0")
     implementation("androidx.biometric:biometric:1.1.0")
+    // QR generation/decoding is fully local; no camera or network permission required.
+    implementation("com.google.zxing:core:3.5.3")
 
     testImplementation("junit:junit:4.13.2")
 }
