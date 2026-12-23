@@ -1,0 +1,58 @@
+{
+  "packVersion": "1.0",
+  "createdUtc": "2026-12-23",
+  "description": "Curated public background references for the S14 Offline AI Maintenance Engineer. These notes are paraphrases, not maintenance procedures.",
+  "sources": [
+    {
+      "id": "SLR-S14-ROLLING-STOCK",
+      "title": "Newly imported rolling stock (Class S14) for Sri Lanka Railway",
+      "publisher": "Sri Lanka Railways",
+      "lastUpdated": "2022-06-23",
+      "url": "https://railway.gov.lk/web/index.php?Itemid=0&id=341%3Aloading-new-trains-a-containers&lang=en&option=com_content&view=article",
+      "scope": "Official public S14 fleet description",
+      "facts": [
+        "Sri Lanka Railways describes Class S14 as a diesel-electric multiple unit supplied by CRRC Qingdao Sifang.",
+        "The Sri Lanka Railways page describes nine S14 trainsets. Each set has two 74-tonne Bo-Bo power cars and seven intermediate coaches.",
+        "The same S14 page reports an MTU 12V 4000 R41 diesel engine rated at 1950 hp and a designed speed of 120 km/h. The page does not provide a detailed wiring diagram or ECU parameter list.",
+        "The first S14 revenue service on the Colombo Fort to Badulla route began on 1 November 2019."
+      ]
+    },
+    {
+      "id": "RR-MTU-SRI-LANKA-2019",
+      "title": "Rolls-Royce to supply MTU rail engines for CRRC trains in Sri Lanka",
+      "publisher": "Rolls-Royce",
+      "published": "2019-03-22",
+      "url": "https://www.rolls-royce.com/media/press-releases/2019/22-03-2019-rr-to-supply-mtu-rail-engines-for-crrc-trains-in-sri-lanka.aspx",
+      "scope": "Official engine supply announcement",
+      "facts": [
+        "Rolls-Royce announced an agreement to supply four MTU 12V 4000 R41 rail engines for CRRC railcars operated by Sri Lanka Railways.",
+        "The announcement confirms the MTU engine family and rail application, but it does not identify the complete engine allocation across every S14 power car or disclose S14 wiring and control parameters."
+      ]
+    },
+    {
+      "id": "MTU-POWERLINE-WHITEPAPER-2014",
+      "title": "Powerline - Drive automation for locomotives",
+      "publisher": "MTU / Rolls-Royce Power Systems",
+      "published": "2014",
+      "url": "https://www.mtu-solutions.com/content/dam/mtu/technical-article/2014/powerline-%E2%80%93-drive-automation-for-locomotives/3100731_MTU_General_WhitePaper_Powerline_2014.pdf/_jcr_content/renditions/original./3100731_MTU_General_WhitePaper_Powerline_2014.pdf",
+      "scope": "Generic MTU PowerLine architecture only - not confirmation of the exact S14 configuration",
+      "facts": [
+        "The MTU PowerLine white paper describes a modular drive-automation concept for diesel-hydraulic and diesel-electric locomotives, with configuration adapted to the locomotive application.",
+        "In the generic architecture, PAU Engine exchanges typical engine-related signals such as start, stop and target speed, and monitors information such as engine speed, lube-oil pressure and coolant temperature.",
+        "In the generic AC/DC locomotive architecture, PAU Traction can monitor and control the traction generator and provide functions such as wheel-slip protection, field weakening and rectifier monitoring.",
+        "These functional descriptions are general MTU PowerLine information. Do not assume every listed module, signal, parameter or function is installed or enabled on an S14 unless an S14-specific approved document confirms it."
+      ]
+    },
+    {
+      "id": "MTU-RAIL-SOLUTION-GUIDE",
+      "title": "MTU Solution Guide - Rail",
+      "publisher": "MTU / Rolls-Royce Power Systems",
+      "url": "https://www.mtu-solutions.com/content/dam/mtu/download/applications/rail/16120356-mtu-solutionguide-rail.pdf/_jcr_content/renditions/original./16120356-mtu-solutionguide-rail.pdf",
+      "scope": "General MTU rail-engine background; not a substitute for S14 technical data",
+      "facts": [
+        "The MTU rail solution guide describes its rail engines generally as four-stroke, direct-injection and liquid-cooled, with possible mechanical, hydrodynamic, hydrostatic or electric power transmission depending on the application.",
+        "The guide explains MTU engine designation conventions and identifies R as the rail application code. Exact engine type, rating and equipment must still be verified from the engine nameplate and S14-specific approved documents."
+      ]
+    }
+  ]
+}
