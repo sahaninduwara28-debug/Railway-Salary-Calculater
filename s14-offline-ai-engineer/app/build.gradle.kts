@@ -37,6 +37,7 @@ dependencies {
 
     // Optional Sinhala script OCR engine; traineddata is imported locally by the user.
     implementation("cz.adaptech.tesseract4android:tesseract4android:4.9.0")
+    implementation("androidx.biometric:biometric:1.1.0")
 
     testImplementation("junit:junit:4.13.2")
 }
