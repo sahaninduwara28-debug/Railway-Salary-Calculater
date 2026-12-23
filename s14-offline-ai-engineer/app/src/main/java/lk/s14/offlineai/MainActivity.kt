@@ -41,6 +41,7 @@ class MainActivity : Activity() {
     private lateinit var modelButton: Button
     private lateinit var modelLoadButton: Button
     private var speechRecognizer: SpeechRecognizer? = null
+    private var reauthenticateOnResume = false
 
     private val ink = Color.rgb(25, 39, 58)
     private val muted = Color.rgb(91, 107, 126)
@@ -51,6 +52,19 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         DocumentVault.purgeTemporaryViews(this)
         if (AppLock.isConfigured(this)) showPinVerification() else showPinSetup()
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (AppLock.isConfigured(this)) reauthenticateOnResume = true
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (reauthenticateOnResume && !isFinishing) {
+            reauthenticateOnResume = false
+            showPinVerification()
+        }
     }
 
     private fun buildMainScreen() {
