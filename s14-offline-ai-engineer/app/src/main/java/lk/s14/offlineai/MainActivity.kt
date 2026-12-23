@@ -1774,6 +1774,10 @@ Braking, traction, high voltage, engine control සහ safety interlock පද�
                     limit = 3
                 )
             }.getOrDefault(emptyList())
+            val hasConfirmedDiagramText = diagramHits.any {
+                !it.snippet.contains("Text/OCR සාක්ෂි නොමැති") &&
+                    !it.snippet.contains("query එකට text/OCR මගින් තහවුරු කර නැත")
+            }
             val previewCandidates = (diagramHits + visualEvidenceHits)
                 .distinctBy { it.documentId to it.pageNumber }
                 .take(MAX_DIAGRAM_PREVIEWS)
@@ -1790,7 +1794,7 @@ Braking, traction, high voltage, engine control සහ safety interlock පද�
                 } else report
                 showDiagramPreviews(
                     renderedPreviews,
-                    renderedPreviews.any { it.isDiagramPage }
+                    hasConfirmedDiagramText
                 )
             }
         }
