@@ -60,7 +60,7 @@ class MainActivity : Activity() {
 
         queryInput = EditText(this).apply {
             hint = "Alarm code or technical term (e.g. 702012)"
-            singleLine = true
+            setSingleLine(true)
         }
 
         val searchButton = Button(this).apply {
