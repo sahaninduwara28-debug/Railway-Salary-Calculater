@@ -362,7 +362,6 @@ object DocumentVault {
         if (concepts.isEmpty() && requestedFaultCodes.isEmpty()) return emptyList()
 
         val ranked = mutableListOf<Pair<Int, SearchHit>>()
-        val unindexedDiagramPages = mutableListOf<SearchHit>()
         val indexFiles = directory(context).listFiles()
             ?.filter { it.name.endsWith(".index.enc") }
             .orEmpty()
@@ -465,7 +464,7 @@ object DocumentVault {
             "wiring", "circuit", "diagram", "schematic", "connector",
             "pinout", "harness", "terminal", "relay", "electrical", "loom"
         )
-        val ranked = mutableListOf<Pair<Int, SearchHit>>()
+18690        val unindexedDiagramPages = mutableListOf<SearchHit>()
         val indexFiles = directory(context).listFiles()
             ?.filter { it.name.endsWith(".index.enc") }
             .orEmpty()
