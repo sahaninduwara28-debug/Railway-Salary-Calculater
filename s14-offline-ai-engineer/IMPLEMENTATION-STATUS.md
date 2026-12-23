@@ -33,3 +33,5 @@ Native build verification is pending in GitHub Actions; no APK with the new llam
 
 
 Build pipeline note: CI now installs Android NDK and CMake directly with sdkmanager; the prior setup-android action failed while trying to resolve the obsolete `tools` SDK package.
+
+CI retry: use sdkmanager discovered from the installed Android command-line tools directory rather than assuming a `latest` symlink exists.
