@@ -1578,13 +1578,18 @@ Braking, traction, high voltage, engine control සහ safety interlock පද�
                                 (height * scale).toInt().coerceAtLeast(1),
                                 Bitmap.Config.ARGB_8888
                             )
-                            bitmap.eraseColor(Color.WHITE)
-                            pdfPage.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                            val diagramLike = Regex(
-                                """wiring|diagram|electrical|schematic|circuit|connector|pinout""",
-                                RegexOption.IGNORE_CASE
-                            ).containsMatchIn(hit.documentName + " " + hit.snippet)
-                            RenderedManualPage(hit, bitmap, diagramLike)
+                            try {
+                                bitmap.eraseColor(Color.WHITE)
+                                pdfPage.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                                val diagramLike = Regex(
+                                    """wiring|diagram|electrical|schematic|circuit|connector|pinout""",
+                                    RegexOption.IGNORE_CASE
+                                ).containsMatchIn(hit.documentName + " " + hit.snippet)
+                                RenderedManualPage(hit, bitmap, diagramLike)
+                            } catch (error: Exception) {
+                                bitmap.recycle()
+                                throw error
+                            }
                         } finally {
                             pdfPage.close()
                         }
