@@ -13,7 +13,7 @@
 
 ## Not implemented yet
 - GGUF model import into app-private storage, magic-header validation, and SHA-256 integrity fingerprinting are implemented. The model is not bundled in the APK or repository.
-- llama.cpp GGUF inference runtime and chat UI for model-generated Sinhala answers.
+- Pinned llama.cpp source is fetched during CI and built as an ARM64 Android JNI library. The app can load a local GGUF model and generate a first-pass Sinhala answer using retrieved manual excerpts. This is an initial CPU-only inference prototype and still requires on-device compatibility, RAM, Sinhala quality, and safety validation.
 - Full semantic/vector retrieval and model-based Sinhala query understanding / reranking.
 - Original diagram page preview from the encrypted vault.
 - PIN/biometric app lock and explicit secure deletion workflow.
