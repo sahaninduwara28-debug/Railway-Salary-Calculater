@@ -96,7 +96,7 @@ class PdfIngestor(private val context: Context) {
                         val sinhalaText = runCatching {
                             sinhalaRecognizer?.let { api ->
                                 api.setImage(bitmap)
-                                api.uTF8Text.orEmpty().trim()
+                                api.getUTF8Text().orEmpty().trim()
                             }.orEmpty()
                         }.getOrDefault("")
                         val combinedText = listOf(latinText, sinhalaText)
