@@ -32,12 +32,15 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 import java.util.concurrent.Executors
 import kotlin.math.min
+import kotlin.math.sqrt
 
 /** PDF pages are decrypted only into private cache while this screen is alive. */
 class ManualViewerActivity : Activity() {
     private val worker = Executors.newSingleThreadExecutor()
     private var temporaryPdf: File? = null
     private var renderer: PdfRenderer? = null
+    private var pdfDescriptor: android.os.ParcelFileDescriptor? = null
+    @Volatile private var closing = false
     private var currentBitmap: Bitmap? = null
     private var pageIndex = 0
     private var pageCount = 0
@@ -175,12 +178,26 @@ class ManualViewerActivity : Activity() {
                 val descriptor = android.os.ParcelFileDescriptor.open(
                     file, android.os.ParcelFileDescriptor.MODE_READ_ONLY
                 )
-                val pdfRenderer = PdfRenderer(descriptor)
-                file to pdfRenderer
+                try {
+                    Triple(file, descriptor, PdfRenderer(descriptor))
+                } catch (error: Exception) {
+                    descriptor.close()
+                    file.delete()
+                    throw error
+                }
             }
             runOnUiThread {
-                result.onSuccess { (file, pdfRenderer) ->
+                if (closing || isFinishing || isDestroyed) {
+                    result.getOrNull()?.let { (file, descriptor, pdfRenderer) ->
+                        runCatching { pdfRenderer.close() }
+                        runCatching { descriptor.close() }
+                        file.delete()
+                    }
+                    return@runOnUiThread
+                }
+                result.onSuccess { (file, descriptor, pdfRenderer) ->
                     temporaryPdf = file
+                    pdfDescriptor = descriptor
                     renderer = pdfRenderer
                     pageCount = pdfRenderer.pageCount
                     if (pageCount <= 0) {
@@ -215,11 +232,18 @@ class ManualViewerActivity : Activity() {
             val result = runCatching {
                 val page = pdf.openPage(index)
                 try {
-                    val maxWidth = 2200
-                    val scale = min(2.6f, maxWidth.toFloat() / page.width.toFloat())
-                    val width = (page.width * scale).toInt().coerceAtLeast(1)
-                    val height = (page.height * scale).toInt().coerceAtLeast(1)
+                    val sourceWidth = page.width.coerceAtLeast(1)
+                    val sourceHeight = page.height.coerceAtLeast(1)
+                    val edgeScale = MAX_RENDER_EDGE.toFloat() / maxOf(sourceWidth, sourceHeight)
+                    val pixelScale = sqrt(
+                        MAX_RENDER_PIXELS.toDouble() /
+                            (sourceWidth.toDouble() * sourceHeight.toDouble())
+                    ).toFloat()
+                    val scale = minOf(2.2f, edgeScale, pixelScale)
+                    val width = (sourceWidth * scale).toInt().coerceAtLeast(1)
+                    val height = (sourceHeight * scale).toInt().coerceAtLeast(1)
                     val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                    bitmap.eraseColor(Color.WHITE)
                     page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                     bitmap
                 } finally {
@@ -231,6 +255,10 @@ class ManualViewerActivity : Activity() {
                     .getOrDefault(emptyList())
             } else emptyList()
             runOnUiThread {
+                if (closing || isFinishing || isDestroyed) {
+                    result.getOrNull()?.let { if (!it.isRecycled) it.recycle() }
+                    return@runOnUiThread
+                }
                 result.onSuccess { bitmap ->
                     val old = currentBitmap
                     currentBitmap = bitmap
@@ -253,17 +281,22 @@ class ManualViewerActivity : Activity() {
     }
 
     override fun onDestroy() {
+        closing = true
         worker.shutdown()
-        currentBitmap?.recycle()
+        currentBitmap?.let { if (!it.isRecycled) it.recycle() }
         currentBitmap = null
         runCatching { renderer?.close() }
         renderer = null
+        runCatching { pdfDescriptor?.close() }
+        pdfDescriptor = null
         temporaryPdf?.delete()
         temporaryPdf = null
         super.onDestroy()
     }
 
     companion object {
+        private const val MAX_RENDER_EDGE = 2200
+        private const val MAX_RENDER_PIXELS = 2_200_000
         const val EXTRA_ID = "s14.document.id"
         const val EXTRA_NAME = "s14.document.name"
         const val EXTRA_PAGE = "s14.document.page"
