@@ -282,15 +282,21 @@ class ManualViewerActivity : Activity() {
 
     override fun onDestroy() {
         closing = true
-        worker.shutdown()
         currentBitmap?.let { if (!it.isRecycled) it.recycle() }
         currentBitmap = null
-        runCatching { renderer?.close() }
-        renderer = null
-        runCatching { pdfDescriptor?.close() }
-        pdfDescriptor = null
-        temporaryPdf?.delete()
-        temporaryPdf = null
+        // The renderer is used on this single worker thread. Queue cleanup behind
+        // any active page render so its descriptor is not closed mid-render.
+        runCatching {
+            worker.execute {
+                runCatching { renderer?.close() }
+                renderer = null
+                runCatching { pdfDescriptor?.close() }
+                pdfDescriptor = null
+                temporaryPdf?.delete()
+                temporaryPdf = null
+            }
+        }
+        worker.shutdown()
         super.onDestroy()
     }
 
