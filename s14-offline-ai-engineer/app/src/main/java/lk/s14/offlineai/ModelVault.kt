@@ -4,7 +4,6 @@ import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
 import java.io.File
-import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.security.MessageDigest
 
@@ -34,7 +33,7 @@ object ModelVault {
         return ModelInfo(name, file.length(), sha, file)
     }
 
-    fun import(context: Context, uri: Uri): ModelInfo {
+    fun importModel(context: Context, uri: Uri): ModelInfo {
         val resolver = context.contentResolver
         val displayName = resolver.query(uri, null, null, null, null)?.use { cursor ->
             val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
