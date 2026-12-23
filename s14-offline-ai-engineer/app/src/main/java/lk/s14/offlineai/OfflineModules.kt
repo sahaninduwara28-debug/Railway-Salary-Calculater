@@ -83,6 +83,17 @@ object FaultCodeIndex {
         return records.values.sortedBy { it.code }
     }
 
+    /** Keep only excerpts containing the exact requested fault-code number. */
+    fun onlyExactCodeHits(hits: List<SearchHit>, codes: Set<String>): List<SearchHit> {
+        if (codes.isEmpty()) return hits
+        return hits.filter { hit ->
+            codes.any { code ->
+                Regex("""(?<!\\d)${Regex.escape(code)}(?!\\d)""")
+                    .containsMatchIn(hit.snippet)
+            }
+        }
+    }
+
     fun find(context: Context, query: String, limit: Int = 30): List<FaultCodeRecord> {
         val records = all(context)
         val normalized = query.trim().lowercase()
