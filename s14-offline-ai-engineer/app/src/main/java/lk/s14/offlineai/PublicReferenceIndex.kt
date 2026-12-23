@@ -9,6 +9,7 @@ import org.json.JSONObject
  */
 object PublicReferenceIndex {
     fun search(context: Context, query: String, limit: Int = 10): List<SearchHit> {
+        if (limit <= 0) return emptyList()
         val terms = query.trim().lowercase().split(Regex("\\s+")).filter { it.isNotBlank() }
         if (terms.isEmpty()) return emptyList()
 
