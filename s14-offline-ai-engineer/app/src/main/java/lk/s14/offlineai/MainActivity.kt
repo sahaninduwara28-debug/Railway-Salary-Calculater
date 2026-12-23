@@ -410,15 +410,25 @@ class MainActivity : Activity() {
     }
 
     private fun buildAiPrompt(question: String, hits: List<SearchHit>): String {
+        val noStartQuery = listOf(
+            "start", "starting", "starter", "crank", "no start",
+            "පණගන්", "පණ ගන්", "ගැන්වෙ", "ඇරඹ", "ස්ටාර්ට්", "ස්ටාට්"
+        ).any { question.lowercase().contains(it) }
+        val directStartEvidence = Regex(
+            """\\b(?:start(?:er|ing)?|crank(?:ing)?|no start|start failure)\\b""",
+            RegexOption.IGNORE_CASE
+        )
         val evidence = if (hits.isEmpty()) {
             "අදාළ S14 Manual සාක්ෂි සොයාගත නොහැකි විය."
-        } else hits.take(8).joinToString("\n\n") {
-            "[ලේඛනය: ${it.documentName} | පිටුව: ${it.pageNumber} | ${it.extraction}]\n${it.snippet}"
+        } else hits.take(8).joinToString("\\n\\n") {
+            val direct = !noStartQuery || directStartEvidence.containsMatchIn(it.snippet)
+            val evidenceType = if (direct) "සෘජු ගැළපීම" else "පසුබිම් සඳහන පමණයි; දෝෂයට හේතුවක් ලෙස භාවිතා නොකරන්න"
+            "[සාක්ෂි වර්ගය: $evidenceType | ලේඛනය: ${it.documentName} | පිටුව: ${it.pageNumber} | ${it.extraction}]\\n${it.snippet}"
         }
         val system = """
 ඔබ ශ්‍රී ලංකා දුම්රිය සේවයේ S14 DEMU සඳහා සහායක නඩත්තු ඉංජිනේරු AI පද්ධතියකි.
 පහත ලබාදෙන Manual සාක්ෂි පමණක් භාවිතා කර පැහැදිලි සිංහලෙන් පිළිතුරු දෙන්න. තාක්ෂණික නම් English වලින්ද වරහන් තුළ දෙන්න.
-Manual එකේ නොමැති දෝෂ හේතු, connector අංක, fuse/relay ස්ථාන, wire colour, voltage අගයන් හෝ repair steps කිසිවිටෙක අනුමාන නොකරන්න.
+Manual එකේ නොමැති දෝෂ හේතු, connector අංක, fuse/relay ස්ථාන, wire colour, voltage අගයන් හෝ repair steps කිසිවිටෙක අනුමාන නොකරන්න. 'පසුබිම් සඳහන පමණයි' ලෙස සලකුණු කළ පිටුවක් දෝෂයේ හේතුවක්, repair step එකක් හෝ physical location එකක් තහවුරු කිරීමට භාවිතා නොකරන්න. no-start ප්‍රශ්නයකට සෘජු start/starter/crank සාක්ෂි නැත්නම්, ඒ බව පැහැදිලිව කියන්න.
 සාක්ෂි ප්‍රමාණවත් නැත්නම් "Manual සාක්ෂි ප්‍රමාණවත් නැහැ" යනුවෙන් පැහැදිලි කර අවශ්‍ය තොරතුරු විමසන්න.
 පිළිතුර මේ ශීර්ෂ යටතේ සකස් කරන්න:
 1. දෝෂය සරලව තේරුම් කිරීම
