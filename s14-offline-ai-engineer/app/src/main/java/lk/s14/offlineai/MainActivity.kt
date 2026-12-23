@@ -25,10 +25,12 @@ import android.os.Bundle
 import android.provider.OpenableColumns
 import android.view.Gravity
 import android.view.inputmethod.EditorInfo
+import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.Spinner
 import android.widget.TextView
 import java.util.concurrent.Executors
 
@@ -46,6 +48,7 @@ class MainActivity : FragmentActivity() {
     private var speechRecognizer: SpeechRecognizer? = null
     private var reauthenticateOnResume = false
     private var openingLocalViewer = false
+    private var currentAccount: LocalUserAccount? = null
 
     private val ink = Color.rgb(25, 39, 58)
     private val muted = Color.rgb(91, 107, 126)
@@ -55,12 +58,15 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         DocumentVault.purgeTemporaryViews(this)
-        if (AppLock.isConfigured(this)) showPinVerification() else showPinSetup()
+        val hasAccounts = runCatching { UserAccountStore.hasAccounts(this) }.getOrDefault(false)
+        if (hasAccounts) showAccountLogin()
+        else if (AppLock.isConfigured(this)) showPinVerification()
+        else showPinSetup()
     }
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        if (!openingLocalViewer && AppLock.isConfigured(this)) {
+        if (!openingLocalViewer && currentAccount != null) {
             reauthenticateOnResume = true
         }
     }
@@ -70,11 +76,13 @@ class MainActivity : FragmentActivity() {
         if (openingLocalViewer) openingLocalViewer = false
         if (reauthenticateOnResume && !isFinishing) {
             reauthenticateOnResume = false
-            showPinVerification()
+            currentAccount = null
+            showAccountLogin()
         }
     }
 
     private fun buildMainScreen() {
+        val isSupervisor = currentAccount?.isSupervisor == true
         window.statusBarColor = Color.rgb(244, 247, 251)
         window.navigationBarColor = Color.rgb(244, 247, 251)
         window.decorView.systemUiVisibility = android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or
@@ -118,6 +126,16 @@ class MainActivity : FragmentActivity() {
         })
         root.addView(header, fullWidth())
 
+        currentAccount?.let { account ->
+            root.addView(gap(10))
+            val accountCard = card()
+            accountCard.addView(label(
+                "SIGNED IN  •  ${account.username}  •  ${account.roleLabel.uppercase()}",
+                12, blue, true
+            ))
+            root.addView(accountCard, fullWidth())
+        }
+
         root.addView(gap(14))
         val statusCard = card().apply {
             setBackground(rounded(Color.rgb(231, 244, 236), 14))
@@ -136,7 +154,10 @@ class MainActivity : FragmentActivity() {
         documentsView.setLineSpacing(dp(4).toFloat(), 1f)
         manualsCard.addView(documentsView, fullWidth())
         manualsCard.addView(gap(14))
-        importButton = actionButton("＋  Import S14 PDF manuals")
+        importButton = actionButton(
+            if (isSupervisor) "＋  Import S14 PDF manuals" else "Manual import — Supervisorට පමණයි"
+        )
+        importButton.isEnabled = isSupervisor
         importButton.setOnClickListener { openPdfPicker() }
         manualsCard.addView(importButton, fullWidth())
         root.addView(manualsCard, fullWidth())
@@ -147,18 +168,32 @@ class MainActivity : FragmentActivity() {
         toolsCard.addView(gap(8))
         toolsCard.addView(toolRow("Fault Code ලැයිස්තුව", { browseFaultCodes() },
             "Guided Diagnosis", { startGuidedDiagnosis() }))
-        toolsCard.addView(toolRow("Manual පිටු බලන්න", { openManualPicker() },
-            "Manual ඉවත් කරන්න", { removeManualPicker() }))
+        if (isSupervisor) {
+            toolsCard.addView(toolRow("Manual පිටු බලන්න", { openManualPicker() },
+                "Manual ඉවත් කරන්න", { removeManualPicker() }))
+            toolsCard.addView(toolRow("PDF Report", { exportMaintenancePdf() },
+                "Encrypted Backup", { showBackupMenu() }))
+        } else {
+            toolsCard.addView(toolRow("Manual පිටු බලන්න", { openManualPicker() },
+                "Maintenance History", { showMaintenanceHistory() }))
+        }
         toolsCard.addView(toolRow("Maintenance සටහන්", { showMaintenanceMenu() },
             "Dictionary", { showDictionary() }))
-        toolsCard.addView(toolRow("PDF Report", { exportMaintenancePdf() },
-            "Encrypted Backup", { showBackupMenu() }))
         toolsCard.addView(toolRow("Voice Input (offline)", { startOfflineVoiceInput() },
             "Manual search", { queryInput.requestFocus() }))
         toolsCard.addView(toolRow("PIN වෙනස් කරන්න", { changeAppPin() },
             "Privacy විස්තර", { showPrivacyNotes() }))
-        toolsCard.addView(toolRow("Sinhala OCR Model", { openSinhalaOcrPicker() },
-            "OCR තත්ත්වය", { showSinhalaOcrStatus() }))
+        if (isSupervisor) {
+            toolsCard.addView(toolRow("Sinhala OCR Model import", { openSinhalaOcrPicker() },
+                "OCR තත්ත්වය", { showSinhalaOcrStatus() }))
+            toolsCard.addView(toolRow("User accounts", { manageUserAccounts() },
+                "Biometric login", { toggleBiometricLogin() }))
+        } else {
+            toolsCard.addView(toolRow("OCR තත්ත්වය", { showSinhalaOcrStatus() },
+                "Biometric login", { toggleBiometricLogin() }))
+        }
+        toolsCard.addView(toolRow("Switch account", { switchAccount() },
+            "Privacy විස්තර", { showPrivacyNotes() }))
         root.addView(toolsCard, fullWidth())
 
         root.addView(gap(14))
@@ -169,7 +204,10 @@ class MainActivity : FragmentActivity() {
         modelStatusView.setLineSpacing(dp(3).toFloat(), 1f)
         modelCard.addView(modelStatusView, fullWidth())
         modelCard.addView(gap(12))
-        modelButton = actionButton("＋  Import GGUF AI model")
+        modelButton = actionButton(
+            if (isSupervisor) "＋  Import GGUF AI model" else "GGUF import — Supervisorට පමණයි"
+        )
+        modelButton.isEnabled = isSupervisor
         modelButton.setOnClickListener { openModelPicker() }
         modelCard.addView(modelButton, fullWidth())
         modelCard.addView(gap(8))
