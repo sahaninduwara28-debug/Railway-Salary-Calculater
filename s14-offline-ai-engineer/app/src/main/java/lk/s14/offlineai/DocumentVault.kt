@@ -250,7 +250,7 @@ object DocumentVault {
     @Synchronized
     fun search(context: Context, query: String, limit: Int = 12): List<SearchHit> {
         val concepts = searchConcepts(query)
-        val requestedFaultCodes = Regex("""\\b\\d{5,8}\\b""")
+        val requestedFaultCodes = Regex("""\b\d{5,8}\b""")
             .findAll(query)
             .map { it.value }
             .distinct()
@@ -278,7 +278,7 @@ object DocumentVault {
                 }.filter { it.second.isNotEmpty() }
 
                 val matchedFaultCodes = requestedFaultCodes.filter { code ->
-                    Regex("""(?<![\\p{L}\\p{N}])${Regex.escape(code)}(?![\\p{L}\\p{N}])""")
+                    Regex("""(?<![\p{L}\p{N}])${Regex.escape(code)}(?![\p{L}\p{N}])""")
                         .containsMatchIn(normalized)
                 }
                 if (matchedConcepts.isEmpty() && matchedFaultCodes.isEmpty()) continue
