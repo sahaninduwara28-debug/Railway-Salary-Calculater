@@ -154,6 +154,23 @@ object MaintenanceStore {
         .put("notes", record.notes)
         .put("createdAt", record.createdAt)
 
+    private fun readRecords(file: File): List<MaintenanceRecord> {
+        val encrypted = file.readBytes()
+        val plain = try {
+            decrypt(encrypted, key())
+        } finally {
+            encrypted.fill(0)
+        }
+        return try {
+            val array = JSONArray(String(plain, Charsets.UTF_8))
+            (0 until array.length()).map { index ->
+                parseRecord(array.getJSONObject(index))
+            }.sortedByDescending { it.createdAt }
+        } finally {
+            plain.fill(0)
+        }
+    }
+
     @Synchronized
     fun all(context: Context): List<MaintenanceRecord> {
         val file = File(context.filesDir, FILE_NAME)
@@ -162,14 +179,13 @@ object MaintenanceStore {
             check(backup.renameTo(file)) { "Maintenance history backup could not be recovered." }
         }
         if (!file.isFile) return emptyList()
-        val bytes = decrypt(file.readBytes(), key())
         return try {
-            val array = JSONArray(String(bytes, Charsets.UTF_8))
-            (0 until array.length()).mapNotNull { index ->
-                runCatching { parseRecord(array.getJSONObject(index)) }.getOrNull()
-            }.sortedByDescending { it.createdAt }
-        } finally {
-            bytes.fill(0)
+            readRecords(file)
+        } catch (primaryError: Exception) {
+            if (!backup.isFile) throw primaryError
+            file.delete()
+            check(backup.renameTo(file)) { "Maintenance history backup restore failed." }
+            readRecords(file)
         }
     }
 
@@ -188,7 +204,11 @@ object MaintenanceStore {
         val array = JSONArray()
         records.forEach { array.put(recordJson(it)) }
         val plain = array.toString().toByteArray(Charsets.UTF_8)
-        val encrypted = try { encrypt(plain, key()) } finally { plain.fill(0) }
+        val encrypted = try {
+            encrypt(plain, key())
+        } finally {
+            plain.fill(0)
+        }
         val destination = File(context.filesDir, FILE_NAME)
         val temporary = File(context.filesDir, "$FILE_NAME.tmp")
         val backup = File(context.filesDir, "$FILE_NAME.backup")
@@ -230,15 +250,22 @@ object MaintenanceStore {
     }
 
     fun exportEncryptedBackup(context: Context, uri: Uri, passphrase: CharArray) {
-        require(passphrase.size >= 10) { "Backup password must contain at least 10 characters." }
-        val plain = JSONArray().also { array -> all(context).forEach { array.put(recordJson(it)) } }
-            .toString().toByteArray(Charsets.UTF_8)
-        val random = SecureRandom()
-        val salt = ByteArray(16).also(random::nextBytes)
-        val iv = ByteArray(IV_BYTES).also(random::nextBytes)
-        val spec = PBEKeySpec(passphrase, salt, 180_000, 256)
+        var plain = ByteArray(0)
+        var salt = ByteArray(0)
+        var iv = ByteArray(0)
+        var derived = ByteArray(0)
+        var encrypted = ByteArray(0)
+        var spec: PBEKeySpec? = null
         try {
-            val derived = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+            require(passphrase.size >= 10) { "Backup password must contain at least 10 characters." }
+            plain = JSONArray().also { array ->
+                all(context).forEach { array.put(recordJson(it)) }
+            }.toString().toByteArray(Charsets.UTF_8)
+            val random = SecureRandom()
+            salt = ByteArray(16).also(random::nextBytes)
+            iv = ByteArray(IV_BYTES).also(random::nextBytes)
+            spec = PBEKeySpec(passphrase, salt, 180_000, 256)
+            derived = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
                 .generateSecret(spec).encoded
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(
@@ -246,79 +273,87 @@ object MaintenanceStore {
                 javax.crypto.spec.SecretKeySpec(derived, "AES"),
                 GCMParameterSpec(128, iv)
             )
-            val encrypted = cipher.doFinal(plain)
-            try {
-                context.contentResolver.openOutputStream(uri, "w")?.use { output ->
-                    output.write("S14BKP1".toByteArray(Charsets.US_ASCII))
-                    output.write(salt)
-                    output.write(iv)
-                    output.write(encrypted)
-                } ?: throw IllegalStateException("Could not save backup file.")
-            } finally {
-                derived.fill(0)
-                encrypted.fill(0)
-            }
+            encrypted = cipher.doFinal(plain)
+            context.contentResolver.openOutputStream(uri, "w")?.use { output ->
+                output.write("S14BKP1".toByteArray(Charsets.US_ASCII))
+                output.write(salt)
+                output.write(iv)
+                output.write(encrypted)
+            } ?: throw IllegalStateException("Could not save backup file.")
         } finally {
-            spec.clearPassword()
+            spec?.clearPassword()
             plain.fill(0)
-            passphrase.fill('\u0000')
+            salt.fill(0)
+            iv.fill(0)
+            derived.fill(0)
+            encrypted.fill(0)
+            passphrase.fill('\\u0000')
         }
     }
 
     fun restoreEncryptedBackup(context: Context, uri: Uri, passphrase: CharArray) {
-        require(passphrase.size >= 10) { "Backup password must contain at least 10 characters." }
-        val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
-            val output = java.io.ByteArrayOutputStream()
-            val buffer = ByteArray(64 * 1024)
-            var total = 0L
-            while (true) {
-                val count = input.read(buffer)
-                if (count < 0) break
-                if (count == 0) continue
-                total += count
-                require(total <= MAX_BACKUP_BYTES) {
-                    "Backup file එක විශාලයි. උපරිම restore size එක 20MB."
-                }
-                output.write(buffer, 0, count)
-            }
-            output.toByteArray()
-        } ?: throw IllegalStateException("Could not read backup file.")
+        var bytes = ByteArray(0)
+        var salt = ByteArray(0)
+        var iv = ByteArray(0)
+        var encrypted = ByteArray(0)
+        var derived = ByteArray(0)
+        var plain = ByteArray(0)
+        var spec: PBEKeySpec? = null
         try {
+            require(passphrase.size >= 10) { "Backup password must contain at least 10 characters." }
+            bytes = context.contentResolver.openInputStream(uri)?.use { input ->
+                val output = java.io.ByteArrayOutputStream()
+                val buffer = ByteArray(64 * 1024)
+                var total = 0L
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    if (count == 0) continue
+                    total += count
+                    require(total <= MAX_BACKUP_BYTES) {
+                        "Backup file එක විශාලයි. උපරිම restore size එක 20MB."
+                    }
+                    output.write(buffer, 0, count)
+                }
+                output.toByteArray()
+            } ?: throw IllegalStateException("Could not read backup file.")
+
             val magic = "S14BKP1".toByteArray(Charsets.US_ASCII)
             require(bytes.size > magic.size + 16 + IV_BYTES + 16) { "Backup file is incomplete." }
-            require(bytes.copyOfRange(0, magic.size).contentEquals(magic)) { "This is not an S14 backup file." }
-            val saltStart = magic.size
-            val salt = bytes.copyOfRange(saltStart, saltStart + 16)
-            val iv = bytes.copyOfRange(saltStart + 16, saltStart + 16 + IV_BYTES)
-            val encrypted = bytes.copyOfRange(saltStart + 16 + IV_BYTES, bytes.size)
-            val spec = PBEKeySpec(passphrase, salt, 180_000, 256)
-            try {
-                val derived = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
-                    .generateSecret(spec).encoded
-                val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-                cipher.init(
-                    Cipher.DECRYPT_MODE,
-                    javax.crypto.spec.SecretKeySpec(derived, "AES"),
-                    GCMParameterSpec(128, iv)
-                )
-                val plain = cipher.doFinal(encrypted)
-                try {
-                    val array = JSONArray(String(plain, Charsets.UTF_8))
-                    val records = (0 until array.length()).map { parseRecord(array.getJSONObject(it)) }
-                    replace(context, records)
-                } finally {
-                    plain.fill(0)
-                    derived.fill(0)
-                    encrypted.fill(0)
-                }
-            } finally {
-                spec.clearPassword()
+            require(bytes.copyOfRange(0, magic.size).contentEquals(magic)) {
+                "This is not an S14 backup file."
             }
+            val saltStart = magic.size
+            salt = bytes.copyOfRange(saltStart, saltStart + 16)
+            iv = bytes.copyOfRange(saltStart + 16, saltStart + 16 + IV_BYTES)
+            encrypted = bytes.copyOfRange(saltStart + 16 + IV_BYTES, bytes.size)
+            spec = PBEKeySpec(passphrase, salt, 180_000, 256)
+            derived = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+                .generateSecret(spec).encoded
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(
+                Cipher.DECRYPT_MODE,
+                javax.crypto.spec.SecretKeySpec(derived, "AES"),
+                GCMParameterSpec(128, iv)
+            )
+            plain = cipher.doFinal(encrypted)
+            val array = JSONArray(String(plain, Charsets.UTF_8))
+            require(array.length() <= 5000) { "Backup has too many records." }
+            val records = (0 until array.length()).map { parseRecord(array.getJSONObject(it)) }
+            // Save only after all records and the GCM authentication tag are valid.
+            replace(context, records)
         } finally {
+            spec?.clearPassword()
             bytes.fill(0)
-            passphrase.fill('\u0000')
+            salt.fill(0)
+            iv.fill(0)
+            encrypted.fill(0)
+            derived.fill(0)
+            plain.fill(0)
+            passphrase.fill('\\u0000')
         }
     }
+
 }
 
 object S14Dictionary {
