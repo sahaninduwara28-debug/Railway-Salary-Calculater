@@ -53,6 +53,9 @@ jobs:
             exit 1
           fi
 
+      - name: Run offline logic unit tests
+        run: gradle --no-daemon :app:testDebugUnitTest
+
       - name: Build debug APK
         run: gradle --no-daemon :app:assembleDebug
 
