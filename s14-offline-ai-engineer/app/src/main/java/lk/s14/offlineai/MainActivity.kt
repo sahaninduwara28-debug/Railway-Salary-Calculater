@@ -564,7 +564,7 @@ class MainActivity : Activity() {
             .setPositiveButton("ඊළඟ") { _, _ ->
                 val pin = first.text.toString().toCharArray()
                 if (pin.size < 6 || pin.any { !it.isDigit() }) {
-                    pin.fill('\\u0000')
+                    pin.fill('\u0000')
                     resultsView.text = "PIN එක අංක 6ක් හෝ වැඩි විය යුතුයි."
                 } else {
                     val confirm = pinInput("අලුත් PIN එක නැවත ඇතුළත් කරන්න")
@@ -574,8 +574,8 @@ class MainActivity : Activity() {
                         .setPositiveButton("සුරකින්න") { _, _ ->
                             val second = confirm.text.toString().toCharArray()
                             if (!pin.contentEquals(second)) {
-                                pin.fill('\\u0000')
-                                second.fill('\\u0000')
+                                pin.fill('\u0000')
+                                second.fill('\u0000')
                                 resultsView.text = "PIN දෙක සමාන නැහැ."
                             } else {
                                 runCatching { AppLock.setPin(this, pin) }
@@ -583,12 +583,12 @@ class MainActivity : Activity() {
                                         resultsView.text = "අලුත් PIN එක සුරක්ෂිතව සුරැකුණා."
                                     }
                                     .onFailure {
-                                        pin.fill('\\u0000')
+                                        pin.fill('\u0000')
                                         resultsView.text = "PIN වෙනස් කිරීම අසාර්ථකයි: " + (it.message ?: "unknown error")
                                     }
                             }
                         }
-                        .setNegativeButton("අවලංගු කරන්න") { _, _ -> pin.fill('\\u0000') }
+                        .setNegativeButton("අවලංගු කරන්න") { _, _ -> pin.fill('\u0000') }
                         .show()
                 }
             }
@@ -600,10 +600,10 @@ class MainActivity : Activity() {
         AlertDialog.Builder(this)
             .setTitle("S14 Local Privacy")
             .setMessage(
-                "• Manual PDF සහ text index Android Keystore AES-GCM මගින් encrypt කරයි.\\n" +
-                "• INTERNET සහ ACCESS_NETWORK_STATE permissions APK එකේ ඉවත් කර ඇත.\\n" +
-                "• Optional voice input on-device recognition තිබුණොත් පමණයි.\\n" +
-                "• Maintenance backup එකට Manual PDF හෝ GGUF model ඇතුළත් නොවේ.\\n" +
+                "• Manual PDF සහ text index Android Keystore AES-GCM මගින් encrypt කරයි.\n" +
+                "• INTERNET සහ ACCESS_NETWORK_STATE permissions APK එකේ ඉවත් කර ඇත.\n" +
+                "• Optional voice input on-device recognition තිබුණොත් පමණයි.\n" +
+                "• Maintenance backup එකට Manual PDF හෝ GGUF model ඇතුළත් නොවේ.\n" +
                 "• PIN එක වෙනත් අය සමඟ හුවමාරු නොකරන්න; screen recording වල PIN ඇතුළත් නොකරන්න."
             )
             .setPositiveButton("හරි", null)
