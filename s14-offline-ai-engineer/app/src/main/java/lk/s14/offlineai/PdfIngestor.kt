@@ -74,75 +74,83 @@ class PdfIngestor(private val context: Context) {
         indexedPages: MutableList<IndexedPage>
     ) {
         val descriptor = ParcelFileDescriptor.open(pdf, ParcelFileDescriptor.MODE_READ_ONLY)
-        val renderer = PdfRenderer(descriptor)
-        val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-        // A single Tesseract instance is reused sequentially for this import; it is not thread-safe.
-        val sinhalaRecognizer = runCatching {
-            SinhalaOcrModelVault.openRecognizer(context)
-        }.getOrNull()
-
         try {
-            pageNumbers.forEach { pageNumber ->
-                val page = renderer.openPage(pageNumber - 1)
+            val renderer = PdfRenderer(descriptor)
+            try {
+                val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
                 try {
-                    // Render one page at a time to keep peak memory under control.
-                    val sourceWidth = page.width.coerceAtLeast(1)
-                    val sourceHeight = page.height.coerceAtLeast(1)
-                    val edgeScale = MAX_RENDER_EDGE.toFloat() / maxOf(sourceWidth, sourceHeight)
-                    val pixelScale = sqrt(
-                        MAX_RENDER_PIXELS.toDouble() /
-                            (sourceWidth.toDouble() * sourceHeight.toDouble())
-                    ).toFloat()
-                    val scale = min(RENDER_SCALE, min(edgeScale, pixelScale))
-                    val width = (sourceWidth * scale).roundToInt().coerceAtLeast(1)
-                    val height = (sourceHeight * scale).roundToInt().coerceAtLeast(1)
-                    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-                    bitmap.eraseColor(android.graphics.Color.WHITE)
+                    // A single Tesseract instance is reused sequentially for this import.
+                    val sinhalaRecognizer = runCatching {
+                        SinhalaOcrModelVault.openRecognizer(context)
+                    }.getOrNull()
                     try {
-                        page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                        val image = InputImage.fromBitmap(bitmap, 0)
-                        val result = Tasks.await(
-                            recognizer.process(image),
-                            OCR_TIMEOUT_SECONDS,
-                            TimeUnit.SECONDS
-                        )
-                        val latinText = result.text.trim()
-                        val sinhalaText = runCatching {
-                            sinhalaRecognizer?.let { api ->
-                                api.setImage(bitmap)
-                                api.getUTF8Text().orEmpty().trim()
-                            }.orEmpty()
-                        }.getOrDefault("")
-                        val combinedText = listOf(latinText, sinhalaText)
-                            .filter { it.isNotBlank() }
-                            .distinct()
-                            .joinToString("\n")
-                        val extractionLabel = when {
-                            latinText.isNotBlank() && sinhalaText.isNotBlank() -> "On-device Latin + Sinhala OCR"
-                            sinhalaText.isNotBlank() -> "On-device Sinhala OCR"
-                            latinText.isNotBlank() -> "On-device Latin OCR"
-                            SinhalaOcrModelVault.isAvailable(context) -> "OCR: no text detected (check original page)"
-                            else -> "Latin OCR: no text detected; Sinhala model not imported"
-                        }
-                        val position = indexedPages.indexOfFirst { it.pageNumber == pageNumber }
-                        if (position >= 0) {
-                            indexedPages[position] = IndexedPage(
-                                pageNumber = pageNumber,
-                                text = combinedText,
-                                extraction = extractionLabel
-                            )
+                        pageNumbers.forEach { pageNumber ->
+                            val page = renderer.openPage(pageNumber - 1)
+                            try {
+                                // Render one page at a time under a fixed memory budget.
+                                val sourceWidth = page.width.coerceAtLeast(1)
+                                val sourceHeight = page.height.coerceAtLeast(1)
+                                val edgeScale = MAX_RENDER_EDGE.toFloat() / maxOf(sourceWidth, sourceHeight)
+                                val pixelScale = sqrt(
+                                    MAX_RENDER_PIXELS.toDouble() /
+                                        (sourceWidth.toDouble() * sourceHeight.toDouble())
+                                ).toFloat()
+                                val scale = min(RENDER_SCALE, min(edgeScale, pixelScale))
+                                val width = (sourceWidth * scale).roundToInt().coerceAtLeast(1)
+                                val height = (sourceHeight * scale).roundToInt().coerceAtLeast(1)
+                                val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                                bitmap.eraseColor(android.graphics.Color.WHITE)
+                                try {
+                                    page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                                    val image = InputImage.fromBitmap(bitmap, 0)
+                                    val result = Tasks.await(
+                                        recognizer.process(image),
+                                        OCR_TIMEOUT_SECONDS,
+                                        TimeUnit.SECONDS
+                                    )
+                                    val latinText = result.text.trim()
+                                    val sinhalaText = runCatching {
+                                        sinhalaRecognizer?.let { api ->
+                                            api.setImage(bitmap)
+                                            api.getUTF8Text().orEmpty().trim()
+                                        }.orEmpty()
+                                    }.getOrDefault("")
+                                    val combinedText = listOf(latinText, sinhalaText)
+                                        .filter { it.isNotBlank() }
+                                        .distinct()
+                                        .joinToString("\\n")
+                                    val extractionLabel = when {
+                                        latinText.isNotBlank() && sinhalaText.isNotBlank() -> "On-device Latin + Sinhala OCR"
+                                        sinhalaText.isNotBlank() -> "On-device Sinhala OCR"
+                                        latinText.isNotBlank() -> "On-device Latin OCR"
+                                        SinhalaOcrModelVault.isAvailable(context) -> "OCR: no text detected (check original page)"
+                                        else -> "Latin OCR: no text detected; Sinhala model not imported"
+                                    }
+                                    val position = indexedPages.indexOfFirst { it.pageNumber == pageNumber }
+                                    if (position >= 0) {
+                                        indexedPages[position] = IndexedPage(
+                                            pageNumber = pageNumber,
+                                            text = combinedText,
+                                            extraction = extractionLabel
+                                        )
+                                    }
+                                } finally {
+                                    bitmap.recycle()
+                                }
+                            } finally {
+                                page.close()
+                            }
                         }
                     } finally {
-                        bitmap.recycle()
+                        runCatching { sinhalaRecognizer?.recycle() }
                     }
                 } finally {
-                    page.close()
+                    recognizer.close()
                 }
+            } finally {
+                renderer.close()
             }
         } finally {
-            runCatching { sinhalaRecognizer?.recycle() }
-            recognizer.close()
-            renderer.close()
             descriptor.close()
         }
     }
