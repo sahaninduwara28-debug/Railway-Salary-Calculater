@@ -1327,12 +1327,22 @@ class MainActivity : FragmentActivity() {
                     openingSystemPicker = true
                     startActivityForResult(intent, REQUEST_BACKUP_EXPORT)
                 } else {
-                    val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                        addCategory(Intent.CATEGORY_OPENABLE)
-                        type = "*/*"
-                    }
-                    openingSystemPicker = true
-                    startActivityForResult(intent, REQUEST_BACKUP_IMPORT)
+                    AlertDialog.Builder(this)
+                        .setTitle("Backup Restore — වැදගත්")
+                        .setMessage(
+                            "Restore කිරීමෙන් මෙම phone එකේ දැනට ඇති Maintenance History සටහන් backup එකේ දත්තවලින් ප්‍රතිස්ථාපනය කරයි. " +
+                                "දැනට ඇති සටහන් අවශ්‍ය නම් පළමුව Export කරන්න. Manual PDF සහ GGUF model කිසිවක් මෙයින් මකා හෝ restore නොකරයි."
+                        )
+                        .setPositiveButton("Backup file තෝරන්න") { _, _ ->
+                            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                                addCategory(Intent.CATEGORY_OPENABLE)
+                                type = "*/*"
+                            }
+                            openingSystemPicker = true
+                            startActivityForResult(intent, REQUEST_BACKUP_IMPORT)
+                        }
+                        .setNegativeButton("අවලංගු කරන්න", null)
+                        .show()
                 }
             }
             .setNegativeButton("වසන්න", null).show()
