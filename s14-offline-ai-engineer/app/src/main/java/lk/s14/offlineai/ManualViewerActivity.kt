@@ -84,7 +84,7 @@ class ManualViewerActivity : Activity() {
             setBackgroundColor(Color.WHITE)
         }
         val scroll = ScrollView(this).apply {
-            addView(imageView, ScrollView.LayoutParams(-1, -2))
+            addView(imageView, android.widget.FrameLayout.LayoutParams(-1, -2))
         }
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
