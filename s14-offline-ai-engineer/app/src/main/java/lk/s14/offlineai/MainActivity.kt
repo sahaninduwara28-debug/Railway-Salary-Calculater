@@ -17,22 +17,27 @@ import java.util.UUID
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.database.Cursor
+import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.pdf.PdfRenderer
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
+import android.os.ParcelFileDescriptor
 import android.provider.OpenableColumns
 import android.view.Gravity
 import android.view.inputmethod.EditorInfo
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
 import java.util.concurrent.Executors
+import kotlin.math.sqrt
 
 class MainActivity : FragmentActivity() {
     private val worker = Executors.newSingleThreadExecutor()
@@ -40,6 +45,8 @@ class MainActivity : FragmentActivity() {
     private lateinit var documentsView: TextView
     private lateinit var queryInput: EditText
     private lateinit var resultsView: TextView
+    private lateinit var diagramPreviewContainer: LinearLayout
+    private val previewBitmaps = mutableListOf<Bitmap>()
     private lateinit var importButton: Button
     private lateinit var searchButton: Button
     private lateinit var modelStatusView: TextView
@@ -271,6 +278,10 @@ class MainActivity : FragmentActivity() {
         )
         resultsView.setLineSpacing(dp(4).toFloat(), 1f)
         resultsCard.addView(resultsView, fullWidth())
+        diagramPreviewContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        resultsCard.addView(diagramPreviewContainer, fullWidth())
         root.addView(resultsCard, fullWidth())
 
         root.addView(gap(14))
@@ -1497,6 +1508,133 @@ Braking, traction, high voltage, engine control සහ safety interlock පද�
             "<|im_start|>user\n$user<|im_end|>\n<|im_start|>assistant\n"
     }
 
+    private data class RenderedManualPage(
+        val hit: SearchHit,
+        val bitmap: Bitmap,
+        val isDiagramPage: Boolean
+    )
+
+    private fun clearDiagramPreviewBitmaps() {
+        diagramPreviewContainer.removeAllViews()
+        previewBitmaps.forEach { bitmap ->
+            if (!bitmap.isRecycled) bitmap.recycle()
+        }
+        previewBitmaps.clear()
+    }
+
+    private fun renderManualPagePreviews(hits: List<SearchHit>): List<RenderedManualPage> {
+        val rendered = mutableListOf<RenderedManualPage>()
+        val uniqueHits = hits
+            .filter { it.documentId.isNotBlank() && it.pageNumber > 0 }
+            .distinctBy { it.documentId to it.pageNumber }
+            .take(MAX_DIAGRAM_PREVIEWS)
+        val byDocument = uniqueHits.groupBy { it.documentId }
+
+        byDocument.forEach { (documentId, documentHits) ->
+            var decryptedPdf: java.io.File? = null
+            var descriptor: ParcelFileDescriptor? = null
+            var renderer: PdfRenderer? = null
+            try {
+                decryptedPdf = DocumentVault.decryptPdfToCache(applicationContext, documentId)
+                descriptor = ParcelFileDescriptor.open(
+                    decryptedPdf,
+                    ParcelFileDescriptor.MODE_READ_ONLY
+                )
+                renderer = PdfRenderer(descriptor)
+
+                documentHits.forEach { hit ->
+                    if (hit.pageNumber !in 1..renderer!!.pageCount) return@forEach
+                    runCatching {
+                        val pdfPage = renderer!!.openPage(hit.pageNumber - 1)
+                        try {
+                            val width = pdfPage.width.coerceAtLeast(1)
+                            val height = pdfPage.height.coerceAtLeast(1)
+                            val edgeScale = MAX_PREVIEW_EDGE.toFloat() / maxOf(width, height)
+                            val pixelScale = sqrt(
+                                MAX_PREVIEW_PIXELS.toDouble() / (width.toDouble() * height.toDouble())
+                            ).toFloat()
+                            val scale = minOf(1f, edgeScale, pixelScale)
+                            val bitmap = Bitmap.createBitmap(
+                                (width * scale).toInt().coerceAtLeast(1),
+                                (height * scale).toInt().coerceAtLeast(1),
+                                Bitmap.Config.ARGB_8888
+                            )
+                            bitmap.eraseColor(Color.WHITE)
+                            pdfPage.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                            val diagramLike = Regex(
+                                """wiring|diagram|electrical|schematic|circuit|connector|pinout""",
+                                RegexOption.IGNORE_CASE
+                            ).containsMatchIn(hit.documentName + " " + hit.snippet)
+                            RenderedManualPage(hit, bitmap, diagramLike)
+                        } finally {
+                            pdfPage.close()
+                        }
+                    }.onSuccess { rendered += it }
+                }
+            } catch (_: Exception) {
+                // A corrupt or missing manual must not prevent the text diagnosis from being shown.
+            } finally {
+                runCatching { renderer?.close() }
+                runCatching { descriptor?.close() }
+                runCatching { decryptedPdf?.delete() }
+            }
+        }
+        return rendered
+    }
+
+    private fun showDiagramPreviews(
+        previews: List<RenderedManualPage>,
+        diagramPageWasFound: Boolean
+    ) {
+        clearDiagramPreviewBitmaps()
+        if (previews.isEmpty()) {
+            val message = if (diagramPageWasFound) {
+                "අදාළ PDF පිටුව සොයාගත් නමුත් preview render කිරීමට නොහැකි වුණා. Manual Viewer එකෙන් එම පිටුව විවෘත කරන්න."
+            } else {
+                "Text/OCR index එකෙන් ගැළපෙන wiring-diagram පිටුවක් තහවුරු කළ නොහැකි වුණා. එබැවින් අනුමාන diagram image එකක් නොපෙන්වයි. Manual Viewer එකෙන් මුල් wiring manual එක පරීක්ෂා කරන්න."
+            }
+            diagramPreviewContainer.addView(label(message, 12, muted))
+            return
+        }
+
+        diagramPreviewContainer.addView(gap(12))
+        diagramPreviewContainer.addView(
+            sectionHeading("අදාළ Wiring Diagram / Manual පිටු", "ORIGINAL PDF PAGE IMAGES")
+        )
+        previews.forEach { item ->
+            previewBitmaps += item.bitmap
+            val previewCard = card()
+            previewCard.addView(
+                label(
+                    if (item.isDiagramPage) "Wiring diagram / electrical drawing" else "Manual evidence page",
+                    13, blue, true
+                )
+            )
+            previewCard.addView(gap(4))
+            previewCard.addView(
+                label(item.hit.documentName + "  •  PDF පිටුව " + item.hit.pageNumber, 12, muted)
+            )
+            previewCard.addView(gap(8))
+            val image = ImageView(this).apply {
+                setImageBitmap(item.bitmap)
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                adjustViewBounds = true
+                maxHeight = dp(340)
+                setBackgroundColor(Color.WHITE)
+                contentDescription = item.hit.documentName + ", PDF page " + item.hit.pageNumber
+            }
+            previewCard.addView(image, LinearLayout.LayoutParams(-1, dp(250)))
+            previewCard.addView(gap(8))
+            val openButton = actionButton("සම්පූර්ණ PDF පිටුව Zoom කර බලන්න")
+            openButton.setOnClickListener {
+                openManualPage(item.hit.documentId, item.hit.documentName, item.hit.pageNumber)
+            }
+            previewCard.addView(openButton, fullWidth())
+            diagramPreviewContainer.addView(previewCard, fullWidth())
+            diagramPreviewContainer.addView(gap(8))
+        }
+    }
+
     private fun searchLocalKnowledge() {
         val query = queryInput.text?.toString().orEmpty().trim()
         if (query.isBlank()) {
@@ -1504,20 +1642,23 @@ Braking, traction, high voltage, engine control සහ safety interlock පද�
             queryInput.requestFocus()
             return
         }
+        clearDiagramPreviewBitmaps()
+        diagramPreviewContainer.addView(label("අදාළ Manual සහ wiring-diagram පිටු සොයමින්...", 12, muted))
         searchButton.isEnabled = false
         resultsView.text = "Manual පිටු සොයමින් සිංහල විශ්ලේෂණය සකස් කරමින්..."
         worker.execute {
-            val requestedCodes = Regex("""(?<!\d)\d{6}(?!\d)""")
+            val requestedCodes = Regex("""(?<!\\d)\\d{6}(?!\\d)""")
                 .findAll(query)
                 .map { it.value }
                 .toSet()
             val privateHits = runCatching {
                 DocumentVault.search(applicationContext, query, limit = 12)
             }.getOrElse { emptyList() }
+            var visualEvidenceHits: List<SearchHit> = emptyList()
 
             val report = if (requestedCodes.isNotEmpty()) {
-                // Exact-code queries must never fall back to generic Engine/PAU hits.
                 val exactHits = FaultCodeIndex.onlyExactCodeHits(privateHits, requestedCodes)
+                visualEvidenceHits = exactHits.take(3)
                 val exactRecords = runCatching {
                     FaultCodeIndex.find(applicationContext, requestedCodes.joinToString(" "), 20)
                         .filter { it.code in requestedCodes }
@@ -1525,34 +1666,34 @@ Braking, traction, high voltage, engine control සහ safety interlock පද�
 
                 if (exactHits.isEmpty() && exactRecords.isEmpty()) {
                     buildString {
-                        append("ඉල්ලූ Fault Code එක Manual සෙවුමෙන් හමු වුණේ නැහැ.\n\n")
-                        append("සෙවූ Code: ").append(requestedCodes.joinToString(", ")).append("\n\n")
+                        append("ඉල්ලූ Fault Code එක Manual සෙවුමෙන් හමු වුණේ නැහැ.\\n\\n")
+                        append("සෙවූ Code: ").append(requestedCodes.joinToString(", ")).append("\\n\\n")
                         append("මෙම code එක අදාළ imported S14 Manual වල text index තුළ තහවුරු කළ නොහැකි වුණා. ")
-                        append("වෙනත් Engine / PAU Engine පිටු මෙයට අදාළ සාක්ෂි ලෙස පෙන්වන්නේ නැහැ.\n\n")
+                        append("වෙනත් Engine / PAU Engine පිටු මෙයට අදාළ සාක්ෂි ලෙස පෙන්වන්නේ නැහැ.\\n\\n")
                         append("කරුණාකර display එකේ code අංකය නැවත පරීක්ෂා කරන්න. ")
                         append("අදාළ PDF එක import කර තිබෙනවාද බලන්න. Scanned page එකක් නම් OCR මගින් අංකය වැරදිව කියවා තිබිය හැකි නිසා මුල් PDF පිටුවත් බලන්න.")
                     }
                 } else {
                     buildString {
-                        append("EXACT FAULT CODE MATCH — MANUAL LOOKUP\n\n")
+                        append("EXACT FAULT CODE MATCH — MANUAL LOOKUP\\n\\n")
                         exactRecords.forEach { record ->
-                            append("Fault Code: ").append(record.code).append("\n")
-                            append("Manual text description: ").append(record.description).append("\n")
+                            append("Fault Code: ").append(record.code).append("\\n")
+                            append("Manual text description: ").append(record.description).append("\\n")
                             append("Source: ").append(record.documentName)
                                 .append(" — PDF පිටුව ").append(record.pageNumber)
-                                .append(" (").append(record.extraction).append(")\n\n")
+                                .append(" (").append(record.extraction).append(")\\n\\n")
                         }
                         if (exactRecords.isEmpty()) {
                             append("Code අංකය අඩංගු Manual excerpt එක හමු වුණා; ")
-                            append("නමුත් ව්‍යුහගත Fault Code description එකක් ස්වයංක්‍රීයව වෙන්කරගත නොහැකි වුණා.\n\n")
+                            append("නමුත් ව්‍යුහගත Fault Code description එකක් ස්වයංක්‍රීයව වෙන්කරගත නොහැකි වුණා.\\n\\n")
                         }
                         if (exactHits.isNotEmpty()) {
-                            append("Exact code අඩංගු මුල් Manual excerpt:\n")
+                            append("Exact code අඩංගු මුල් Manual excerpt:\\n")
                             exactHits.take(4).forEach { hit ->
                                 append("• ").append(hit.documentName)
                                     .append(" — පිටුව ").append(hit.pageNumber)
-                                    .append(" (").append(hit.extraction).append(")\n")
-                                append(hit.snippet.take(320)).append("\n\n")
+                                    .append(" (").append(hit.extraction).append(")\\n")
+                                append(hit.snippet.take(320)).append("\\n\\n")
                             }
                         }
                         append("වැදගත්: මෙය Manual එකේ Alarm/Fault description එක සොයාගැනීම පමණයි. ")
@@ -1561,6 +1702,7 @@ Braking, traction, high voltage, engine control සහ safety interlock පද�
                     }
                 }
             } else {
+                visualEvidenceHits = privateHits.take(3)
                 if (LocalLlamaRuntime.isLoaded()) {
                     val generated = runCatching {
                         LocalLlamaRuntime.generate(buildAiPrompt(query, privateHits), 256)
@@ -1569,18 +1711,37 @@ Braking, traction, high voltage, engine control සහ safety interlock පද�
                         generated.contains("context", ignoreCase = true) ||
                         generated.contains("දිග වැඩියි")
                     ) {
-                        "LOCAL AI සඳහා context/RAM සීමාවක් ඇති වුණා. Manual සාක්ෂි මත සාරාංශය පෙන්වයි.\n\n" +
+                        "LOCAL AI සඳහා context/RAM සීමාවක් ඇති වුණා. Manual සාක්ෂි මත සාරාංශය පෙන්වයි.\\n\\n" +
                             SinhalaDiagnosisFormatter.format(query, privateHits)
                     } else generated
                 } else {
                     SinhalaDiagnosisFormatter.format(query, privateHits)
                 }
             }
+
+            val diagramHits = runCatching {
+                DocumentVault.relatedDiagramPages(
+                    applicationContext,
+                    query,
+                    visualEvidenceHits,
+                    limit = 3
+                )
+            }.getOrDefault(emptyList())
+            val previewCandidates = (diagramHits + visualEvidenceHits)
+                .distinctBy { it.documentId to it.pageNumber }
+                .take(MAX_DIAGRAM_PREVIEWS)
+            val renderedPreviews = renderManualPagePreviews(previewCandidates)
+
             runOnUiThread {
+                if (isFinishing || isDestroyed) {
+                    renderedPreviews.forEach { if (!it.bitmap.isRecycled) it.bitmap.recycle() }
+                    return@runOnUiThread
+                }
                 searchButton.isEnabled = true
                 resultsView.text = if (requestedCodes.isEmpty() && LocalLlamaRuntime.isLoaded()) {
-                    "LOCAL AI පිළිතුර (Manual සාක්ෂි සමඟ)\n\n$report"
+                    "LOCAL AI පිළිතුර (Manual සාක්ෂි සමඟ)\\n\\n$report"
                 } else report
+                showDiagramPreviews(renderedPreviews, diagramHits.isNotEmpty())
             }
         }
     }
@@ -1589,6 +1750,8 @@ Braking, traction, high voltage, engine control සහ safety interlock පද�
         worker.shutdown()
         speechRecognizer?.destroy()
         speechRecognizer = null
+        previewBitmaps.forEach { if (!it.isRecycled) it.recycle() }
+        previewBitmaps.clear()
         runCatching { LocalLlamaRuntime.shutdown() }
         super.onDestroy()
     }
@@ -1601,5 +1764,8 @@ Braking, traction, high voltage, engine control සහ safety interlock පද�
         private const val REQUEST_BACKUP_IMPORT = 1405
         private const val REQUEST_RECORD_AUDIO = 1406
         private const val REQUEST_SINHALA_OCR = 1407
+        private const val MAX_DIAGRAM_PREVIEWS = 4
+        private const val MAX_PREVIEW_EDGE = 1100
+        private const val MAX_PREVIEW_PIXELS = 850_000
     }
 }
