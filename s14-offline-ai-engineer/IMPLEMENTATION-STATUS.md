@@ -23,3 +23,5 @@
 - The current search screen retrieves page text only. It is not yet an LLM assistant and does not diagnose faults.
 - The MTU PowerLine fault-code document is for PAU Engine / ECU4, plant numbers 210 and 212, and is dated 2013-09. Confirm applicability to the exact train/power car and current approved documentation before maintenance decisions.
 - This prototype must not be used to direct operational maintenance, bypass safety systems, or perform live electrical work.
+
+Build tooling: GitHub Actions uses Gradle 8.10.2 with Android Gradle Plugin 8.7.3. This is a CI-only toolchain update; it does not change the app runtime or confidential document handling.
