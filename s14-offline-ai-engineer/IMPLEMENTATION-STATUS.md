@@ -1,37 +1,63 @@
 # S14 Offline AI — implementation status
 
-## Prototype 0.4.0
-- Native Android project scaffold created for the TECNO SPARK 40 Pro+ target.
-- PDF picker supports importing one or multiple manuals from local phone storage.
-- Digital PDF text extraction is performed on-device with PdfBox-Android.
-- Scanned/diagram pages are rendered locally with Android PdfRenderer and processed by the bundled Latin ML Kit text-recognition model.
-- Original PDFs and page-text indexes are encrypted with AES-256-GCM using a key generated in Android Keystore.
-- Sinhala / English mixed symptom search recognizes common Sinhala terms and ranks related technical variants (for example, engine / start / starter / crank).
-- Search output is formatted as a structured Sinhala report: problem summary, detected subsystem labels from matched manual text, evidence excerpts, page references, limits on physical-location claims, and safety notes.
-- Android backup is disabled; INTERNET and ACCESS_NETWORK_STATE permissions are explicitly removed from the merged manifest.
-- GGUF model import copies a selected file into app-private storage, validates the GGUF magic header, and records SHA-256. Model weights are not included in source control or CI artifacts.
+## Prototype 0.6.0
 
-## Not implemented yet
-- GGUF model import into app-private storage, magic-header validation, and SHA-256 integrity fingerprinting are implemented. The model is not bundled in the APK or repository.
-- Pinned llama.cpp source is fetched during CI and built as an ARM64 Android JNI library. The app can load a local GGUF model and generate a first-pass Sinhala answer using retrieved manual excerpts. This is an initial CPU-only inference prototype and still requires on-device compatibility, RAM, Sinhala quality, and safety validation.
-- Full semantic/vector retrieval and model-based Sinhala query understanding / reranking.
-- Original diagram page preview from the encrypted vault.
-- PIN/biometric app lock and explicit secure deletion workflow.
-- Merged-manifest and installed-APK network-permission audit on a real device.
-- Device testing for OCR accuracy, peak RAM, thermal behavior and large manuals.
+This is a private, Android-only prototype for local S14 maintenance-document lookup. It is not an approved railway maintenance instruction system.
 
-## Limitations and safety
-- OCR from dense wiring diagrams is approximate. A recognized wire label or connector ID must be checked against the original page image.
-- Prototype 0.4.0 imports and verifies a local GGUF model file but does not yet run inference. It produces an evidence-based Sinhala report from keyword/synonym-ranked manual passages. It is not yet a local LLM and must not be presented as a confirmed fault diagnosis.
-- The MTU PowerLine fault-code document is for PAU Engine / ECU4, plant numbers 210 and 212, and is dated 2013-09. Confirm applicability to the exact train/power car and current approved documentation before maintenance decisions.
-- This prototype must not be used to direct operational maintenance, bypass safety systems, or perform live electrical work.
+### Implemented in source
 
-Build tooling: GitHub Actions uses Gradle 8.10.2 with Android Gradle Plugin 8.7.3. This is a CI-only toolchain update; it does not change the app runtime or confidential document handling.
+- Android project targeting API 35, minSdk 26, ARM64.
+- Import one or multiple PDF manuals locally.
+- Extract selectable PDF text on-device with PdfBox-Android.
+- Render scanned pages locally and run bundled ML Kit Latin OCR. OCR text from diagrams may be incomplete or wrong.
+- Encrypt source PDFs and page-text indexes with AES-256-GCM using an Android Keystore key.
+- Search local encrypted page indexes with Sinhala/English aliases and direct fault-code matching.
+- Extract six-digit fault-code rows from imported manual text where the code is followed by a component label and colon-style description; return source document and page.
+- Sinhala first-pass report that separates direct no-start evidence from contextual engine/system mentions.
+- Guided questionnaire to capture starting/cranking symptoms, alarm presence and affected power car. It records answers only; it does not independently establish a fault or prescribe a repair.
+- Local manual PDF viewer with page navigation. The PDF is decrypted to app-private cache only while viewing and deleted on close; stale view/import files are cleaned at next app launch.
+- Local technical English/Sinhala dictionary.
+- Maintenance log stored as encrypted AES-GCM JSON using an Android Keystore key.
+- Maintenance history PDF export.
+- Password-protected maintenance-history backup/restore using PBKDF2-HMAC-SHA256 and AES-GCM. This backup contains maintenance records only; it does not include imported manuals or GGUF model weights.
+- Local app PIN gate. PIN verifier is derived with PBKDF2-HMAC-SHA256 and a random salt; the app asks for the PIN on launch and after returning from background.
+- Optional microphone input uses Android's on-device SpeechRecognizer API only. It is enabled only on API 31+ when on-device recognition is reported available. Sinhala language support depends on the device's installed on-device recognizer; there is no online fallback.
+- INTERNET and ACCESS_NETWORK_STATE are removed from the merged manifest; Android backup is disabled.
+- Local GGUF model import and llama.cpp CPU runtime remain available as an experimental path. The GGUF file is not included in GitHub or the APK.
 
+### Automated tests
 
-Native build verification is pending in GitHub Actions; no APK with the new llama.cpp runtime is considered verified until that job succeeds.
+GitHub Actions now runs app:testDebugUnitTest before assembling the debug APK. Synthetic tests cover:
+- Adjacent fault codes parsed from a sample text block.
+- Rejection of a six-digit document identifier without a fault-description pattern.
+- Source document/page references in extracted fault-code rows.
+- No-start evidence separation in the Sinhala formatter.
+- Dictionary lookup.
 
+### Not implemented / not verified
 
-Build pipeline note: CI now installs Android NDK and CMake directly with sdkmanager; the prior setup-android action failed while trying to resolve the obsolete `tools` SDK package.
+- No separate Technician/Supervisor accounts or role-specific permissions yet. Current PIN is one local app-access PIN.
+- No guarantee of secure physical overwrite when deleting files; flash storage may retain old blocks.
+- Maintenance backups exclude imported source PDFs and GGUF files.
+- The PDF viewer currently provides page navigation; pinch-zoom, diagram annotations and connector highlighting are not implemented.
+- Full semantic/vector retrieval, OCR improvements for fine wiring labels, model-based Sinhala reranking, and Sinhala speech quality validation.
+- On-device GGUF loading, token speed, RAM peaks, sustained thermal behavior and Sinhala technical answer quality on the TECNO SPARK 40 Pro+.
+- Real-device smoke tests for import, deletion, restore, voice input, model inference and offline behavior.
+- Final installed-APK permission inspection on the target handset.
+- Formal security review, penetration testing and railway engineering/OEM validation.
 
-CI retry: use sdkmanager discovered from the installed Android command-line tools directory rather than assuming a `latest` symlink exists.
+## Safety and evidence rules
+
+- User-imported railway manuals, wiring diagrams, scans, OCR text and extracted indexes must never be committed to GitHub or uploaded to external services.
+- Public MTU PowerLine information is generic unless an approved S14-specific source confirms the exact configuration.
+- A fault-code description is not automatically a confirmed cause. Search output is a lead for investigation, not a diagnosis.
+- OCR results must be checked against the original PDF page, especially wiring labels and connector IDs.
+- Do not infer fuse/relay/connector positions, wire colours, voltage values or repair steps not explicitly supported by approved documents.
+- No bypass/live-work directions for braking, traction, high-voltage, engine-control or safety-interlock systems. Follow the current approved Sri Lanka Railways/OEM procedures, isolation, LOTO, discharge verification and competent authorization.
+
+## CI
+
+- Gradle 8.10.2, Android Gradle Plugin 8.7.3, Java 17.
+- Android NDK 27.2.12479018 and CMake 3.22.1.
+- The workflow checks that no PDF, GGUF or LiteRT-LM files are committed.
+- Passing CI means unit tests and compilation succeeded; it does not prove that the application is bug-free or operationally safe on a real train or handset.
