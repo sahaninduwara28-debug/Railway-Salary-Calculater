@@ -292,8 +292,9 @@ class MainActivity : FragmentActivity() {
         privacyCard.addView(gap(6))
         privacyCard.addView(label(
             "Imported PDFs and extracted text are encrypted on this phone. " +
-                "No Internet permission is requested. OCR can misread small wiring labels; " +
-                "always check the original drawing and approved railway procedures.",
+                "No Internet permission is requested. Diagram previews are original PDF pages; " +
+                "local AI reads OCR/text only and does not visually inspect drawing pixels. " +
+                "Always verify wire labels against the original drawing and approved railway procedures.",
             12, muted
         ))
         root.addView(privacyCard, fullWidth())
@@ -1508,6 +1509,7 @@ class MainActivity : FragmentActivity() {
         val system = """
 ඔබ ශ්‍රී ලංකා දුම්රිය සේවයේ S14 DEMU සඳහා සහායක නඩත්තු ඉංජිනේරු AI පද්ධතියකි.
 පහත ලබාදෙන Manual සාක්ෂි පමණක් භාවිතා කර පැහැදිලි සිංහලෙන් පිළිතුරු දෙන්න. තාක්ෂණික නම් English වලින්ද වරහන් තුළ දෙන්න.
+App එක original PDF පිටුවේ image preview එක පෙන්විය හැකි නමුත් ඔබට image pixels සෘජුව දැකීමට නොහැක; ඔබට ලැබෙන්නේ PDF text/OCR පමණයි. Wire colour, connector pin, symbol හෝ physical location එකක් ඔබ දැක තහවුරු කළා ලෙස නොකියන්න; userට original page image එක තමන්ම බලන්න කියන්න.
 Manual එකේ නොමැති දෝෂ හේතු, connector අංක, fuse/relay ස්ථාන, wire colour, voltage අගයන් හෝ repair steps කිසිවිටෙක අනුමාන නොකරන්න. 'පසුබිම් සඳහන පමණයි' ලෙස සලකුණු කළ පිටුවක් දෝෂයේ හේතුවක්, repair step එකක් හෝ physical location එකක් තහවුරු කිරීමට භාවිතා නොකරන්න. no-start ප්‍රශ්නයකට සෘජු start/starter/crank සාක්ෂි නැත්නම්, ඒ බව පැහැදිලිව කියන්න.
 සාක්ෂි ප්‍රමාණවත් නැත්නම් "Manual සාක්ෂි ප්‍රමාණවත් නැහැ" යනුවෙන් පැහැදිලි කර අවශ්‍ය තොරතුරු විමසන්න.
 පිළිතුර මේ ශීර්ෂ යටතේ සකස් කරන්න:
