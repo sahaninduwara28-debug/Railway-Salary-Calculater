@@ -278,11 +278,14 @@ object DocumentVault {
 
     fun purgeTemporaryViews(context: Context) {
         context.cacheDir.listFiles()
-            ?.filter {
-                (it.name.startsWith("s14-view-") || it.name.startsWith("s14-import-")) &&
-                    it.name.endsWith(".pdf")
+            ?.filter { file ->
+                val name = file.name
+                (name.startsWith("s14-view-") || name.startsWith("s14-import-")) &&
+                    name.endsWith(".pdf") ||
+                    name.startsWith("s14-photo-") ||
+                    name.startsWith("s14-workspace-backup-")
             }
-            ?.forEach { it.delete() }
+            ?.forEach { it.deleteRecursively() }
     }
 
     private data class SearchConcept(

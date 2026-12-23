@@ -129,7 +129,7 @@ object TrainingQuestionFactory {
             .distinctBy { it.code }
         if (unique.size < 4) return null
 
-        val random = seed?.let { Random(it) } ?: Random.Default
+        val random = seed?.let { Random(it.toInt()) } ?: Random.Default
         val answer = unique[random.nextInt(unique.size)]
         val distractors = unique
             .filterNot { it.code == answer.code }
