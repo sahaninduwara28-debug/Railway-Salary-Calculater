@@ -95,14 +95,18 @@ object SinhalaOcrModelVault {
     fun openRecognizer(context: Context): TessBaseAPI? {
         if (!isAvailable(context)) return null
         val recognizer = TessBaseAPI()
-        val dataPath = File(context.filesDir, "tesseract").absolutePath
-        if (!recognizer.init(dataPath, "sin")) {
-            recognizer.recycle()
-            throw IllegalStateException(
-                "Sinhala OCR model එක Tesseract මගින් load කළ නොහැක. නිල sin.traineddata file එක නැවත import කරන්න."
-            )
+        try {
+            val dataPath = File(context.filesDir, "tesseract").absolutePath
+            if (!recognizer.init(dataPath, "sin")) {
+                throw IllegalStateException(
+                    "Sinhala OCR model එක Tesseract මගින් load කළ නොහැක. නිල sin.traineddata file එක නැවත import කරන්න."
+                )
+            }
+            recognizer.setPageSegMode(TessBaseAPI.PageSegMode.PSM_AUTO)
+            return recognizer
+        } catch (error: Exception) {
+            runCatching { recognizer.recycle() }
+            throw error
         }
-        recognizer.setPageSegMode(TessBaseAPI.PageSegMode.PSM_AUTO)
-        return recognizer
     }
 }
