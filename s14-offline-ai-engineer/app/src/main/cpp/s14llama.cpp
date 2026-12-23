@@ -78,10 +78,17 @@ Java_lk_s14_offlineai_LocalLlamaRuntime_nativeGenerate(
     if (token_count <= 0) return env->NewStringUTF("Prompt tokenization failed.");
     tokens.resize(static_cast<size_t>(token_count));
 
+    const uint32_t context_size = llama_n_ctx(g_context);
+    if (static_cast<uint32_t>(token_count + 512) >= context_size) {
+        return env->NewStringUTF("ප්‍රශ්නය සහ Manual සාක්ෂි දිග වැඩියි. කෙටි ප්‍රශ්නයක් භාවිතා කරන්න.");
+    }
     llama_memory_clear(llama_get_memory(g_context), true);
-    llama_batch batch = llama_batch_get_one(tokens.data(), token_count);
-    if (llama_decode(g_context, batch) != 0) {
-        return env->NewStringUTF("Prompt decode failed. Context may be too large.");
+    for (int offset = 0; offset < token_count; offset += 128) {
+        const int count = std::min(128, token_count - offset);
+        llama_batch prompt_batch = llama_batch_get_one(tokens.data() + offset, count);
+        if (llama_decode(g_context, prompt_batch) != 0) {
+            return env->NewStringUTF("Prompt decode failed. Context may be too large.");
+        }
     }
 
     llama_sampler_chain_params sampler_params = llama_sampler_chain_default_params();
