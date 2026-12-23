@@ -726,11 +726,20 @@ class MainActivity : FragmentActivity() {
         }.toTypedArray()
         AlertDialog.Builder(this)
             .setTitle("S14 — User Login")
-            .setMessage("ඔබගේ account එක තෝරන්න.")
+            .setMessage(
+                if (accounts.size > 1) {
+                    "Shared-device ආරක්ෂාව සඳහා එක් එක් සේවකයාගේ වෙනම PIN එක භාවිතා කරන්න. Android biometric prompt එකෙන් fingerprint හිමිකරු කවුදැයි හඳුනාගත නොහැක."
+                } else {
+                    "ඔබගේ account එක තෝරන්න."
+                }
+            )
             .setItems(labels) { _, which ->
                 val account = accounts[which]
-                if (account.biometricEnabled) authenticateWithBiometric(account, forEnrollment = false)
-                else promptAccountPin(account)
+                if (accounts.size == 1 && account.biometricEnabled) {
+                    authenticateWithBiometric(account, forEnrollment = false)
+                } else {
+                    promptAccountPin(account)
+                }
             }
             .setNegativeButton("පිටවන්න") { _, _ -> finish() }
             .setCancelable(false)
@@ -830,6 +839,13 @@ class MainActivity : FragmentActivity() {
 
     private fun toggleBiometricLogin() {
         val account = currentAccount ?: return
+        val accountCount = runCatching { UserAccountStore.all(this).size }.getOrDefault(2)
+        if (accountCount > 1 && !account.biometricEnabled) {
+            resultsViewOrToast(
+                "Shared phone එකක Android biometric එකෙන් fingerprint එක කුමන සේවකයාගේද කියලා වෙන්කර හඳුනාගත නොහැක. User accounts කිහිපයක් ඇති විට වෙන වෙනම PIN භාවිතා කිරීම අනිවාර්යයි."
+            )
+            return
+        }
         if (account.biometricEnabled) {
             AlertDialog.Builder(this)
                 .setTitle("Biometric login අක්‍රිය කරන්නද?")
@@ -1024,6 +1040,7 @@ class MainActivity : FragmentActivity() {
                 "• Manual PDF සහ text index Android Keystore AES-GCM මගින් encrypt කරයි.\n" +
                 "• INTERNET සහ ACCESS_NETWORK_STATE permissions APK එකේ ඉවත් කර ඇත.\n" +
                 "• Optional voice input on-device recognition තිබුණොත් පමණයි.\n" +
+                "• User accounts කිහිපයක් ඇති shared phone එකක වෙන වෙනම PIN භාවිතා කරයි; device biometric එක සේවකයා හඳුනා නොගනී.\n" +
                 "• Maintenance backup එකට Manual PDF හෝ GGUF model ඇතුළත් නොවේ.\n" +
                 "• PIN එක වෙනත් අය සමඟ හුවමාරු නොකරන්න; screen recording වල PIN ඇතුළත් නොකරන්න."
             )
