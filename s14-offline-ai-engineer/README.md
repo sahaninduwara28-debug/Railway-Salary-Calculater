@@ -1,46 +1,61 @@
 # S14 Offline AI Maintenance Engineer
 
-Private Android-only project area. This project is intentionally isolated under `s14-offline-ai-engineer/` and must not alter the Salary Pro application.
+Private Android-only project area. This project is isolated under s14-offline-ai-engineer/ and must not alter the Salary Pro application.
 
-## Non-negotiable privacy boundary
-- Never commit S14 manuals, fault-code documents, wiring diagrams, scans, extracted text, embeddings, or other confidential railway material.
-- No cloud inference, analytics, telemetry, remote document indexing, or runtime network dependency.
-- User manuals are selected from phone storage, processed on the phone, and stored in app-private encrypted storage.
-- Build-time dependency downloads are separate from runtime behavior; the installed app must remain usable with all network access disabled.
+## Privacy boundary
+
+- Never commit S14 manuals, fault-code documents, wiring diagrams, scans, extracted text, OCR results, embeddings or other confidential railway material.
+- No cloud inference, analytics, telemetry, remote document indexing or runtime network dependency.
+- User manuals are selected from phone storage, processed on-device and stored in app-private encrypted storage.
+- The manifest removes INTERNET and ACCESS_NETWORK_STATE permissions. The installed app is intended to work with network access disabled.
+- Optional voice input uses only Android's on-device SpeechRecognizer factory. No online recognition fallback is used.
 
 ## Target device
+
 - TECNO SPARK 40 Pro+
 - Android 15
 - MediaTek Helio G200
 - 8 GB physical RAM
 - 40+ GB free storage (user-reported)
 
-## Implemented in prototype 0.4.0
-- Local PDF picker (single or multiple files).
-- Digital PDF text extraction through PdfBox-Android.
-- Scanned-page / wiring-diagram text recognition using Android PdfRenderer and bundled ML Kit Latin OCR.
-- Original PDF and extracted page index encrypted using AES-GCM with a key generated in Android Keystore.
-- Sinhala / English mixed-symptom tokenization, basic technical synonym expansion, and relevance-ranked local manual search.
-- Structured Sinhala first-pass diagnostic report with detected subsystem labels, source excerpts, document/page references, and explicit uncertainty when physical repair location or procedure is not supported.
-- Brief public S14 / MTU reference facts bundled separately with publisher and source URL.
-- INTERNET and ACCESS_NETWORK_STATE permissions explicitly removed from the merged manifest; Android backup disabled.
-- GGUF model import to app-private storage with GGUF header validation and SHA-256 fingerprinting. Model weights are not included in GitHub or CI artifacts.
+## Prototype 0.6.0 features in source
 
-## Not implemented yet
-1. llama.cpp Android/Kotlin GGUF inference runtime and AI chat UI.
-2. llama.cpp native inference runtime and true local LLM-generated Sinhala diagnosis / repair explanations.
-3. Original diagram page preview from encrypted vault.
-4. PIN/biometric app lock and secure document deletion.
-5. Real-device verification of OCR accuracy, memory use, thermals and offline operation.
-6. Final merged-APK permission audit and APK smoke test.
+1. Local PDF import, digital text extraction and bundled Latin OCR for scanned pages.
+2. AES-256-GCM encrypted PDF vault and encrypted page-text index using Android Keystore.
+3. Sinhala/English mixed search with exact six-digit fault-code prioritization.
+4. Fault-code catalogue parsed from locally imported manual pages with document/page references.
+5. Evidence-aware Sinhala first-pass report that does not equate a generic Engine mention with proof of a no-start failure.
+6. Guided questionnaire for starting/cranking symptoms, alarm state and affected power car.
+7. Encrypted local manual PDF viewer with page navigation.
+8. Technical English/Sinhala dictionary.
+9. AES-GCM encrypted maintenance history stored on-device.
+10. PDF export of maintenance history.
+11. Password-protected backup/restore of maintenance history only.
+12. Local app PIN gate with salted PBKDF2 verifier and background-return reauthentication.
+13. Optional on-device voice input when supported by the Android system and installed language model.
+14. GGUF model import and experimental llama.cpp CPU inference. Model files are separate from the APK and repository.
 
-## Model selection
-Do not hard-code an unverified model URL or assume a model is compatible. Evaluate a small multilingual instruct model first, then benchmark a larger candidate on the target phone. Record model license, exact revision, SHA-256, file size, load memory, tokens/sec, thermal behavior, and Sinhala/English test results before recommending it.
+## Current boundaries
 
-## Important source and safety rules
-- User-imported manual information must retain the document name and page number.
-- Public MTU PowerLine information is generic unless an S14-specific approved document confirms the configuration.
-- OCR output from wiring diagrams is approximate and must be checked against the original page image.
-- Do not give operational fault-repair instructions where the source does not support them.
-- Braking, traction, high-voltage and safety-protection systems require approved railway procedures, competent authorization and proper isolation/LOTO.
-- This prototype is currently a document-import and retrieval foundation, not yet an AI maintenance assistant.
+- The guided questionnaire gathers symptoms; it is not a validated diagnostic decision tree and does not prescribe repairs.
+- Fault code extraction is based on locally indexed text and its current six-digit/component-label pattern. Review extracted entries against the original manual.
+- The on-device voice recognizer may not support Sinhala on every phone. When unavailable, type the query; the app does not switch to an online recognizer.
+- The PDF viewer has page navigation but not pinch-zoom, annotations or diagram highlighting yet.
+- Maintenance backups contain history records only, not the confidential PDF manuals or GGUF model. Re-import those locally after restoring.
+- Current app lock is one PIN, not separate Technician/Supervisor accounts or role-based permissions.
+- Deleting a file is not a promise of physical secure overwrite on flash storage.
+- GGUF model loading, inference quality, peak RAM and thermal behavior require testing on the target handset.
+
+## Build and tests
+
+GitHub Actions runs the local unit tests and then assembles a debug APK. It also checks that PDFs, GGUF models and LiteRT-LM files are not committed.
+
+A green CI build proves that the checked-in code passed the configured automated tests and compiled. It does not prove a bug-free app, device compatibility or railway engineering approval.
+
+## Safety
+
+- Public MTU PowerLine information is generic unless approved S14-specific documentation confirms the exact configuration.
+- OCR from wiring diagrams is approximate. Always check the original drawing.
+- Do not infer connector IDs, fuse/relay positions, wire colours, voltage values or repair procedures.
+- The prototype must not be used to direct operational maintenance, bypass safety systems or perform live electrical work.
+- Braking, traction, high-voltage, engine-control and safety-interlock work requires current approved Sri Lanka Railways/OEM procedures, competent authorization, isolation, LOTO and discharge verification.
