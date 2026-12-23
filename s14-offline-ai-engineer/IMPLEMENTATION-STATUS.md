@@ -27,3 +27,6 @@
 - This prototype must not be used to direct operational maintenance, bypass safety systems, or perform live electrical work.
 
 Build tooling: GitHub Actions uses Gradle 8.10.2 with Android Gradle Plugin 8.7.3. This is a CI-only toolchain update; it does not change the app runtime or confidential document handling.
+
+
+Native build verification is pending in GitHub Actions; no APK with the new llama.cpp runtime is considered verified until that job succeeds.
