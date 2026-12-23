@@ -1542,8 +1542,8 @@ Braking, traction, high voltage, engine control සහ safety interlock පද�
                 )
                 renderer = PdfRenderer(descriptor)
 
-                documentHits.forEach { hit ->
-                    if (hit.pageNumber !in 1..renderer!!.pageCount) return@forEach
+                documentHits.forEach hitLoop@{ hit ->
+                    if (hit.pageNumber !in 1..renderer!!.pageCount) return@hitLoop
                     runCatching {
                         val pdfPage = renderer!!.openPage(hit.pageNumber - 1)
                         try {
