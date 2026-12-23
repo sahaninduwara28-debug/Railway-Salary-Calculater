@@ -485,18 +485,22 @@ object DocumentVault {
             for (i in 0 until pages.length()) {
                 val page = pages.optJSONObject(i) ?: continue
                 val body = page.optString("text").trim()
-                if (body.isBlank()) {
-                    if (isDiagramDocument) {
-                        unindexedDiagramPages += SearchHit(
-                            documentId = documentId,
-                            documentName = documentName,
-                            pageNumber = page.optInt("page", i + 1),
-                            extraction = page.optString("extraction", "OCR text unavailable"),
-                            snippet = "මෙම PDF පිටුවේ text/OCR සාක්ෂි නොමැත. මුල් drawing එක දෘශ්‍ය ලෙස පරීක්ෂා කරන්න."
-                        )
+                if (isDiagramDocument) {
+                    val previewNote = if (body.isBlank()) {
+                        "Text/OCR සාක්ෂි නොමැති Manual පිටුවකි. නිවැරදි drawing එකදැයි original PDF එකෙන් පරීක්ෂා කරන්න."
+                    } else {
+                        "මෙම Manual පිටුව query එකට text/OCR මගින් තහවුරු කර නැත. Original PDF එකෙන් ඔබම පරීක්ෂා කරන්න. " +
+                            body.take(220)
                     }
-                    continue
+                    unindexedDiagramPages += SearchHit(
+                        documentId = documentId,
+                        documentName = documentName,
+                        pageNumber = page.optInt("page", i + 1),
+                        extraction = page.optString("extraction", "Manual page preview only"),
+                        snippet = previewNote
+                    )
                 }
+                if (body.isBlank()) continue
                 val normalized = body.lowercase()
                 val markerMatches = diagramMarkers.filter { normalized.contains(it) }
                 val queryMatches = queryTerms.filter { normalized.contains(it) }
