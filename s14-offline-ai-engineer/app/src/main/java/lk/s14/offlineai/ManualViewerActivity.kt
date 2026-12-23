@@ -588,15 +588,40 @@ private object PdfAnnotationStore {
         }
         val destination = file(context, documentId, page)
         val temporary = File(destination.parentFile, destination.name + ".tmp")
+        val backup = File(destination.parentFile, destination.name + ".backup")
         try {
             FileOutputStream(temporary).use { it.write(encrypted) }
-            if (!temporary.renameTo(destination)) {
-                destination.delete()
-                check(temporary.renameTo(destination)) { "Annotation save failed." }
+            backup.delete()
+            if (destination.exists()) {
+                check(destination.renameTo(backup)) { "Existing annotation could not be backed up." }
             }
+            if (!temporary.renameTo(destination)) {
+                if (backup.exists()) backup.renameTo(destination)
+                throw IllegalStateException("Annotation save failed.")
+            }
+            backup.delete()
         } finally {
             encrypted.fill(0)
             temporary.delete()
         }
     }
+
+    fun deleteForDocument(context: Context, documentId: String): Boolean {
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest(documentId.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+        val directory = File(context.filesDir, "s14-annotations")
+        val files = directory.listFiles()
+            ?.filter { it.name.startsWith(digest + "_page_") }
+            .orEmpty()
+        files.forEach { file ->
+            check(file.delete()) { "Saved page annotation could not be removed." }
+        }
+        return files.isNotEmpty()
+    }
+}
+
+object PdfAnnotationCleanup {
+    fun deleteDocument(context: Context, documentId: String): Boolean =
+        PdfAnnotationStore.deleteForDocument(context, documentId)
 }
