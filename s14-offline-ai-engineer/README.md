@@ -24,7 +24,7 @@ Private Android-only project area. This project is intentionally isolated under 
 - Structured Sinhala first-pass diagnostic report with detected subsystem labels, source excerpts, document/page references, and explicit uncertainty when physical repair location or procedure is not supported.
 - Brief public S14 / MTU reference facts bundled separately with publisher and source URL.
 - INTERNET and ACCESS_NETWORK_STATE permissions explicitly removed from the merged manifest; Android backup disabled.
-- Confidential PDFs, OCR output, page indexes and GGUF models are not included in GitHub or CI artifacts.
+- GGUF model import to app-private storage with GGUF header validation and SHA-256 fingerprinting. Model weights are not included in GitHub or CI artifacts.
 
 ## Not implemented yet
 1. llama.cpp Android/Kotlin GGUF inference runtime and AI chat UI.
