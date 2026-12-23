@@ -30,7 +30,8 @@ Java_lk_s14_offlineai_LocalLlamaRuntime_nativeInit(JNIEnv *, jobject) {
 }
 
 extern "C" JNIEXPORT jstring JNICALL
-Java_lk_s14_offlineai_LocalLlamaRuntime_nativeLoad(JNIEnv *env, jobject, jstring jpath) {
+Java_lk_s14_offlineai_LocalLlamaRuntime_nativeLoad(
+        JNIEnv *env, jobject, jstring jpath, jint requested_context, jint requested_threads) {
     const std::string path = from_jstring(env, jpath);
     if (path.empty()) return env->NewStringUTF("Model path is empty.");
     if (g_context) { llama_free(g_context); g_context = nullptr; }
@@ -43,11 +44,13 @@ Java_lk_s14_offlineai_LocalLlamaRuntime_nativeLoad(JNIEnv *env, jobject, jstring
 
     llama_context_params context_params = llama_context_default_params();
     const int trained = llama_model_n_ctx_train(g_model);
-    context_params.n_ctx = static_cast<uint32_t>(std::min(4096, std::max(512, trained)));
-    context_params.n_batch = 256;
-    context_params.n_ubatch = 128;
-    context_params.n_threads = 4;
-    context_params.n_threads_batch = 4;
+    const int safe_context = std::min(4096, std::max(512, static_cast<int>(requested_context)));
+    context_params.n_ctx = static_cast<uint32_t>(std::min(safe_context, std::max(512, trained)));
+    context_params.n_batch = 128;
+    context_params.n_ubatch = 64;
+    const int safe_threads = std::min(4, std::max(2, static_cast<int>(requested_threads)));
+    context_params.n_threads = safe_threads;
+    context_params.n_threads_batch = safe_threads;
     g_context = llama_init_from_model(g_model, context_params);
     if (!g_context) {
         llama_model_free(g_model);
@@ -79,8 +82,8 @@ Java_lk_s14_offlineai_LocalLlamaRuntime_nativeGenerate(
     tokens.resize(static_cast<size_t>(token_count));
 
     const uint32_t context_size = llama_n_ctx(g_context);
-    if (static_cast<uint32_t>(token_count + 512) >= context_size) {
-        return env->NewStringUTF("ප්‍රශ්නය සහ Manual සාක්ෂි දිග වැඩියි. කෙටි ප්‍රශ්නයක් භාවිතා කරන්න.");
+    if (static_cast<uint32_t>(token_count + 32) >= context_size) {
+        return env->NewStringUTF("ප්‍රශ්නය සහ Manual සාක්ෂි model context එකට වැඩියි. කෙටි ප්‍රශ්නයක් හෝ Manual සාක්ෂි අඩු query එකක් භාවිතා කරන්න.");
     }
     llama_memory_clear(llama_get_memory(g_context), true);
     for (int offset = 0; offset < token_count; offset += 128) {
@@ -98,7 +101,8 @@ Java_lk_s14_offlineai_LocalLlamaRuntime_nativeGenerate(
     llama_sampler_chain_add(sampler, llama_sampler_init_dist(LLAMA_DEFAULT_SEED));
 
     std::string output;
-    const int limit = std::max(1, std::min(static_cast<int>(max_tokens), 512));
+    const int remaining = static_cast<int>(context_size) - token_count - 16;
+    const int limit = std::max(1, std::min(std::min(static_cast<int>(max_tokens), 320), remaining));
     for (int i = 0; i < limit; ++i) {
         const llama_token token = llama_sampler_sample(sampler, g_context, -1);
         if (llama_vocab_is_eog(vocab, token)) break;
