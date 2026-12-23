@@ -466,7 +466,8 @@ Braking, traction, high voltage, engine control සහ safety interlock පද�
 
     override fun onDestroy() {
         worker.shutdown()
-        runCatching { LocalLlamaRuntime.shutdown() }\n        super.onDestroy()
+        runCatching { LocalLlamaRuntime.shutdown() }
+        super.onDestroy()
     }
 
     companion object {
