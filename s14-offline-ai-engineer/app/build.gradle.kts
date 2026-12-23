@@ -35,5 +35,8 @@ dependencies {
     // Extract selectable text from digital PDFs locally; scanned drawings use PdfRenderer + ML Kit.
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
 
+    // Optional Sinhala script OCR engine; traineddata is imported locally by the user.
+    implementation("cz.adaptech.tesseract4android:tesseract4android:4.9.0")
+
     testImplementation("junit:junit:4.13.2")
 }
