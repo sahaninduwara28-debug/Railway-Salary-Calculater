@@ -1,3 +1,8 @@
+val s14SigningStorePath = System.getenv("S14_KEYSTORE_PATH")
+val s14SigningStorePassword = System.getenv("S14_KEYSTORE_PASSWORD")
+val s14SigningKeyAlias = System.getenv("S14_KEY_ALIAS")
+val s14SigningKeyPassword = System.getenv("S14_KEY_PASSWORD")
+
 // CI toolchain: Gradle 8.10.2; app dependencies and runtime remain unchanged.
 plugins {
     id("com.android.application")
@@ -7,11 +12,11 @@ android {
     namespace = "lk.s14.offlineai"
     compileSdk = 35
     defaultConfig {
-        applicationId = "lk.s14.offlineai"
+        applicationId = "lk.s14.offlineai.beta"
         minSdk = 26
         targetSdk = 35
-        versionCode = 9
-        versionName = "0.7.0"
+        versionCode = 1
+        versionName = "0.7.0-beta1"
         ndk { abiFilters += listOf("arm64-v8a") }
         externalNativeBuild {
             cmake { cppFlags += listOf("-std=c++17", "-O3") }
@@ -23,6 +28,24 @@ android {
     }
     kotlinOptions {
         jvmTarget = "17"
+    }
+    signingConfigs {
+        if (!s14SigningStorePath.isNullOrBlank()) {
+            create("s14BetaRelease") {
+                storeFile = file(s14SigningStorePath)
+                storePassword = s14SigningStorePassword
+                keyAlias = s14SigningKeyAlias
+                keyPassword = s14SigningKeyPassword
+            }
+        }
+    }
+    buildTypes {
+        getByName("release") {
+            isMinifyEnabled = false
+            if (!s14SigningStorePath.isNullOrBlank()) {
+                signingConfig = signingConfigs.getByName("s14BetaRelease")
+            }
+        }
     }
     externalNativeBuild {
         cmake { path = file("src/main/cpp/CMakeLists.txt"); version = "3.22.1" }
