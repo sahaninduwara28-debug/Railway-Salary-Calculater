@@ -57,8 +57,25 @@ jobs:
             exit 1
           fi
 
-      - name: Prepare stable Beta signing key (optional)
-        if: ${{ secrets.S14_KEYSTORE_BASE64 != '' }}
+      - name: Check whether stable Beta signing is configured
+        id: signing
+        env:
+          S14_KEYSTORE_BASE64: ${{ secrets.S14_KEYSTORE_BASE64 }}
+          S14_KEYSTORE_PASSWORD: ${{ secrets.S14_KEYSTORE_PASSWORD }}
+          S14_KEY_ALIAS: ${{ secrets.S14_KEY_ALIAS }}
+          S14_KEY_PASSWORD: ${{ secrets.S14_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          if [ -n "$S14_KEYSTORE_BASE64" ] && [ -n "$S14_KEYSTORE_PASSWORD" ] && [ -n "$S14_KEY_ALIAS" ] && [ -n "$S14_KEY_PASSWORD" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+            echo "Stable Beta signing is configured."
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "Stable signing secrets are not configured; only the CI Debug APK will be produced."
+          fi
+
+      - name: Prepare stable Beta signing key
+        if: ${{ steps.signing.outputs.available == 'true' }}
         env:
           S14_KEYSTORE_BASE64: ${{ secrets.S14_KEYSTORE_BASE64 }}
         run: |
@@ -106,7 +123,7 @@ jobs:
           retention-days: 7
 
       - name: Build stable-signed Beta APK (only when signing secrets exist)
-        if: ${{ secrets.S14_KEYSTORE_BASE64 != '' && secrets.S14_KEYSTORE_PASSWORD != '' && secrets.S14_KEY_ALIAS != '' && secrets.S14_KEY_PASSWORD != '' }}
+        if: ${{ steps.signing.outputs.available == 'true' }}
         env:
           S14_KEYSTORE_PASSWORD: ${{ secrets.S14_KEYSTORE_PASSWORD }}
           S14_KEY_ALIAS: ${{ secrets.S14_KEY_ALIAS }}
@@ -114,7 +131,7 @@ jobs:
         run: gradle --no-daemon :app:assembleRelease
 
       - name: Verify signed Beta APK is fully offline
-        if: ${{ secrets.S14_KEYSTORE_BASE64 != '' && secrets.S14_KEYSTORE_PASSWORD != '' && secrets.S14_KEY_ALIAS != '' && secrets.S14_KEY_PASSWORD != '' }}
+        if: ${{ steps.signing.outputs.available == 'true' }}
         shell: bash
         run: |
           APK="app/build/outputs/apk/release/app-release.apk"
@@ -132,7 +149,7 @@ jobs:
           echo "Signed Beta APK has no runtime network permission."
 
       - uses: actions/upload-artifact@v7
-        if: ${{ secrets.S14_KEYSTORE_BASE64 != '' && secrets.S14_KEYSTORE_PASSWORD != '' && secrets.S14_KEY_ALIAS != '' && secrets.S14_KEY_PASSWORD != '' }}
+        if: ${{ steps.signing.outputs.available == 'true' }}
         with:
           name: S14-Offline-AI-Beta-Release-APK
           path: s14-offline-ai-engineer/app/build/outputs/apk/release/app-release.apk
