@@ -139,8 +139,11 @@ object DocumentVault {
         displayName: String,
         pages: List<IndexedPage>
     ): VaultDocument {
-        val id = UUID.randomUUID().toString()
         val hash = sha256(sourcePdf)
+        documents(context).firstOrNull { it.sha256.equals(hash, ignoreCase = true) }?.let {
+            return it
+        }
+        val id = UUID.randomUUID().toString()
         val dir = directory(context)
         val encryptedPdf = File(dir, "$id.pdf.enc")
         val encryptedIndex = File(dir, "$id.index.enc")
@@ -359,6 +362,7 @@ object DocumentVault {
         if (concepts.isEmpty() && requestedFaultCodes.isEmpty()) return emptyList()
 
         val ranked = mutableListOf<Pair<Int, SearchHit>>()
+        val unindexedDiagramPages = mutableListOf<SearchHit>()
         val indexFiles = directory(context).listFiles()
             ?.filter { it.name.endsWith(".index.enc") }
             .orEmpty()
@@ -482,7 +486,18 @@ object DocumentVault {
             for (i in 0 until pages.length()) {
                 val page = pages.optJSONObject(i) ?: continue
                 val body = page.optString("text").trim()
-                if (body.isBlank()) continue
+                if (body.isBlank()) {
+                    if (isDiagramDocument) {
+                        unindexedDiagramPages += SearchHit(
+                            documentId = documentId,
+                            documentName = documentName,
+                            pageNumber = page.optInt("page", i + 1),
+                            extraction = page.optString("extraction", "OCR text unavailable"),
+                            snippet = "මෙම PDF පිටුවේ text/OCR සාක්ෂි නොමැත. මුල් drawing එක දෘශ්‍ය ලෙස පරීක්ෂා කරන්න."
+                        )
+                    }
+                    continue
+                }
                 val normalized = body.lowercase()
                 val markerMatches = diagramMarkers.filter { normalized.contains(it) }
                 val queryMatches = queryTerms.filter { normalized.contains(it) }
@@ -512,13 +527,21 @@ object DocumentVault {
             }
         }
 
-        return ranked
+        val indexed = ranked
             .sortedWith(
                 compareByDescending<Pair<Int, SearchHit>> { it.first }
                     .thenBy { it.second.documentName.lowercase() }
                     .thenBy { it.second.pageNumber }
             )
             .map { it.second }
+            .distinctBy { it.documentId to it.pageNumber }
+            .take(limit)
+        if (indexed.isNotEmpty()) return indexed
+
+        // Scanned/vector drawings may contain no extractable text at all.
+        // Return a few clearly-labelled source pages for manual visual inspection,
+        // never as AI-verified wiring evidence.
+        return unindexedDiagramPages
             .distinctBy { it.documentId to it.pageNumber }
             .take(limit)
     }
