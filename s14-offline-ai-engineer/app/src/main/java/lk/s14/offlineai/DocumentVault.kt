@@ -268,6 +268,8 @@ object DocumentVault {
         val existed = pdf.exists() || index.exists()
         if (pdf.exists() && !pdf.delete()) throw IllegalStateException("Encrypted PDF could not be removed.")
         if (index.exists() && !index.delete()) throw IllegalStateException("Encrypted index could not be removed.")
+        runCatching { PdfAnnotationCleanup.deleteDocument(context, documentId) }
+            .getOrElse { throw IllegalStateException("Manual removed, but saved page annotations could not be cleaned.", it) }
         return existed
     }
 
