@@ -112,7 +112,8 @@ class ManualViewerActivity : Activity() {
                         statusLabel.text = "PDF පිටු නොමැත."
                     } else {
                         statusLabel.text = "මුල් PDF පිටුවෙන් පෙන්වයි. Diagram labels සඳහා original page එකම බලන්න."
-                        showPage(0)
+                        val requestedPage = intent.getIntExtra(EXTRA_PAGE, 1).coerceIn(1, pageCount)
+                        showPage(requestedPage - 1)
                     }
                 }.onFailure {
                     statusLabel.text = "Manual එක විවෘත කළ නොහැක: " + (it.message ?: "unknown error")
@@ -176,5 +177,6 @@ class ManualViewerActivity : Activity() {
     companion object {
         const val EXTRA_ID = "s14.document.id"
         const val EXTRA_NAME = "s14.document.name"
+        const val EXTRA_PAGE = "s14.document.page"
     }
 }
