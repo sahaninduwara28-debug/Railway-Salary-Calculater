@@ -1,0 +1,43 @@
+name: S14 Offline AI Android Debug APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/s14-offline-ai-engineer-android-v1
+    paths:
+      - 's14-offline-ai-engineer/**'
+      - '.github/workflows/s14-offline-android-debug.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: s14-offline-ai-engineer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Verify no confidential files are included
+        run: |
+          if find . -type f \( -iname '*.pdf' -o -iname '*.gguf' -o -iname '*.litertlm' \) | grep -q .; then
+            echo "Confidential documents/model files must not be committed."
+            exit 1
+          fi
+      - name: Build debug APK
+        run: gradle --no-daemon :app:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: S14-Offline-AI-Debug-APK
+          path: s14-offline-ai-engineer/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
