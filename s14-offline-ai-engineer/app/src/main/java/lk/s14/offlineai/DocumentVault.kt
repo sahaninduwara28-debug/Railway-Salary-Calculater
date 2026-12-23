@@ -464,7 +464,8 @@ object DocumentVault {
             "wiring", "circuit", "diagram", "schematic", "connector",
             "pinout", "harness", "terminal", "relay", "electrical", "loom"
         )
-18690        val unindexedDiagramPages = mutableListOf<SearchHit>()
+val ranked = mutableListOf<Pair<Int, SearchHit>>()
+        val unindexedDiagramPages = mutableListOf<SearchHit>()
         val indexFiles = directory(context).listFiles()
             ?.filter { it.name.endsWith(".index.enc") }
             .orEmpty()
