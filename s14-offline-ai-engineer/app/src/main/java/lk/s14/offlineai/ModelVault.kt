@@ -23,13 +23,17 @@ object ModelVault {
     private const val PREFS = "s14_model_vault"
     private const val KEY_NAME = "active_model_name"
     private const val KEY_SHA = "active_model_sha256"
+    private const val MIN_MODEL_BYTES = 100L * 1024L * 1024L
+    private const val MAX_MODEL_BYTES = 6L * 1024L * 1024L * 1024L
 
     fun active(context: Context): ModelInfo? {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val name = prefs.getString(KEY_NAME, null) ?: return null
         val sha = prefs.getString(KEY_SHA, null) ?: return null
+        if (!name.matches(Regex("[A-Za-z0-9._-]{1,120}\\.gguf"))) return null
+        if (!sha.matches(Regex("[a-fA-F0-9]{64}"))) return null
         val file = File(File(context.filesDir, "s14-models"), name)
-        if (!file.isFile || file.length() < 4L) return null
+        if (!file.isFile || file.length() <= MIN_MODEL_BYTES) return null
         return ModelInfo(name, file.length(), sha, file)
     }
 
@@ -45,9 +49,8 @@ object ModelVault {
         }
 
         val dir = File(context.filesDir, "s14-models").apply { mkdirs() }
-        val safeName = displayName.replace(Regex("[^A-Za-z0-9._-]"), "_")
-        val temp = File(dir, "$safeName.importing")
-        val destination = File(dir, safeName)
+        val safeName = displayName.take(100).replace(Regex("[^A-Za-z0-9._-]"), "_")
+        val temp = File.createTempFile("s14-model-", ".importing", dir)
         val digest = MessageDigest.getInstance("SHA-256")
         var total = 0L
 
@@ -68,6 +71,9 @@ object ModelVault {
                             firstCount += copy
                         }
                         total += count
+                        require(total <= MAX_MODEL_BYTES) {
+                            "GGUF model file එක ඉතා විශාලයි. උපරිම import size එක 6GB."
+                        }
                         digest.update(buffer, 0, count)
                         output.write(buffer, 0, count)
                     }
@@ -77,19 +83,25 @@ object ModelVault {
                     }
                 }
             }
-            require(total > 100L * 1024L * 1024L) {
+            require(total > MIN_MODEL_BYTES) {
                 "Model file එක අසාමාන්‍ය ලෙස කුඩායි. සම්පූර්ණ GGUF file එක තෝරන්න."
             }
-            if (destination.exists()) destination.delete()
-            check(temp.renameTo(destination)) { "Model file එක save කිරීමට නොහැකි වුණා." }
-
             val sha = digest.digest().joinToString("") { "%02x".format(it) }
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                .putString(KEY_NAME, safeName)
-                .putString(KEY_SHA, sha)
-                .apply()
+            val storedName = safeName.removeSuffix(".gguf").take(70) + "_" + sha.take(12) + ".gguf"
+            val destination = File(dir, storedName)
+            if (destination.exists()) {
+                temp.delete()
+            } else {
+                check(temp.renameTo(destination)) { "Model file එක save කිරීමට නොහැකි වුණා." }
+            }
 
-            return ModelInfo(safeName, total, sha, destination)
+            val saved = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .putString(KEY_NAME, storedName)
+                .putString(KEY_SHA, sha)
+                .commit()
+            check(saved) { "Model metadata එක සුරැකීමට නොහැකි වුණා." }
+
+            return ModelInfo(storedName, destination.length(), sha, destination)
         } catch (error: Exception) {
             temp.delete()
             throw error
