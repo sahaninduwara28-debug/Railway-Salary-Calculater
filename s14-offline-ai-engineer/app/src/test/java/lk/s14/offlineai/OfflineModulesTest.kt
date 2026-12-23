@@ -110,6 +110,53 @@ class OfflineModulesTest {
     }
 
     @Test
+    fun exactFaultCodeFilterRejectsUnrelatedEnginePages() {
+        val hits = listOf(
+            SearchHit(
+                documentName = "fault-codes.pdf",
+                pageNumber = 11,
+                extraction = "PDF text",
+                snippet = "702012 PAU Engine: Example exact code description"
+            ),
+            SearchHit(
+                documentName = "fault-codes.pdf",
+                pageNumber = 5,
+                extraction = "PDF text",
+                snippet = "89 ECU: ENGINE SPEED TOO LOW 92 ECU: START SPEED LOW"
+            )
+        )
+
+        val filtered = FaultCodeIndex.onlyExactCodeHits(hits, setOf("702012"))
+        assertEquals(1, filtered.size)
+        assertEquals(11, filtered.single().pageNumber)
+        assertTrue(filtered.single().snippet.contains("702012"))
+    }
+
+    @Test
+    fun alarmStartSignalIsNotTreatedAsStartingProcedureProof() {
+        val report = SinhalaDiagnosisFormatter.format(
+            "Engine එක start වෙන්නේ නැහැ",
+            listOf(
+                SearchHit(
+                    documentName = "synthetic-test-manual.pdf",
+                    pageNumber = 11,
+                    extraction = "PDF text",
+                    snippet = "PAU Engine: Timeout CANopen Engine Start Signal"
+                ),
+                SearchHit(
+                    documentName = "synthetic-test-manual.pdf",
+                    pageNumber = 5,
+                    extraction = "PDF text",
+                    snippet = "ECU: START SPEED LOW"
+                )
+            )
+        )
+
+        assertTrue(report.contains("සෘජුව ගැළපෙන සාක්ෂි හමු වුණේ නැහැ"))
+        assertTrue(report.contains("විශ්වාස මට්ටම: අඩුයි"))
+    }
+
+    @Test
     fun dictionarySearchIsCaseInsensitive() {
         val matches = S14Dictionary.search("starter")
         assertTrue(matches.any { it.first == "Starter Motor" })
