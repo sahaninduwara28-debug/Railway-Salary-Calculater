@@ -9,7 +9,7 @@
 - Sinhala / English mixed symptom search recognizes common Sinhala terms and ranks related technical variants (for example, engine / start / starter / crank).
 - Search output is formatted as a structured Sinhala report: problem summary, detected subsystem labels from matched manual text, evidence excerpts, page references, limits on physical-location claims, and safety notes.
 - Android backup is disabled; INTERNET and ACCESS_NETWORK_STATE permissions are explicitly removed from the merged manifest.
-- No confidential manuals, OCR output, indexes or GGUF weights are included in source control or CI artifacts.
+- GGUF model import copies a selected file into app-private storage, validates the GGUF magic header, and records SHA-256. Model weights are not included in source control or CI artifacts.
 
 ## Not implemented yet
 - GGUF model import into app-private storage, magic-header validation, and SHA-256 integrity fingerprinting are implemented. The model is not bundled in the APK or repository.
@@ -22,7 +22,7 @@
 
 ## Limitations and safety
 - OCR from dense wiring diagrams is approximate. A recognized wire label or connector ID must be checked against the original page image.
-- Prototype 0.4.0 imports and verifies a local GGUF model file but does not yet run inference. Its evidence-based Sinhala report from keyword/synonym-ranked manual passages. It is not yet a local LLM and must not be presented as a confirmed fault diagnosis.
+- Prototype 0.4.0 imports and verifies a local GGUF model file but does not yet run inference. It produces an evidence-based Sinhala report from keyword/synonym-ranked manual passages. It is not yet a local LLM and must not be presented as a confirmed fault diagnosis.
 - The MTU PowerLine fault-code document is for PAU Engine / ECU4, plant numbers 210 and 212, and is dated 2013-09. Confirm applicability to the exact train/power car and current approved documentation before maintenance decisions.
 - This prototype must not be used to direct operational maintenance, bypass safety systems, or perform live electrical work.
 
