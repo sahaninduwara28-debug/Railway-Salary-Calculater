@@ -111,6 +111,7 @@ object MaintenanceStore {
     private const val KEY_ALIAS = "s14_maintenance_history_v1"
     private const val FILE_NAME = "s14-maintenance-history.enc"
     private const val IV_BYTES = 12
+    private const val MAX_BACKUP_BYTES = 20L * 1024L * 1024L
 
     private fun key(): SecretKey {
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
@@ -156,6 +157,10 @@ object MaintenanceStore {
     @Synchronized
     fun all(context: Context): List<MaintenanceRecord> {
         val file = File(context.filesDir, FILE_NAME)
+        val backup = File(context.filesDir, "$FILE_NAME.backup")
+        if (!file.exists() && backup.isFile) {
+            check(backup.renameTo(file)) { "Maintenance history backup could not be recovered." }
+        }
         if (!file.isFile) return emptyList()
         val bytes = decrypt(file.readBytes(), key())
         return try {
@@ -186,12 +191,24 @@ object MaintenanceStore {
         val encrypted = try { encrypt(plain, key()) } finally { plain.fill(0) }
         val destination = File(context.filesDir, FILE_NAME)
         val temporary = File(context.filesDir, "$FILE_NAME.tmp")
+        val backup = File(context.filesDir, "$FILE_NAME.backup")
         try {
             FileOutputStream(temporary).use { it.write(encrypted) }
-            if (!temporary.renameTo(destination)) {
-                destination.delete()
-                check(temporary.renameTo(destination)) { "Maintenance history save failed." }
+            backup.delete()
+            if (destination.exists()) {
+                check(destination.renameTo(backup)) {
+                    "Existing maintenance history could not be backed up."
+                }
             }
+            if (!temporary.renameTo(destination)) {
+                if (backup.exists()) {
+                    check(backup.renameTo(destination)) {
+                        "New history save failed and previous history could not be restored."
+                    }
+                }
+                throw IllegalStateException("Maintenance history save failed.")
+            }
+            backup.delete()
         } finally {
             encrypted.fill(0)
             temporary.delete()
@@ -250,8 +267,22 @@ object MaintenanceStore {
 
     fun restoreEncryptedBackup(context: Context, uri: Uri, passphrase: CharArray) {
         require(passphrase.size >= 10) { "Backup password must contain at least 10 characters." }
-        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-            ?: throw IllegalStateException("Could not read backup file.")
+        val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
+            val output = java.io.ByteArrayOutputStream()
+            val buffer = ByteArray(64 * 1024)
+            var total = 0L
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                if (count == 0) continue
+                total += count
+                require(total <= MAX_BACKUP_BYTES) {
+                    "Backup file එක විශාලයි. උපරිම restore size එක 20MB."
+                }
+                output.write(buffer, 0, count)
+            }
+            output.toByteArray()
+        } ?: throw IllegalStateException("Could not read backup file.")
         try {
             val magic = "S14BKP1".toByteArray(Charsets.US_ASCII)
             require(bytes.size > magic.size + 16 + IV_BYTES + 16) { "Backup file is incomplete." }
