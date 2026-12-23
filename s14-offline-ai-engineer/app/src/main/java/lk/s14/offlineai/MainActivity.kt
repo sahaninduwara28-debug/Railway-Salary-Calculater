@@ -1747,12 +1747,14 @@ Braking, traction, high voltage, engine control සහ safety interlock පද�
     }
 
     override fun onDestroy() {
-        worker.shutdown()
         speechRecognizer?.destroy()
         speechRecognizer = null
         previewBitmaps.forEach { if (!it.isRecycled) it.recycle() }
         previewBitmaps.clear()
-        runCatching { LocalLlamaRuntime.shutdown() }
+        // Model inference shares this worker. Queue native cleanup after any
+        // active inference/import task to avoid freeing llama.cpp concurrently.
+        runCatching { worker.execute { runCatching { LocalLlamaRuntime.shutdown() } } }
+        worker.shutdown()
         super.onDestroy()
     }
 
