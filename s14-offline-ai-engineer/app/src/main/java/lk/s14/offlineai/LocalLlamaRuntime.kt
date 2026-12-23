@@ -43,7 +43,6 @@ object LocalLlamaRuntime {
         }
 
         val contextTokens = when {
-            availableMb < 1600 -> 512
             availableMb < 2200 -> 1024
             availableMb < 3200 -> 2048
             else -> 4096
