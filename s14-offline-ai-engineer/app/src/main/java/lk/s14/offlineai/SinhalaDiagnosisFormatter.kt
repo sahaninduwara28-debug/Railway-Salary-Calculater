@@ -26,7 +26,7 @@ object SinhalaDiagnosisFormatter {
     // A page must actually mention one of these terms before it can be called
     // direct evidence for an engine that will not start.
     private val startingEvidence = Regex(
-        """\b(start(?:er|ing)? motor|starter|starting|crank(?:ing)?|no start|start failure)\b""",
+        """\b(?:start(?:er|ing)?|crank(?:ing)?|no start|start failure)\b""",
         RegexOption.IGNORE_CASE
     )
 
