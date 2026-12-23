@@ -174,15 +174,22 @@ class MainActivity : Activity() {
         }
         resultsView.text = "Searching encrypted local indexes..."
         worker.execute {
-            val hits = runCatching { DocumentVault.search(applicationContext, query) }
+            val privateHits = runCatching { DocumentVault.search(applicationContext, query) }
                 .getOrElse { emptyList() }
+            val publicHits = runCatching { PublicReferenceIndex.search(applicationContext, query) }
+                .getOrElse { emptyList() }
+            val hits = (privateHits + publicHits).take(20)
             runOnUiThread {
                 resultsView.text = if (hits.isEmpty()) {
                     "No matching page found in the imported manuals."
                 } else {
                     hits.joinToString("\n\n") {
-                        "${it.documentName} — page ${it.pageNumber} [${it.extraction}]\n${it.snippet}"
-                    } + "\n\nOCR text is approximate. Verify all wiring labels and alarm interpretations against the original manual."
+                        if (it.pageNumber > 0) {
+                            "${it.documentName} — page ${it.pageNumber} [${it.extraction}]\n${it.snippet}"
+                        } else {
+                            "${it.documentName} [${it.extraction}]\n${it.snippet}\nSource: ${it.sourceUrl ?: "URL not recorded"}"
+                        }
+                    } + "\n\nOCR text is approximate. Public MTU PowerLine notes are generic unless an S14-specific manual confirms the configuration."
                 }
             }
         }
