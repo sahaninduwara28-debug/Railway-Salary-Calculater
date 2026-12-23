@@ -272,7 +272,10 @@ object DocumentVault {
 
     fun purgeTemporaryViews(context: Context) {
         context.cacheDir.listFiles()
-            ?.filter { it.name.startsWith("s14-view-") && it.name.endsWith(".pdf") }
+            ?.filter {
+                (it.name.startsWith("s14-view-") || it.name.startsWith("s14-import-")) &&
+                    it.name.endsWith(".pdf")
+            }
             ?.forEach { it.delete() }
     }
 
