@@ -17,6 +17,8 @@ import java.io.File
 import java.io.FileOutputStream
 import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
+import kotlin.math.min
+import kotlin.math.sqrt
 
 /**
  * Import and index PDFs entirely on this Android device.
@@ -36,6 +38,9 @@ class PdfIngestor(private val context: Context) {
 
             PDDocument.load(temporaryPdf).use { document ->
                 require(document.numberOfPages > 0) { "The PDF has no pages." }
+                require(document.numberOfPages <= MAX_PDF_PAGES) {
+                    "මෙම PDF එකේ පිටු ${document.numberOfPages}ක් ඇත. උපරිමය $MAX_PDF_PAGES පිටුයි."
+                }
 
                 val ocrNeeded = mutableListOf<Int>()
                 for (pageNumber in 1..document.numberOfPages) {
@@ -81,9 +86,18 @@ class PdfIngestor(private val context: Context) {
                 val page = renderer.openPage(pageNumber - 1)
                 try {
                     // Render one page at a time to keep peak memory under control.
-                    val width = (page.width * RENDER_SCALE).roundToInt().coerceAtLeast(1)
-                    val height = (page.height * RENDER_SCALE).roundToInt().coerceAtLeast(1)
+                    val sourceWidth = page.width.coerceAtLeast(1)
+                    val sourceHeight = page.height.coerceAtLeast(1)
+                    val edgeScale = MAX_RENDER_EDGE.toFloat() / maxOf(sourceWidth, sourceHeight)
+                    val pixelScale = sqrt(
+                        MAX_RENDER_PIXELS.toDouble() /
+                            (sourceWidth.toDouble() * sourceHeight.toDouble())
+                    ).toFloat()
+                    val scale = min(RENDER_SCALE, min(edgeScale, pixelScale))
+                    val width = (sourceWidth * scale).roundToInt().coerceAtLeast(1)
+                    val height = (sourceHeight * scale).roundToInt().coerceAtLeast(1)
                     val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                    bitmap.eraseColor(android.graphics.Color.WHITE)
                     try {
                         page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                         val image = InputImage.fromBitmap(bitmap, 0)
@@ -137,7 +151,20 @@ class PdfIngestor(private val context: Context) {
         val input = context.contentResolver.openInputStream(uri)
             ?: error("Cannot open the selected PDF.")
         input.use { source ->
-            FileOutputStream(destination).use { output -> source.copyTo(output) }
+            FileOutputStream(destination).use { output ->
+                val buffer = ByteArray(128 * 1024)
+                var totalBytes = 0L
+                while (true) {
+                    val count = source.read(buffer)
+                    if (count < 0) break
+                    if (count == 0) continue
+                    totalBytes += count
+                    require(totalBytes <= MAX_PDF_BYTES) {
+                        "PDF file එක විශාලයි. උපරිම import size එක ${MAX_PDF_BYTES / (1024 * 1024)}MB."
+                    }
+                    output.write(buffer, 0, count)
+                }
+            }
         }
     }
 
@@ -152,6 +179,10 @@ class PdfIngestor(private val context: Context) {
     companion object {
         private const val MIN_NATIVE_TEXT_CHARS = 60
         private const val RENDER_SCALE = 2.4f
+        private const val MAX_RENDER_EDGE = 1800
+        private const val MAX_RENDER_PIXELS = 1_500_000
+        private const val MAX_PDF_BYTES = 350L * 1024L * 1024L
+        private const val MAX_PDF_PAGES = 500
         private const val OCR_TIMEOUT_SECONDS = 90L
     }
 }
