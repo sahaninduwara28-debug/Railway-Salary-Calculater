@@ -1,6 +1,9 @@
 package lk.s14.offlineai
 
-import android.app.Activity
+import androidx.fragment.app.FragmentActivity
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.core.content.ContextCompat
 import android.Manifest
 import android.app.AlertDialog
 import android.content.pm.PackageManager
@@ -29,7 +32,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import java.util.concurrent.Executors
 
-class MainActivity : Activity() {
+class MainActivity : FragmentActivity() {
     private val worker = Executors.newSingleThreadExecutor()
     private lateinit var statusView: TextView
     private lateinit var documentsView: TextView
