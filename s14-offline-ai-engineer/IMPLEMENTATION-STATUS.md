@@ -1,6 +1,6 @@
 # S14 Offline AI — implementation status
 
-## Prototype 0.3.0
+## Prototype 0.4.0
 - Native Android project scaffold created for the TECNO SPARK 40 Pro+ target.
 - PDF picker supports importing one or multiple manuals from local phone storage.
 - Digital PDF text extraction is performed on-device with PdfBox-Android.
@@ -12,6 +12,7 @@
 - No confidential manuals, OCR output, indexes or GGUF weights are included in source control or CI artifacts.
 
 ## Not implemented yet
+- GGUF model import into app-private storage, magic-header validation, and SHA-256 integrity fingerprinting are implemented. The model is not bundled in the APK or repository.
 - llama.cpp GGUF inference runtime and chat UI for model-generated Sinhala answers.
 - Full semantic/vector retrieval and model-based Sinhala query understanding / reranking.
 - Original diagram page preview from the encrypted vault.
@@ -21,7 +22,7 @@
 
 ## Limitations and safety
 - OCR from dense wiring diagrams is approximate. A recognized wire label or connector ID must be checked against the original page image.
-- Prototype 0.3.0 produces an evidence-based Sinhala report from keyword/synonym-ranked manual passages. It is not yet a local LLM and must not be presented as a confirmed fault diagnosis.
+- Prototype 0.4.0 imports and verifies a local GGUF model file but does not yet run inference. Its evidence-based Sinhala report from keyword/synonym-ranked manual passages. It is not yet a local LLM and must not be presented as a confirmed fault diagnosis.
 - The MTU PowerLine fault-code document is for PAU Engine / ECU4, plant numbers 210 and 212, and is dated 2013-09. Confirm applicability to the exact train/power car and current approved documentation before maintenance decisions.
 - This prototype must not be used to direct operational maintenance, bypass safety systems, or perform live electrical work.
 
