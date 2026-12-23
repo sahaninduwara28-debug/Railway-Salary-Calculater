@@ -501,7 +501,7 @@ object AppLock {
         var salt = ByteArray(0)
         var expected = ByteArray(0)
         var spec: PBEKeySpec? = null
-        try {
+        return try {
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             val saltText = prefs.getString(SALT_KEY, null) ?: return false
             val hashText = prefs.getString(HASH_KEY, null) ?: return false
