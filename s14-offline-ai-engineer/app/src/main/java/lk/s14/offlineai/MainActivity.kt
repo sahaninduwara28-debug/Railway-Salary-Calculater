@@ -103,38 +103,44 @@ class MainActivity : Activity() {
 
         root.addView(gap(14))
         val searchCard = card()
-        searchCard.addView(sectionHeading("Search knowledge", "LOCAL SEARCH"))
+        searchCard.addView(sectionHeading("S14 දෝෂය විශ්ලේෂණය කරන්න", "MANUAL SEARCH"))
         searchCard.addView(gap(6))
         searchCard.addView(label(
-            "Find an alarm code, fault number or technical term in your imported manuals.",
+            "දෝෂ ලක්ෂණය හෝ Alarm code එක සිංහලෙන් හෝ English වලින් ලියන්න.",
             13, muted
         ))
         root.addView(searchCard, fullWidth())
 
         val searchPanel = card()
         queryInput = EditText(this).apply {
-            hint = "Example: 702012 or fuel pressure"
+            hint = "උදා: Engine එක start වෙන්නේ නැහැ / Alarm code 702012"
             textSize = 16f
             setTextColor(ink)
             setHintTextColor(Color.rgb(137, 149, 164))
-            setSingleLine(true)
-            imeOptions = EditorInfo.IME_ACTION_SEARCH
+            setSingleLine(false)
+            minLines = 2
+            maxLines = 4
+            gravity = Gravity.TOP or Gravity.START
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE or
+                android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            imeOptions = EditorInfo.IME_ACTION_SEARCH or EditorInfo.IME_FLAG_NO_EXTRACT_UI
             setPadding(dp(14), dp(12), dp(14), dp(12))
             background = rounded(Color.WHITE, 12, Color.rgb(204, 215, 228), dp(1))
         }
         searchPanel.addView(queryInput, fullWidth())
         searchPanel.addView(gap(12))
-        searchButton = actionButton("Search local knowledge")
+        searchButton = actionButton("සිංහලෙන් විශ්ලේෂණය කරන්න")
         searchButton.setOnClickListener { searchLocalKnowledge() }
         searchPanel.addView(searchButton, fullWidth())
         root.addView(searchPanel, fullWidth())
 
         root.addView(gap(14))
         val resultsCard = card()
-        resultsCard.addView(sectionHeading("Search results", "DOCUMENT REFERENCES"))
+        resultsCard.addView(sectionHeading("දෝෂ විශ්ලේෂණය", "MANUAL EVIDENCE"))
         resultsCard.addView(gap(8))
         resultsView = label(
-            "Search results will appear here with the document name and page number.",
+            "ඔබගේ ප්‍රශ්නයට අදාළ Manual සාක්ෂි සහ සිංහල පැහැදිලි කිරීම මෙහි පෙන්වයි.",
             14, muted
         )
         resultsView.setLineSpacing(dp(4).toFloat(), 1f)
@@ -308,31 +314,19 @@ class MainActivity : Activity() {
     private fun searchLocalKnowledge() {
         val query = queryInput.text?.toString().orEmpty().trim()
         if (query.isBlank()) {
-            resultsView.text = "Enter an alarm code or technical term to search."
+            resultsView.text = "දෝෂ ලක්ෂණයක් හෝ Alarm code එකක් ඇතුළත් කරන්න."
             queryInput.requestFocus()
             return
         }
         searchButton.isEnabled = false
-        resultsView.text = "Searching encrypted local indexes..."
+        resultsView.text = "Manual පිටු සොයමින් සිංහල විශ්ලේෂණය සකස් කරමින්..."
         worker.execute {
-            val privateHits = runCatching { DocumentVault.search(applicationContext, query) }
-                .getOrElse { emptyList() }
-            val publicHits = runCatching { PublicReferenceIndex.search(applicationContext, query) }
-                .getOrElse { emptyList() }
-            val hits = (privateHits + publicHits).take(20)
+            val privateHits = runCatching {
+                DocumentVault.search(applicationContext, query, limit = 12)
+            }.getOrElse { emptyList() }
             runOnUiThread {
                 searchButton.isEnabled = true
-                resultsView.text = if (hits.isEmpty()) {
-                    "No matching page found in the imported manuals."
-                } else {
-                    hits.joinToString("\n\n────────────────────\n\n") {
-                        if (it.pageNumber > 0) {
-                            "${it.documentName} — page ${it.pageNumber} [${it.extraction}]\n${it.snippet}"
-                        } else {
-                            "${it.documentName} [${it.extraction}]\n${it.snippet}\nSource: ${it.sourceUrl ?: "URL not recorded"}"
-                        }
-                    } + "\n\nOCR text is approximate. Public MTU PowerLine notes are generic unless an S14-specific manual confirms the configuration."
-                }
+                resultsView.text = SinhalaDiagnosisFormatter.format(query, privateHits)
             }
         }
     }
