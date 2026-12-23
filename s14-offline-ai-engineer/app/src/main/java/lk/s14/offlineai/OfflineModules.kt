@@ -58,7 +58,11 @@ object FaultCodeIndex {
                     .trim()
                     .trim('-', ':', ';', '.', ' ')
                     .take(320)
-                if (description.length < 5) return@codeLoop
+                val firstColon = description.indexOf(':')
+                // Fault-code rows in the current indexed MTU-style tables have a
+                // subsystem label before a colon. This rejects document IDs and
+                // unrelated six-digit numbers elsewhere on a PDF page.
+                if (description.length < 5 || firstColon !in 1..80) return@codeLoop
                 val existing = records[code]
                 if (existing == null || description.length > existing.description.length) {
                     records[code] = FaultCodeRecord(
