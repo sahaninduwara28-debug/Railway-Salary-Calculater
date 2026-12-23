@@ -48,9 +48,13 @@ object FaultCodeIndex {
         setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)
     )
 
-    fun all(context: Context): List<FaultCodeRecord> {
+    fun all(context: Context): List<FaultCodeRecord> =
+        extract(DocumentVault.allIndexedPages(context))
+
+    /** Pure parser so code extraction rules can be tested without confidential manuals. */
+    fun extract(pages: List<IndexedPageRef>): List<FaultCodeRecord> {
         val records = mutableMapOf<String, FaultCodeRecord>()
-        DocumentVault.allIndexedPages(context).forEach { page ->
+        pages.forEach { page ->
             codePattern.findAll(page.text).forEach codeLoop@{ match ->
                 val code = match.groupValues[1]
                 val description = match.groupValues[2]
@@ -59,9 +63,9 @@ object FaultCodeIndex {
                     .trim('-', ':', ';', '.', ' ')
                     .take(320)
                 val firstColon = description.indexOf(':')
-                // Fault-code rows in the current indexed MTU-style tables have a
-                // subsystem label before a colon. This rejects document IDs and
-                // unrelated six-digit numbers elsewhere on a PDF page.
+                // Fault-code rows in the indexed fault-code tables use a component
+                // label before a colon. This rejects document IDs and unrelated
+                // six-digit numbers elsewhere on a PDF page.
                 if (description.length < 5 || firstColon !in 1..80) return@codeLoop
                 val existing = records[code]
                 if (existing == null || description.length > existing.description.length) {
