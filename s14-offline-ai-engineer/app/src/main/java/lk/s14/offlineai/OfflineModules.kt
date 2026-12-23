@@ -405,43 +405,55 @@ object AppLock {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).contains(HASH_KEY)
 
     fun setPin(context: Context, pin: CharArray) {
-        require(pin.size >= 6 && pin.all { it.isDigit() }) { "PIN එක අංක 6ක් හෝ ඊට වැඩි විය යුතුයි." }
-        val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
-        val spec = PBEKeySpec(pin, salt, ITERATIONS, 256)
+        var salt = ByteArray(0)
+        var spec: PBEKeySpec? = null
         try {
+            require(pin.size >= 6 && pin.all { it.isDigit() }) {
+                "PIN එක අංක 6ක් හෝ ඊට වැඩි විය යුතුයි."
+            }
+            salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
+            spec = PBEKeySpec(pin, salt, ITERATIONS, 256)
             val hash = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
                 .generateSecret(spec).encoded
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                .putString(SALT_KEY, android.util.Base64.encodeToString(salt, android.util.Base64.NO_WRAP))
-                .putString(HASH_KEY, android.util.Base64.encodeToString(hash, android.util.Base64.NO_WRAP))
-                .apply()
-            hash.fill(0)
+            try {
+                val saved = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                    .putString(SALT_KEY, android.util.Base64.encodeToString(salt, android.util.Base64.NO_WRAP))
+                    .putString(HASH_KEY, android.util.Base64.encodeToString(hash, android.util.Base64.NO_WRAP))
+                    .commit()
+                check(saved) { "PIN එක ආරක්ෂිතව සුරැකීමට නොහැකි වුණා." }
+            } finally {
+                hash.fill(0)
+            }
         } finally {
-            spec.clearPassword()
-            pin.fill('\u0000')
+            spec?.clearPassword()
+            pin.fill('\\u0000')
             salt.fill(0)
         }
     }
 
     fun verify(context: Context, pin: CharArray): Boolean {
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val saltText = prefs.getString(SALT_KEY, null) ?: return false
-        val hashText = prefs.getString(HASH_KEY, null) ?: return false
-        val salt = android.util.Base64.decode(saltText, android.util.Base64.NO_WRAP)
-        val expected = android.util.Base64.decode(hashText, android.util.Base64.NO_WRAP)
-        val spec = PBEKeySpec(pin, salt, ITERATIONS, 256)
-        return try {
+        var salt = ByteArray(0)
+        var expected = ByteArray(0)
+        var spec: PBEKeySpec? = null
+        try {
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val saltText = prefs.getString(SALT_KEY, null) ?: return false
+            val hashText = prefs.getString(HASH_KEY, null) ?: return false
+            salt = android.util.Base64.decode(saltText, android.util.Base64.NO_WRAP)
+            expected = android.util.Base64.decode(hashText, android.util.Base64.NO_WRAP)
+            spec = PBEKeySpec(pin, salt, ITERATIONS, 256)
             val actual = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
                 .generateSecret(spec).encoded
-            val valid = java.security.MessageDigest.isEqual(expected, actual)
-            actual.fill(0)
-            valid
+            try {
+                java.security.MessageDigest.isEqual(expected, actual)
+            } finally {
+                actual.fill(0)
+            }
         } finally {
-            spec.clearPassword()
-            pin.fill('\u0000')
+            spec?.clearPassword()
+            pin.fill('\\u0000')
             salt.fill(0)
             expected.fill(0)
         }
     }
 }
-
