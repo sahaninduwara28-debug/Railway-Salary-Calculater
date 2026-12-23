@@ -32,6 +32,14 @@ data class VaultDocument(
     val pageCount: Int
 )
 
+data class IndexedPageRef(
+    val documentId: String,
+    val documentName: String,
+    val pageNumber: Int,
+    val extraction: String,
+    val text: String
+)
+
 data class SearchHit(
     val documentName: String,
     val pageNumber: Int,
@@ -179,6 +187,93 @@ object DocumentVault {
             }
             ?.sortedBy { it.name.lowercase() }
             ?: emptyList()
+    }
+
+    /**
+     * Returns locally decrypted page text for indexes already stored in the encrypted vault.
+     * Callers must not send this data to any network service.
+     */
+    @Synchronized
+    fun allIndexedPages(context: Context): List<IndexedPageRef> {
+        val result = mutableListOf<IndexedPageRef>()
+        val indexFiles = directory(context).listFiles()
+            ?.filter { it.name.endsWith(".index.enc") }
+            .orEmpty()
+        for (file in indexFiles) {
+            val index = runCatching {
+                JSONObject(String(decryptBytes(file), Charsets.UTF_8))
+            }.getOrNull() ?: continue
+            val id = index.optString("id")
+            val name = index.optString("name", "S14 document")
+            val pages = index.optJSONArray("pages") ?: JSONArray()
+            for (i in 0 until pages.length()) {
+                val page = pages.optJSONObject(i) ?: continue
+                val text = page.optString("text")
+                if (text.isBlank()) continue
+                result += IndexedPageRef(
+                    documentId = id,
+                    documentName = name,
+                    pageNumber = page.optInt("page", i + 1),
+                    extraction = page.optString("extraction", "PDF text"),
+                    text = text
+                )
+            }
+        }
+        return result
+    }
+
+    /** Decrypt to a private cache file only while viewing. Delete it when viewer closes. */
+    @Synchronized
+    fun decryptPdfToCache(context: Context, documentId: String): File {
+        require(documentId.matches(Regex("[A-Fa-f0-9-]{20,40}"))) { "Invalid document reference." }
+        val encrypted = File(directory(context), "$documentId.pdf.enc")
+        require(encrypted.isFile) { "Manual PDF not found in encrypted vault." }
+        val temporary = File.createTempFile("s14-view-", ".pdf", context.cacheDir)
+        try {
+            FileInputStream(encrypted).use { input ->
+                val iv = ByteArray(IV_LENGTH)
+                var offset = 0
+                while (offset < iv.size) {
+                    val count = input.read(iv, offset, iv.size - offset)
+                    check(count > 0) { "Encrypted PDF is incomplete." }
+                    offset += count
+                }
+                val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+                cipher.init(Cipher.DECRYPT_MODE, secretKey(), GCMParameterSpec(128, iv))
+                CipherInputStream(input, cipher).use { decrypted ->
+                    FileOutputStream(temporary).use { output -> decrypted.copyTo(output) }
+                }
+            }
+            require(temporary.length() >= 5L) { "Decrypted PDF is empty." }
+            FileInputStream(temporary).use { input ->
+                val header = ByteArray(5)
+                check(input.read(header) == 5 && String(header, Charsets.US_ASCII) == "%PDF-") {
+                    "Decrypted file is not a valid PDF."
+                }
+            }
+            return temporary
+        } catch (error: Exception) {
+            temporary.delete()
+            throw error
+        }
+    }
+
+    @Synchronized
+    fun deleteDocument(context: Context, documentId: String): Boolean {
+        require(documentId.matches(Regex("[A-Fa-f0-9-]{20,40}"))) { "Invalid document reference." }
+        val dir = directory(context)
+        val pdf = File(dir, "$documentId.pdf.enc")
+        val index = File(dir, "$documentId.index.enc")
+        val existed = pdf.exists() || index.exists()
+        if (pdf.exists() && !pdf.delete()) throw IllegalStateException("Encrypted PDF could not be removed.")
+        if (index.exists() && !index.delete()) throw IllegalStateException("Encrypted index could not be removed.")
+        return existed
+    }
+
+    fun purgeTemporaryViews(context: Context) {
+        context.cacheDir.listFiles()
+            ?.filter { it.name.startsWith("s14-view-") && it.name.endsWith(".pdf") }
+            ?.forEach { it.delete() }
     }
 
     private data class SearchConcept(
