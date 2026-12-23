@@ -26,7 +26,8 @@ data class FaultCodeRecord(
     val description: String,
     val documentName: String,
     val pageNumber: Int,
-    val extraction: String
+    val extraction: String,
+    val documentId: String
 )
 
 data class MaintenanceRecord(
@@ -65,7 +66,8 @@ object FaultCodeIndex {
                         description = description,
                         documentName = page.documentName,
                         pageNumber = page.pageNumber,
-                        extraction = page.extraction
+                        extraction = page.extraction,
+                        documentId = page.documentId
                     )
                 }
             }
