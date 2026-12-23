@@ -274,13 +274,27 @@ object DocumentVault {
 
                 if (matchedConcepts.isEmpty()) continue
 
-                // Prefer pages that contain more of the user's concepts. A page with
-                // both "engine" and "starting" outranks generic pages containing only "engine".
+                // For no-start searches, an explicit start/crank match must rank above
+                // generic "engine" mentions. Keep generic pages only as low-ranked context.
+                val hasStartingIntent = concepts.any {
+                    it.label == "start" || it.label == "crank"
+                }
+                val hasDirectStartingMatch = matchedConcepts.any {
+                    it.first.label == "start" || it.first.label == "crank"
+                }
                 val score = matchedConcepts.sumOf { (_, matches) ->
                     10 + (matches.size - 1).coerceAtLeast(0)
-                } + if (matchedConcepts.size == concepts.size) 20 else 0
+                } + if (matchedConcepts.size == concepts.size) 20 else 0 +
+                    if (hasStartingIntent && hasDirectStartingMatch) 100 else 0
 
-                val matchedVariants = matchedConcepts.flatMap { it.second }
+                val snippetMatches = if (hasStartingIntent && hasDirectStartingMatch) {
+                    matchedConcepts.filter {
+                        it.first.label == "start" || it.first.label == "crank"
+                    }
+                } else {
+                    matchedConcepts
+                }
+                val matchedVariants = snippetMatches.flatMap { it.second }
                 val firstMatch = matchedVariants
                     .map { normalized.indexOf(it) }
                     .filter { it >= 0 }
