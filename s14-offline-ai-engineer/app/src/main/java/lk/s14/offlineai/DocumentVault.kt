@@ -486,6 +486,7 @@ object DocumentVault {
                 val queryMatches = queryTerms.filter { normalized.contains(it) }
                 if (markerMatches.isEmpty() && queryMatches.isEmpty()) continue
                 if (!isDiagramDocument && markerMatches.size < 2) continue
+                if (isDiagramDocument && markerMatches.isEmpty() && queryMatches.size < 2) continue
 
                 val sameDocument = documentId in primaryDocumentIds
                 val score = (if (isDiagramDocument) 40 else 0) +
