@@ -24,6 +24,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          ndk-version: '27.2.12479018'
+          cmake-version: '3.22.1'
       - uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '8.10.2'
@@ -33,6 +37,7 @@ jobs:
             echo "Confidential documents/model files must not be committed."
             exit 1
           fi
+      # CMake builds the pinned llama.cpp JNI runtime for arm64-v8a as part of assembleDebug.
       - name: Build debug APK
         run: gradle --no-daemon :app:assembleDebug
       - uses: actions/upload-artifact@v7
