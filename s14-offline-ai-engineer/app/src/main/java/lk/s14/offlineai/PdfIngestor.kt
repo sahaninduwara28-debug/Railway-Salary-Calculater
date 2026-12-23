@@ -102,7 +102,7 @@ class PdfIngestor(private val context: Context) {
                         val combinedText = listOf(latinText, sinhalaText)
                             .filter { it.isNotBlank() }
                             .distinct()
-                            .joinToString("\\n")
+                            .joinToString("\n")
                         val extractionLabel = when {
                             latinText.isNotBlank() && sinhalaText.isNotBlank() -> "On-device Latin + Sinhala OCR"
                             sinhalaText.isNotBlank() -> "On-device Sinhala OCR"
