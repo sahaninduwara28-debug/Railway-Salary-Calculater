@@ -20,26 +20,47 @@ jobs:
         working-directory: s14-offline-ai-engineer
     steps:
       - uses: actions/checkout@v7
+
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
+
       - name: Install Android NDK and CMake
+        shell: bash
         run: |
-          SDKMANAGER="$(command -v sdkmanager || find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | sort | tail -n 1)"
+          set -e
+          SDKMANAGER="$(command -v sdkmanager || true)"
+          if [ -z "$SDKMANAGER" ]; then
+            SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+            SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager 2>/dev/null | sort -V | tail -n 1)"
+          fi
+          if [ -z "$SDKMANAGER" ]; then
+            echo "sdkmanager was not found in the Android SDK installation."
+            exit 1
+          fi
           yes | "$SDKMANAGER" --licenses
-          "$SDKMANAGER" "ndk;27.2.12479018" "cmake;3.22.1"
+          "$SDKMANAGER" --install "ndk;27.2.12479018" "cmake;3.22.1"
+
       - uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '8.10.2'
+
       - name: Verify no confidential files are included
         run: |
           if find . -type f \( -iname '*.pdf' -o -iname '*.gguf' -o -iname '*.litertlm' \) | grep -q .; then
             echo "Confidential documents/model files must not be committed."
             exit 1
           fi
-      # CMake builds the pinned llama.cpp JNI runtime for arm64-v8a as part of assembleDebug.\n      - name: Build debug APK
+
+      - name: Build debug APK
         run: gradle --no-daemon :app:assembleDebug
+
+      - name: Verify APK output
+        run: |
+          test -s app/build/outputs/apk/debug/app-debug.apk
+          ls -lh app/build/outputs/apk/debug/app-debug.apk
+
       - uses: actions/upload-artifact@v7
         with:
           name: S14-Offline-AI-Debug-APK
