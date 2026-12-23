@@ -412,8 +412,8 @@ class MainActivity : Activity() {
     private fun buildAiPrompt(question: String, hits: List<SearchHit>): String {
         val evidence = if (hits.isEmpty()) {
             "අදාළ S14 Manual සාක්ෂි සොයාගත නොහැකි විය."
-        } else hits.take(8).joinToString("\\n\\n") {
-            "[ලේඛනය: ${it.documentName} | පිටුව: ${it.pageNumber} | ${it.extraction}]\\n${it.snippet}"
+        } else hits.take(8).joinToString("\n\n") {
+            "[ලේඛනය: ${it.documentName} | පිටුව: ${it.pageNumber} | ${it.extraction}]\n${it.snippet}"
         }
         val system = """
 ඔබ ශ්‍රී ලංකා දුම්රිය සේවයේ S14 DEMU සඳහා සහායක නඩත්තු ඉංජිනේරු AI පද්ධතියකි.
@@ -430,9 +430,9 @@ Manual එකේ නොමැති දෝෂ හේතු, connector අංක,
 7. විශ්වාස මට්ටම සහ තහවුරු නොවූ කරුණු
 Braking, traction, high voltage, engine control සහ safety interlock පද්ධතිවල bypass/live-work උපදෙස් නොදෙන්න. අනුමත Railway/OEM procedure, isolation සහ LOTO අනිවාර්ය බව මතක් කරන්න.
 """.trimIndent()
-        val user = "දෝෂය / ප්‍රශ්නය: $question\\n\\nManual සාක්ෂි:\\n$evidence"
-        return "<|im_start|>system\\n$system<|im_end|>\\n" +
-            "<|im_start|>user\\n$user<|im_end|>\\n<|im_start|>assistant\\n"
+        val user = "දෝෂය / ප්‍රශ්නය: $question\n\nManual සාක්ෂි:\n$evidence"
+        return "<|im_start|>system\n$system<|im_end|>\n" +
+            "<|im_start|>user\n$user<|im_end|>\n<|im_start|>assistant\n"
     }
 
     private fun searchLocalKnowledge() {
@@ -465,7 +465,8 @@ Braking, traction, high voltage, engine control සහ safety interlock පද�
     }
 
     override fun onDestroy() {
-        worker.shutdown()\n        runCatching { LocalLlamaRuntime.shutdown() }\n        super.onDestroy()
+        worker.shutdown()
+        runCatching { LocalLlamaRuntime.shutdown() }\n        super.onDestroy()
     }
 
     companion object {
