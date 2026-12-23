@@ -28,16 +28,18 @@ object SinhalaOcrModelVault {
         val name = resolver.query(uri, null, null, null, null)?.use { cursor ->
             val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
             if (index >= 0 && cursor.moveToFirst()) cursor.getString(index) else null
-        } ?: "sin.traineddata"
+        } ?: MODEL_NAME
 
-        require(name.endsWith(".traineddata", ignoreCase = true)) {
-            "Sinhala OCR සඳහා .traineddata file එකක් තෝරන්න."
+        require(name.equals(MODEL_NAME, ignoreCase = true)) {
+            "කරුණාකර Sinhala සඳහා නිල sin.traineddata file එක තෝරන්න."
         }
 
         val directory = File(context.filesDir, "tesseract/tessdata").apply { mkdirs() }
-        val temporary = File(directory, "$MODEL_NAME.importing")
+        val temporary = File.createTempFile("s14-sinhala-", ".importing", directory)
         val destination = File(directory, MODEL_NAME)
+        val backup = File(directory, "$MODEL_NAME.previous")
         var total = 0L
+        var oldModelMoved = false
         try {
             val input = resolver.openInputStream(uri)
                 ?: throw IllegalStateException("තෝරාගත් language model file එක කියවිය නොහැක.")
@@ -59,12 +61,34 @@ object SinhalaOcrModelVault {
             require(total >= MIN_MODEL_BYTES) {
                 "Sinhala traineddata file එක අසම්පූර්ණයි හෝ ඉතා කුඩායි."
             }
-            if (destination.exists()) destination.delete()
-            check(temporary.renameTo(destination)) { "Sinhala OCR model එක save කිරීමට නොහැකි වුණා." }
+
+            backup.delete()
+            if (destination.exists()) {
+                check(destination.renameTo(backup)) {
+                    "පැරණි Sinhala OCR model එක ආරක්ෂිතව backup කළ නොහැක."
+                }
+                oldModelMoved = true
+            }
+            check(temporary.renameTo(destination)) {
+                "Sinhala OCR model එක save කිරීමට නොහැකි වුණා."
+            }
+
+            val validation = openRecognizer(context)
+                ?: throw IllegalStateException("Sinhala OCR model එක initialize කළ නොහැක.")
+            validation.recycle()
+            backup.delete()
             return total
         } catch (error: Exception) {
             temporary.delete()
+            if (oldModelMoved && backup.exists()) {
+                destination.delete()
+                check(backup.renameTo(destination)) {
+                    "නව model එක අසාර්ථකයි; පැරණි Sinhala OCR model එක නැවත restore කළ නොහැක."
+                }
+            }
             throw error
+        } finally {
+            temporary.delete()
         }
     }
 
