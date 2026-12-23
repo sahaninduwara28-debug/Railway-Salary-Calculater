@@ -9,7 +9,14 @@ android {
         applicationId = "lk.s14.offlineai"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
     }
+}
+dependencies {
+    // Bundled Latin OCR model: runs on-device without downloading a model at first use.
+    implementation("com.google.mlkit:text-recognition:16.0.1")
+
+    // Extract selectable text from digital PDFs locally; scanned drawings use PdfRenderer + ML Kit.
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0")
 }
