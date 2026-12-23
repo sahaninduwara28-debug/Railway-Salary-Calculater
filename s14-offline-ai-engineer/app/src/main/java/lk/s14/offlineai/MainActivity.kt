@@ -302,7 +302,7 @@ class MainActivity : Activity() {
             modelButton.isEnabled = false
             modelStatusView.text = "GGUF model එක phone එකේ private storage එකට copy කරමින්..."
             worker.execute {
-                val result = runCatching { ModelVault.import(applicationContext, uri) }
+                val result = runCatching { ModelVault.importModel(applicationContext, uri) }
                 runOnUiThread {
                     modelButton.isEnabled = true
                     result.onSuccess { model ->
