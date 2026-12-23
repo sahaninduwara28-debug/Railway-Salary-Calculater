@@ -1,13 +1,14 @@
-val s14SigningStorePath = System.getenv("S14_KEYSTORE_PATH")
-val s14SigningStorePassword = System.getenv("S14_KEYSTORE_PASSWORD")
-val s14SigningKeyAlias = System.getenv("S14_KEY_ALIAS")
-val s14SigningKeyPassword = System.getenv("S14_KEY_PASSWORD")
-
 // CI toolchain: Gradle 8.10.2; app dependencies and runtime remain unchanged.
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
 }
+
+val s14SigningStorePath = System.getenv("S14_KEYSTORE_PATH")
+val s14SigningStorePassword = System.getenv("S14_KEYSTORE_PASSWORD")
+val s14SigningKeyAlias = System.getenv("S14_KEY_ALIAS")
+val s14SigningKeyPassword = System.getenv("S14_KEY_PASSWORD")
+
 android {
     namespace = "lk.s14.offlineai"
     compileSdk = 35
