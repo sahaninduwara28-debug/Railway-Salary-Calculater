@@ -48,6 +48,7 @@ class MainActivity : FragmentActivity() {
     private var speechRecognizer: SpeechRecognizer? = null
     private var reauthenticateOnResume = false
     private var openingLocalViewer = false
+    private var openingSystemPicker = false
     private var currentAccount: LocalUserAccount? = null
 
     private val ink = Color.rgb(25, 39, 58)
@@ -74,6 +75,11 @@ class MainActivity : FragmentActivity() {
     override fun onResume() {
         super.onResume()
         if (openingLocalViewer) openingLocalViewer = false
+        if (openingSystemPicker) {
+            openingSystemPicker = false
+            reauthenticateOnResume = false
+            return
+        }
         if (reauthenticateOnResume && !isFinishing) {
             reauthenticateOnResume = false
             currentAccount = null
@@ -368,6 +374,7 @@ class MainActivity : FragmentActivity() {
             ))
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
+        openingSystemPicker = true
         startActivityForResult(intent, REQUEST_MODEL)
     }
 
@@ -393,6 +400,7 @@ class MainActivity : FragmentActivity() {
             ))
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
+        openingSystemPicker = true
         startActivityForResult(intent, REQUEST_SINHALA_OCR)
     }
 
@@ -418,6 +426,7 @@ class MainActivity : FragmentActivity() {
             putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
+        openingSystemPicker = true
         startActivityForResult(intent, REQUEST_PDF)
     }
 
@@ -980,8 +989,11 @@ class MainActivity : FragmentActivity() {
     private fun switchAccount() {
         currentAccount = null
         reauthenticateOnResume = false
-        runCatching { LocalLlamaRuntime.shutdown() }
-        showAccountLogin()
+        statusView.text = "LOCAL AI unload කරමින් account login සකස් කරයි..."
+        worker.execute {
+            runCatching { LocalLlamaRuntime.shutdown() }
+            runOnUiThread { showAccountLogin() }
+        }
     }
 
     private fun requireSupervisor(action: String): Boolean {
@@ -1259,6 +1271,7 @@ class MainActivity : FragmentActivity() {
             type = "application/pdf"
             putExtra(Intent.EXTRA_TITLE, "S14-Maintenance-History.pdf")
         }
+        openingSystemPicker = true
         startActivityForResult(intent, REQUEST_REPORT_EXPORT)
     }
 
@@ -1274,12 +1287,14 @@ class MainActivity : FragmentActivity() {
                         type = "application/octet-stream"
                         putExtra(Intent.EXTRA_TITLE, "S14-Maintenance-Backup.s14backup")
                     }
+                    openingSystemPicker = true
                     startActivityForResult(intent, REQUEST_BACKUP_EXPORT)
                 } else {
                     val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                         addCategory(Intent.CATEGORY_OPENABLE)
                         type = "*/*"
                     }
+                    openingSystemPicker = true
                     startActivityForResult(intent, REQUEST_BACKUP_IMPORT)
                 }
             }
