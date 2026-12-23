@@ -26,16 +26,16 @@ object SinhalaDiagnosisFormatter {
     // A page must actually mention one of these terms before it can be called
     // direct evidence for an engine that will not start.
     private val startingEvidence = Regex(
-        """\\b(start(?:er|ing)? motor|starter|starting|crank(?:ing)?|no start|start failure)\\b""",
+        """\b(start(?:er|ing)? motor|starter|starting|crank(?:ing)?|no start|start failure)\b""",
         RegexOption.IGNORE_CASE
     )
 
     fun format(question: String, hits: List<SearchHit>): String {
         val manualHits = hits.filter { it.pageNumber > 0 }
         if (manualHits.isEmpty()) {
-            return "ඔබගේ ප්‍රශ්නයට ගැළපෙන S14 Manual පිටුවක් දැනට සොයාගත නොහැකි වුණා.\\n\\n" +
+            return "ඔබගේ ප්‍රශ්නයට ගැළපෙන S14 Manual පිටුවක් දැනට සොයාගත නොහැකි වුණා.\n\n" +
                 "කරුණාකර Alarm/Fault code එක, දෝෂය පෙන්වන display එකේ නම, " +
-                "සහ සිදුවන ලක්ෂණය කෙටියෙන් ඇතුළත් කරන්න.\\n\\n" +
+                "සහ සිදුවන ලක්ෂණය කෙටියෙන් ඇතුළත් කරන්න.\n\n" +
                 "Manual සාක්ෂි නොමැතිව කොටසක් මාරු කිරීමට හෝ wiring වෙනස් කිරීමට නිර්දේශ කරන්නේ නැහැ."
         }
 
@@ -63,76 +63,76 @@ object SinhalaDiagnosisFormatter {
             .take(5)
 
         val out = StringBuilder()
-        out.append("ප්‍රශ්නය: ").append(question.trim()).append("\\n\\n")
+        out.append("ප්‍රශ්නය: ").append(question.trim()).append("\n\n")
 
-        out.append("1. මූලික තේරුම්ගැනීම\\n")
+        out.append("1. මූලික තේරුම්ගැනීම\n")
         if (noStart) {
             out.append("ඔබ සඳහන් කරන්නේ Engine එක start නොවීම / පණ නොගැන්වීමේ ලක්ෂණයයි. ")
         } else {
             out.append("ඔබ සඳහන් කළ දෝෂ ලක්ෂණයට සම්බන්ධ Manual පිටු සොයාගෙන පහතින් වෙන් කර ඇත. ")
         }
-        out.append("මෙය Manual සෙවුම් ප්‍රතිඵල මත පදනම් වූ මූලික වාර්තාවක් පමණයි; තහවුරු කළ දෝෂ නිගමනයක් නොවේ.\\n\\n")
+        out.append("මෙය Manual සෙවුම් ප්‍රතිඵල මත පදනම් වූ මූලික වාර්තාවක් පමණයි; තහවුරු කළ දෝෂ නිගමනයක් නොවේ.\n\n")
 
-        out.append("2. Manual සාක්ෂි ගැළපීම\\n")
+        out.append("2. Manual සාක්ෂි ගැළපීම\n")
         if (noStart && directEvidence.isEmpty()) {
-            out.append("**සෘජුව ගැළපෙන සාක්ෂි හමු වුණේ නැහැ.** සොයාගත් පිටු කිහිපයක Engine / PAU Engine / ECU4 වැනි සාමාන්‍ය සඳහන් කිරීම් තිබුණත්, ")
+            out.append("සෘජුව ගැළපෙන සාක්ෂි හමු වුණේ නැහැ. සොයාගත් පිටු කිහිපයක Engine / PAU Engine / ECU4 වැනි සාමාන්‍ය සඳහන් කිරීම් තිබුණත්, ")
             out.append("Engine start නොවීම, Starter motor, Starting circuit හෝ Cranking ගැන සෘජු විස්තරයක් මෙම සෙවුම් කොටස්වල නැහැ. ")
-            out.append("ඒ නිසා එම පිටු දෝෂයට හේතුවක් තහවුරු කරන සාක්ෂි ලෙස භාවිතා කරන්නේ නැහැ.\\n\\n")
+            out.append("ඒ නිසා එම පිටු දෝෂයට හේතුවක් තහවුරු කරන සාක්ෂි ලෙස භාවිතා කරන්නේ නැහැ.\n\n")
         } else {
             out.append("ප්‍රශ්නයට සෘජුව ගැළපෙන පිටු ").append(directEvidence.size)
-                .append("ක් හමු වුණා. පහත උපුටා දැක්වීම් පමණක් සෘජු සාක්ෂි ලෙස සලකන්න.\\n\\n")
+                .append("ක් හමු වුණා. පහත උපුටා දැක්වීම් පමණක් සෘජු සාක්ෂි ලෙස සලකන්න.\n\n")
         }
 
-        out.append("3. අදාළ පද්ධතිය / කොටස\\n")
+        out.append("3. අදාළ පද්ධතිය / කොටස\n")
         if (areas.isNotEmpty()) {
             out.append("සෘජුව ගැළපෙන Manual පිටුවල සඳහන් කොටස්: ")
-                .append(areas.joinToString(", ")).append(".\\n")
+                .append(areas.joinToString(", ")).append(".\n")
             out.append("මෙම නම් Manual text එකෙන් හමු වූ පද්ධති/කොටස් පමණයි; ")
-            out.append("දුම්රියේ නිශ්චිත භෞතික පිහිටීමක් හෝ දෝෂයට හේතුවක් ලෙස තහවුරු කර නැහැ.\\n\\n")
+            out.append("දුම්රියේ නිශ්චිත භෞතික පිහිටීමක් හෝ දෝෂයට හේතුවක් ලෙස තහවුරු කර නැහැ.\n\n")
         } else {
             out.append("Starter / Starting circuit / Cranking සඳහා සෘජු Manual සාක්ෂි නොමැති නිසා, ")
-            out.append("අදාළ subsystem එකක් හෝ component එකක් දැනට තහවුරු කළ නොහැක.\\n\\n")
+            out.append("අදාළ subsystem එකක් හෝ component එකක් දැනට තහවුරු කළ නොහැක.\n\n")
         }
 
-        out.append("4. Manual එකෙන් හමු වූ පිටු\\n")
+        out.append("4. Manual එකෙන් හමු වූ පිටු\n")
         if (directEvidence.isNotEmpty()) {
-            out.append("සෘජු සාක්ෂි:\\n")
+            out.append("සෘජු සාක්ෂි:\n")
             directEvidence.take(4).forEach { appendHit(out, it) }
         }
         if (contextEvidence.isNotEmpty()) {
-            out.append("පසුබිම් සඳහන් කිරීම් පමණයි — මේවා දෝෂයට හේතුව තහවුරු නොකරයි:\\n")
+            out.append("පසුබිම් සඳහන් කිරීම් පමණයි — මේවා දෝෂයට හේතුව තහවුරු නොකරයි:\n")
             contextEvidence.take(3).forEach { appendHit(out, it) }
         }
 
-        out.append("5. පරීක්ෂා කළ යුතු ස්ථානය\\n")
+        out.append("5. පරීක්ෂා කළ යුතු ස්ථානය\n")
         if (noStart && directEvidence.isEmpty()) {
             out.append("මෙම සෙවුමෙන් Starter motor, starter relay, fuse, wiring හෝ connector එකක් නිශ්චිතව හඳුනාගෙන නැහැ. ")
             out.append("ඒවායේ ස්ථාන හෝ පරීක්ෂණ අනුපිළිවෙළ අනුමාන කිරීම සුදුසු නැහැ. ")
         } else {
             out.append("අදාළ සෘජු Manual පිටුව සහ අනුමත S14 Wiring Diagram එක එකිනෙක සසඳා පමණක් ස්ථානය තහවුරු කරන්න. ")
         }
-        out.append("මෙම search excerpt වලින් පමණක් physical mounting position එකක් කියන්න බැහැ.\\n\\n")
+        out.append("මෙම search excerpt වලින් පමණක් physical mounting position එකක් කියන්න බැහැ.\n\n")
 
-        out.append("6. අලුත්වැඩියා / කොටස මාරු කිරීම\\n")
+        out.append("6. අලුත්වැඩියා / කොටස මාරු කිරීම\n")
         out.append("මෙම ප්‍රතිඵලවලින් සම්පූර්ණ fault-finding procedure එකක් තහවුරු වී නැහැ. ")
-        out.append("ඒ නිසා කිසිදු කොටසක් අනුමානයෙන් මාරු කරන්න එපා. අදාළ Alarm/Fault code එක සහ අනුමත maintenance procedure එක තහවුරු කළ පසු පමණක් වැඩ කරන්න.\\n\\n")
+        out.append("ඒ නිසා කිසිදු කොටසක් අනුමානයෙන් මාරු කරන්න එපා. අදාළ Alarm/Fault code එක සහ අනුමත maintenance procedure එක තහවුරු කළ පසු පමණක් වැඩ කරන්න.\n\n")
 
-        out.append("7. ඊළඟට අවශ්‍ය තොරතුරු\\n")
-        out.append("• PAU / ECU display එකේ පෙන්වන සම්පූර්ණ Alarm code එක සහ message එක.\\n")
+        out.append("7. ඊළඟට අවශ්‍ය තොරතුරු\n")
+        out.append("• PAU / ECU display එකේ පෙන්වන සම්පූර්ණ Alarm code එක සහ message එක.\n")
         if (noStart) {
-            out.append("• Start command දුන් විට Starter engine එක කරකවනවාද (crank), නැත්නම් කිසිදු crank එකක් නැද්ද?\\n")
-            out.append("• Engine එක crank වන නමුත් පණ නොගැන්වෙන්නේද, නැත්නම් start වී වහාම නවතින්නේද?\\n")
-            out.append("• ගැටලුව ඇතිවන්නේ එක් power car එකකද, නැත්නම් දෙකේමද?\\n")
+            out.append("• Start command දුන් විට Starter engine එක කරකවනවාද (crank), නැත්නම් කිසිදු crank එකක් නැද්ද?\n")
+            out.append("• Engine එක crank වන නමුත් පණ නොගැන්වෙන්නේද, නැත්නම් start වී වහාම නවතින්නේද?\n")
+            out.append("• ගැටලුව ඇතිවන්නේ එක් power car එකකද, නැත්නම් දෙකේමද?\n")
         } else {
-            out.append("• දෝෂය ඇතිවන අවස්ථාව සහ display message එක.\\n")
+            out.append("• දෝෂය ඇතිවන අවස්ථාව සහ display message එක.\n")
         }
-        out.append("මේ තොරතුරු ලැබුණාම අදාළ Manual පිටු තවත් නිවැරදිව සීමා කර සොයාගත හැකියි.\\n\\n")
+        out.append("මේ තොරතුරු ලැබුණාම අදාළ Manual පිටු තවත් නිවැරදිව සීමා කර සොයාගත හැකියි.\n\n")
 
         out.append("විශ්වාස මට්ටම: ")
-        out.append(if (noStart && directEvidence.isEmpty()) "අඩුයි — සෘජු සාක්ෂි හමු වී නැහැ.\\n\\n"
-            else "මූලිකයි — Manual පිටු සමඟ තවදුරටත් තහවුරු කළ යුතුයි.\\n\\n")
+        out.append(if (noStart && directEvidence.isEmpty()) "අඩුයි — සෘජු සාක්ෂි හමු වී නැහැ.\n\n"
+            else "මූලිකයි — Manual පිටු සමඟ තවදුරටත් තහවුරු කළ යුතුයි.\n\n")
         out.append("ආරක්ෂාව: Engine control, traction, braking, electrical සහ safety-interlock පද්ධතිවල live testing / bypass කිරීම නොකරන්න. ")
-        out.append("අදාළ Sri Lanka Railways/OEM අනුමත isolation, LOTO සහ පරීක්ෂණ ක්‍රමවේද අනුගමනය කළ යුතුයි.\\n\\n")
+        out.append("අදාළ Sri Lanka Railways/OEM අනුමත isolation, LOTO සහ පරීක්ෂණ ක්‍රමවේද අනුගමනය කළ යුතුයි.\n\n")
         out.append("සටහන: මෙය තවම local manual search මත පදනම් වූ report එකක්. සම්පූර්ණ offline language model එකෙන් ස්වයංක්‍රීය diagnosis සහ repair explanation ලබාදීම වෙනම පරීක්ෂා කළ යුතුයි.")
 
         return out.toString()
@@ -141,8 +141,8 @@ object SinhalaDiagnosisFormatter {
     private fun appendHit(out: StringBuilder, hit: SearchHit) {
         out.append("• ").append(hit.documentName)
             .append(" — පිටුව ").append(hit.pageNumber)
-            .append(" (").append(hit.extraction).append(")\\n")
-            .append(hit.snippet).append("\\n\\n")
+            .append(" (").append(hit.extraction).append(")\n")
+            .append(hit.snippet).append("\n\n")
     }
 
     private fun isNoStartQuestion(question: String): Boolean {
