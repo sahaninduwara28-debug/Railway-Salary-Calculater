@@ -36,7 +36,8 @@ data class SearchHit(
     val documentName: String,
     val pageNumber: Int,
     val extraction: String,
-    val snippet: String
+    val snippet: String,
+    val sourceUrl: String? = null
 )
 
 /**
