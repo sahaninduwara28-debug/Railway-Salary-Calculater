@@ -1618,6 +1618,14 @@ Braking, traction, high voltage, engine control සහ safety interlock පද�
         diagramPreviewContainer.addView(
             sectionHeading("අදාළ Wiring Diagram / Manual පිටු", "ORIGINAL PDF PAGE IMAGES")
         )
+        if (!diagramPageWasFound) {
+            diagramPreviewContainer.addView(
+                label(
+                    "OCR/Text index එකෙන් තහවුරු වූ wiring-diagram පිටුවක් නැහැ. පහත පින්තූර අදාළ Manual evidence පිටු පමණයි; ඒවා නිශ්චිත wiring diagram එකක් ලෙස නොසලකන්න.",
+                    12, muted
+                )
+            )
+        }
         previews.forEach { item ->
             previewBitmaps += item.bitmap
             val previewCard = card()
