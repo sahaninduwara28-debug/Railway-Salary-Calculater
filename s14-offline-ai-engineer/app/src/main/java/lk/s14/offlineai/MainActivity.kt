@@ -987,16 +987,16 @@ Braking, traction, high voltage, engine control සහ safety interlock පද�
                 DocumentVault.search(applicationContext, query, limit = 12)
             }.getOrElse { emptyList() }
             val codeRecords = runCatching {
-                if (Regex("""\\b\\d{6}\\b""").containsMatchIn(query)) {
+                if (Regex("""\b\d{6}\b""").containsMatchIn(query)) {
                     FaultCodeIndex.find(applicationContext, query, 5)
                 } else emptyList()
             }.getOrDefault(emptyList())
             val codeEvidence = if (codeRecords.isEmpty()) "" else
-                "FAULT CODE DATABASE MATCH (Manual extracted)\\n" +
-                    codeRecords.joinToString("\\n") {
+                "FAULT CODE DATABASE MATCH (Manual extracted)\n" +
+                    codeRecords.joinToString("\n") {
                         it.code + " — " + it.description + " [ " + it.documentName +
                             " p." + it.pageNumber + " ]"
-                    } + "\\n\\n"
+                    } + "\n\n"
             val report = if (LocalLlamaRuntime.isLoaded()) {
                 codeEvidence + runCatching { LocalLlamaRuntime.generate(buildAiPrompt(query, privateHits), 320) }
                     .getOrElse { "AI generation දෝෂයක්: ${it.message}\n\n" +
