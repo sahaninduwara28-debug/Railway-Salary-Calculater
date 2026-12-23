@@ -41,6 +41,7 @@ data class IndexedPageRef(
 )
 
 data class SearchHit(
+    val documentId: String,
     val documentName: String,
     val pageNumber: Int,
     val extraction: String,
@@ -194,7 +195,7 @@ object DocumentVault {
      * Callers must not send this data to any network service.
      */
     @Synchronized
-    fun allIndexedPages(context: Context): List<IndexedPageRef> {
+    fun allIndexedPages(context: Context, includeEmpty: Boolean = false): List<IndexedPageRef> {
         val result = mutableListOf<IndexedPageRef>()
         val indexFiles = directory(context).listFiles()
             ?.filter { it.name.endsWith(".index.enc") }
@@ -209,7 +210,7 @@ object DocumentVault {
             for (i in 0 until pages.length()) {
                 val page = pages.optJSONObject(i) ?: continue
                 val text = page.optString("text")
-                if (text.isBlank()) continue
+                if (text.isBlank() && !includeEmpty) continue
                 result += IndexedPageRef(
                     documentId = id,
                     documentName = name,
@@ -418,6 +419,7 @@ object DocumentVault {
                     .trim()
 
                 ranked += score to SearchHit(
+                    documentId = index.optString("id"),
                     documentName = index.optString("name", "S14 document"),
                     pageNumber = page.optInt("page", i + 1),
                     extraction = page.optString("extraction", "PDF text"),
@@ -432,5 +434,89 @@ object DocumentVault {
                 .thenBy { it.second.pageNumber })
             .take(limit)
             .map { it.second }
+    }
+
+    /**
+     * Finds text-indexed diagram pages related to the query. The document/page
+     * reference is retained so the exact encrypted PDF page can be rendered
+     * for visual verification rather than asking the model to describe unseen wiring.
+     */
+    @Synchronized
+    fun relatedDiagramPages(
+        context: Context,
+        query: String,
+        primaryHits: List<SearchHit>,
+        limit: Int = 4
+    ): List<SearchHit> {
+        if (limit <= 0) return emptyList()
+        val primaryDocumentIds = primaryHits.map { it.documentId }.filter { it.isNotBlank() }.toSet()
+        val queryTerms = searchConcepts(query)
+            .flatMap { concept -> concept.variants }
+            .map { it.lowercase() }
+            .filter { it.length >= 3 }
+            .distinct()
+        val diagramMarkers = listOf(
+            "wiring", "circuit", "diagram", "schematic", "connector",
+            "pinout", "harness", "terminal", "relay", "electrical", "loom"
+        )
+        val ranked = mutableListOf<Pair<Int, SearchHit>>()
+        val indexFiles = directory(context).listFiles()
+            ?.filter { it.name.endsWith(".index.enc") }
+            .orEmpty()
+
+        for (file in indexFiles) {
+            val index = runCatching {
+                JSONObject(String(decryptBytes(file), Charsets.UTF_8))
+            }.getOrNull() ?: continue
+            val documentId = index.optString("id")
+            if (documentId.isBlank()) continue
+            val documentName = index.optString("name", "S14 document")
+            val isDiagramDocument = Regex(
+                """wiring|diagram|electrical|schematic|circuit""",
+                RegexOption.IGNORE_CASE
+            ).containsMatchIn(documentName)
+            val pages = index.optJSONArray("pages") ?: JSONArray()
+
+            for (i in 0 until pages.length()) {
+                val page = pages.optJSONObject(i) ?: continue
+                val body = page.optString("text").trim()
+                if (body.isBlank()) continue
+                val normalized = body.lowercase()
+                val markerMatches = diagramMarkers.filter { normalized.contains(it) }
+                val queryMatches = queryTerms.filter { normalized.contains(it) }
+                if (markerMatches.isEmpty() && queryMatches.isEmpty()) continue
+                if (!isDiagramDocument && markerMatches.size < 2) continue
+
+                val sameDocument = documentId in primaryDocumentIds
+                val score = (if (isDiagramDocument) 40 else 0) +
+                    markerMatches.size * 12 +
+                    queryMatches.size * 9 +
+                    (if (sameDocument) 5 else 0)
+                val matchTerms = (queryMatches + markerMatches).distinct()
+                val firstMatch = matchTerms.map { normalized.indexOf(it) }
+                    .filter { it >= 0 }.minOrNull() ?: 0
+                val start = (firstMatch - 100).coerceAtLeast(0)
+                val end = (firstMatch + 260).coerceAtMost(body.length)
+                val snippet = body.substring(start, end).replace(Regex("\\s+"), " ").trim()
+
+                ranked += score to SearchHit(
+                    documentId = documentId,
+                    documentName = documentName,
+                    pageNumber = page.optInt("page", i + 1),
+                    extraction = page.optString("extraction", "PDF text"),
+                    snippet = snippet
+                )
+            }
+        }
+
+        return ranked
+            .sortedWith(
+                compareByDescending<Pair<Int, SearchHit>> { it.first }
+                    .thenBy { it.second.documentName.lowercase() }
+                    .thenBy { it.second.pageNumber }
+            )
+            .map { it.second }
+            .distinctBy { it.documentId to it.pageNumber }
+            .take(limit)
     }
 }
