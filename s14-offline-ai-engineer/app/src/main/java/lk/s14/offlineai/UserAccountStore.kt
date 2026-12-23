@@ -209,12 +209,18 @@ object UserAccountStore {
         }
         val destination = File(context.filesDir, FILE_NAME)
         val temporary = File(context.filesDir, "$FILE_NAME.tmp")
+        val backup = File(context.filesDir, "$FILE_NAME.backup")
         try {
             FileOutputStream(temporary).use { it.write(encrypted) }
-            if (!temporary.renameTo(destination)) {
-                destination.delete()
-                check(temporary.renameTo(destination)) { "User account save failed." }
+            backup.delete()
+            if (destination.exists()) {
+                check(destination.renameTo(backup)) { "Existing user account file could not be backed up." }
             }
+            if (!temporary.renameTo(destination)) {
+                if (backup.exists()) backup.renameTo(destination)
+                throw IllegalStateException("User account save failed.")
+            }
+            backup.delete()
         } finally {
             encrypted.fill(0)
             temporary.delete()
