@@ -359,6 +359,7 @@ class MainActivity : FragmentActivity() {
         (value * resources.displayMetrics.density).toInt()
 
     private fun openModelPicker() {
+        if (!requireSupervisor("GGUF model import")) return
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "application/octet-stream"
@@ -383,6 +384,7 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun openSinhalaOcrPicker() {
+        if (!requireSupervisor("Sinhala OCR model import")) return
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "*/*"
@@ -409,6 +411,7 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun openPdfPicker() {
+        if (!requireSupervisor("Manual import")) return
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "application/pdf"
@@ -1001,25 +1004,6 @@ class MainActivity : FragmentActivity() {
             .show()
     }
 
-    private fun showPinVerification() {
-        val field = pinInput("ඔබගේ S14 PIN එක")
-        AlertDialog.Builder(this)
-            .setTitle("S14 ආරක්ෂිත ප්‍රවේශය")
-            .setMessage("App එක විවෘත කිරීමට PIN එක ඇතුළත් කරන්න.")
-            .setView(field)
-            .setCancelable(false)
-            .setPositiveButton("විවෘත කරන්න") { _, _ ->
-                val valid = runCatching { AppLock.verify(this, field.text.toString().toCharArray()) }
-                    .getOrDefault(false)
-                if (valid) buildMainScreen() else {
-                    resultsViewOrToast("PIN එක වැරදියි.")
-                    showPinVerification()
-                }
-            }
-            .setNegativeButton("පිටවන්න") { _, _ -> finish() }
-            .show()
-    }
-
     private fun resultsViewOrToast(message: String) {
         android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_LONG).show()
     }
@@ -1090,6 +1074,7 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun removeManualPicker() {
+        if (!requireSupervisor("Manual ඉවත් කිරීම")) return
         val docs = DocumentVault.documents(this)
         if (docs.isEmpty()) {
             resultsView.text = "ඉවත් කිරීමට Manual එකක් නැහැ."
@@ -1268,6 +1253,7 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun exportMaintenancePdf() {
+        if (!requireSupervisor("PDF Report export")) return
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "application/pdf"
@@ -1277,6 +1263,7 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun showBackupMenu() {
+        if (!requireSupervisor("Encrypted Backup")) return
         AlertDialog.Builder(this)
             .setTitle("Encrypted Backup")
             .setMessage("මෙම backup එකට Maintenance History සටහන් පමණක් ඇතුළත් වේ. Import කළ රහස් Manual PDF ගොනු මෙම backup එකට ඇතුළත් නොවේ; නව install එකකදී ඒවා නැවත import කළ යුතුයි.")
