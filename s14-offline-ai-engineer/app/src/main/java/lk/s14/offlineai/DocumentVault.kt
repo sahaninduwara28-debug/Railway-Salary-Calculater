@@ -33,7 +33,7 @@ data class VaultDocument(
 )
 
 data class IndexedPageRef(
-    val documentId: String,
+    val documentId: String = "",
     val documentName: String,
     val pageNumber: Int,
     val extraction: String,
