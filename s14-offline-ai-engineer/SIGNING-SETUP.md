@@ -35,7 +35,7 @@ In GitHub, open the repository Settings → Secrets and variables → Actions �
 
 After all four secrets are saved, open Actions → **S14 Offline AI Android Debug APK** → Run workflow on the S14 feature branch. The workflow will build and upload a stable-signed `S14-Offline-AI-Beta-Release-APK`. Future Beta releases must use exactly the same keystore, alias and passwords or Android will reject the update.
 
-The normal Debug APK artifact is for CI/debugging only. It is signed with the temporary runner's debug key and is not the stable update package.
+The normal Debug APK artifact uses a separate `lk.s14.offlineai.beta.debug` application ID. It is for isolated CI/debug testing only, signed with the temporary runner's debug key, and is not the stable update package. Install the signed Beta Release APK only after the four signing secrets have been configured.
 
 ## Keep the signing key safe
 
