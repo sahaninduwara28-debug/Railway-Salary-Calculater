@@ -154,6 +154,8 @@ class MainActivity : Activity() {
             "Manual search", { queryInput.requestFocus() }))
         toolsCard.addView(toolRow("PIN වෙනස් කරන්න", { changeAppPin() },
             "Privacy විස්තර", { showPrivacyNotes() }))
+        toolsCard.addView(toolRow("Sinhala OCR Model", { openSinhalaOcrPicker() },
+            "OCR තත්ත්වය", { showSinhalaOcrStatus() }))
         root.addView(toolsCard, fullWidth())
 
         root.addView(gap(14))
@@ -339,6 +341,32 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun openSinhalaOcrPicker() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf(
+                "application/octet-stream", "application/x-traineddata", "*/*"
+            ))
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        startActivityForResult(intent, REQUEST_SINHALA_OCR)
+    }
+
+    private fun showSinhalaOcrStatus() {
+        val ready = SinhalaOcrModelVault.isAvailable(this)
+        val message = if (ready) {
+            "Sinhala OCR model එක මෙම දුරකථනයේ private storage එකේ ඇත. ඊළඟට import කරන scanned PDF පිටු සඳහා Sinhala OCR ද උත්සාහ කරයි. දැනටමත් import කළ PDF නැවත import කළ යුතුයි."
+        } else {
+            "Sinhala OCR model එක තවම import කරලා නැහැ. sin.traineddata file එකක් Import කරන්න. එය නැති විට දැනට තිබෙන Latin OCR පමණක් භාවිතා කරයි."
+        }
+        AlertDialog.Builder(this)
+            .setTitle(if (ready) "Sinhala OCR සූදානම්" else "Sinhala OCR model නැහැ")
+            .setMessage(message)
+            .setPositiveButton("හරි", null)
+            .show()
+    }
+
     private fun openPdfPicker() {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
@@ -353,6 +381,27 @@ class MainActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (resultCode != RESULT_OK || data == null) return
+
+        if (requestCode == REQUEST_SINHALA_OCR) {
+            val uri = data.data ?: return
+            statusView.text = "●  IMPORTING SINHALA OCR MODEL"
+            worker.execute {
+                val result = runCatching {
+                    SinhalaOcrModelVault.importModel(applicationContext, uri)
+                }
+                runOnUiThread {
+                    result.onSuccess { bytes ->
+                        statusView.text = "●  SINHALA OCR MODEL READY  •  " +
+                            ModelVault.formatSize(bytes)
+                        showSinhalaOcrStatus()
+                    }.onFailure { error ->
+                        statusView.text = "●  SINHALA OCR MODEL IMPORT FAILED"
+                        resultsView.text = error.message ?: "Sinhala OCR model import failed."
+                    }
+                }
+            }
+            return
+        }
 
         if (requestCode == REQUEST_MODEL) {
             val uri = data.data ?: return
@@ -1199,5 +1248,6 @@ Braking, traction, high voltage, engine control සහ safety interlock පද�
         private const val REQUEST_BACKUP_EXPORT = 1404
         private const val REQUEST_BACKUP_IMPORT = 1405
         private const val REQUEST_RECORD_AUDIO = 1406
+        private const val REQUEST_SINHALA_OCR = 1407
     }
 }
