@@ -1,6 +1,16 @@
 package lk.s14.offlineai
 
 import android.app.Activity
+import android.Manifest
+import android.app.AlertDialog
+import android.content.pm.PackageManager
+import android.os.Build
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import android.text.InputType
+import java.time.LocalDate
+import java.util.UUID
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.database.Cursor
@@ -30,6 +40,7 @@ class MainActivity : Activity() {
     private lateinit var modelStatusView: TextView
     private lateinit var modelButton: Button
     private lateinit var modelLoadButton: Button
+    private var speechRecognizer: SpeechRecognizer? = null
 
     private val ink = Color.rgb(25, 39, 58)
     private val muted = Color.rgb(91, 107, 126)
@@ -38,6 +49,11 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        DocumentVault.purgeTemporaryViews(this)
+        if (AppLock.isConfigured(this)) showPinVerification() else showPinSetup()
+    }
+
+    private fun buildMainScreen() {
         window.statusBarColor = Color.rgb(244, 247, 251)
         window.navigationBarColor = Color.rgb(244, 247, 251)
         window.decorView.systemUiVisibility = android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or
@@ -103,6 +119,22 @@ class MainActivity : Activity() {
         importButton.setOnClickListener { openPdfPicker() }
         manualsCard.addView(importButton, fullWidth())
         root.addView(manualsCard, fullWidth())
+
+        root.addView(gap(14))
+        val toolsCard = card()
+        toolsCard.addView(sectionHeading("නඩත්තු මෙවලම්", "LOCAL TOOLS"))
+        toolsCard.addView(gap(8))
+        toolsCard.addView(toolRow("Fault Code ලැයිස්තුව", { browseFaultCodes() },
+            "Guided Diagnosis", { startGuidedDiagnosis() }))
+        toolsCard.addView(toolRow("Manual පිටු බලන්න", { openManualPicker() },
+            "Manual ඉවත් කරන්න", { removeManualPicker() }))
+        toolsCard.addView(toolRow("Maintenance සටහන්", { showMaintenanceMenu() },
+            "Dictionary", { showDictionary() }))
+        toolsCard.addView(toolRow("PDF Report", { exportMaintenancePdf() },
+            "Encrypted Backup", { showBackupMenu() }))
+        toolsCard.addView(toolRow("Voice Input (offline)", { startOfflineVoiceInput() },
+            "Manual search", { queryInput.requestFocus() }))
+        root.addView(toolsCard, fullWidth())
 
         root.addView(gap(14))
         val modelCard = card()
@@ -324,6 +356,47 @@ class MainActivity : Activity() {
             return
         }
 
+        if (requestCode == REQUEST_REPORT_EXPORT) {
+            val uri = data.data ?: return
+            runCatching { MaintenancePdfReport.write(applicationContext, uri) }
+                .onSuccess { statusView.text = "●  PDF REPORT EXPORTED" }
+                .onFailure { resultsView.text = "PDF report error: " + (it.message ?: "unknown error") }
+            return
+        }
+        if (requestCode == REQUEST_BACKUP_EXPORT) {
+            val uri = data.data ?: return
+            askPassphrase("Encrypted Backup එකට Password එකක් දෙන්න") { passphrase ->
+                worker.execute {
+                    val result = runCatching {
+                        MaintenanceStore.exportEncryptedBackup(applicationContext, uri, passphrase)
+                    }
+                    runOnUiThread {
+                        result.onSuccess { statusView.text = "●  ENCRYPTED BACKUP CREATED" }
+                            .onFailure { resultsView.text = "Backup error: " + (it.message ?: "unknown error") }
+                    }
+                }
+            }
+            return
+        }
+        if (requestCode == REQUEST_BACKUP_IMPORT) {
+            val uri = data.data ?: return
+            askPassphrase("Backup එක decrypt කිරීමට Password එක ඇතුළත් කරන්න") { passphrase ->
+                worker.execute {
+                    val result = runCatching {
+                        MaintenanceStore.restoreEncryptedBackup(applicationContext, uri, passphrase)
+                    }
+                    runOnUiThread {
+                        result.onSuccess {
+                            statusView.text = "●  BACKUP RESTORED"
+                            showMaintenanceHistory()
+                        }.onFailure {
+                            resultsView.text = "Restore error: " + (it.message ?: "wrong password or damaged file")
+                        }
+                    }
+                }
+            }
+            return
+        }
         if (requestCode != REQUEST_PDF) return
 
         val selected = mutableListOf<Uri>()
@@ -382,6 +455,461 @@ class MainActivity : Activity() {
         } else {
             "Encrypted local manuals (${docs.size})\n" +
                 docs.joinToString("\n") { "•  ${it.name}  ·  ${it.pageCount} pages" }
+        }
+    }
+
+    private fun toolRow(
+        leftTitle: String,
+        leftAction: () -> Unit,
+        rightTitle: String,
+        rightAction: () -> Unit
+    ): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        val left = actionButton(leftTitle).apply { textSize = 12f; setOnClickListener { leftAction() } }
+        val right = actionButton(rightTitle).apply { textSize = 12f; setOnClickListener { rightAction() } }
+        addView(left, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginEnd = dp(5) })
+        addView(right, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginStart = dp(5) })
+    }
+
+    private fun pinInput(hintText: String): EditText = EditText(this).apply {
+        hint = hintText
+        inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
+        setSingleLine(true)
+        textSize = 18f
+    }
+
+    private fun showPinSetup() {
+        val first = pinInput("අංක 6ක් හෝ වැඩි PIN එකක්")
+        AlertDialog.Builder(this)
+            .setTitle("S14 App ආරක්ෂාව")
+            .setMessage("මෙම දුරකථනයේ S14 Manual සහ Maintenance දත්ත ආරක්ෂා කිරීමට PIN එකක් සකස් කරන්න.")
+            .setView(first)
+            .setCancelable(false)
+            .setPositiveButton("ඊළඟ") { _, _ ->
+                val pin = first.text.toString().toCharArray()
+                if (pin.size < 6 || pin.any { !it.isDigit() }) {
+                    resultsViewOrToast("PIN එක අංක 6ක් හෝ වැඩි විය යුතුයි.")
+                    showPinSetup()
+                } else {
+                    val confirm = pinInput("PIN එක නැවත ඇතුළත් කරන්න")
+                    AlertDialog.Builder(this)
+                        .setTitle("PIN තහවුරු කරන්න")
+                        .setView(confirm)
+                        .setCancelable(false)
+                        .setPositiveButton("සුරකින්න") { _, _ ->
+                            val second = confirm.text.toString().toCharArray()
+                            if (!pin.contentEquals(second)) {
+                                pin.fill('\u0000')
+                                second.fill('\u0000')
+                                resultsViewOrToast("PIN දෙක සමාන නැහැ.")
+                                showPinSetup()
+                            } else {
+                                runCatching { AppLock.setPin(this, pin) }
+                                    .onSuccess { buildMainScreen() }
+                                    .onFailure {
+                                        resultsViewOrToast(it.message ?: "PIN setup error")
+                                        showPinSetup()
+                                    }
+                            }
+                        }
+                        .setNegativeButton("අවලංගු කරන්න") { _, _ -> finish() }
+                        .show()
+                }
+            }
+            .setNegativeButton("අවලංගු කරන්න") { _, _ -> finish() }
+            .show()
+    }
+
+    private fun showPinVerification() {
+        val field = pinInput("ඔබගේ S14 PIN එක")
+        AlertDialog.Builder(this)
+            .setTitle("S14 ආරක්ෂිත ප්‍රවේශය")
+            .setMessage("App එක විවෘත කිරීමට PIN එක ඇතුළත් කරන්න.")
+            .setView(field)
+            .setCancelable(false)
+            .setPositiveButton("විවෘත කරන්න") { _, _ ->
+                val valid = runCatching { AppLock.verify(this, field.text.toString().toCharArray()) }
+                    .getOrDefault(false)
+                if (valid) buildMainScreen() else {
+                    resultsViewOrToast("PIN එක වැරදියි.")
+                    showPinVerification()
+                }
+            }
+            .setNegativeButton("පිටවන්න") { _, _ -> finish() }
+            .show()
+    }
+
+    private fun resultsViewOrToast(message: String) {
+        android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_LONG).show()
+    }
+
+    private fun browseFaultCodes() {
+        worker.execute {
+            val records = runCatching { FaultCodeIndex.all(applicationContext) }.getOrDefault(emptyList())
+            runOnUiThread {
+                if (records.isEmpty()) {
+                    AlertDialog.Builder(this)
+                        .setTitle("Fault Code Database")
+                        .setMessage("තවම Fault Code හමු වී නැහැ. අදාළ S14 Fault PDF එක App එකට import කර තිබෙන බව තහවුරු කරන්න.")
+                        .setPositiveButton("හරි", null).show()
+                    return@runOnUiThread
+                }
+                val visible = records.take(250)
+                val labels = visible.map {
+                    it.code + " — " + it.description.take(110) + "  (PDF p." + it.pageNumber + ")"
+                }.toTypedArray()
+                AlertDialog.Builder(this)
+                    .setTitle("Manual වලින් සොයාගත් Fault Codes (" + records.size + ")")
+                    .setItems(labels) { _, which ->
+                        val record = visible[which]
+                        openManualPage(record.documentId, record.documentName, record.pageNumber)
+                    }
+                    .setNegativeButton("වසන්න", null)
+                    .show()
+            }
+        }
+    }
+
+    private fun openManualPicker() {
+        val docs = DocumentVault.documents(this)
+        if (docs.isEmpty()) {
+            resultsView.text = "මුලින්ම අනුමත S14 Manual PDF එක import කරන්න."
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle("විවෘත කළ යුතු Manual එක තෝරන්න")
+            .setItems(docs.map { it.name + " (" + it.pageCount + " pages)" }.toTypedArray()) { _, which ->
+                val doc = docs[which]
+                val pageField = EditText(this).apply {
+                    hint = "Page number"
+                    inputType = InputType.TYPE_CLASS_NUMBER
+                    setText("1")
+                }
+                AlertDialog.Builder(this)
+                    .setTitle("PDF පිටු අංකය")
+                    .setView(pageField)
+                    .setPositiveButton("විවෘත කරන්න") { _, _ ->
+                        val page = pageField.text.toString().toIntOrNull()?.coerceIn(1, doc.pageCount) ?: 1
+                        openManualPage(doc.id, doc.name, page)
+                    }
+                    .setNegativeButton("අවලංගු කරන්න", null)
+                    .show()
+            }
+            .setNegativeButton("වසන්න", null)
+            .show()
+    }
+
+    private fun openManualPage(id: String, name: String, page: Int) {
+        startActivity(Intent(this, ManualViewerActivity::class.java).apply {
+            putExtra(ManualViewerActivity.EXTRA_ID, id)
+            putExtra(ManualViewerActivity.EXTRA_NAME, name)
+            putExtra(ManualViewerActivity.EXTRA_PAGE, page)
+        })
+    }
+
+    private fun removeManualPicker() {
+        val docs = DocumentVault.documents(this)
+        if (docs.isEmpty()) {
+            resultsView.text = "ඉවත් කිරීමට Manual එකක් නැහැ."
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Encrypted vault එකෙන් ඉවත් කරන්න")
+            .setItems(docs.map { it.name }.toTypedArray()) { _, which ->
+                val doc = docs[which]
+                AlertDialog.Builder(this)
+                    .setTitle("Manual එක ඉවත් කරන්නද?")
+                    .setMessage(doc.name + " සහ එහි local text index එක ඉවත් කරයි. මෙය secure overwrite කිරීමක් නොවේ.")
+                    .setPositiveButton("ඉවත් කරන්න") { _, _ ->
+                        runCatching { DocumentVault.deleteDocument(this, doc.id) }
+                            .onSuccess { refreshDocuments(); resultsView.text = "Manual එක local vault එකෙන් ඉවත් කළා." }
+                            .onFailure { resultsView.text = it.message ?: "Delete failed" }
+                    }
+                    .setNegativeButton("නැහැ", null).show()
+            }
+            .setNegativeButton("වසන්න", null).show()
+    }
+
+    private fun startGuidedDiagnosis() {
+        val questions = listOf(
+            "Engine එක start වෙන්නේ නැති විට Starter එක Engine එක crank කරනවාද?" to
+                listOf("ඔව් — crank වෙනවා", "නැහැ — crank වෙන්නේ නැහැ", "තහවුරු නැහැ"),
+            "PAU / ECU display එකේ Alarm code එකක් පෙන්වනවාද?" to
+                listOf("ඔව් — code එක තිබෙනවා", "නැහැ", "තහවුරු නැහැ"),
+            "ගැටලුව ඇති Power Car එක කුමක්ද?" to
+                listOf("210", "212", "දෙකේම", "දන්නේ නැහැ"),
+            "Engine එක start වී වහාම නවතිනවාද?" to
+                listOf("ඔව්", "නැහැ", "තහවුරු නැහැ")
+        )
+        val answers = mutableListOf<String>()
+        fun ask(index: Int) {
+            if (index >= questions.size) {
+                val summary = buildString {
+                    append("ඔබ ලබාදුන් පිළිතුරු:\n\n")
+                    questions.forEachIndexed { i, q ->
+                        append((i + 1).toString()).append(". ").append(q.first).append("\n")
+                        append("   ").append(answers[i]).append("\n\n")
+                    }
+                    append("මෙය දෝෂය සීමා කිරීමට උපකාරී වන තොරතුරු සටහනක් පමණයි. ")
+                    append("මෙයින් පමණක් component එකක් හෝ repair procedure එකක් තහවුරු වන්නේ නැහැ. ")
+                    append("සම්පූර්ණ Alarm code එක සහ අදාළ Manual/Wiring Diagram එක පරීක්ෂා කරන්න.")
+                }
+                AlertDialog.Builder(this)
+                    .setTitle("Guided Diagnosis — සාරාංශය")
+                    .setMessage(summary)
+                    .setPositiveButton("Search වෙත යන්න") { _, _ ->
+                        queryInput.setText("Engine start නොවීම " + answers.joinToString(" / "))
+                        queryInput.requestFocus()
+                    }
+                    .setNegativeButton("වසන්න", null)
+                    .show()
+                return
+            }
+            val item = questions[index]
+            AlertDialog.Builder(this)
+                .setTitle("ප්‍රශ්නය " + (index + 1) + " / " + questions.size)
+                .setMessage(item.first)
+                .setItems(item.second.toTypedArray()) { _, which ->
+                    answers += item.second[which]
+                    ask(index + 1)
+                }
+                .setNegativeButton("නවත්වන්න", null)
+                .show()
+        }
+        ask(0)
+    }
+
+    private fun showDictionary() {
+        val search = EditText(this).apply { hint = "උදා: Starter, Fuel, ECU, CAN" }
+        AlertDialog.Builder(this)
+            .setTitle("Sinhala / English Technical Dictionary")
+            .setView(search)
+            .setPositiveButton("සොයන්න") { _, _ ->
+                val matches = S14Dictionary.search(search.text.toString())
+                val text = if (matches.isEmpty()) "මෙම වචනය සඳහා local dictionary entry එකක් නැහැ." else
+                    matches.joinToString("\n\n") { it.first + "\n" + it.second }
+                AlertDialog.Builder(this).setTitle("වචන අර්ථය").setMessage(text)
+                    .setPositiveButton("හරි", null).show()
+            }
+            .setNegativeButton("වසන්න", null)
+            .show()
+    }
+
+    private fun showMaintenanceMenu() {
+        AlertDialog.Builder(this)
+            .setTitle("Local Maintenance History")
+            .setItems(arrayOf("නව Maintenance සටහනක්", "පෙර සටහන් බලන්න")) { _, which ->
+                if (which == 0) addMaintenanceRecord() else showMaintenanceHistory()
+            }
+            .setNegativeButton("වසන්න", null).show()
+    }
+
+    private fun addMaintenanceRecord() {
+        val fields = listOf(
+            "දිනය (YYYY-MM-DD)" to LocalDate.now().toString(),
+            "Power Car (210 / 212)" to "",
+            "Fault Code" to "",
+            "දෝෂ ලක්ෂණය" to "",
+            "කළ පරීක්ෂණය / ක්‍රියාව" to "",
+            "ප්‍රතිඵලය" to "",
+            "අමතර සටහන්" to ""
+        )
+        val editors = fields.map { (hintText, value) ->
+            EditText(this).apply {
+                hint = hintText
+                setText(value)
+                textSize = 14f
+                setSingleLine(false)
+                minLines = 1
+                maxLines = 3
+            }
+        }
+        val form = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(6), dp(18), dp(6))
+            editors.forEach { addView(it, LinearLayout.LayoutParams(-1, -2)) }
+        }
+        val scroll = ScrollView(this).apply { addView(form) }
+        AlertDialog.Builder(this)
+            .setTitle("Maintenance Record එකක්")
+            .setView(scroll)
+            .setPositiveButton("Encrypted ලෙස සුරකින්න") { _, _ ->
+                val values = editors.map { it.text.toString().trim() }
+                if (values[3].isBlank()) {
+                    resultsView.text = "දෝෂ ලක්ෂණය ඇතුළත් කරන්න."
+                } else {
+                    val record = MaintenanceRecord(
+                        id = UUID.randomUUID().toString(),
+                        date = values[0],
+                        powerCar = values[1],
+                        faultCode = values[2],
+                        symptom = values[3],
+                        action = values[4],
+                        result = values[5],
+                        notes = values[6],
+                        createdAt = System.currentTimeMillis()
+                    )
+                    runCatching { MaintenanceStore.add(applicationContext, record) }
+                        .onSuccess { resultsView.text = "Maintenance සටහන encrypted local storage එකේ සුරැකුණා." }
+                        .onFailure { resultsView.text = "Save error: " + (it.message ?: "unknown error") }
+                }
+            }
+            .setNegativeButton("අවලංගු කරන්න", null)
+            .show()
+    }
+
+    private fun showMaintenanceHistory() {
+        val records = runCatching { MaintenanceStore.all(applicationContext) }.getOrDefault(emptyList())
+        if (records.isEmpty()) {
+            AlertDialog.Builder(this).setTitle("Maintenance History")
+                .setMessage("තවම Maintenance සටහන් නැහැ.")
+                .setPositiveButton("හරි", null).show()
+            return
+        }
+        val labels = records.take(200).map {
+            it.date + " | " + it.powerCar + " | " + it.faultCode + " | " + it.symptom.take(55)
+        }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("Encrypted Maintenance History (" + records.size + ")")
+            .setItems(labels) { _, which ->
+                val item = records[which]
+                val detail = "දිනය: " + item.date + "\nPower Car: " + item.powerCar +
+                    "\nFault Code: " + item.faultCode + "\nදෝෂය: " + item.symptom +
+                    "\nපරීක්ෂණය: " + item.action + "\nප්‍රතිඵලය: " + item.result +
+                    "\nසටහන්: " + item.notes
+                AlertDialog.Builder(this).setTitle("Maintenance Record")
+                    .setMessage(detail).setPositiveButton("හරි", null).show()
+            }
+            .setPositiveButton("නව සටහනක්") { _, _ -> addMaintenanceRecord() }
+            .setNegativeButton("වසන්න", null)
+            .show()
+    }
+
+    private fun exportMaintenancePdf() {
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/pdf"
+            putExtra(Intent.EXTRA_TITLE, "S14-Maintenance-History.pdf")
+        }
+        startActivityForResult(intent, REQUEST_REPORT_EXPORT)
+    }
+
+    private fun showBackupMenu() {
+        AlertDialog.Builder(this)
+            .setTitle("Encrypted Backup")
+            .setItems(arrayOf("Encrypted backup export", "Restore encrypted backup")) { _, which ->
+                if (which == 0) {
+                    val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = "application/octet-stream"
+                        putExtra(Intent.EXTRA_TITLE, "S14-Maintenance-Backup.s14backup")
+                    }
+                    startActivityForResult(intent, REQUEST_BACKUP_EXPORT)
+                } else {
+                    val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = "*/*"
+                    }
+                    startActivityForResult(intent, REQUEST_BACKUP_IMPORT)
+                }
+            }
+            .setNegativeButton("වසන්න", null).show()
+    }
+
+    private fun askPassphrase(title: String, onPassphrase: (CharArray) -> Unit) {
+        val field = EditText(this).apply {
+            hint = "අවම වශයෙන් අකුරු 10ක්"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            setSingleLine(true)
+        }
+        AlertDialog.Builder(this)
+            .setTitle(title)
+            .setView(field)
+            .setPositiveButton("ඉදිරියට") { _, _ ->
+                val password = field.text.toString().toCharArray()
+                if (password.size < 10) {
+                    password.fill('\u0000')
+                    resultsView.text = "Backup password එක අකුරු 10කට වඩා දිග විය යුතුයි."
+                } else onPassphrase(password)
+            }
+            .setNegativeButton("අවලංගු කරන්න", null)
+            .show()
+    }
+
+    private fun startOfflineVoiceInput() {
+        if (Build.VERSION.SDK_INT < 31) {
+            resultsView.text = "On-device voice input සඳහා Android 12/API 31 හෝ ඉහළ අවශ්‍යයි."
+            return
+        }
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQUEST_RECORD_AUDIO)
+            return
+        }
+        if (!SpeechRecognizer.isOnDeviceRecognitionAvailable(this)) {
+            resultsView.text = "මෙම දුරකථනයේ on-device speech recognition service එක නොමැත. Privacy නිසා online recognition භාවිතා කරන්නේ නැහැ."
+            return
+        }
+        runCatching {
+            speechRecognizer?.destroy()
+            val recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(this)
+            speechRecognizer = recognizer
+            recognizer.setRecognitionListener(object : RecognitionListener {
+                override fun onReadyForSpeech(params: android.os.Bundle?) {
+                    runOnUiThread { resultsView.text = "Offline voice input අහගෙන ඉන්නවා..." }
+                }
+                override fun onBeginningOfSpeech() {}
+                override fun onRmsChanged(rmsdB: Float) {}
+                override fun onBufferReceived(buffer: ByteArray?) {}
+                override fun onEndOfSpeech() {
+                    runOnUiThread { resultsView.text = "හඬ සකස් කරමින්..." }
+                }
+                override fun onError(error: Int) {
+                    runOnUiThread {
+                        resultsView.text = "On-device voice recognition අසාර්ථකයි (code " + error + "). Text එකෙන් ඇතුළත් කරන්න."
+                        speechRecognizer?.destroy()
+                        speechRecognizer = null
+                    }
+                }
+                override fun onResults(results: android.os.Bundle?) {
+                    val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+                    runOnUiThread {
+                        speechRecognizer?.destroy()
+                        speechRecognizer = null
+                        if (!text.isNullOrBlank()) {
+                            queryInput.setText(text)
+                            searchLocalKnowledge()
+                        } else resultsView.text = "හඬ හඳුනාගත නොහැකි වුණා. Text එකෙන් ඇතුළත් කරන්න."
+                    }
+                }
+                override fun onPartialResults(partialResults: android.os.Bundle?) {}
+                override fun onEvent(eventType: Int, params: android.os.Bundle?) {}
+            })
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "si-LK")
+                putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+            }
+            recognizer.startListening(intent)
+        }.onFailure {
+            resultsView.text = "Offline voice input ආරම්භ කළ නොහැක: " + (it.message ?: "unknown error")
+            speechRecognizer?.destroy()
+            speechRecognizer = null
+        }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQUEST_RECORD_AUDIO) {
+            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                startOfflineVoiceInput()
+            } else {
+                resultsView.text = "Voice input සඳහා microphone අවසරය ලබාදී නැහැ. Text search භාවිතා කරන්න."
+            }
         }
     }
 
@@ -458,12 +986,23 @@ Braking, traction, high voltage, engine control සහ safety interlock පද�
             val privateHits = runCatching {
                 DocumentVault.search(applicationContext, query, limit = 12)
             }.getOrElse { emptyList() }
+            val codeRecords = runCatching {
+                if (Regex("""\\b\\d{6}\\b""").containsMatchIn(query)) {
+                    FaultCodeIndex.find(applicationContext, query, 5)
+                } else emptyList()
+            }.getOrDefault(emptyList())
+            val codeEvidence = if (codeRecords.isEmpty()) "" else
+                "FAULT CODE DATABASE MATCH (Manual extracted)\\n" +
+                    codeRecords.joinToString("\\n") {
+                        it.code + " — " + it.description + " [ " + it.documentName +
+                            " p." + it.pageNumber + " ]"
+                    } + "\\n\\n"
             val report = if (LocalLlamaRuntime.isLoaded()) {
-                runCatching { LocalLlamaRuntime.generate(buildAiPrompt(query, privateHits), 320) }
+                codeEvidence + runCatching { LocalLlamaRuntime.generate(buildAiPrompt(query, privateHits), 320) }
                     .getOrElse { "AI generation දෝෂයක්: ${it.message}\n\n" +
                         SinhalaDiagnosisFormatter.format(query, privateHits) }
             } else {
-                SinhalaDiagnosisFormatter.format(query, privateHits)
+                codeEvidence + SinhalaDiagnosisFormatter.format(query, privateHits)
             }
             runOnUiThread {
                 searchButton.isEnabled = true
@@ -476,6 +1015,8 @@ Braking, traction, high voltage, engine control සහ safety interlock පද�
 
     override fun onDestroy() {
         worker.shutdown()
+        speechRecognizer?.destroy()
+        speechRecognizer = null
         runCatching { LocalLlamaRuntime.shutdown() }
         super.onDestroy()
     }
@@ -483,5 +1024,9 @@ Braking, traction, high voltage, engine control සහ safety interlock පද�
     companion object {
         private const val REQUEST_PDF = 1401
         private const val REQUEST_MODEL = 1402
+        private const val REQUEST_REPORT_EXPORT = 1403
+        private const val REQUEST_BACKUP_EXPORT = 1404
+        private const val REQUEST_BACKUP_IMPORT = 1405
+        private const val REQUEST_RECORD_AUDIO = 1406
     }
 }
