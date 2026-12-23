@@ -148,6 +148,8 @@ class MainActivity : Activity() {
             "Encrypted Backup", { showBackupMenu() }))
         toolsCard.addView(toolRow("Voice Input (offline)", { startOfflineVoiceInput() },
             "Manual search", { queryInput.requestFocus() }))
+        toolsCard.addView(toolRow("PIN වෙනස් කරන්න", { changeAppPin() },
+            "Privacy විස්තර", { showPrivacyNotes() }))
         root.addView(toolsCard, fullWidth())
 
         root.addView(gap(14))
@@ -531,6 +533,80 @@ class MainActivity : Activity() {
                 }
             }
             .setNegativeButton("අවලංගු කරන්න") { _, _ -> finish() }
+            .show()
+    }
+
+    private fun changeAppPin() {
+        val current = pinInput("දැනට භාවිතා කරන PIN එක")
+        AlertDialog.Builder(this)
+            .setTitle("PIN වෙනස් කිරීම")
+            .setMessage("පළමුව දැනට ඇති PIN එක තහවුරු කරන්න.")
+            .setView(current)
+            .setPositiveButton("තහවුරු කරන්න") { _, _ ->
+                val valid = runCatching {
+                    AppLock.verify(this, current.text.toString().toCharArray())
+                }.getOrDefault(false)
+                if (!valid) {
+                    resultsView.text = "දැනට ඇති PIN එක වැරදියි."
+                } else {
+                    showNewPinFields()
+                }
+            }
+            .setNegativeButton("අවලංගු කරන්න", null)
+            .show()
+    }
+
+    private fun showNewPinFields() {
+        val first = pinInput("අලුත් PIN එක — අංක 6ක් හෝ වැඩි")
+        AlertDialog.Builder(this)
+            .setTitle("අලුත් PIN එක")
+            .setView(first)
+            .setPositiveButton("ඊළඟ") { _, _ ->
+                val pin = first.text.toString().toCharArray()
+                if (pin.size < 6 || pin.any { !it.isDigit() }) {
+                    pin.fill('\\u0000')
+                    resultsView.text = "PIN එක අංක 6ක් හෝ වැඩි විය යුතුයි."
+                } else {
+                    val confirm = pinInput("අලුත් PIN එක නැවත ඇතුළත් කරන්න")
+                    AlertDialog.Builder(this)
+                        .setTitle("අලුත් PIN එක තහවුරු කරන්න")
+                        .setView(confirm)
+                        .setPositiveButton("සුරකින්න") { _, _ ->
+                            val second = confirm.text.toString().toCharArray()
+                            if (!pin.contentEquals(second)) {
+                                pin.fill('\\u0000')
+                                second.fill('\\u0000')
+                                resultsView.text = "PIN දෙක සමාන නැහැ."
+                            } else {
+                                runCatching { AppLock.setPin(this, pin) }
+                                    .onSuccess {
+                                        resultsView.text = "අලුත් PIN එක සුරක්ෂිතව සුරැකුණා."
+                                    }
+                                    .onFailure {
+                                        pin.fill('\\u0000')
+                                        resultsView.text = "PIN වෙනස් කිරීම අසාර්ථකයි: " + (it.message ?: "unknown error")
+                                    }
+                            }
+                        }
+                        .setNegativeButton("අවලංගු කරන්න") { _, _ -> pin.fill('\\u0000') }
+                        .show()
+                }
+            }
+            .setNegativeButton("අවලංගු කරන්න", null)
+            .show()
+    }
+
+    private fun showPrivacyNotes() {
+        AlertDialog.Builder(this)
+            .setTitle("S14 Local Privacy")
+            .setMessage(
+                "• Manual PDF සහ text index Android Keystore AES-GCM මගින් encrypt කරයි.\\n" +
+                "• INTERNET සහ ACCESS_NETWORK_STATE permissions APK එකේ ඉවත් කර ඇත.\\n" +
+                "• Optional voice input on-device recognition තිබුණොත් පමණයි.\\n" +
+                "• Maintenance backup එකට Manual PDF හෝ GGUF model ඇතුළත් නොවේ.\\n" +
+                "• PIN එක වෙනත් අය සමඟ හුවමාරු නොකරන්න; screen recording වල PIN ඇතුළත් නොකරන්න."
+            )
+            .setPositiveButton("හරි", null)
             .show()
     }
 
