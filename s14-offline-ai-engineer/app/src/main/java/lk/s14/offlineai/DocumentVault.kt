@@ -250,7 +250,12 @@ object DocumentVault {
     @Synchronized
     fun search(context: Context, query: String, limit: Int = 12): List<SearchHit> {
         val concepts = searchConcepts(query)
-        if (concepts.isEmpty()) return emptyList()
+        val requestedFaultCodes = Regex("""\\b\\d{5,8}\\b""")
+            .findAll(query)
+            .map { it.value }
+            .distinct()
+            .toList()
+        if (concepts.isEmpty() && requestedFaultCodes.isEmpty()) return emptyList()
 
         val ranked = mutableListOf<Pair<Int, SearchHit>>()
         val indexFiles = directory(context).listFiles()
@@ -272,7 +277,11 @@ object DocumentVault {
                     concept to concept.variants.filter { normalized.contains(it) }
                 }.filter { it.second.isNotEmpty() }
 
-                if (matchedConcepts.isEmpty()) continue
+                val matchedFaultCodes = requestedFaultCodes.filter { code ->
+                    Regex("""(?<![\\p{L}\\p{N}])${Regex.escape(code)}(?![\\p{L}\\p{N}])""")
+                        .containsMatchIn(normalized)
+                }
+                if (matchedConcepts.isEmpty() && matchedFaultCodes.isEmpty()) continue
 
                 // For no-start searches, an explicit start/crank match must rank above
                 // generic "engine" mentions. Keep generic pages only as low-ranked context.
@@ -284,10 +293,13 @@ object DocumentVault {
                 }
                 val score = matchedConcepts.sumOf { (_, matches) ->
                     10 + (matches.size - 1).coerceAtLeast(0)
-                } + (if (matchedConcepts.size == concepts.size) 20 else 0) +
-                    (if (hasStartingIntent && hasDirectStartingMatch) 100 else 0)
+                } + (if (concepts.isNotEmpty() && matchedConcepts.size == concepts.size) 20 else 0) +
+                    (if (hasStartingIntent && hasDirectStartingMatch) 100 else 0) +
+                    (matchedFaultCodes.size * 300)
 
-                val snippetMatches = if (hasStartingIntent && hasDirectStartingMatch) {
+                val snippetMatches = if (matchedFaultCodes.isNotEmpty()) {
+                    emptyList()
+                } else if (hasStartingIntent && hasDirectStartingMatch) {
                     matchedConcepts.filter {
                         it.first.label == "start" || it.first.label == "crank"
                     }
@@ -295,10 +307,12 @@ object DocumentVault {
                     matchedConcepts
                 }
                 val matchedVariants = snippetMatches.flatMap { it.second }
-                val firstMatch = matchedVariants
-                    .map { normalized.indexOf(it) }
-                    .filter { it >= 0 }
-                    .minOrNull() ?: 0
+                val firstMatch = if (matchedFaultCodes.isNotEmpty()) {
+                    matchedFaultCodes.map { normalized.indexOf(it) }.filter { it >= 0 }.minOrNull() ?: 0
+                } else {
+                    matchedVariants.map { normalized.indexOf(it) }
+                        .filter { it >= 0 }.minOrNull() ?: 0
+                }
                 val start = (firstMatch - 110).coerceAtLeast(0)
                 val end = (firstMatch + 260).coerceAtMost(body.length)
                 val snippet = body.substring(start, end)
