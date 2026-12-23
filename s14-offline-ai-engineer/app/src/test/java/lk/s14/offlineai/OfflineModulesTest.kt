@@ -110,6 +110,21 @@ class OfflineModulesTest {
     }
 
     @Test
+    fun searchHitRetainsEncryptedPdfDocumentReference() {
+        val hit = SearchHit(
+            documentId = "12345678-1234-1234-1234-123456789abc",
+            documentName = "S14 Wiring Diagram.pdf",
+            pageNumber = 8,
+            extraction = "On-device OCR",
+            snippet = "Starter circuit connector"
+        )
+
+        assertEquals("12345678-1234-1234-1234-123456789abc", hit.documentId)
+        assertEquals("S14 Wiring Diagram.pdf", hit.documentName)
+        assertEquals(8, hit.pageNumber)
+    }
+
+    @Test
     fun exactFaultCodeFilterRejectsUnrelatedEnginePages() {
         val hits = listOf(
             SearchHit(
