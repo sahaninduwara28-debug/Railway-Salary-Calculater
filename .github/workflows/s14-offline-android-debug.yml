@@ -52,8 +52,8 @@ jobs:
 
       - name: Verify no confidential files are included
         run: |
-          if find . -type f \( -iname '*.pdf' -o -iname '*.gguf' -o -iname '*.litertlm' \) | grep -q .; then
-            echo "Confidential documents/model files must not be committed."
+          if find . -type f \( -iname '*.pdf' -o -iname '*.gguf' -o -iname '*.litertlm' -o -iname '*.traineddata' -o -iname '*.jks' -o -iname '*.keystore' -o -iname '*.p12' -o -iname '*.pfx' \) | grep -q .; then
+            echo "Confidential manuals, model weights, OCR language data or signing keys must not be committed."
             exit 1
           fi
 
