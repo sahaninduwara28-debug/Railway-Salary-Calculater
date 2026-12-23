@@ -15,7 +15,7 @@ Private Android-only project area. This project is intentionally isolated under 
 - 8 GB physical RAM
 - 40+ GB free storage (user-reported)
 
-## Implemented in prototype 0.3.0
+## Implemented in prototype 0.4.0
 - Local PDF picker (single or multiple files).
 - Digital PDF text extraction through PdfBox-Android.
 - Scanned-page / wiring-diagram text recognition using Android PdfRenderer and bundled ML Kit Latin OCR.
@@ -28,7 +28,7 @@ Private Android-only project area. This project is intentionally isolated under 
 
 ## Not implemented yet
 1. llama.cpp Android/Kotlin GGUF inference runtime and AI chat UI.
-2. Full semantic/vector retrieval and true local LLM-generated Sinhala diagnosis / repair explanations.
+2. llama.cpp native inference runtime and true local LLM-generated Sinhala diagnosis / repair explanations.
 3. Original diagram page preview from encrypted vault.
 4. PIN/biometric app lock and secure document deletion.
 5. Real-device verification of OCR accuracy, memory use, thermals and offline operation.
