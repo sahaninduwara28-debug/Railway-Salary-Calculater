@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <group
+        android:scaleX="0.66"
+        android:scaleY="0.66"
+        android:pivotX="54"
+        android:pivotY="54">
+
+    <!-- Cyan inset frame remains within the adaptive-icon safe zone. -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#00D8FF"
+        android:strokeWidth="1.8"
+        android:pathData="M25,13 L83,13 Q95,13 95,25 L95,83 Q95,95 83,95 L25,95 Q13,95 13,83 L13,25 Q13,13 25,13 Z" />
+
+    <!-- Engineering gear behind the train. -->
+    <path
+        android:strokeColor="#B9D2E7"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:pathData="M54,13 L54,20 M54,67 L54,74 M25,43 L32,43 M76,43 L83,43 M34,23 L39,29 M69,58 L75,64 M74,23 L69,29 M39,58 L33,64 M41,17 L45,23 M63,63 L67,69 M67,17 L63,23 M45,63 L41,69" />
+    <path
+        android:fillColor="#071B35"
+        android:strokeColor="#B9D2E7"
+        android:strokeWidth="3"
+        android:pathData="M54,22 A21,21 0,1 1,53.9 22 Z" />
+
+    <!-- Circuit traces and AI chip. -->
+    <path
+        android:strokeColor="#00D8FF"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M77,20 L77,25 L72,25 M86,27 L90,27 L90,32 M87,46 L91,46 L91,52 M76,52 L76,57" />
+    <path
+        android:fillColor="#09274A"
+        android:strokeColor="#00D8FF"
+        android:strokeWidth="2"
+        android:pathData="M72,27 L85,27 Q88,27 88,30 L88,43 Q88,46 85,46 L72,46 Q69,46 69,43 L69,30 Q69,27 72,27 Z" />
+    <!-- Stylized AI letters. -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#00E5FF"
+        android:strokeWidth="1.7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M74,40 L77,32 L80,40 M75,37 L79,37 M83,32 L83,40" />
+
+    <!-- S14 train body, white shell and blue front. -->
+    <path
+        android:fillColor="#EAF2F8"
+        android:pathData="M30,42 Q30,34 38,34 L65,34 Q74,34 74,43 L74,63 Q74,72 65,72 L38,72 Q30,72 30,63 Z" />
+    <path
+        android:fillColor="#0752A4"
+        android:pathData="M33,43 Q33,38 39,38 L64,38 Q71,38 71,44 L71,59 L33,59 Z" />
+    <path
+        android:fillColor="#0B1D35"
+        android:pathData="M36,42 L50,42 L50,54 L36,54 Z M53,42 L68,42 L68,54 L53,54 Z" />
+    <path
+        android:strokeColor="#8CCBFF"
+        android:strokeWidth="1.1"
+        android:strokeLineCap="round"
+        android:pathData="M38,44 L47,44 M55,44 L65,44" />
+    <path
+        android:strokeColor="#BBD6E9"
+        android:strokeWidth="1.1"
+        android:strokeLineCap="round"
+        android:pathData="M49,43 L42,53 M55,43 L63,53" />
+    <!-- Blue lower fascia and yellow headlights. -->
+    <path
+        android:fillColor="#063A7A"
+        android:pathData="M33,57 L71,57 L70,65 Q69,69 64,69 L40,69 Q35,69 34,65 Z" />
+    <path android:fillColor="#FFD46A" android:pathData="M39,60 A2.8,2.8 0,1 1,38.9 60 Z" />
+    <path android:fillColor="#FFD46A" android:pathData="M65,60 A2.8,2.8 0,1 1,64.9 60 Z" />
+    <path android:fillColor="#13263B" android:pathData="M29,64 L37,64 L37,69 L29,69 Z M67,64 L75,64 L75,69 L67,69 Z" />
+    <path
+        android:fillColor="#26394B"
+        android:pathData="M50,64 L58,64 L58,71 L50,71 Z" />
+    <path
+        android:strokeColor="#A9C6DA"
+        android:strokeWidth="1"
+        android:strokeLineCap="round"
+        android:pathData="M54,65 L54,71 M51,68 L57,68" />
+
+    <!-- Track under the train. -->
+    <path
+        android:strokeColor="#88B5D4"
+        android:strokeWidth="1.7"
+        android:strokeLineCap="round"
+        android:pathData="M35,75 L29,79 M73,75 L79,79 M42,76 L66,76 M39,79 L69,79" />
+
+    <!-- Bold S14 monogram, designed to remain readable at launcher size. -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#F2F7FC"
+        android:strokeWidth="4.1"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M43,84 L34,84 Q29,84 29,88 Q29,91 34,92 L39,94 Q43,95 43,98 Q43,101 38,101 L28,101" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#00D8FF"
+        android:strokeWidth="4.1"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M53,87 L59,83 L59,101 M73,83 L65,94 L81,94 M76,88 L76,101" />
+    <path
+        android:strokeColor="#00D8FF"
+        android:strokeWidth="1.2"
+        android:strokeLineCap="round"
+        android:pathData="M29,104 L79,104" />
+    </group>
+</vector>
