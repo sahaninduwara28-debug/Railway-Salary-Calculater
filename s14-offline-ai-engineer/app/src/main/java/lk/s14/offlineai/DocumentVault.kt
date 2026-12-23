@@ -284,8 +284,8 @@ object DocumentVault {
                 }
                 val score = matchedConcepts.sumOf { (_, matches) ->
                     10 + (matches.size - 1).coerceAtLeast(0)
-                } + if (matchedConcepts.size == concepts.size) 20 else 0 +
-                    if (hasStartingIntent && hasDirectStartingMatch) 100 else 0
+                } + (if (matchedConcepts.size == concepts.size) 20 else 0) +
+                    (if (hasStartingIntent && hasDirectStartingMatch) 100 else 0)
 
                 val snippetMatches = if (hasStartingIntent && hasDirectStartingMatch) {
                     matchedConcepts.filter {
