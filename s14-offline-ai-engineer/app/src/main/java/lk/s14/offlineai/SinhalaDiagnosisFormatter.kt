@@ -25,8 +25,11 @@ object SinhalaDiagnosisFormatter {
 
     // A page must actually mention one of these terms before it can be called
     // direct evidence for an engine that will not start.
+    // A bare occurrence of "start" (for example START SPEED LOW or
+    // Engine Start Signal) is only a keyword/context match, not proof that
+    // a starting procedure or starter component is documented.
     private val startingEvidence = Regex(
-        """\b(?:start(?:er|ing)?|crank(?:ing)?|no start|start failure)\b""",
+        """\b(?:starter(?:\s+motor)?|starting\s+(?:circuit|system|procedure|sequence)|no\s+start|start(?:ing)?\s+failure|cranking\s+(?:failure|speed))\b""",
         RegexOption.IGNORE_CASE
     )
 
@@ -79,18 +82,18 @@ object SinhalaDiagnosisFormatter {
             out.append("Engine start නොවීම, Starter motor, Starting circuit හෝ Cranking ගැන සෘජු විස්තරයක් මෙම සෙවුම් කොටස්වල නැහැ. ")
             out.append("ඒ නිසා එම පිටු දෝෂයට හේතුවක් තහවුරු කරන සාක්ෂි ලෙස භාවිතා කරන්නේ නැහැ.\n\n")
         } else {
-            out.append("ප්‍රශ්නයට සෘජුව ගැළපෙන පිටු ").append(directEvidence.size)
-                .append("ක් හමු වුණා. පහත උපුටා දැක්වීම් පමණක් සෘජු සාක්ෂි ලෙස සලකන්න.\n\n")
+            out.append("Starter / Starting circuit / Cranking procedure වැනි පැහැදිලි වචන ඇති පිටු ").append(directEvidence.size)
+                .append("ක් හමු වුණා. මෙය තවමත් දෝෂයේ හේතුව හෝ repair procedure එක තහවුරු කිරීමක් නොවේ.\n\n")
         }
 
         out.append("3. අදාළ පද්ධතිය / කොටස\n")
         if (areas.isNotEmpty()) {
-            out.append("සෘජුව ගැළපෙන Manual පිටුවල සඳහන් කොටස්: ")
+            out.append("අදාළ excerpt තුළ නම සඳහන් පද්ධති/කොටස්: ")
                 .append(areas.joinToString(", ")).append(".\n")
             out.append("මෙම නම් Manual text එකෙන් හමු වූ පද්ධති/කොටස් පමණයි; ")
             out.append("දුම්රියේ නිශ්චිත භෞතික පිහිටීමක් හෝ දෝෂයට හේතුවක් ලෙස තහවුරු කර නැහැ.\n\n")
         } else {
-            out.append("Starter / Starting circuit / Cranking සඳහා සෘජු Manual සාක්ෂි නොමැති නිසා, ")
+            out.append("පරීක්ෂණ ක්‍රමයක් හෝ Starting circuit එකක් තහවුරු කරන Manual සාක්ෂි නොමැති නිසා, ")
             out.append("අදාළ subsystem එකක් හෝ component එකක් දැනට තහවුරු කළ නොහැක.\n\n")
         }
 
@@ -100,7 +103,7 @@ object SinhalaDiagnosisFormatter {
             directEvidence.take(4).forEach { appendHit(out, it) }
         }
         if (contextEvidence.isNotEmpty()) {
-            out.append("පසුබිම් සඳහන් කිරීම් පමණයි — මේවා දෝෂයට හේතුව තහවුරු නොකරයි:\n")
+            out.append("Keyword / Alarm text හමුවූ පසුබිම් පිටු පමණයි — මේවා repair procedure එකක් හෝ දෝෂයේ හේතුව තහවුරු නොකරයි:\n")
             contextEvidence.take(3).forEach { appendHit(out, it) }
         }
 
@@ -142,7 +145,7 @@ object SinhalaDiagnosisFormatter {
         out.append("• ").append(hit.documentName)
             .append(" — පිටුව ").append(hit.pageNumber)
             .append(" (").append(hit.extraction).append(")\n")
-            .append(hit.snippet).append("\n\n")
+            .append(hit.snippet.take(220)).append("\n\n")
     }
 
     private fun isNoStartQuestion(question: String): Boolean {
