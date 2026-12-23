@@ -966,6 +966,10 @@ class MainActivity : FragmentActivity() {
                                         account.username,
                                         pin.copyOf()
                                     )
+                                    // Keep the legacy verifier synchronized for recovery migration.
+                                    if (account.isSupervisor) {
+                                        AppLock.setPin(applicationContext, pin.copyOf())
+                                    }
                                 }
                                 pin.fill('\u0000')
                                 second.fill('\u0000')
@@ -1558,9 +1562,16 @@ Braking, traction, high voltage, engine control සහ safety interlock පද�
                 }
             } else {
                 if (LocalLlamaRuntime.isLoaded()) {
-                    runCatching { LocalLlamaRuntime.generate(buildAiPrompt(query, privateHits), 320) }
-                        .getOrElse { "AI generation දෝෂයක්: \${it.message}\n\n" +
-                            SinhalaDiagnosisFormatter.format(query, privateHits) }
+                    val generated = runCatching {
+                        LocalLlamaRuntime.generate(buildAiPrompt(query, privateHits), 256)
+                    }.getOrNull()
+                    if (generated.isNullOrBlank() ||
+                        generated.contains("context", ignoreCase = true) ||
+                        generated.contains("දිග වැඩියි")
+                    ) {
+                        "LOCAL AI සඳහා context/RAM සීමාවක් ඇති වුණා. Manual සාක්ෂි මත සාරාංශය පෙන්වයි.\n\n" +
+                            SinhalaDiagnosisFormatter.format(query, privateHits)
+                    } else generated
                 } else {
                     SinhalaDiagnosisFormatter.format(query, privateHits)
                 }
