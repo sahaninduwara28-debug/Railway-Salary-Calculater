@@ -222,7 +222,7 @@ object DocumentVault {
     )
 
     private fun searchConcepts(query: String): List<SearchConcept> {
-        val tokens = Regex("[\\\\p{L}\\\\p{N}]+")
+        val tokens = Regex("[\\p{L}\\p{N}]+")
             .findAll(query.lowercase())
             .map { it.value }
             .map { sinhalaAliases[it] ?: it }
@@ -288,7 +288,7 @@ object DocumentVault {
                 val start = (firstMatch - 110).coerceAtLeast(0)
                 val end = (firstMatch + 260).coerceAtMost(body.length)
                 val snippet = body.substring(start, end)
-                    .replace(Regex("\\\\s+"), " ")
+                    .replace(Regex("\\s+"), " ")
                     .trim()
 
                 ranked += score to SearchHit(
