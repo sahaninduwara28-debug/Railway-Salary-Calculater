@@ -181,12 +181,78 @@ object DocumentVault {
             ?: emptyList()
     }
 
-    @Synchronized
-    fun search(context: Context, query: String, limit: Int = 20): List<SearchHit> {
-        val terms = query.trim().lowercase().split(Regex("\\s+")).filter { it.isNotBlank() }
-        if (terms.isEmpty()) return emptyList()
+    private data class SearchConcept(
+        val label: String,
+        val variants: List<String>
+    )
 
-        val hits = mutableListOf<SearchHit>()
+    private val queryStopWords = setOf(
+        "the", "a", "an", "is", "are", "was", "were", "what", "why", "how",
+        "my", "the", "and", "or", "please", "එක", "එකේ", "එකට", "වෙන්නේ",
+        "වෙන්නෙ", "වෙන්න", "නැ", "නැහැ", "නෑ", "මොකක්", "මොකද", "ඇයි",
+        "කොහොමද", "කියලා", "ද", "මට", "මගේ", "කරන්න", "කරන්නේ", "තිබෙන",
+        "තියෙන", "සඳහා", "යන", "වන", "හා"
+    )
+
+    private val sinhalaAliases = mapOf(
+        "එන්ජිම" to "engine",
+        "එන්ජින්" to "engine",
+        "පණගන්වන්න" to "start",
+        "පණගන්වන්නේ" to "start",
+        "පණගැන්වෙන්නේ" to "start",
+        "ගැන්වෙන්නේ" to "start",
+        "ගන්වන්නේ" to "start",
+        "ඇරඹෙන්නේ" to "start",
+        "ඇරඹෙන්නෙ" to "start",
+        "ස්ටාර්ට්" to "start",
+        "ස්ටාට්" to "start",
+        "කරකවන්නේ" to "crank",
+        "කරකවන්නෙ" to "crank",
+        "ඉන්ධන" to "fuel",
+        "තෙල්" to "oil",
+        "බැටරිය" to "battery",
+        "බැටරි" to "battery",
+        "දුම්" to "smoke",
+        "රත්වෙනවා" to "temperature",
+        "උෂ්ණත්වය" to "temperature",
+        "බ්‍රේක්" to "brake",
+        "තිරිංග" to "brake",
+        "චාජ්" to "charge",
+        "ආරෝපණය" to "charge"
+    )
+
+    private fun searchConcepts(query: String): List<SearchConcept> {
+        val tokens = Regex("[\\\\p{L}\\\\p{N}]+")
+            .findAll(query.lowercase())
+            .map { it.value }
+            .map { sinhalaAliases[it] ?: it }
+            .filter { it !in queryStopWords && it.length > 1 }
+            .distinct()
+            .toList()
+
+        return tokens.map { token ->
+            val variants = when (token) {
+                "engine" -> listOf("engine", "mtu", "power unit")
+                "start" -> listOf("start", "starting", "starter", "crank", "cranking", "start failure", "no start")
+                "crank" -> listOf("crank", "cranking", "starter", "starting")
+                "fuel" -> listOf("fuel", "injection", "fuel pressure", "fuel supply")
+                "oil" -> listOf("oil", "lubrication", "lubricating")
+                "battery" -> listOf("battery", "batteries", "batt")
+                "temperature" -> listOf("temperature", "overheat", "coolant", "cooling")
+                "brake" -> listOf("brake", "braking", "pneumatic")
+                "charge" -> listOf("charge", "charging", "alternator", "generator")
+                else -> listOf(token)
+            }
+            SearchConcept(token, variants.distinct())
+        }
+    }
+
+    @Synchronized
+    fun search(context: Context, query: String, limit: Int = 12): List<SearchHit> {
+        val concepts = searchConcepts(query)
+        if (concepts.isEmpty()) return emptyList()
+
+        val ranked = mutableListOf<Pair<Int, SearchHit>>()
         val indexFiles = directory(context).listFiles()
             ?.filter { it.name.endsWith(".index.enc") }
             .orEmpty()
@@ -200,21 +266,45 @@ object DocumentVault {
             for (i in 0 until pages.length()) {
                 val page = pages.optJSONObject(i) ?: continue
                 val body = page.optString("text")
+                if (body.isBlank()) continue
                 val normalized = body.lowercase()
-                if (terms.all { normalized.contains(it) }) {
-                    val firstMatch = normalized.indexOf(terms.first()).coerceAtLeast(0)
-                    val start = (firstMatch - 90).coerceAtLeast(0)
-                    val end = (firstMatch + 220).coerceAtMost(body.length)
-                    hits += SearchHit(
-                        documentName = index.optString("name", "S14 document"),
-                        pageNumber = page.optInt("page", i + 1),
-                        extraction = page.optString("extraction", "PDF text"),
-                        snippet = body.substring(start, end).replace(Regex("\\s+"), " ").trim()
-                    )
-                    if (hits.size >= limit) return hits
-                }
+                val matchedConcepts = concepts.map { concept ->
+                    concept to concept.variants.filter { normalized.contains(it) }
+                }.filter { it.second.isNotEmpty() }
+
+                if (matchedConcepts.isEmpty()) continue
+
+                // Prefer pages that contain more of the user's concepts. A page with
+                // both "engine" and "starting" outranks generic pages containing only "engine".
+                val score = matchedConcepts.sumOf { (_, matches) ->
+                    10 + (matches.size - 1).coerceAtLeast(0)
+                } + if (matchedConcepts.size == concepts.size) 20 else 0
+
+                val matchedVariants = matchedConcepts.flatMap { it.second }
+                val firstMatch = matchedVariants
+                    .map { normalized.indexOf(it) }
+                    .filter { it >= 0 }
+                    .minOrNull() ?: 0
+                val start = (firstMatch - 110).coerceAtLeast(0)
+                val end = (firstMatch + 260).coerceAtMost(body.length)
+                val snippet = body.substring(start, end)
+                    .replace(Regex("\\\\s+"), " ")
+                    .trim()
+
+                ranked += score to SearchHit(
+                    documentName = index.optString("name", "S14 document"),
+                    pageNumber = page.optInt("page", i + 1),
+                    extraction = page.optString("extraction", "PDF text"),
+                    snippet = snippet
+                )
             }
         }
-        return hits
+
+        return ranked
+            .sortedWith(compareByDescending<Pair<Int, SearchHit>> { it.first }
+                .thenBy { it.second.documentName.lowercase() }
+                .thenBy { it.second.pageNumber })
+            .take(limit)
+            .map { it.second }
     }
 }
