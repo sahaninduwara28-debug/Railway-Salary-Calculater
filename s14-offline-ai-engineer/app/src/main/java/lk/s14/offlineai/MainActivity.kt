@@ -42,6 +42,7 @@ class MainActivity : Activity() {
     private lateinit var modelLoadButton: Button
     private var speechRecognizer: SpeechRecognizer? = null
     private var reauthenticateOnResume = false
+    private var openingLocalViewer = false
 
     private val ink = Color.rgb(25, 39, 58)
     private val muted = Color.rgb(91, 107, 126)
@@ -56,11 +57,14 @@ class MainActivity : Activity() {
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        if (AppLock.isConfigured(this)) reauthenticateOnResume = true
+        if (!openingLocalViewer && AppLock.isConfigured(this)) {
+            reauthenticateOnResume = true
+        }
     }
 
     override fun onResume() {
         super.onResume()
+        if (openingLocalViewer) openingLocalViewer = false
         if (reauthenticateOnResume && !isFinishing) {
             reauthenticateOnResume = false
             showPinVerification()
@@ -690,6 +694,7 @@ class MainActivity : Activity() {
     }
 
     private fun openManualPage(id: String, name: String, page: Int) {
+        openingLocalViewer = true
         startActivity(Intent(this, ManualViewerActivity::class.java).apply {
             putExtra(ManualViewerActivity.EXTRA_ID, id)
             putExtra(ManualViewerActivity.EXTRA_NAME, name)
