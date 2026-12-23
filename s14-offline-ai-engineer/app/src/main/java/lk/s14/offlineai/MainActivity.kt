@@ -29,6 +29,7 @@ class MainActivity : Activity() {
     private lateinit var searchButton: Button
     private lateinit var modelStatusView: TextView
     private lateinit var modelButton: Button
+    private lateinit var modelLoadButton: Button
 
     private val ink = Color.rgb(25, 39, 58)
     private val muted = Color.rgb(91, 107, 126)
@@ -114,6 +115,10 @@ class MainActivity : Activity() {
         modelButton = actionButton("＋  Import GGUF AI model")
         modelButton.setOnClickListener { openModelPicker() }
         modelCard.addView(modelButton, fullWidth())
+        modelCard.addView(gap(8))
+        modelLoadButton = actionButton("AI model එක Load කරන්න")
+        modelLoadButton.setOnClickListener { loadLocalAiModel() }
+        modelCard.addView(modelLoadButton, fullWidth())
         modelCard.addView(gap(8))
         modelCard.addView(label(
             "Qwen3-1.7B Q4_K_M වැනි GGUF file එක phone එකට වෙනම download කරලා මෙතැනින් import කරන්න. Model එක GitHub හෝ APK එකට ඇතුළත් කරන්නේ නැහැ.",
@@ -278,7 +283,7 @@ class MainActivity : Activity() {
             "Imported: ${model.name}\n" +
                 "ප්‍රමාණය: ${ModelVault.formatSize(model.sizeBytes)}\n" +
                 "SHA-256: ${model.sha256}\n" +
-                "තත්ත්වය: model file එක local storage එකේ සූදානම්. Inference runtime එක ඊළඟ පියවරේ සම්බන්ධ වේ."
+                "තත්ත්වය: local GGUF file එක සූදානම්. Load බොත්තම ඔබා AI එක ආරම්භ කරන්න."
         }
     }
 
@@ -310,7 +315,7 @@ class MainActivity : Activity() {
                             "Model import සාර්ථකයි: ${model.name}\n" +
                             "ප්‍රමාණය: ${ModelVault.formatSize(model.sizeBytes)}\n" +
                             "SHA-256: ${model.sha256}\n" +
-                            "තත්ත්වය: file එක සුරක්ෂිතව local storage එකේ ඇත. AI runtime එක තවම සම්බන්ධ කරමින් පවතී."
+                            "තත්ත්වය: file එක local storage එකේ ඇත. “AI model එක Load කරන්න” ඔබන්න."
                     }.onFailure { error ->
                         modelStatusView.text = "Model import අසාර්ථකයි: ${error.message}"
                     }
@@ -380,6 +385,56 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun loadLocalAiModel() {
+        val model = ModelVault.active(this)
+        if (model == null) {
+            modelStatusView.text = "මුලින්ම GGUF model file එක Import කරන්න."
+            return
+        }
+        modelLoadButton.isEnabled = false
+        modelStatusView.text = "llama.cpp මගින් model එක load කරමින්... මේ සඳහා මිනිත්තු කිහිපයක් ගත විය හැකියි."
+        worker.execute {
+            val result = runCatching { LocalLlamaRuntime.load(model.file.absolutePath) }
+            runOnUiThread {
+                modelLoadButton.isEnabled = true
+                result.onSuccess { message ->
+                    modelStatusView.text = if (message == "OK") {
+                        "● LOCAL AI READY\n${model.name}\n${ModelVault.formatSize(model.sizeBytes)}\n" +
+                            "Model එක phone එකේ CPU මත load කර ඇත. Network අවශ්‍ය නැහැ."
+                    } else "Model load අසාර්ථකයි: $message"
+                }.onFailure { error ->
+                    modelStatusView.text = "Model load අසාර්ථකයි: ${error.message}"
+                }
+            }
+        }
+    }
+
+    private fun buildAiPrompt(question: String, hits: List<SearchHit>): String {
+        val evidence = if (hits.isEmpty()) {
+            "අදාළ S14 Manual සාක්ෂි සොයාගත නොහැකි විය."
+        } else hits.take(8).joinToString("\\n\\n") {
+            "[ලේඛනය: ${it.documentName} | පිටුව: ${it.pageNumber} | ${it.extraction}]\\n${it.snippet}"
+        }
+        val system = """
+ඔබ ශ්‍රී ලංකා දුම්රිය සේවයේ S14 DEMU සඳහා සහායක නඩත්තු ඉංජිනේරු AI පද්ධතියකි.
+පහත ලබාදෙන Manual සාක්ෂි පමණක් භාවිතා කර පැහැදිලි සිංහලෙන් පිළිතුරු දෙන්න. තාක්ෂණික නම් English වලින්ද වරහන් තුළ දෙන්න.
+Manual එකේ නොමැති දෝෂ හේතු, connector අංක, fuse/relay ස්ථාන, wire colour, voltage අගයන් හෝ repair steps කිසිවිටෙක අනුමාන නොකරන්න.
+සාක්ෂි ප්‍රමාණවත් නැත්නම් "Manual සාක්ෂි ප්‍රමාණවත් නැහැ" යනුවෙන් පැහැදිලි කර අවශ්‍ය තොරතුරු විමසන්න.
+පිළිතුර මේ ශීර්ෂ යටතේ සකස් කරන්න:
+1. දෝෂය සරලව තේරුම් කිරීම
+2. Manual එකෙන් තහවුරු වන පද්ධතිය/කොටස
+3. හැකි හේතු (සාක්ෂි ඇති ඒවා පමණි)
+4. පරීක්ෂා කළ යුතු ස්ථානය (නිශ්චිත පිහිටීම සාක්ෂි නැත්නම් එය කියන්න)
+5. ආරක්ෂිතව ඊළඟට කළ යුතු දේ
+6. අදාළ Manual නම සහ පිටු අංක
+7. විශ්වාස මට්ටම සහ තහවුරු නොවූ කරුණු
+Braking, traction, high voltage, engine control සහ safety interlock පද්ධතිවල bypass/live-work උපදෙස් නොදෙන්න. අනුමත Railway/OEM procedure, isolation සහ LOTO අනිවාර්ය බව මතක් කරන්න.
+""".trimIndent()
+        val user = "දෝෂය / ප්‍රශ්නය: $question\\n\\nManual සාක්ෂි:\\n$evidence"
+        return "<|im_start|>system\\n$system<|im_end|>\\n" +
+            "<|im_start|>user\\n$user<|im_end|>\\n<|im_start|>assistant\\n"
+    }
+
     private fun searchLocalKnowledge() {
         val query = queryInput.text?.toString().orEmpty().trim()
         if (query.isBlank()) {
@@ -393,16 +448,24 @@ class MainActivity : Activity() {
             val privateHits = runCatching {
                 DocumentVault.search(applicationContext, query, limit = 12)
             }.getOrElse { emptyList() }
+            val report = if (LocalLlamaRuntime.isLoaded()) {
+                runCatching { LocalLlamaRuntime.generate(buildAiPrompt(query, privateHits), 320) }
+                    .getOrElse { "AI generation දෝෂයක්: ${it.message}\n\n" +
+                        SinhalaDiagnosisFormatter.format(query, privateHits) }
+            } else {
+                SinhalaDiagnosisFormatter.format(query, privateHits)
+            }
             runOnUiThread {
                 searchButton.isEnabled = true
-                resultsView.text = SinhalaDiagnosisFormatter.format(query, privateHits)
+                resultsView.text = if (LocalLlamaRuntime.isLoaded()) {
+                    "LOCAL AI පිළිතුර (Manual සාක්ෂි සමඟ)\n\n$report"
+                } else report
             }
         }
     }
 
     override fun onDestroy() {
-        worker.shutdown()
-        super.onDestroy()
+        worker.shutdown()\n        runCatching { LocalLlamaRuntime.shutdown() }\n        super.onDestroy()
     }
 
     companion object {
