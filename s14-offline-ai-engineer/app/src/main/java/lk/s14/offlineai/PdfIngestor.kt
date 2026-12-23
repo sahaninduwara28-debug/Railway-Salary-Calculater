@@ -9,6 +9,7 @@ import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import com.googlecode.tesseract.android.TessBaseAPI
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.text.PDFTextStripper
@@ -19,8 +20,8 @@ import kotlin.math.roundToInt
 
 /**
  * Import and index PDFs entirely on this Android device.
- * Text-based PDFs use PDFBox. Diagram/scanned pages use bundled on-device
- * Latin OCR against Android PdfRenderer output.
+ * Text-based PDFs use PDFBox. Scanned pages use bundled Latin OCR and, when
+ * the user has imported sin.traineddata, optional on-device Sinhala Tesseract OCR.
  */
 class PdfIngestor(private val context: Context) {
 
@@ -70,6 +71,10 @@ class PdfIngestor(private val context: Context) {
         val descriptor = ParcelFileDescriptor.open(pdf, ParcelFileDescriptor.MODE_READ_ONLY)
         val renderer = PdfRenderer(descriptor)
         val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+        // A single Tesseract instance is reused sequentially for this import; it is not thread-safe.
+        val sinhalaRecognizer = runCatching {
+            SinhalaOcrModelVault.openRecognizer(context)
+        }.getOrNull()
 
         try {
             pageNumbers.forEach { pageNumber ->
@@ -87,12 +92,30 @@ class PdfIngestor(private val context: Context) {
                             OCR_TIMEOUT_SECONDS,
                             TimeUnit.SECONDS
                         )
+                        val latinText = result.text.trim()
+                        val sinhalaText = runCatching {
+                            sinhalaRecognizer?.let { api ->
+                                api.setImage(bitmap)
+                                api.uTF8Text.orEmpty().trim()
+                            }.orEmpty()
+                        }.getOrDefault("")
+                        val combinedText = listOf(latinText, sinhalaText)
+                            .filter { it.isNotBlank() }
+                            .distinct()
+                            .joinToString("\\n")
+                        val extractionLabel = when {
+                            latinText.isNotBlank() && sinhalaText.isNotBlank() -> "On-device Latin + Sinhala OCR"
+                            sinhalaText.isNotBlank() -> "On-device Sinhala OCR"
+                            latinText.isNotBlank() -> "On-device Latin OCR"
+                            SinhalaOcrModelVault.isAvailable(context) -> "OCR: no text detected (check original page)"
+                            else -> "Latin OCR: no text detected; Sinhala model not imported"
+                        }
                         val position = indexedPages.indexOfFirst { it.pageNumber == pageNumber }
                         if (position >= 0) {
                             indexedPages[position] = IndexedPage(
                                 pageNumber = pageNumber,
-                                text = result.text.trim(),
-                                extraction = if (result.text.isBlank()) "OCR: no text detected" else "On-device OCR"
+                                text = combinedText,
+                                extraction = extractionLabel
                             )
                         }
                     } finally {
@@ -103,8 +126,10 @@ class PdfIngestor(private val context: Context) {
                 }
             }
         } finally {
+            runCatching { sinhalaRecognizer?.recycle() }
             recognizer.close()
             renderer.close()
+            descriptor.close()
         }
     }
 
