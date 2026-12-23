@@ -1,18 +1,25 @@
 # S14 Offline AI — implementation status
 
-## Prototype 0.1.0
-- Native Android project scaffold created.
-- No INTERNET permission declared.
-- Android backup disabled.
-- Debug APK workflow added.
-- No confidential S14 material or model weights included.
+## Prototype 0.2.0
+- Native Android project scaffold created for the TECNO SPARK 40 Pro+ target.
+- PDF picker supports importing one or multiple manuals from local phone storage.
+- Digital PDF text extraction is performed on-device with PdfBox-Android.
+- Scanned/diagram pages are rendered locally with Android PdfRenderer and processed by the bundled Latin ML Kit text-recognition model.
+- Original PDFs and page-text indexes are encrypted with AES-256-GCM using a key generated in Android Keystore.
+- Local page search returns document name, page number and extraction method.
+- Android backup is disabled; INTERNET and ACCESS_NETWORK_STATE permissions are explicitly removed from the merged manifest.
+- No confidential manuals, OCR output, indexes or GGUF weights are included in source control or CI artifacts.
 
 ## Not implemented yet
-- llama.cpp JNI/runtime integration.
-- GGUF file picker/import and checksum validation.
-- Local model inference and memory/thermal benchmark.
-- Encrypted document vault and offline RAG/OCR.
-- PIN/biometric app lock.
+- llama.cpp GGUF inference runtime and chat UI.
+- Semantic/vector retrieval, Sinhala query expansion and reranking.
+- Original diagram page preview from the encrypted vault.
+- PIN/biometric app lock and explicit secure deletion workflow.
+- Merged-manifest and installed-APK network-permission audit on a real device.
+- Device testing for OCR accuracy, peak RAM, thermal behavior and large manuals.
 
-## Important
-This prototype is a build-system and privacy-boundary test only. It is not an AI assistant yet and must not be used to guide real train maintenance. The next milestone is to produce and inspect the debug APK, then integrate a verified on-device runtime and test it on the TECNO handset.
+## Limitations and safety
+- OCR from dense wiring diagrams is approximate. A recognized wire label or connector ID must be checked against the original page image.
+- The current search screen retrieves page text only. It is not yet an LLM assistant and does not diagnose faults.
+- The MTU PowerLine fault-code document is for PAU Engine / ECU4, plant numbers 210 and 212, and is dated 2013-09. Confirm applicability to the exact train/power car and current approved documentation before maintenance decisions.
+- This prototype must not be used to direct operational maintenance, bypass safety systems, or perform live electrical work.
