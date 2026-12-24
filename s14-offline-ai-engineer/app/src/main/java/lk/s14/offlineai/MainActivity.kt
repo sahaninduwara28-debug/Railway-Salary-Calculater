@@ -1917,11 +1917,33 @@ class MainActivity : FragmentActivity() {
             14, ink
         ).apply { setLineSpacing(dp(4).toFloat(), 1f) })
         content.addView(gap(16))
-        content.addView(label("DEVELOPER", 11, blue, true))
+        content.addView(label("FOUNDER & DEVELOPER", 11, blue, true))
         content.addView(gap(4))
-        content.addView(label("Sahan Induwara", 19, ink, true))
-        content.addView(label("Electrical Technician – Sri Lanka Railway Department\nIndependent App Developer", 13, muted))
-        content.addView(label("Sri Lanka", 13, muted))
+        content.addView(label("Sahan Induwara", 20, ink, true))
+        content.addView(gap(10))
+        content.addView(actionButton("✉  sahaninduwara28@gmail.com").apply {
+            textSize = 13f
+            setOnClickListener {
+                val emailIntent = Intent(
+                    Intent.ACTION_SENDTO,
+                    Uri.parse("mailto:sahaninduwara28@gmail.com")
+                )
+                runCatching { startActivity(emailIntent) }
+                    .onFailure { resultsViewOrToast("Email app එකක් හමු වුණේ නැහැ.") }
+            }
+        }, fullWidth())
+        content.addView(gap(8))
+        content.addView(actionButton("f   Facebook Page").apply {
+            textSize = 14f
+            setOnClickListener {
+                val facebookIntent = Intent(
+                    Intent.ACTION_VIEW,
+                    Uri.parse("https://www.facebook.com/share/1FrQX6WVPr/")
+                )
+                runCatching { startActivity(facebookIntent) }
+                    .onFailure { resultsViewOrToast("Facebook link එක විවෘත කළ නොහැක.") }
+            }
+        }, fullWidth())
         content.addView(gap(14))
         content.addView(label("PROJECT", 11, blue, true))
         content.addView(gap(4))
