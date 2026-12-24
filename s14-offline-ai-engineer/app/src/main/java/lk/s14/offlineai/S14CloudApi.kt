@@ -40,7 +40,7 @@ object S14CloudApi {
             .put("displayName", displayName.trim())
             .put("deviceLabel", deviceLabel.take(80))
             .put("publicJwk", S14DeviceKeys.signingPublicJwk(context, username))
-            .put("encryptionPublicJwk", S14DeviceKeys.encryptionPublicJwk(context, username))
+            .put("encryptionPublicJwk", S14DocumentCrypto.deviceEncryptionPublicJwk(context))
         val response = jsonRequest("POST", "/v1/bootstrap/claim", body, null)
         val user = response.getJSONObject("user")
         val organization = response.getJSONObject("organization")
@@ -58,19 +58,6 @@ object S14CloudApi {
 
     fun claimInvitation(
         context: Context,
-        activationToken: String,
-        deviceLabel: String
-    ): S14CloudIdentity {
-        require(activationToken.length in 30..128) { "Invitation code එක වලංගු නොවේ." }
-        val usernameHint = "pending"
-        // Device keys are tied to the invitation username. The API response gives
-        // the canonical username, so make a preliminary request with the hint only
-        // when a local username has already been selected by the join screen.
-        throw IllegalStateException("Use claimInvitation(context, username, activationToken, deviceLabel).")
-    }
-
-    fun claimInvitation(
-        context: Context,
         username: String,
         activationToken: String,
         deviceLabel: String
@@ -83,7 +70,7 @@ object S14CloudApi {
             .put("deviceLabel", deviceLabel.take(80))
             .put("platform", "android")
             .put("publicJwk", S14DeviceKeys.signingPublicJwk(context, username))
-            .put("encryptionPublicJwk", S14DeviceKeys.encryptionPublicJwk(context, username))
+            .put("encryptionPublicJwk", S14DocumentCrypto.deviceEncryptionPublicJwk(context))
         val response = jsonRequest("POST", "/v1/invitations/claim", body, null)
         val identity = S14CloudIdentity(
             username = response.optString("username", username).lowercase(),
