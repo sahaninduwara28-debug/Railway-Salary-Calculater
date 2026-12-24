@@ -717,40 +717,105 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun showAccountLogin() {
-        val accounts = runCatching { UserAccountStore.all(this) }.getOrElse {
-            resultsViewOrToast("User account ගොනුව විවෘත කළ නොහැක: " + (it.message ?: "unknown error"))
-            if (AppLock.isConfigured(this)) showPinVerification() else finish()
+        val accounts = try {
+            UserAccountStore.all(applicationContext)
+        } catch (error: Exception) {
+            AlertDialog.Builder(this)
+                .setTitle("S14 User Account Error")
+                .setMessage(
+                    "ආරක්ෂිත User Account ගොනුව කියවිය නොහැක. Manuals හෝ encrypted records මකා නැහැ. " +
+                        "App data clear කිරීම හෝ app uninstall කිරීම නොකරන්න.\\n\\n" +
+                        (error.message ?: "Unknown account storage error")
+                )
+                .setPositiveButton("නැවත උත්සාහ කරන්න") { _, _ -> showAccountLogin() }
+                .setNegativeButton("පිටවන්න") { _, _ -> finish() }
+                .setCancelable(false)
+                .show()
             return
         }
+
         if (accounts.isEmpty()) {
             if (AppLock.isConfigured(this)) showPinVerification() else showPinSetup()
             return
         }
+
         currentAccount = null
-        val labels = accounts.map { account ->
-            account.username + "  •  " + account.roleLabel +
-                if (account.biometricEnabled) "  •  Biometric" else "  •  PIN"
-        }.toTypedArray()
-        AlertDialog.Builder(this)
-            .setTitle("S14 — User Login")
-            .setMessage(
-                if (accounts.size > 1) {
-                    "Shared-device ආරක්ෂාව සඳහා එක් එක් සේවකයාගේ වෙනම PIN එක භාවිතා කරන්න. Android biometric prompt එකෙන් fingerprint හිමිකරු කවුදැයි හඳුනාගත නොහැක."
-                } else {
-                    "ඔබගේ account එක තෝරන්න."
-                }
-            )
-            .setItems(labels) { _, which ->
-                val account = accounts[which]
-                if (accounts.size == 1 && account.biometricEnabled) {
-                    authenticateWithBiometric(account, forEnrollment = false)
-                } else {
-                    promptAccountPin(account)
-                }
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), dp(12))
+            setBackgroundColor(Color.WHITE)
+        }
+
+        val heading = TextView(this).apply {
+            text = "ඔබගේ S14 account එක තෝරන්න"
+            textSize = 16f
+            setTextColor(ink)
+            setTypeface(typeface, Typeface.BOLD)
+            setPadding(0, dp(4), 0, dp(10))
+        }
+        panel.addView(heading)
+
+        if (accounts.size > 1) {
+            val sharedDeviceNote = TextView(this).apply {
+                text = "Shared device: එක් එක් සේවකයා තමන්ගේ වෙනම PIN එක භාවිතා කරන්න. Fingerprint එකෙන් සේවකයා හඳුනාගත නොහැක."
+                textSize = 12f
+                setTextColor(muted)
+                setPadding(0, 0, 0, dp(10))
             }
+            panel.addView(sharedDeviceNote)
+        } else {
+            panel.addView(TextView(this).apply {
+                text = "පහත account button එක තෝරන්න."
+                textSize = 13f
+                setTextColor(muted)
+                setPadding(0, 0, 0, dp(10))
+            })
+        }
+
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("S14 — User Login")
+            .setView(ScrollView(this).apply {
+                isFillViewport = true
+                addView(panel, LinearLayout.LayoutParams(-1, -2))
+            })
             .setNegativeButton("පිටවන්න") { _, _ -> finish() }
             .setCancelable(false)
-            .show()
+            .create()
+
+        accounts.forEachIndexed { index, account ->
+            val safeName = account.username.ifBlank { "Account ${index + 1}" }
+            val label = "$safeName  •  ${account.roleLabel}" +
+                if (account.biometricEnabled && accounts.size == 1) "  •  Biometric" else "  •  PIN"
+
+            val selector = Button(this).apply {
+                text = label
+                isAllCaps = false
+                textSize = 15f
+                setTextColor(ink)
+                minHeight = dp(52)
+                setPadding(dp(12), dp(8), dp(12), dp(8))
+                setOnClickListener {
+                    dialog.dismiss()
+                    if (accounts.size == 1 && account.biometricEnabled) {
+                        authenticateWithBiometric(account, forEnrollment = false)
+                    } else {
+                        promptAccountPin(account)
+                    }
+                }
+            }
+            panel.addView(selector, LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = dp(8)
+            })
+        }
+
+        val count = TextView(this).apply {
+            text = "මෙම දුරකථනයේ සුරැකි accounts: ${accounts.size}"
+            textSize = 11f
+            setTextColor(muted)
+            setPadding(0, dp(4), 0, 0)
+        }
+        panel.addView(count)
+        dialog.show()
     }
 
     private fun promptAccountPin(account: LocalUserAccount) {
