@@ -71,6 +71,66 @@ object S14CloudApi {
         return identity
     }
 
+    /**
+     * Re-registers a freshly installed copy of the owner's Android app.
+     * Requires the one-time owner recovery secret. The Worker revokes the old
+     * Master Admin device record, approves this new device, and returns a
+     * short-lived challenge. No old app private key is exported or reused.
+     */
+    fun rebindMasterAdmin(
+        context: Context,
+        username: String,
+        recoverySecret: String,
+        deviceLabel: String
+    ): S14CloudIdentity {
+        val normalized = username.trim().lowercase()
+        require(normalized.length in 3..32) {
+            "Master Admin username එක අකුරු 3ත් 32ත් අතර විය යුතුයි."
+        }
+        require(recoverySecret.length >= 32) { "Master Admin recovery code එක වලංගු නොවේ." }
+        S14DeviceKeys.ensure(context, normalized)
+        val response = jsonRequest(
+            "POST",
+            "/v1/auth/master-recovery/rebind",
+            JSONObject()
+                .put("username", normalized)
+                .put("bootstrapSecret", recoverySecret)
+                .put("deviceLabel", deviceLabel.take(80))
+                .put("publicJwk", S14DeviceKeys.signingPublicJwk(context, normalized))
+                .put("encryptionPublicJwk", S14DocumentCrypto.deviceEncryptionPublicJwk(context)),
+            null
+        )
+        val deviceId = response.getString("deviceId")
+        val challengeId = response.getString("challengeId")
+        val nonce = response.getString("challenge")
+        val proof = listOf("S14-AUTH-V1", nonce, deviceId, challengeId)
+            .joinToString("\n").toByteArray(Charsets.UTF_8)
+        val signature = S14Crypto.b64Url(S14DeviceKeys.sign(context, normalized, proof))
+        val session = jsonRequest(
+            "POST",
+            "/v1/auth/session",
+            JSONObject()
+                .put("deviceId", deviceId)
+                .put("challengeId", challengeId)
+                .put("signature", signature),
+            null
+        )
+        val user = session.getJSONObject("user")
+        require(user.optString("role") == "master_admin") {
+            "Recovered account is not the Master Admin account."
+        }
+        val identity = tokenIdentity(
+            username = user.getString("username"),
+            userId = user.getString("id"),
+            role = user.getString("role"),
+            organizationId = session.getString("organizationId"),
+            deviceId = session.getString("deviceId"),
+            response = session
+        )
+        S14CloudIdentityStore.put(context, identity)
+        return identity
+    }
+
     fun bootstrapStatus(): JSONObject =
         jsonRequest("GET", "/v1/bootstrap/status", null, null)
 
