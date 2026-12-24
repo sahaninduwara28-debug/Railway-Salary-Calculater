@@ -225,6 +225,45 @@ async function challenge(req,env) {
   ]);
   return reply({ok:true,challengeId:id,challenge:nonce,expiresAt:exp});
 }
+async function recoverMasterAdminChallenge(req,env) {
+  if(!await limit(env.DB,"master-recovery:"+ip(req),8,3600)) {
+    return error("Too many recovery attempts",429,"RATE_LIMITED");
+  }
+  const b=await bodyJson(req);
+  const username=typeof b.username==="string"?b.username.trim().toLowerCase():"";
+  if(!validUser(username)||!validJwk(b.publicJwk)||!validJwk(b.encryptionPublicJwk)) {
+    return error("Existing Master Admin device could not be verified",403,"MASTER_DEVICE_NOT_FOUND");
+  }
+
+  const signingThumbprint=await thumbprint(b.publicJwk);
+  const row=await env.DB.prepare(
+    "SELECT d.id device_id,d.encryption_public_jwk,u.id user_id,u.username,u.role,u.status user_status,o.id org_id,o.status org_status " +
+    "FROM users u JOIN organizations o ON o.id=u.org_id JOIN devices d ON d.user_id=u.id AND d.org_id=u.org_id " +
+    "WHERE u.username=? AND u.role='master_admin' AND u.status='ACTIVE' AND o.status='ACTIVE' " +
+    "AND d.status='APPROVED' AND d.key_thumbprint=? LIMIT 1"
+  ).bind(username,signingThumbprint).first();
+
+  let encryptionMatches=false;
+  if(row?.encryption_public_jwk) {
+    try {
+      const registered=JSON.parse(row.encryption_public_jwk);
+      encryptionMatches=registered.kty==="EC" && registered.crv==="P-256" &&
+        registered.x===b.encryptionPublicJwk.x && registered.y===b.encryptionPublicJwk.y;
+    } catch { encryptionMatches=false; }
+  }
+  if(!row || !encryptionMatches) {
+    return error("This phone does not possess the registered Master Admin device keys",403,"MASTER_DEVICE_NOT_FOUND");
+  }
+
+  const challengeId=uuid(),nonce=token(),t=now(),expiresAt=t+300;
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM challenges WHERE expires_at<?").bind(t),
+    env.DB.prepare("INSERT INTO challenges(id,device_id,nonce,expires_at,created_at) VALUES(?,?,?,?,?)")
+      .bind(challengeId,row.device_id,nonce,expiresAt,t)
+  ]);
+  return reply({ok:true,username:row.username,deviceId:row.device_id,challengeId,challenge:nonce,expiresAt});
+}
+
 async function createSession(req,env) {
   const b=await bodyJson(req);
   if(typeof b.deviceId!=="string"||typeof b.challengeId!=="string"||typeof b.signature!=="string") return error("Challenge proof incomplete",400,"INVALID_CHALLENGE_PROOF");
@@ -569,6 +608,7 @@ async function handle(req,env) {
   }
   if(req.method==="POST"&&path==="/v1/bootstrap/claim") return bootstrap(req,env);
   if(req.method==="POST"&&path==="/v1/invitations/claim") return claimInvite(req,env);
+  if(req.method==="POST"&&path==="/v1/auth/master-recovery/challenge") return recoverMasterAdminChallenge(req,env);
   if(req.method==="POST"&&path==="/v1/auth/challenge") return challenge(req,env);
   if(req.method==="POST"&&path==="/v1/auth/session") return createSession(req,env);
   if(!path.startsWith("/v1/")) return error("Not found",404,"NOT_FOUND");
