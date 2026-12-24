@@ -15,8 +15,8 @@ android {
         applicationId = "lk.s14.offlineai.beta"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.7.1-beta1"
+        versionCode = 3
+        versionName = "0.7.2-beta2"
         ndk { abiFilters += listOf("arm64-v8a") }
         externalNativeBuild {
             cmake { cppFlags += listOf("-std=c++17", "-O3") }
@@ -30,6 +30,7 @@ android {
         if (!s14SigningStorePath.isNullOrBlank()) {
             create("s14BetaRelease") {
                 storeFile = file(s14SigningStorePath)
+                storeType = "PKCS12"
                 storePassword = s14SigningStorePassword
                 keyAlias = s14SigningKeyAlias
                 keyPassword = s14SigningKeyPassword
