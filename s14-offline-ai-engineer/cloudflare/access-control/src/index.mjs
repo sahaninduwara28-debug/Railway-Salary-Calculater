@@ -1,6 +1,6 @@
 import { deleteEncryptedObject, downloadEncryptedObject, isSupabaseStorageConfigured, uploadEncryptedObject } from "./supabase-storage.mjs";
 
-const PUB = { kty:"EC", crv:"P-256", x:"6d_2tjJ4z7PxtEQ7D4m_hHcMKCJefAFaXZXTvv2YE-0", y:"wjveiX1gbtuSE5X0C-dhLoTfmzjg6bAbSyeV6XQZ3CA", ext:true, key_ops:["verify"] };
+const PUB = { kty:"EC", crv:"P-256", x:"AaGrqpYX1zzVG8W8ZJbb0F7f3egDaOn0BB9exSg4dG0", y:"_e4ZjlcrEPuG4o7w5rjeomu4i4zh0kOXwhae61DCQlM", ext:true, key_ops:["verify"] };
 const ACCESS_TTL = 900, SESSION_TTL = 2592000, OFFLINE_TTL = 259200, INVITE_TTL = 172800, CLOCK_SKEW = 300;
 let privateKeyPromise;
 
