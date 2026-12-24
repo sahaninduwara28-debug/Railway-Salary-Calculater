@@ -27,4 +27,4 @@ jobs:
           node-version: 22
       - name: Run access-control storage tests
         working-directory: s14-offline-ai-engineer/cloudflare/access-control
-        run: npm test
+        run: npm test && node --check src/index.mjs
