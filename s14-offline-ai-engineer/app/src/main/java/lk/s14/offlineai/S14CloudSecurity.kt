@@ -320,8 +320,8 @@ object S14DeviceKeys {
 }
 
 object S14Crypto {
-    const val JWT_PUBLIC_X = "AaGrqpYX1zzVG8W8ZJbb0F7f3egDaOn0BB9exSg4dG0"
-    const val JWT_PUBLIC_Y = "_e4ZjlcrEPuG4o7w5rjeomu4i4zh0kOXwhae61DCQlM"
+    const val JWT_PUBLIC_X = "dn1YuaBPA8n-R_GKMZjHLoIqD-xMeDo3mw0ATbo87ys"
+    const val JWT_PUBLIC_Y = "1zw3-RvNy86YyzBDSj95aniC0sTvbeQjriU2JUygjiw"
 
     fun b64Url(bytes: ByteArray): String =
         Base64.encodeToString(bytes, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
