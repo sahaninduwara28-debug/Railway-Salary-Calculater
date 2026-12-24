@@ -1,7 +1,6 @@
-// CI toolchain: Gradle 8.10.2; app dependencies and runtime remain unchanged.
+// CI toolchain: Gradle 9.8.1 + AGP 9.4.1 + built-in Kotlin (KGP 2.5.0).
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
 }
 
 val s14SigningStorePath = System.getenv("S14_KEYSTORE_PATH")
@@ -26,9 +25,6 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-    kotlinOptions {
-        jvmTarget = "17"
     }
     signingConfigs {
         if (!s14SigningStorePath.isNullOrBlank()) {
