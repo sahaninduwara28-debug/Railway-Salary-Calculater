@@ -62,12 +62,7 @@ class S14CloudGateActivity : Activity() {
     }
 
     private fun showEnrollmentOptions(initialized: Boolean) {
-        val options = if (initialized) {
-            arrayOf("Invitation code එකෙන් සේවකයෙකු ලෙස සම්බන්ධ වන්න")
-        } else {
-            arrayOf("පළමු Master Admin account එක සකස් කරන්න", "Invitation code එකෙන් සම්බන්ධ වන්න")
-        }
-        AlertDialog.Builder(this)
+        val builder = AlertDialog.Builder(this)
             .setTitle("S14 Secure Registration")
             .setMessage(
                 if (initialized) {
@@ -76,13 +71,22 @@ class S14CloudGateActivity : Activity() {
                     "මෙම S14 organization එක තවම ආරම්භ කර නැහැ. පළමු Master Admin account එක පමණක් bootstrap secret එකෙන් සකස් කළ හැකියි."
                 }
             )
-            .setItems(options) { _, which ->
-                if (!initialized && which == 0) showMasterAdminSetup()
-                else showInvitationSetup()
-            }
             .setNegativeButton("පිටවන්න") { _, _ -> finish() }
             .setCancelable(false)
-            .show()
+
+        if (initialized) {
+            builder.setPositiveButton("Invitation code එකෙන් සම්බන්ධ වන්න") { _, _ ->
+                showInvitationSetup()
+            }
+        } else {
+            builder.setPositiveButton("පළමු Master Admin account එක සකස් කරන්න") { _, _ ->
+                showMasterAdminSetup()
+            }
+            builder.setNeutralButton("Invitation code එකෙන් සම්බන්ධ වන්න") { _, _ ->
+                showInvitationSetup()
+            }
+        }
+        builder.show()
     }
 
     private fun showMasterAdminSetup() {
