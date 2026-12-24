@@ -302,7 +302,9 @@ async function documentAdmin(req,env,a,path) {
     }
     const targetSet=new Set(targetRows.map(d=>d.device_id));
     if(deviceIds.some(id=>!targetSet.has(id))) return error("Invalid document recipient",403,"INVALID_DOCUMENT_TARGET");
-    const id=uuid(),storageKey=a.orgId+"/"+id+"/document.s14",t=now();
+    const id=typeof b.documentId==="string"?b.documentId:"";
+    if(!/^[0-9a-f-]{36}$/i.test(id)) return error("A client-generated document UUID is required before encrypting recipient keys",400,"INVALID_DOCUMENT_ID");
+    const storageKey=a.orgId+"/"+id+"/document.s14",t=now();
     const statements=[
       env.DB.prepare("INSERT INTO documents(id,org_id,name,description,mime_type,plaintext_size,ciphertext_size,ciphertext_sha256,storage_key,version,status,created_by,created_at) VALUES(?,?,?,?,?,?,?,?,?,1,'UPLOADING',?,?)")
         .bind(id,a.orgId,name,description,mimeType,plainSize,cipherSize,cipherHash,storageKey,a.id,t)

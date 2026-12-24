@@ -33,6 +33,17 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
+data class S14RemoteDocumentAccess(
+    val organizationId: String,
+    val userId: String,
+    val deviceId: String,
+    val serverDocumentId: String,
+    val grantId: String,
+    val ciphertextSha256: String,
+    val offlineLease: String,
+    val leaseExpiresAt: Long
+)
+
 data class S14DocumentRecipient(
     val deviceId: String,
     val encryptionPublicJwk: JSONObject
@@ -66,10 +77,87 @@ object S14DocumentCrypto {
     private const val HKDF_SALT_BYTES = 32
     private const val P256_COORDINATE_BYTES = 32
     private const val HKDF_INFO_PREFIX = "S14-DOC-KEY-V1"
+    private const val JWT_PUBLIC_X = "6d_2tjJ4z7PxtEQ7D4m_hHcMKCJefAFaXZXTvv2YE-"
+    private const val JWT_PUBLIC_Y = "wjveiX1gbtuSE5X0C-dhLoTfmzjg6bAbSyeV6XQZ3CA"
     private val random = SecureRandom()
 
     fun deviceEncryptionPublicJwk(context: Context): JSONObject =
         publicJwk(deviceKeyPair(context).public as ECPublicKey)
+
+    fun verifyDocumentLease(access: S14RemoteDocumentAccess): Boolean {
+        return try {
+            val parts = access.offlineLease.split('.')
+            if (parts.size != 3) return false
+            val header = JSONObject(String(decodeBase64Url(parts[0]), Charsets.UTF_8))
+            if (header.optString("alg") != "ES256" || header.optString("typ") != "JWT") return false
+            val claims = JSONObject(String(decodeBase64Url(parts[1]), Charsets.UTF_8))
+            val now = System.currentTimeMillis() / 1000L
+            if (claims.optString("iss") != "s14-access-control" ||
+                claims.optString("aud") != "s14-android" ||
+                claims.optString("typ") != "document_lease" ||
+                claims.optString("org") != access.organizationId ||
+                claims.optString("uid") != access.userId ||
+                claims.optString("did") != access.deviceId ||
+                claims.optString("doc") != access.serverDocumentId ||
+                claims.optString("gid") != access.grantId ||
+                !claims.optString("sha256").equals(access.ciphertextSha256, ignoreCase = true) ||
+                claims.optLong("exp") != access.leaseExpiresAt ||
+                claims.optLong("iat") > now + 300L ||
+                claims.optLong("exp") <= now ||
+                claims.optLong("exp") - claims.optLong("iat") > 72L * 60L * 60L
+            ) return false
+            val params = AlgorithmParameters.getInstance("EC").apply {
+                init(ECGenParameterSpec("secp256r1"))
+            }.getParameterSpec(java.security.spec.ECParameterSpec::class.java)
+            val publicKey = KeyFactory.getInstance("EC").generatePublic(
+                ECPublicKeySpec(
+                    java.security.spec.ECPoint(
+                        BigInteger(1, decodeBase64Url(JWT_PUBLIC_X)),
+                        BigInteger(1, decodeBase64Url(JWT_PUBLIC_Y))
+                    ),
+                    params
+                )
+            )
+            val signature = decodeBase64Url(parts[2])
+            if (signature.size != 64) return false
+            val verifier = java.security.Signature.getInstance("SHA256withECDSA")
+            verifier.initVerify(publicKey)
+            verifier.update((parts[0] + "." + parts[1]).toByteArray(Charsets.UTF_8))
+            verifier.verify(rawSignatureToDer(signature))
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun rawSignatureToDer(raw: ByteArray): ByteArray {
+        require(raw.size == 64)
+        fun integer(value: ByteArray): ByteArray {
+            var first = 0
+            while (first < value.size - 1 && value[first] == 0.toByte()) first++
+            val core = value.copyOfRange(first, value.size)
+            val normalized = if ((core[0].toInt() and 0x80) != 0) byteArrayOf(0) + core else core
+            return byteArrayOf(0x02, normalized.size.toByte()) + normalized
+        }
+        val body = integer(raw.copyOfRange(0, 32)) + integer(raw.copyOfRange(32, 64))
+        return byteArrayOf(0x30, body.size.toByte()) + body
+    }
+
+    fun remoteAccessFromJson(
+        organizationId: String,
+        userId: String,
+        deviceId: String,
+        document: JSONObject
+    ): S14RemoteDocumentAccess = S14RemoteDocumentAccess(
+        organizationId = organizationId,
+        userId = userId,
+        deviceId = deviceId,
+        serverDocumentId = document.getString("documentId"),
+        grantId = document.getJSONObject("envelope").optString("grantId", document.optString("grantId")),
+        ciphertextSha256 = document.getString("ciphertextSha256"),
+        offlineLease = document.getString("offlineGrant"),
+        leaseExpiresAt = document.getLong("offlineGrantExpiresAt")
+    )
+
 
     fun encryptForDevices(
         context: Context,

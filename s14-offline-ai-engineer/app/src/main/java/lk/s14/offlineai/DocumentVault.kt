@@ -477,6 +477,7 @@ val ranked = mutableListOf<Pair<Int, SearchHit>>()
             val index = runCatching {
                 JSONObject(String(decryptBytes(file), Charsets.UTF_8))
             }.getOrNull() ?: continue
+            if (!isIndexAccessible(index)) continue
             val documentId = index.optString("id")
             if (documentId.isBlank()) continue
             val documentName = index.optString("name", "S14 document")
