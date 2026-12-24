@@ -11,7 +11,8 @@ on:
 
 concurrency:
   group: s14-offline-android-debug-${{ github.ref }}
-  cancel-in-progress: true
+  # Keep the active build running when later commits are pushed.
+  cancel-in-progress: false
 
 permissions:
   contents: read
