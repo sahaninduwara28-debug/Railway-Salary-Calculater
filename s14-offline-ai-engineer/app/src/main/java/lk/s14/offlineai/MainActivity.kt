@@ -66,10 +66,14 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         DocumentVault.purgeTemporaryViews(this)
-        val hasAccounts = runCatching { UserAccountStore.hasAccounts(this) }.getOrDefault(false)
-        if (hasAccounts) showAccountLogin()
-        else if (AppLock.isConfigured(this)) showPinVerification()
-        else showPinSetup()
+        val accountResult = runCatching { UserAccountStore.all(applicationContext) }
+        accountResult.onSuccess { accounts ->
+            if (accounts.isNotEmpty()) showAccountLogin()
+            else if (AppLock.isConfigured(this)) showPinVerification()
+            else showPinSetup()
+        }.onFailure { error ->
+            showAccountStorageError(error)
+        }
     }
 
     override fun onUserLeaveHint() {
@@ -716,21 +720,35 @@ class MainActivity : FragmentActivity() {
             .show()
     }
 
+    private fun showAccountStorageError(error: Throwable) {
+        AlertDialog.Builder(this)
+            .setTitle("S14 User Account Error")
+            .setMessage(
+                "ආරක්ෂිත User Account ගොනුව කියවිය නොහැක. Manuals හෝ encrypted records මකා නැහැ. " +
+                    "App data clear කිරීම හෝ app uninstall කිරීම නොකරන්න.\n\n" +
+                    (error.message ?: "Unknown account storage error")
+            )
+            .setPositiveButton("නැවත උත්සාහ කරන්න") { _, _ ->
+                runCatching { UserAccountStore.all(applicationContext) }
+                    .onSuccess { accounts ->
+                        if (accounts.isEmpty()) {
+                            if (AppLock.isConfigured(this)) showPinVerification() else showPinSetup()
+                        } else {
+                            showAccountLogin()
+                        }
+                    }
+                    .onFailure { showAccountStorageError(it) }
+            }
+            .setNegativeButton("පිටවන්න") { _, _ -> finish() }
+            .setCancelable(false)
+            .show()
+    }
+
     private fun showAccountLogin() {
         val accounts = try {
             UserAccountStore.all(applicationContext)
         } catch (error: Exception) {
-            AlertDialog.Builder(this)
-                .setTitle("S14 User Account Error")
-                .setMessage(
-                    "ආරක්ෂිත User Account ගොනුව කියවිය නොහැක. Manuals හෝ encrypted records මකා නැහැ. " +
-                        "App data clear කිරීම හෝ app uninstall කිරීම නොකරන්න.\\n\\n" +
-                        (error.message ?: "Unknown account storage error")
-                )
-                .setPositiveButton("නැවත උත්සාහ කරන්න") { _, _ -> showAccountLogin() }
-                .setNegativeButton("පිටවන්න") { _, _ -> finish() }
-                .setCancelable(false)
-                .show()
+            showAccountStorageError(error)
             return
         }
 
