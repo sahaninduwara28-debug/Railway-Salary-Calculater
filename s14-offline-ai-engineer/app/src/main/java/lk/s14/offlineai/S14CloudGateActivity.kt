@@ -116,20 +116,25 @@ class S14CloudGateActivity : Activity() {
                     showError("Bootstrap secret එක සහ PIN දෙක පරීක්ෂා කරන්න. PIN එක අංක 6ක් හෝ වැඩි විය යුතුයි.")
                     return@setPositiveButton
                 }
-                runSecure {
-                    val identity = S14CloudApi.bootstrap(
-                        applicationContext,
-                        secret,
-                        org,
-                        user,
-                        display,
-                        deviceLabel()
-                    )
-                    saveLocalAccount(identity, firstPin)
-                    identity
-                }
+                val pinForWorker = firstPin.copyOf()
                 firstPin.fill('\u0000')
                 secondPin.fill('\u0000')
+                runSecure {
+                    try {
+                        val identity = S14CloudApi.bootstrap(
+                            applicationContext,
+                            secret,
+                            org,
+                            user,
+                            display,
+                            deviceLabel()
+                        )
+                        saveLocalAccount(identity, pinForWorker)
+                        identity
+                    } finally {
+                        pinForWorker.fill('\u0000')
+                    }
+                }
             }
             .setNegativeButton("අවලංගු කරන්න") { _, _ -> routeStartup() }
             .setCancelable(false)
