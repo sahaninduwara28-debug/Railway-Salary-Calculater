@@ -75,7 +75,10 @@ class S14CloudGateActivity : Activity() {
             .setCancelable(false)
 
         if (initialized) {
-            builder.setPositiveButton("Invitation code එකෙන් සම්බන්ධ වන්න") { _, _ ->
+            builder.setPositiveButton("මගේ Master Admin phone එක නැවත සම්බන්ධ කරන්න") { _, _ ->
+                showMasterAdminRecovery()
+            }
+            builder.setNeutralButton("Invitation code එකෙන් සම්බන්ධ වන්න") { _, _ ->
                 showInvitationSetup()
             }
         } else {
@@ -141,6 +144,40 @@ class S14CloudGateActivity : Activity() {
                 }
             }
             .setNegativeButton("අවලංගු කරන්න") { _, _ -> routeStartup() }
+            .setCancelable(false)
+            .show()
+    }
+
+    private fun showMasterAdminRecovery() {
+        val form = formPanel()
+        val username = field("ඔබ මුලින් භාවිතා කළ Master Admin username", "")
+        form.addView(username)
+
+        AlertDialog.Builder(this)
+            .setTitle("Existing Master Admin Device Recovery")
+            .setMessage(
+                "මෙය අලුත් Invitation එකක් නොවේ. මෙම phone එකේ දැනටමත් තිබෙන S14 signing සහ encryption private keys දෙකම Server එකේ ලියාපදිංචි Master Admin device එකට ගැළපුණොත් පමණක් login එක නැවත සකස් කරයි. PIN එක හා private keys කිසිවක් Cloud වෙත යවන්නේ නැහැ."
+            )
+            .setView(ScrollView(this).apply { addView(form) })
+            .setPositiveButton("මේ phone එක verify කරන්න") { _, _ ->
+                val user = username.text.toString().trim().lowercase()
+                if (user.length !in 3..32) {
+                    showError("මුලින් භාවිතා කළ Master Admin username එක නිවැරදිව ඇතුළත් කරන්න.")
+                    return@setPositiveButton
+                }
+                runSecure {
+                    val identity = S14CloudApi.recoverExistingMasterAdmin(
+                        applicationContext,
+                        user
+                    )
+                    require(identity.role == "master_admin") {
+                        "මෙම device එක Master Admin account එකකට අයත් නොවේ."
+                    }
+                    identity
+                }
+            }
+            .setNeutralButton("ආපසු") { _, _ -> routeStartup() }
+            .setNegativeButton("පිටවන්න") { _, _ -> finish() }
             .setCancelable(false)
             .show()
     }
