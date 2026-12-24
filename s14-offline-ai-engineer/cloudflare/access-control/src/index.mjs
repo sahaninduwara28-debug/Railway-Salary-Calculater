@@ -286,36 +286,59 @@ async function rebindMasterAdminDevice(req,env) {
     return error("Active Master Admin account not found",404,"MASTER_ADMIN_NOT_FOUND");
   }
 
-  const deviceId=uuid(),challengeId=uuid(),nonce=token(),t=now(),expiresAt=t+300;
+  const deviceId=uuid(),challengeId=uuid(),claimId=uuid(),nonce=token(),t=now(),expiresAt=t+300;
   const thumb=await thumbprint(b.publicJwk);
   const label=typeof b.deviceLabel==="string" && b.deviceLabel.trim()
     ? b.deviceLabel.trim().slice(0,80)
     : "S14 Master Admin device";
 
+  let results;
   try {
-    await env.DB.batch([
+    results=await env.DB.batch([
+      env.DB.prepare(
+        "UPDATE bootstrap_state SET recovery_claim_id=? " +
+        "WHERE singleton=1 AND org_id=? AND recovery_claim_id IS NULL AND recovery_used_at IS NULL"
+      ).bind(claimId,owner.org_id),
       env.DB.prepare(
         "UPDATE devices SET status='REVOKED',token_version=token_version+1 " +
-        "WHERE user_id=? AND org_id=? AND status IN('APPROVED','PENDING')"
-      ).bind(owner.user_id,owner.org_id),
+        "WHERE user_id=? AND org_id=? AND status IN('APPROVED','PENDING') " +
+        "AND EXISTS(SELECT 1 FROM bootstrap_state WHERE singleton=1 AND org_id=? AND recovery_claim_id=? AND recovery_used_at IS NULL)"
+      ).bind(owner.user_id,owner.org_id,owner.org_id,claimId),
       env.DB.prepare(
         "INSERT INTO devices(id,org_id,user_id,label,platform,public_jwk,encryption_public_jwk,key_thumbprint,status,token_version,created_at,approved_at,last_seen_at) " +
-        "VALUES(?,?,?,?,?,?,?,?,'APPROVED',1,?,?,?)"
+        "SELECT ?,?,?,?,?,?,?,?,'APPROVED',1,?,?,? " +
+        "WHERE EXISTS(SELECT 1 FROM bootstrap_state WHERE singleton=1 AND org_id=? AND recovery_claim_id=? AND recovery_used_at IS NULL)"
       ).bind(
         deviceId,owner.org_id,owner.user_id,label,"android",
-        JSON.stringify(b.publicJwk),JSON.stringify(b.encryptionPublicJwk),thumb,t,t,t
+        JSON.stringify(b.publicJwk),JSON.stringify(b.encryptionPublicJwk),thumb,t,t,t,
+        owner.org_id,claimId
       ),
-      env.DB.prepare("DELETE FROM challenges WHERE expires_at<?").bind(t),
       env.DB.prepare(
-        "INSERT INTO challenges(id,device_id,nonce,expires_at,created_at) VALUES(?,?,?,?,?)"
-      ).bind(challengeId,deviceId,nonce,expiresAt,t)
+        "INSERT INTO challenges(id,device_id,nonce,expires_at,created_at) " +
+        "SELECT ?,?,?,?,? WHERE EXISTS(SELECT 1 FROM devices WHERE id=? AND status='APPROVED') " +
+        "AND EXISTS(SELECT 1 FROM bootstrap_state WHERE singleton=1 AND org_id=? AND recovery_claim_id=? AND recovery_used_at IS NULL)"
+      ).bind(challengeId,deviceId,nonce,expiresAt,t,deviceId,owner.org_id,claimId),
+      env.DB.prepare(
+        "UPDATE bootstrap_state SET recovery_used_at=?,recovery_claim_id=NULL " +
+        "WHERE singleton=1 AND org_id=? AND recovery_claim_id=? AND recovery_used_at IS NULL " +
+        "AND EXISTS(SELECT 1 FROM devices WHERE id=? AND status='APPROVED') " +
+        "AND EXISTS(SELECT 1 FROM challenges WHERE id=? AND device_id=?)"
+      ).bind(t,owner.org_id,claimId,deviceId,challengeId,deviceId)
     ]);
   } catch {
     return error("Master Admin device could not be re-registered",409,"MASTER_DEVICE_REBIND_FAILED");
   }
 
+  if(results?.[0]?.meta?.changes!==1 ||
+     results?.[2]?.meta?.changes!==1 ||
+     results?.[3]?.meta?.changes!==1 ||
+     results?.[4]?.meta?.changes!==1) {
+    return error("Master Admin recovery code has already been used or recovery could not be completed",409,"MASTER_RECOVERY_ALREADY_USED");
+  }
+
   await audit(env.DB,owner.org_id,owner.user_id,"MASTER_ADMIN_DEVICE_REBOUND","device",deviceId,{
     previousDevicesRevoked:true,
+    oneTimeRecoveryConsumed:true,
     keyThumbprint:thumb
   });
   return reply({
@@ -325,7 +348,8 @@ async function rebindMasterAdminDevice(req,env) {
     challengeId,
     challenge:nonce,
     expiresAt,
-    previousMasterAdminDevicesRevoked:true
+    previousMasterAdminDevicesRevoked:true,
+    oneTimeRecoveryConsumed:true
   },201);
 }
 
@@ -656,6 +680,7 @@ async function handle(req,env) {
   const url=new URL(req.url),path=url.pathname.replace(/\/+$/,"")||"/";
   if(req.method==="GET"&&path==="/health") {
     const r=await env.DB.prepare("SELECT 1 ok").first();
+    const bootstrapState=await env.DB.prepare("SELECT COUNT(*) n FROM bootstrap_state WHERE singleton=1").first();
     const jwtKeyMatchesPublic=await jwtSigningKeyMatchesPublic(env);
     return reply({
       ok:r?.ok===1,
@@ -664,7 +689,8 @@ async function handle(req,env) {
       storageConfigured:isSupabaseStorageConfigured(env),
       jwtSigningConfigured:typeof env.JWT_PRIVATE_KEY_PKCS8_B64==="string" && env.JWT_PRIVATE_KEY_PKCS8_B64.length>40,
       jwtKeyMatchesPublic,
-      bootstrapConfigured:typeof env.BOOTSTRAP_SECRET==="string" && env.BOOTSTRAP_SECRET.length>=32
+      bootstrapConfigured:typeof env.BOOTSTRAP_SECRET==="string" && env.BOOTSTRAP_SECRET.length>=32,
+      masterAdminInitialized:Number(bootstrapState?.n||0)>0
     });
   }
   if(req.method==="GET"&&path==="/v1/bootstrap/status") {
