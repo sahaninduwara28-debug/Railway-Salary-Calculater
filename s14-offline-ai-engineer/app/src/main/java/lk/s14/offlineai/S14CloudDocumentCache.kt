@@ -128,6 +128,22 @@ object S14CloudDocumentCache {
     }
 
     @Synchronized
+    fun isLocalDocumentAllowed(context: Context, localDocumentId: String): Boolean {
+        val all = read(context)
+        val keys = all.keys()
+        while (keys.hasNext()) {
+            val serverId = keys.next()
+            val item = all.optJSONObject(serverId) ?: continue
+            if (item.optString("localDocumentId") == localDocumentId) {
+                if (isValidLease(item)) return true
+                removeAndDelete(context, all, listOf(serverId))
+                return false
+            }
+        }
+        return true
+    }
+
+    @Synchronized
     fun remove(context: Context, serverDocumentId: String): Boolean {
         val all = read(context)
         val item = all.optJSONObject(serverDocumentId) ?: return false
