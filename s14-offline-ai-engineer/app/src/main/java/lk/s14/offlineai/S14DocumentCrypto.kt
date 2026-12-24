@@ -77,8 +77,8 @@ object S14DocumentCrypto {
     private const val HKDF_SALT_BYTES = 32
     private const val P256_COORDINATE_BYTES = 32
     private const val HKDF_INFO_PREFIX = "S14-DOC-KEY-V1"
-    private const val JWT_PUBLIC_X = "AaGrqpYX1zzVG8W8ZJbb0F7f3egDaOn0BB9exSg4dG0"
-    private const val JWT_PUBLIC_Y = "_e4ZjlcrEPuG4o7w5rjeomu4i4zh0kOXwhae61DCQlM"
+    private const val JWT_PUBLIC_X = "dn1YuaBPA8n-R_GKMZjHLoIqD-xMeDo3mw0ATbo87ys"
+    private const val JWT_PUBLIC_Y = "1zw3-RvNy86YyzBDSj95aniC0sTvbeQjriU2JUygjiw"
     private val random = SecureRandom()
 
     fun deviceEncryptionPublicJwk(context: Context): JSONObject =
