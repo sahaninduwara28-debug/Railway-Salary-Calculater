@@ -1,3 +1,5 @@
+import { deleteEncryptedObject, downloadEncryptedObject, isSupabaseStorageConfigured, uploadEncryptedObject } from "./supabase-storage.mjs";
+
 const PUB = { kty:"EC", crv:"P-256", x:"6d_2tjJ4z7PxtEQ7D4m_hHcMKCJefAFaXZXTvv2YE-0", y:"wjveiX1gbtuSE5X0C-dhLoTfmzjg6bAbSyeV6XQZ3CA", ext:true, key_ops:["verify"] };
 const ACCESS_TTL = 900, SESSION_TTL = 2592000, OFFLINE_TTL = 259200, INVITE_TTL = 172800, CLOCK_SKEW = 300;
 let privateKeyPromise;
@@ -268,7 +270,7 @@ async function documentAdmin(req,env,a,path) {
     return reply({ok:true,documents:result.results||[]});
   }
   if(path==="/v1/admin/documents" && req.method==="POST") {
-    if(!env.DOCS) return error("Private document storage is not configured yet",503,"DOCUMENT_STORAGE_NOT_CONFIGURED");
+    if(!isSupabaseStorageConfigured(env)) return error("Private document storage is not configured yet",503,"DOCUMENT_STORAGE_NOT_CONFIGURED");
     const b=await bodyJson(req,128*1024);
     const name=typeof b.name==="string"?b.name.trim():"";
     const description=typeof b.description==="string"?b.description.trim():"";
@@ -322,7 +324,7 @@ async function documentAdmin(req,env,a,path) {
   }
   let match=path.match(/^\/v1\/admin\/documents\/([0-9a-f-]{36})\/ciphertext$/i);
   if(match && req.method==="PUT") {
-    if(!env.DOCS) return error("Private document storage is not configured yet",503,"DOCUMENT_STORAGE_NOT_CONFIGURED");
+    if(!isSupabaseStorageConfigured(env)) return error("Private document storage is not configured yet",503,"DOCUMENT_STORAGE_NOT_CONFIGURED");
     const id=match[1];
     const doc=await env.DB.prepare(
       "SELECT id,org_id,storage_key,ciphertext_size,ciphertext_sha256,status FROM documents WHERE id=? AND org_id=?"
@@ -334,15 +336,15 @@ async function documentAdmin(req,env,a,path) {
     if(bytes.length!==Number(doc.ciphertext_size) || bytes.length>MAX_DOCUMENT_CIPHERTEXT) return error("Encrypted file size does not match manifest",400,"DOCUMENT_SIZE_MISMATCH");
     const hash=Array.from(await sha(bytes)).map(x=>x.toString(16).padStart(2,"0")).join("");
     if(hash!==doc.ciphertext_sha256) return error("Encrypted file integrity check failed",400,"DOCUMENT_HASH_MISMATCH");
-    await env.DOCS.put(doc.storage_key,bytes,{
-      httpMetadata:{contentType:"application/octet-stream",cacheControl:"private, no-store"},
-      customMetadata:{documentId:id,orgId:a.orgId,sha256:hash,format:"S14-AES256GCM-V1"}
-    });
-    const t=now();
-    await env.DB.prepare("UPDATE documents SET status='PUBLISHED',published_at=? WHERE id=? AND status='UPLOADING'").bind(t,id).run();
-    await docAudit(env.DB,a.orgId,id,null,a.id,"DOCUMENT_PUBLISHED",{ciphertextSize:bytes.length,sha256:hash});
-    bytes.fill(0);
-    return reply({ok:true,documentId:id,status:"PUBLISHED"});
+    try {
+      await uploadEncryptedObject(env,doc.storage_key,bytes);
+      const t=now();
+      await env.DB.prepare("UPDATE documents SET status='PUBLISHED',published_at=? WHERE id=? AND status='UPLOADING'").bind(t,id).run();
+      await docAudit(env.DB,a.orgId,id,null,a.id,"DOCUMENT_PUBLISHED",{ciphertextSize:bytes.length,sha256:hash});
+      return reply({ok:true,documentId:id,status:"PUBLISHED"});
+    } finally {
+      bytes.fill(0);
+    }
   }
   match=path.match(/^\/v1\/admin\/documents\/([0-9a-f-]{36})\/revoke$/i);
   if(match && req.method==="POST") {
@@ -371,11 +373,11 @@ async function documentAdmin(req,env,a,path) {
   }
   match=path.match(/^\/v1\/admin\/documents\/([0-9a-f-]{36})\/delete$/i);
   if(match && req.method==="POST") {
-    if(!env.DOCS) return error("Private document storage is not configured yet",503,"DOCUMENT_STORAGE_NOT_CONFIGURED");
+    if(!isSupabaseStorageConfigured(env)) return error("Private document storage is not configured yet",503,"DOCUMENT_STORAGE_NOT_CONFIGURED");
     const id=match[1];
     const doc=await env.DB.prepare("SELECT storage_key FROM documents WHERE id=? AND org_id=?").bind(id,a.orgId).first();
     if(!doc) return error("Document not found",404,"DOCUMENT_NOT_FOUND");
-    await env.DOCS.delete(doc.storage_key);
+    await deleteEncryptedObject(env,doc.storage_key);
     const t=now();
     await env.DB.batch([
       env.DB.prepare("UPDATE documents SET status='DELETED',revoked_at=? WHERE id=? AND org_id=?").bind(t,id,a.orgId),
@@ -410,14 +412,19 @@ async function userDocumentRoute(req,env,a,path) {
     return reply({ok:true,documents});
   }
   if(req.method==="GET" && idMatch) {
-    if(!env.DOCS) return error("Private document storage is not configured yet",503,"DOCUMENT_STORAGE_NOT_CONFIGURED");
+    if(!isSupabaseStorageConfigured(env)) return error("Private document storage is not configured yet",503,"DOCUMENT_STORAGE_NOT_CONFIGURED");
     const id=idMatch[1];
     const doc=await env.DB.prepare(
       "SELECT d.id,d.storage_key,d.ciphertext_size,d.ciphertext_sha256,d.status,g.id AS grant_id FROM documents d JOIN document_device_grants g ON g.document_id=d.id WHERE d.id=? AND d.org_id=? AND g.user_id=? AND g.device_id=? AND g.status='ACTIVE' AND d.status='PUBLISHED' LIMIT 1"
     ).bind(id,a.orgId,a.id,a.deviceId).first();
     if(!doc) return error("Document is not assigned to this account/device",403,"DOCUMENT_ACCESS_DENIED");
-    const object=await env.DOCS.get(doc.storage_key);
+    const object=await downloadEncryptedObject(env,doc.storage_key);
     if(!object) return error("Encrypted document object is missing",404,"DOCUMENT_OBJECT_NOT_FOUND");
+    const storedLength=Number(object.headers.get("Content-Length")||0);
+    if(storedLength && storedLength!==Number(doc.ciphertext_size)) {
+      await object.body?.cancel().catch(()=>{});
+      return error("Encrypted document size does not match its manifest",502,"DOCUMENT_STORAGE_SIZE_MISMATCH");
+    }
     return new Response(object.body,{
       status:200,
       headers:{
