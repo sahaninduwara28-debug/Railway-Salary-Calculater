@@ -193,137 +193,151 @@ class MainActivity : FragmentActivity() {
 
     private fun buildMainScreen() {
         val isSupervisor = currentAccount?.isSupervisor == true
-        window.statusBarColor = Color.rgb(244, 247, 251)
-        window.navigationBarColor = Color.rgb(244, 247, 251)
-        window.decorView.systemUiVisibility = android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or
+        window.statusBarColor = page
+        window.navigationBarColor = page
+        window.decorView.systemUiVisibility =
+            android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or
             android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+
+        fun newPage(): LinearLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(8), 0, dp(16))
+        }
+
+        lateinit var selectTab: (String) -> Unit
+        val pages = linkedMapOf(
+            "home" to newPage(),
+            "manuals" to newPage(),
+            "diagnosis" to newPage(),
+            "maintenance" to newPage(),
+            "cloud" to newPage(),
+            "settings" to newPage()
+        )
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(18), dp(18), dp(28))
+            setPadding(dp(18), dp(16), dp(18), dp(12))
             setBackgroundColor(page)
-        }
-        // Android 15 enforces edge-to-edge for apps targeting API 35.
-        // Apply system-bar insets so the heading never sits underneath the status bar.
-        root.setOnApplyWindowInsetsListener { view, insets ->
-            view.setPadding(
-                dp(18),
-                dp(18) + insets.systemWindowInsetTop,
-                dp(18),
-                dp(28) + insets.systemWindowInsetBottom
-            )
-            insets
         }
 
         val header = card().apply {
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(dp(20), dp(22), dp(20), dp(20))
+            setPadding(dp(20), dp(20), dp(20), dp(18))
         }
         header.addView(label("SRI LANKA RAILWAYS  •  S14", 12, blue, true).apply {
             gravity = Gravity.CENTER
             letterSpacing = 0.08f
         })
-        header.addView(gap(8))
-        header.addView(label("S14 AI Maintenance Engineer", 23, ink, true).apply {
+        header.addView(gap(7))
+        header.addView(label("S14 AI Maintenance Engineer", 22, ink, true).apply {
             gravity = Gravity.CENTER
             maxLines = 2
             textAlignment = TextView.TEXT_ALIGNMENT_CENTER
-            breakStrategy = android.text.Layout.BREAK_STRATEGY_SIMPLE
         })
-        header.addView(gap(6))
-        header.addView(label("Offline maintenance knowledge", 14, muted).apply {
+        header.addView(gap(5))
+        header.addView(label("Offline maintenance knowledge", 13, muted).apply {
             gravity = Gravity.CENTER
         })
         root.addView(header, fullWidth())
 
         currentAccount?.let { account ->
-            root.addView(gap(10))
-            val accountCard = card()
+            root.addView(gap(8))
+            val accountCard = card().apply {
+                setPadding(dp(14), dp(10), dp(14), dp(10))
+            }
             accountCard.addView(label(
-                "SIGNED IN  •  ${account.username}  •  ${account.roleLabel.uppercase()}",
-                12, blue, true
+                "SIGNED IN  •  " + account.username + "  •  " + account.roleLabel.uppercase(),
+                11, blue, true
             ))
             root.addView(accountCard, fullWidth())
         }
 
-        root.addView(gap(14))
+        root.addView(gap(8))
         val statusCard = card().apply {
             setBackground(rounded(Color.rgb(231, 244, 236), 14))
-            setPadding(dp(14), dp(12), dp(14), dp(12))
+            setPadding(dp(14), dp(10), dp(14), dp(10))
         }
-        statusView = label("●  OFFLINE  •  Local document vault ready", 13,
+        statusView = label("●  LOCAL VAULT READY  •  OFFLINE CAPABLE", 12,
             Color.rgb(31, 105, 68), true)
         statusCard.addView(statusView)
         root.addView(statusCard, fullWidth())
+        root.addView(gap(6))
 
-        root.addView(gap(14))
+        val homePage = pages.getValue("home")
+        val manualsPage = pages.getValue("manuals")
+        val diagnosisPage = pages.getValue("diagnosis")
+        val maintenancePage = pages.getValue("maintenance")
+        val cloudPage = pages.getValue("cloud")
+        val settingsPage = pages.getValue("settings")
+
+        // HOME: only a short overview and clear shortcuts.
+        val homeCard = card()
+        homeCard.addView(sectionHeading("S14 Dashboard", "QUICK ACCESS"))
+        homeCard.addView(gap(8))
+        homeCard.addView(label(
+            "වැඩ කොටස අනුව පහළ tabs භාවිතා කරන්න. සියලුම tools එකම තිරයක පිරී නොපෙනෙන ලෙස කොටස් කර ඇත.",
+            14, muted
+        ))
+        homeCard.addView(gap(12))
+        homeCard.addView(toolRow("📘 Manuals", { selectTab("manuals") },
+            "🔎 Diagnosis", { selectTab("diagnosis") }))
+        homeCard.addView(toolRow("🛠 Maintenance", { selectTab("maintenance") },
+            "☁ Cloud", { selectTab("cloud") }))
+        homeCard.addView(toolRow("⚙ Settings", { selectTab("settings") },
+            "About S14", { showAboutUs() }))
+        homePage.addView(homeCard, fullWidth())
+
+        // MANUALS: import, browse and remove approved PDF manuals.
         val manualsCard = card()
         manualsCard.addView(sectionHeading("Your S14 manuals", "PDF LIBRARY"))
         manualsCard.addView(gap(8))
         documentsView = label("No manuals imported yet.", 14, muted)
         documentsView.setLineSpacing(dp(4).toFloat(), 1f)
         manualsCard.addView(documentsView, fullWidth())
-        manualsCard.addView(gap(14))
+        manualsCard.addView(gap(12))
         importButton = actionButton(
-            if (isSupervisor) "＋  Import S14 PDF manuals" else "Manual import — Supervisorට පමණයි"
+            if (isSupervisor) "＋  Import S14 PDF manuals"
+            else "Manual import — Supervisorට පමණයි"
         )
         importButton.isEnabled = isSupervisor
         importButton.setOnClickListener { openPdfPicker() }
         manualsCard.addView(importButton, fullWidth())
-        root.addView(manualsCard, fullWidth())
+        manualsPage.addView(manualsCard, fullWidth())
 
-        root.addView(gap(14))
-        val toolsCard = card()
-        toolsCard.addView(sectionHeading("නඩත්තු මෙවලම්", "LOCAL TOOLS"))
-        toolsCard.addView(gap(8))
-        toolsCard.addView(toolRow("Fault Code ලැයිස්තුව", { browseFaultCodes() },
+        manualsPage.addView(gap(12))
+        val manualTools = card()
+        manualTools.addView(sectionHeading("Manual controls", "PDF TOOLS"))
+        manualTools.addView(gap(8))
+        manualTools.addView(toolRow("Manual පිටු බලන්න", { openManualPicker() },
+            "Manual ඉවත් කරන්න", {
+                if (isSupervisor) removeManualPicker()
+                else resultsViewOrToast("Manual ඉවත් කිරීමට Supervisor අවසරය අවශ්‍යයි.")
+            }))
+        manualsPage.addView(manualTools, fullWidth())
+
+        // DIAGNOSIS: fault codes, guided diagnosis, AI model and evidence search.
+        val diagnosisTools = card()
+        diagnosisTools.addView(sectionHeading("දෝෂ විශ්ලේෂණ මෙවලම්", "DIAGNOSIS"))
+        diagnosisTools.addView(gap(8))
+        diagnosisTools.addView(toolRow("Fault Code ලැයිස්තුව", { browseFaultCodes() },
             "Guided Diagnosis", { startGuidedDiagnosis() }))
-        if (isSupervisor) {
-            toolsCard.addView(toolRow("Manual පිටු බලන්න", { openManualPicker() },
-                "Manual ඉවත් කරන්න", { removeManualPicker() }))
-            toolsCard.addView(toolRow("PDF Report", { exportMaintenancePdf() },
-                "Encrypted Backup", { showBackupMenu() }))
-        } else {
-            toolsCard.addView(toolRow("Manual පිටු බලන්න", { openManualPicker() },
-                "Maintenance History", { showMaintenanceHistory() }))
-        }
-        toolsCard.addView(toolRow("Maintenance සටහන්", { showMaintenanceMenu() },
-            "Dictionary", { showDictionary() }))
-        toolsCard.addView(toolRow("Maintenance Workspace", { openMaintenanceWorkspace() },
-            "Knowledge Links", { openMaintenanceWorkspace(openKnowledge = true) }))
-        toolsCard.addView(toolRow("Voice Input (offline)", { startOfflineVoiceInput() },
-            "Manual search", { queryInput.requestFocus() }))
-        toolsCard.addView(toolRow("PIN වෙනස් කරන්න", { changeAppPin() },
-            "Privacy විස්තර", { showPrivacyNotes() }))
-        if (isSupervisor) {
-            toolsCard.addView(toolRow("Sinhala OCR Model import", { openSinhalaOcrPicker() },
-                "OCR තත්ත්වය", { showSinhalaOcrStatus() }))
-            toolsCard.addView(toolRow("Cloud users / devices", { manageCloudAccess() },
-                "Invite S14 user", { showCreateAccountDialog() }))
-            toolsCard.addView(toolRow("Share encrypted manual", { shareManualToDevices() },
-                "Cloud documents", { manageCloudDocuments() }))
-            toolsCard.addView(toolRow("Biometric login", { toggleBiometricLogin() },
-                "Local accounts", { manageUserAccounts() }))
-        } else {
-            toolsCard.addView(toolRow("OCR තත්ත්වය", { showSinhalaOcrStatus() },
-                "Biometric login", { toggleBiometricLogin() }))
-            toolsCard.addView(toolRow("Sync assigned manuals", { syncAssignedDocuments() },
-                "Cloud access status", { showCloudAccessStatus() }))
-        }
-        toolsCard.addView(toolRow("About S14", { showAboutUs() },
-            "Switch account", { switchAccount() }))
-        root.addView(toolsCard, fullWidth())
+        diagnosisTools.addView(toolRow("Voice Input (offline)", { startOfflineVoiceInput() },
+            "Manual search", {
+                selectTab("diagnosis")
+                queryInput.requestFocus()
+            }))
+        diagnosisPage.addView(diagnosisTools, fullWidth())
 
-        root.addView(gap(14))
         val modelCard = card()
         modelCard.addView(sectionHeading("Offline AI model", "GGUF MODEL"))
         modelCard.addView(gap(8))
         modelStatusView = label("AI model එක තවම import කරලා නැහැ.", 13, muted)
         modelStatusView.setLineSpacing(dp(3).toFloat(), 1f)
         modelCard.addView(modelStatusView, fullWidth())
-        modelCard.addView(gap(12))
+        modelCard.addView(gap(10))
         modelButton = actionButton(
-            if (isSupervisor) "＋  Import GGUF AI model" else "GGUF import — Supervisorට පමණයි"
+            if (isSupervisor) "＋  Import GGUF AI model"
+            else "GGUF import — Supervisorට පමණයි"
         )
         modelButton.isEnabled = isSupervisor
         modelButton.setOnClickListener { openModelPicker() }
@@ -337,9 +351,9 @@ class MainActivity : FragmentActivity() {
             "Qwen3-1.7B Q4_K_M වැනි GGUF file එක phone එකට වෙනම download කරලා මෙතැනින් import කරන්න. Model එක GitHub හෝ APK එකට ඇතුළත් කරන්නේ නැහැ.",
             12, muted
         ))
-        root.addView(modelCard, fullWidth())
+        diagnosisPage.addView(gap(12))
+        diagnosisPage.addView(modelCard, fullWidth())
 
-        root.addView(gap(14))
         val searchCard = card()
         searchCard.addView(sectionHeading("S14 දෝෂය විශ්ලේෂණය කරන්න", "MANUAL SEARCH"))
         searchCard.addView(gap(6))
@@ -347,7 +361,8 @@ class MainActivity : FragmentActivity() {
             "දෝෂ ලක්ෂණය හෝ Alarm code එක සිංහලෙන් හෝ English වලින් ලියන්න.",
             13, muted
         ))
-        root.addView(searchCard, fullWidth())
+        diagnosisPage.addView(gap(12))
+        diagnosisPage.addView(searchCard, fullWidth())
 
         val searchPanel = card()
         queryInput = EditText(this).apply {
@@ -367,13 +382,12 @@ class MainActivity : FragmentActivity() {
             background = rounded(Color.WHITE, 12, Color.rgb(204, 215, 228), dp(1))
         }
         searchPanel.addView(queryInput, fullWidth())
-        searchPanel.addView(gap(12))
+        searchPanel.addView(gap(10))
         searchButton = actionButton("සිංහලෙන් විශ්ලේෂණය කරන්න")
         searchButton.setOnClickListener { searchLocalKnowledge() }
         searchPanel.addView(searchButton, fullWidth())
-        root.addView(searchPanel, fullWidth())
+        diagnosisPage.addView(searchPanel, fullWidth())
 
-        root.addView(gap(14))
         val resultsCard = card()
         resultsCard.addView(sectionHeading("දෝෂ විශ්ලේෂණය", "MANUAL EVIDENCE"))
         resultsCard.addView(gap(8))
@@ -387,22 +401,80 @@ class MainActivity : FragmentActivity() {
             orientation = LinearLayout.VERTICAL
         }
         resultsCard.addView(diagramPreviewContainer, fullWidth())
-        root.addView(resultsCard, fullWidth())
+        diagnosisPage.addView(gap(12))
+        diagnosisPage.addView(resultsCard, fullWidth())
 
-        root.addView(gap(14))
+        // MAINTENANCE: work records, knowledge tools and reports.
+        val maintenanceTools = card()
+        maintenanceTools.addView(sectionHeading("නඩත්තු සහ දැනුම", "WORKSPACE"))
+        maintenanceTools.addView(gap(8))
+        maintenanceTools.addView(toolRow("Maintenance සටහන්", { showMaintenanceMenu() },
+            "Dictionary", { showDictionary() }))
+        maintenanceTools.addView(toolRow("Maintenance Workspace", { openMaintenanceWorkspace() },
+            "Knowledge Links", { openMaintenanceWorkspace(openKnowledge = true) }))
+        if (isSupervisor) {
+            maintenanceTools.addView(toolRow("PDF Report", { exportMaintenancePdf() },
+                "Encrypted Backup", { showBackupMenu() }))
+        } else {
+            maintenanceTools.addView(toolRow("Maintenance History", { showMaintenanceHistory() },
+                "PDF Report", { exportMaintenancePdf() }))
+        }
+        maintenancePage.addView(maintenanceTools, fullWidth())
+
+        // CLOUD: online account/device management and encrypted manual distribution.
+        val cloudTools = card()
+        cloudTools.addView(sectionHeading("S14 Cloud", "ACCESS CONTROL"))
+        cloudTools.addView(gap(8))
+        if (isSupervisor) {
+            cloudTools.addView(toolRow("Cloud users / devices", { manageCloudAccess() },
+                "Invite S14 user", { showCreateAccountDialog() }))
+            cloudTools.addView(toolRow("Share encrypted manual", { shareManualToDevices() },
+                "Cloud documents", { manageCloudDocuments() }))
+        } else {
+            cloudTools.addView(toolRow("Sync assigned manuals", { syncAssignedDocuments() },
+                "Cloud access status", { showCloudAccessStatus() }))
+        }
+        cloudPage.addView(cloudTools, fullWidth())
+
+        // SETTINGS: security, privacy, OCR and app information.
+        val settingsTools = card()
+        settingsTools.addView(sectionHeading("App Settings", "SECURITY & PREFERENCES"))
+        settingsTools.addView(gap(8))
+        settingsTools.addView(toolRow("PIN වෙනස් කරන්න", { changeAppPin() },
+            "Privacy විස්තර", { showPrivacyNotes() }))
+        if (isSupervisor) {
+            settingsTools.addView(toolRow("Biometric login", { toggleBiometricLogin() },
+                "Local accounts", { manageUserAccounts() }))
+            settingsTools.addView(toolRow("Sinhala OCR Model import", { openSinhalaOcrPicker() },
+                "OCR තත්ත්වය", { showSinhalaOcrStatus() }))
+        } else {
+            settingsTools.addView(toolRow("Biometric login", { toggleBiometricLogin() },
+                "OCR තත්ත්වය", { showSinhalaOcrStatus() }))
+        }
+        settingsTools.addView(toolRow("About S14", { showAboutUs() },
+            "Switch account", { switchAccount() }))
+        settingsPage.addView(settingsTools, fullWidth())
+
         val privacyCard = card().apply {
             setBackground(rounded(Color.rgb(235, 240, 247), 14))
         }
-        privacyCard.addView(label("PRIVATE & OFFLINE", 12, ink, true))
+        privacyCard.addView(label("PRIVATE DOCUMENTS & PRIVACY", 12, ink, true))
         privacyCard.addView(gap(6))
         privacyCard.addView(label(
-            "Imported PDFs and extracted text are encrypted on this phone. " +
-                "No Internet permission is requested. Diagram previews are original PDF pages; " +
-                "local AI reads OCR/text only and does not visually inspect drawing pixels. " +
-                "Always verify wire labels against the original drawing and approved railway procedures.",
+            "Imported PDFs and extracted text are encrypted on this phone. Internet access is used only for Cloud sign-in, device approval and encrypted document sync. Local PDF viewing, OCR, search and AI operate on this phone. Diagram previews are original PDF pages; local AI reads OCR/text only and does not visually inspect drawing pixels. Always verify wire labels against the original drawing and approved railway procedures.",
             12, muted
         ))
-        root.addView(privacyCard, fullWidth())
+        settingsPage.addView(gap(12))
+        settingsPage.addView(privacyCard, fullWidth())
+
+        val pageHost = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            pages.forEach { (_, pageView) ->
+                pageView.visibility = android.view.View.GONE
+                addView(pageView, fullWidth())
+            }
+        }
+        root.addView(pageHost, fullWidth())
 
         val scroll = ScrollView(this).apply {
             isFillViewport = true
@@ -412,7 +484,69 @@ class MainActivity : FragmentActivity() {
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT
             ))
         }
-        setContentView(scroll)
+
+        val navBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(6), dp(6), dp(6), dp(6))
+            background = glassSurface(20)
+            elevation = dp(8).toFloat()
+        }
+        val navCaptions = linkedMapOf(
+            "home" to "⌂\\nHome",
+            "manuals" to "▤\\nManuals",
+            "diagnosis" to "⌕\\nDiagnose",
+            "maintenance" to "⚒\\nMaintain",
+            "cloud" to "☁\\nCloud",
+            "settings" to "⚙\\nSettings"
+        )
+        val navViews = linkedMapOf<String, TextView>()
+        selectTab = { selected ->
+            pages.forEach { (key, pageView) ->
+                pageView.visibility = if (key == selected) android.view.View.VISIBLE else android.view.View.GONE
+            }
+            navViews.forEach { (key, item) ->
+                val active = key == selected
+                item.setTextColor(if (active) blue else muted)
+                item.typeface = Typeface.create(Typeface.DEFAULT, if (active) Typeface.BOLD else Typeface.NORMAL)
+                item.background = if (active) rounded(Color.rgb(224, 236, 249), 14)
+                    else android.graphics.drawable.ColorDrawable(Color.TRANSPARENT)
+            }
+            scroll.smoothScrollTo(0, 0)
+        }
+        navCaptions.forEach { (key, caption) ->
+            val item = TextView(this).apply {
+                text = caption
+                textSize = 10f
+                gravity = Gravity.CENTER
+                includeFontPadding = false
+                setPadding(dp(2), dp(8), dp(2), dp(8))
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { selectTab(key) }
+            }
+            navViews[key] = item
+            navBar.addView(item, LinearLayout.LayoutParams(0, dp(58), 1f))
+        }
+
+        val screen = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(page)
+            addView(scroll, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
+            ))
+            addView(navBar, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                setMargins(dp(10), dp(4), dp(10), dp(8))
+            })
+            setOnApplyWindowInsetsListener { view, insets ->
+                view.setPadding(0, insets.systemWindowInsetTop, 0, insets.systemWindowInsetBottom)
+                insets
+            }
+        }
+        setContentView(screen)
+        selectTab("home")
         refreshDocuments()
         refreshModelStatus()
     }
