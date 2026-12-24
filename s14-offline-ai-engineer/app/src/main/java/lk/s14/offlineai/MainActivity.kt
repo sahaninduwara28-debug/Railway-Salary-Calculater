@@ -114,11 +114,35 @@ class MainActivity : FragmentActivity() {
             val online = runCatching {
                 S14CloudApi.authenticate(applicationContext, identity)
             }
-            val authorized = online.getOrNull() ?: identity.takeIf { S14CloudApi.canUseOffline(it) }
+            val failure = online.exceptionOrNull()
+            // A server-side 4xx denial (for example a revoked device) must never
+            // be bypassed by an older offline lease. Network/5xx failures may use
+            // the still-valid, signed 72-hour offline lease.
+            val explicitServerDenial = failure is S14ApiException &&
+                failure.httpStatus in 400..499 && failure.httpStatus != 429
+            val authorized = online.getOrNull() ?: identity.takeIf {
+                !explicitServerDenial && S14CloudApi.canUseOffline(it)
+            }
+            if (online.isSuccess) {
+                val assigned = runCatching {
+                    S14CloudApi.listUserDocuments(applicationContext, online.getOrThrow())
+                }.getOrNull()
+                if (assigned != null) {
+                    S14CloudDocumentCache.pruneAgainstServer(
+                        applicationContext,
+                        online.getOrThrow(),
+                        assigned.optJSONArray("documents") ?: org.json.JSONArray()
+                    )
+                } else {
+                    S14CloudDocumentCache.pruneExpired(applicationContext)
+                }
+            } else {
+                S14CloudDocumentCache.pruneExpired(applicationContext)
+            }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 if (authorized == null) {
-                    val message = online.exceptionOrNull()?.message
+                    val message = failure?.message
                         ?: "Cloud access lease එක කල් ඉකුත් වී ඇත. නැවත අන්තර්ජාලය හරහා sign in වන්න."
                     resultsViewOrToast("S14 Cloud authorization අසාර්ථකයි: $message")
                     showAccountLogin()
@@ -139,7 +163,7 @@ class MainActivity : FragmentActivity() {
                     .firstOrNull { it.username.equals(account.username, true) }
                 buildMainScreen()
                 if (online.isFailure) {
-                    statusView.text = "●  OFFLINE  •  signed lease active"
+                    statusView.text = "●  OFFLINE  •  signed 72-hour lease active"
                 }
             }
         }
