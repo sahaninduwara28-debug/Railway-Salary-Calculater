@@ -16,8 +16,8 @@ android {
         applicationId = "lk.s14.offlineai.beta"
         minSdk = 26
         targetSdk = 35
-        versionCode = 6
-        versionName = "0.7.5-beta5"
+        versionCode = 7
+        versionName = "0.7.6-beta6"
         ndk { abiFilters += listOf("arm64-v8a") }
         externalNativeBuild {
             cmake { cppFlags += listOf("-std=c++17", "-O3") }
@@ -65,6 +65,7 @@ dependencies {
     implementation("androidx.biometric:biometric:1.1.0")
     // QR generation/decoding is fully local; no camera or network permission required.
     implementation("com.google.zxing:core:3.5.3")
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
 
     testImplementation("junit:junit:4.13.2")
 }

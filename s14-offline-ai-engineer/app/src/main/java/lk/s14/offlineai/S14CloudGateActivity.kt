@@ -3,11 +3,15 @@ package lk.s14.offlineai
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
+import android.content.ClipboardManager
 import android.os.Build
 import android.os.Bundle
 import android.text.InputType
 import android.view.Gravity
 import android.widget.EditText
+import android.widget.Button
+import android.widget.Toast
+import com.google.zxing.integration.android.IntentIntegrator
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -20,6 +24,8 @@ import java.util.concurrent.Executors
 class S14CloudGateActivity : Activity() {
     private val executor = Executors.newSingleThreadExecutor()
     private var busy = false
+    private var invitationUsernameInput: EditText? = null
+    private var invitationActivationInput: EditText? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -179,10 +185,42 @@ class S14CloudGateActivity : Activity() {
         val form = formPanel()
         val username = field("Username supplied by Admin", "")
         val activation = field("Invitation activation code", "", password = true)
-        listOf(username, activation).forEach(form::addView)
+        invitationUsernameInput = username
+        invitationActivationInput = activation
+
+        val scanButton = Button(this).apply {
+            text = "📷  Scan invitation QR"
+            isAllCaps = false
+            setOnClickListener { startInvitationQrScan() }
+        }
+        val pasteButton = Button(this).apply {
+            text = "Paste activation code"
+            isAllCaps = false
+            setOnClickListener {
+                val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+                val pasted = clipboard.primaryClip?.takeIf { it.itemCount > 0 }
+                    ?.getItemAt(0)?.coerceToText(this@S14CloudGateActivity)?.toString()?.trim()
+                if (pasted.isNullOrBlank()) {
+                    Toast.makeText(this@S14CloudGateActivity, "Clipboard එකේ code එකක් නැහැ.", Toast.LENGTH_SHORT).show()
+                } else {
+                    val invitation = S14InvitationPayload.decode(pasted)
+                    if (invitation != null) {
+                        username.setText(invitation.username)
+                        activation.setText(invitation.activationToken)
+                    } else {
+                        activation.setText(pasted)
+                    }
+                    Toast.makeText(this@S14CloudGateActivity, "Activation code paste කළා.", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+        form.addView(username)
+        form.addView(scanButton)
+        form.addView(activation)
+        form.addView(pasteButton)
         AlertDialog.Builder(this)
             .setTitle("Join S14 organization")
-            .setMessage("Admin/Supervisor විසින් ඔබගේ username එකට නිකුත් කළ invitation code එක ඇතුළත් කරන්න. Device approval ලැබෙන තුරු Dashboard එක විවෘත නොවේ.")
+            .setMessage("Admin/Supervisor විසින් ලබාදුන් QR code එක scan කරන්න, activation code එක paste කරන්න, නැතිනම් අතින් ඇතුළත් කරන්න. Device approval ලැබෙන තුරු Dashboard එක විවෘත නොවේ.")
             .setView(ScrollView(this).apply { addView(form) })
             .setPositiveButton("Request device approval") { _, _ ->
                 val user = username.text.toString().trim().lowercase()
@@ -194,6 +232,33 @@ class S14CloudGateActivity : Activity() {
             .setNegativeButton("අවලංගු කරන්න") { _, _ -> routeStartup() }
             .setCancelable(false)
             .show()
+    }
+
+    private fun startInvitationQrScan() {
+        runCatching {
+            IntentIntegrator(this)
+                .setDesiredBarcodeFormats(IntentIntegrator.QR_CODE)
+                .setPrompt("S14 invitation QR code එක scan කරන්න")
+                .setBeepEnabled(false)
+                .setOrientationLocked(false)
+                .initiateScan()
+        }.onFailure {
+            showError("QR scanner එක ආරම්භ කළ නොහැක: ${it.message ?: "unknown error"}")
+        }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        val scan = IntentIntegrator.parseActivityResult(requestCode, resultCode, data) ?: return
+        val contents = scan.contents ?: return
+        val invitation = S14InvitationPayload.decode(contents)
+        if (invitation == null) {
+            showError("මෙය වලංගු S14 invitation QR code එකක් නොවේ.")
+            return
+        }
+        invitationUsernameInput?.setText(invitation.username)
+        invitationActivationInput?.setText(invitation.activationToken)
+        Toast.makeText(this, "QR එක කියවා ගත්තා. දැන් Request device approval ඔබන්න.", Toast.LENGTH_LONG).show()
     }
 
     private fun showPendingApproval(identity: S14CloudIdentity) {

@@ -15,6 +15,13 @@ import android.text.InputType
 import java.time.LocalDate
 import java.util.UUID
 import android.content.Intent
+import android.content.ClipboardManager
+import android.content.ClipData
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.EncodeHintType
+import com.google.zxing.qrcode.QRCodeWriter
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
+import android.widget.Toast
 import android.content.res.ColorStateList
 import android.database.Cursor
 import android.graphics.Bitmap
@@ -1809,16 +1816,7 @@ class MainActivity : FragmentActivity() {
                             val invitation = response.optJSONObject("invitation")
                             val token = invitation?.optString("activationToken").orEmpty()
                             val expiry = invitation?.optLong("expiresAt") ?: 0L
-                            AlertDialog.Builder(this)
-                                .setTitle("Invitation සාර්ථකයි")
-                                .setMessage(
-                                    "Username: $user\nRole: $roleCode\n\nActivation code:\n$token\n\n" +
-                                        "Expires: " + java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault())
-                                            .format(java.util.Date(expiry * 1000L)) +
-                                        "\n\nමෙම code එක අදාළ සේවකයාට පමණක් ආරක්ෂිත ක්‍රමයකින් ලබාදෙන්න. GitHub හෝ public group එකකට දාන්න එපා."
-                                )
-                                .setPositiveButton("හරි", null)
-                                .show()
+                            showInvitationResult(user, roleCode, token, expiry)
                         }.onFailure {
                             resultsViewOrToast("Invitation create අසාර්ථකයි: " + (it.message ?: "unknown error"))
                         }
@@ -1827,6 +1825,122 @@ class MainActivity : FragmentActivity() {
             }
             .setNegativeButton("අවලංගු කරන්න", null)
             .show()
+    }
+
+    private fun showInvitationResult(username: String, role: String, token: String, expiresAt: Long) {
+        if (token.isBlank()) {
+            resultsViewOrToast("Invitation එක සෑදුණත් activation code එක ලබාගත නොහැක.")
+            return
+        }
+        val qrPayload = runCatching {
+            S14InvitationPayload.encode(username, token)
+        }.getOrElse {
+            resultsViewOrToast("Invitation QR එක සෑදිය නොහැක: ${it.message}")
+            return
+        }
+        val expiryText = if (expiresAt > 0L) {
+            java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault())
+                .format(java.util.Date(expiresAt * 1000L))
+        } else {
+            "Server expiry"
+        }
+
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(8), dp(18), dp(8))
+        }
+        panel.addView(label("Username: $username", 14, ink, true))
+        panel.addView(label("Role: $role", 13, muted))
+        panel.addView(label("Expires: $expiryText", 13, muted))
+        panel.addView(gap(8))
+
+        val qrBitmap = createInvitationQrBitmap(qrPayload)
+        val qrImage = ImageView(this).apply {
+            setImageBitmap(qrBitmap)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = "S14 one-time invitation QR code"
+            setBackgroundColor(Color.WHITE)
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+        }
+        panel.addView(qrImage, LinearLayout.LayoutParams(dp(232), dp(232)).apply {
+            gravity = Gravity.CENTER
+            topMargin = dp(4)
+            bottomMargin = dp(8)
+        })
+        panel.addView(label("Activation code", 12, muted, true))
+        val codeText = TextView(this).apply {
+            text = token
+            textSize = 13f
+            setTextColor(ink)
+            setTextIsSelectable(true)
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            background = rounded(Color.WHITE, 12, Color.rgb(204, 215, 228), dp(1))
+        }
+        panel.addView(codeText, fullWidth())
+        panel.addView(gap(8))
+
+        val copyButton = actionButton("Copy activation code").apply {
+            setOnClickListener {
+                val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+                clipboard.setPrimaryClip(ClipData.newPlainText("S14 one-time activation code", token))
+                Toast.makeText(this@MainActivity, "Activation code copy කළා.", Toast.LENGTH_SHORT).show()
+            }
+        }
+        panel.addView(copyButton, fullWidth())
+        panel.addView(gap(6))
+
+        val shareButton = actionButton("Share invitation").apply {
+            setOnClickListener {
+                val shareText = buildString {
+                    appendLine("S14 Secure Invitation")
+                    appendLine("Username: $username")
+                    appendLine("Role: $role")
+                    appendLine("Activation code: $token")
+                    appendLine("Expires: $expiryText")
+                    append("මෙම code එක අදාළ සේවකයාට පමණක් දෙන්න. එක් වරක් පමණක් භාවිත කළ හැකි අතර expiry පසු වලංගු නොවේ.")
+                }
+                val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_SUBJECT, "S14 Secure Invitation")
+                    putExtra(Intent.EXTRA_TEXT, shareText)
+                }
+                runCatching {
+                    startActivity(Intent.createChooser(sendIntent, "S14 invitation share කරන්න"))
+                }.onFailure {
+                    resultsViewOrToast("Share menu එක විවෘත කළ නොහැක.")
+                }
+            }
+        }
+        panel.addView(shareButton, fullWidth())
+        panel.addView(gap(8))
+        panel.addView(label(
+            "QR scan, Copy activation code හෝ Share invitation භාවිත කරන්න. මේ code එක අදාළ සේවකයාට පමණක් ලබාදෙන්න; public group වලට share කරන්න එපා.",
+            12, muted
+        ))
+
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Invitation සාර්ථකයි")
+            .setView(ScrollView(this).apply { addView(panel) })
+            .setPositiveButton("හරි", null)
+            .create()
+        dialog.setOnDismissListener { qrBitmap.recycle() }
+        dialog.show()
+    }
+
+    private fun createInvitationQrBitmap(payload: String): Bitmap {
+        val size = dp(240).coerceAtLeast(480)
+        val hints = mapOf(
+            EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M,
+            EncodeHintType.MARGIN to 2
+        )
+        val matrix = QRCodeWriter().encode(payload, BarcodeFormat.QR_CODE, size, size, hints)
+        val pixels = IntArray(size * size)
+        for (y in 0 until size) {
+            for (x in 0 until size) {
+                pixels[y * size + x] = if (matrix[x, y]) Color.BLACK else Color.WHITE
+            }
+        }
+        return Bitmap.createBitmap(pixels, size, size, Bitmap.Config.ARGB_8888)
     }
 
     private fun changeAppPin() {
