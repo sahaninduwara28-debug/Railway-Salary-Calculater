@@ -134,6 +134,22 @@ jobs:
           S14_KEY_PASSWORD: ${{ secrets.S14_KEY_PASSWORD }}
         run: gradle --no-daemon :app:assembleRelease
 
+      - name: Verify stable Beta APK signing certificate
+        if: ${{ steps.signing.outputs.available == 'true' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release.apk"
+          APKSIGNER="$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools" -type f -name apksigner 2>/dev/null | sort -V | tail -n 1)"
+          test -n "$APKSIGNER"
+          "$APKSIGNER" verify --verbose --print-certs "$APK" | tee /tmp/s14-release-signature.txt
+          EXPECTED="64c8c446a31e83df85631d178941dcf32796a8c62a909627e8c71774d8b424df"
+          if ! grep -qi "$EXPECTED" /tmp/s14-release-signature.txt; then
+            echo "Stable Beta APK certificate does not match the permanent S14 signing key."
+            exit 1
+          fi
+          echo "Stable release APK certificate matches the permanent S14 signing key."
+
       - name: Verify signed Beta APK has minimal cloud network permissions
         if: ${{ steps.signing.outputs.available == 'true' }}
         shell: bash
@@ -159,7 +175,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: ${{ steps.signing.outputs.available == 'true' }}
         with:
-          name: S14-Offline-AI-Beta-Release-APK
+          name: S14-Offline-AI-Stable-Release-APK
           path: s14-offline-ai-engineer/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 7
