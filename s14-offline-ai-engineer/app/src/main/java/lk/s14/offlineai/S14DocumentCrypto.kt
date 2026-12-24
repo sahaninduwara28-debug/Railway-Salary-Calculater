@@ -77,8 +77,8 @@ object S14DocumentCrypto {
     private const val HKDF_SALT_BYTES = 32
     private const val P256_COORDINATE_BYTES = 32
     private const val HKDF_INFO_PREFIX = "S14-DOC-KEY-V1"
-    private const val JWT_PUBLIC_X = "6d_2tjJ4z7PxtEQ7D4m_hHcMKCJefAFaXZXTvv2YE-"
-    private const val JWT_PUBLIC_Y = "wjveiX1gbtuSE5X0C-dhLoTfmzjg6bAbSyeV6XQZ3CA"
+    private const val JWT_PUBLIC_X = "AaGrqpYX1zzVG8W8ZJbb0F7f3egDaOn0BB9exSg4dG0"
+    private const val JWT_PUBLIC_Y = "_e4ZjlcrEPuG4o7w5rjeomu4i4zh0kOXwhae61DCQlM"
     private val random = SecureRandom()
 
     fun deviceEncryptionPublicJwk(context: Context): JSONObject =
@@ -152,7 +152,7 @@ object S14DocumentCrypto {
         userId = userId,
         deviceId = deviceId,
         serverDocumentId = document.getString("documentId"),
-        grantId = document.getJSONObject("envelope").optString("grantId", document.optString("grantId")),
+        grantId = document.getString("grantId"),
         ciphertextSha256 = document.getString("ciphertextSha256"),
         offlineLease = document.getString("offlineGrant"),
         leaseExpiresAt = document.getLong("offlineGrantExpiresAt")
@@ -176,7 +176,7 @@ object S14DocumentCrypto {
         require(organizationId.isNotBlank() && documentId.matches(Regex("[A-Fa-f0-9-]{20,40}"))) {
             "Invalid organization or document identifier."
         }
-        require(recipients.isNotEmpty() && recipients.size <= 100) { "Select between 1 and 100 approved devices." }
+        require(recipients.isNotEmpty() && recipients.size <= 80) { "Select between 1 and 100 approved devices." }
         require(recipients.map { it.deviceId }.distinct().size == recipients.size) {
             "A recipient device was selected more than once."
         }
