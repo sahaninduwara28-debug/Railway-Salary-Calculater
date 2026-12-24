@@ -318,11 +318,14 @@ class MainActivity : FragmentActivity() {
         val manualTools = card()
         manualTools.addView(sectionHeading("Manual controls", "PDF TOOLS"))
         manualTools.addView(gap(8))
-        manualTools.addView(toolRow("Manual පිටු බලන්න", { openManualPicker() },
-            "Manual ඉවත් කරන්න", {
-                if (isSupervisor) removeManualPicker()
-                else resultsViewOrToast("Manual ඉවත් කිරීමට Supervisor අවසරය අවශ්‍යයි.")
-            }))
+        if (isSupervisor) {
+            manualTools.addView(toolRow("Manual පිටු බලන්න", { openManualPicker() },
+                "Manual ඉවත් කරන්න", { removeManualPicker() }))
+        } else {
+            manualTools.addView(actionButton("Manual පිටු බලන්න").apply {
+                setOnClickListener { openManualPicker() }
+            }, fullWidth())
+        }
         manualsPage.addView(manualTools, fullWidth())
 
         // DIAGNOSIS: fault codes, guided diagnosis, AI model and evidence search.
@@ -337,32 +340,6 @@ class MainActivity : FragmentActivity() {
                 queryInput.requestFocus()
             }))
         diagnosisPage.addView(diagnosisTools, fullWidth())
-
-        val modelCard = card()
-        modelCard.addView(sectionHeading("Offline AI model", "GGUF MODEL"))
-        modelCard.addView(gap(8))
-        modelStatusView = label("AI model එක තවම import කරලා නැහැ.", 13, muted)
-        modelStatusView.setLineSpacing(dp(3).toFloat(), 1f)
-        modelCard.addView(modelStatusView, fullWidth())
-        modelCard.addView(gap(10))
-        modelButton = actionButton(
-            if (isSupervisor) "＋  Import GGUF AI model"
-            else "GGUF import — Supervisorට පමණයි"
-        )
-        modelButton.isEnabled = isSupervisor
-        modelButton.setOnClickListener { openModelPicker() }
-        modelCard.addView(modelButton, fullWidth())
-        modelCard.addView(gap(8))
-        modelLoadButton = actionButton("AI model එක Load කරන්න")
-        modelLoadButton.setOnClickListener { loadLocalAiModel() }
-        modelCard.addView(modelLoadButton, fullWidth())
-        modelCard.addView(gap(8))
-        modelCard.addView(label(
-            "Qwen3-1.7B Q4_K_M වැනි GGUF file එක phone එකට වෙනම download කරලා මෙතැනින් import කරන්න. Model එක GitHub හෝ APK එකට ඇතුළත් කරන්නේ නැහැ.",
-            12, muted
-        ))
-        diagnosisPage.addView(gap(12))
-        diagnosisPage.addView(modelCard, fullWidth())
 
         val searchCard = card()
         searchCard.addView(sectionHeading("S14 දෝෂය විශ්ලේෂණය කරන්න", "MANUAL SEARCH"))
@@ -413,6 +390,33 @@ class MainActivity : FragmentActivity() {
         resultsCard.addView(diagramPreviewContainer, fullWidth())
         diagnosisPage.addView(gap(12))
         diagnosisPage.addView(resultsCard, fullWidth())
+
+
+        val modelCard = card()
+        modelCard.addView(sectionHeading("Offline AI model", "GGUF MODEL"))
+        modelCard.addView(gap(8))
+        modelStatusView = label("AI model එක තවම import කරලා නැහැ.", 13, muted)
+        modelStatusView.setLineSpacing(dp(3).toFloat(), 1f)
+        modelCard.addView(modelStatusView, fullWidth())
+        modelCard.addView(gap(10))
+        modelButton = actionButton(
+            if (isSupervisor) "＋  Import GGUF AI model"
+            else "GGUF import — Supervisorට පමණයි"
+        )
+        modelButton.isEnabled = isSupervisor
+        modelButton.setOnClickListener { openModelPicker() }
+        modelCard.addView(modelButton, fullWidth())
+        modelCard.addView(gap(8))
+        modelLoadButton = actionButton("AI model එක Load කරන්න")
+        modelLoadButton.setOnClickListener { loadLocalAiModel() }
+        modelCard.addView(modelLoadButton, fullWidth())
+        modelCard.addView(gap(8))
+        modelCard.addView(label(
+            "Qwen3-1.7B Q4_K_M වැනි GGUF file එක phone එකට වෙනම download කරලා මෙතැනින් import කරන්න. Model එක GitHub හෝ APK එකට ඇතුළත් කරන්නේ නැහැ.",
+            12, muted
+        ))
+        diagnosisPage.addView(gap(12))
+        diagnosisPage.addView(modelCard, fullWidth())
 
         // MAINTENANCE: work records, knowledge tools and reports.
         val maintenanceTools = card()
