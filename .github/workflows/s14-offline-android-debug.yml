@@ -90,7 +90,7 @@ jobs:
       - name: Build debug APK
         run: gradle --no-daemon :app:assembleDebug
 
-      - name: Verify APK has no runtime network permissions
+      - name: Verify APK has minimal cloud network permissions
         shell: bash
         run: |
           APK="app/build/outputs/apk/debug/app-debug.apk"
@@ -100,15 +100,19 @@ jobs:
             exit 1
           fi
           "$AAPT" dump permissions "$APK" | tee /tmp/s14-apk-permissions.txt
-          if grep -E "android.permission.(INTERNET|ACCESS_NETWORK_STATE)" /tmp/s14-apk-permissions.txt; then
-            echo "The APK requests a runtime network permission; offline privacy check failed."
+          if ! grep -q "android.permission.INTERNET" /tmp/s14-apk-permissions.txt; then
+            echo "INTERNET is required for authenticated S14 cloud workflows."
+            exit 1
+          fi
+          if grep -q "android.permission.ACCESS_NETWORK_STATE" /tmp/s14-apk-permissions.txt; then
+            echo "ACCESS_NETWORK_STATE must remain absent."
             exit 1
           fi
           if unzip -l "$APK" | grep -E "\\.gguf$"; then
             echo "A GGUF model must not be bundled in the APK."
             exit 1
           fi
-          echo "Merged APK manifest has no INTERNET or ACCESS_NETWORK_STATE permission."
+          echo "Merged APK manifest includes INTERNET for authenticated cloud workflows; ACCESS_NETWORK_STATE remains absent."
 
       - name: Verify APK output
         run: |
@@ -130,7 +134,7 @@ jobs:
           S14_KEY_PASSWORD: ${{ secrets.S14_KEY_PASSWORD }}
         run: gradle --no-daemon :app:assembleRelease
 
-      - name: Verify signed Beta APK is fully offline
+      - name: Verify signed Beta APK has minimal cloud network permissions
         if: ${{ steps.signing.outputs.available == 'true' }}
         shell: bash
         run: |
@@ -138,15 +142,19 @@ jobs:
           AAPT="$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools" -type f -name aapt 2>/dev/null | sort -V | tail -n 1)"
           test -n "$AAPT"
           "$AAPT" dump permissions "$APK" | tee /tmp/s14-beta-permissions.txt
-          if grep -E "android.permission.(INTERNET|ACCESS_NETWORK_STATE)" /tmp/s14-beta-permissions.txt; then
-            echo "The signed Beta APK requests a runtime network permission."
+          if ! grep -q "android.permission.INTERNET" /tmp/s14-beta-permissions.txt; then
+            echo "INTERNET is required for authenticated S14 cloud workflows."
+            exit 1
+          fi
+          if grep -q "android.permission.ACCESS_NETWORK_STATE" /tmp/s14-beta-permissions.txt; then
+            echo "ACCESS_NETWORK_STATE must remain absent."
             exit 1
           fi
           if unzip -l "$APK" | grep -E "\\.gguf$"; then
             echo "A GGUF model must not be bundled in the Beta APK."
             exit 1
           fi
-          echo "Signed Beta APK has no runtime network permission."
+          echo "Signed Beta APK includes INTERNET only for authenticated cloud workflows; ACCESS_NETWORK_STATE remains absent."
 
       - uses: actions/upload-artifact@v7
         if: ${{ steps.signing.outputs.available == 'true' }}
