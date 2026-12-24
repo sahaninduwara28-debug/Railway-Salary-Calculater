@@ -25,10 +25,16 @@ data class LocalUserAccount(
     internal val hashB64: String,
     val biometricEnabled: Boolean
 ) {
-    val isSupervisor: Boolean get() = role == ROLE_SUPERVISOR
-    val roleLabel: String get() = if (isSupervisor) "Supervisor" else "Technician"
+    val isMasterAdmin: Boolean get() = role == ROLE_MASTER_ADMIN
+    val isSupervisor: Boolean get() = role == ROLE_SUPERVISOR || isMasterAdmin
+    val roleLabel: String get() = when (role) {
+        ROLE_MASTER_ADMIN -> "Master Admin"
+        ROLE_SUPERVISOR -> "Supervisor"
+        else -> "Technician"
+    }
 
     companion object {
+        const val ROLE_MASTER_ADMIN = "MASTER_ADMIN"
         const val ROLE_SUPERVISOR = "SUPERVISOR"
         const val ROLE_TECHNICIAN = "TECHNICIAN"
     }
@@ -81,7 +87,8 @@ object UserAccountStore {
                         biometricEnabled = item.optBoolean("biometricEnabled", false)
                     )
                     require(account.username.length in 3..32)
-                    require(account.role == LocalUserAccount.ROLE_SUPERVISOR ||
+                    require(account.role == LocalUserAccount.ROLE_MASTER_ADMIN ||
+                        account.role == LocalUserAccount.ROLE_SUPERVISOR ||
                         account.role == LocalUserAccount.ROLE_TECHNICIAN)
                     require(Base64.decode(account.saltB64, Base64.NO_WRAP).size == 16)
                     require(Base64.decode(account.hashB64, Base64.NO_WRAP).size == 32)
@@ -135,7 +142,8 @@ object UserAccountStore {
         try {
             val name = username.trim()
             require(name.length in 3..32) { "Username එක අකුරු 3ත් 32ත් අතර විය යුතුයි." }
-            require(role == LocalUserAccount.ROLE_SUPERVISOR ||
+            require(role == LocalUserAccount.ROLE_MASTER_ADMIN ||
+                role == LocalUserAccount.ROLE_SUPERVISOR ||
                 role == LocalUserAccount.ROLE_TECHNICIAN) { "Invalid user role." }
             require(pin.size >= 6 && pin.all { it.isDigit() }) {
                 "PIN එක අංක 6ක් හෝ ඊට වැඩි විය යුතුයි."
@@ -167,6 +175,20 @@ object UserAccountStore {
         } finally {
             pin.fill('\u0000')
         }
+    }
+
+    @Synchronized
+    fun setServerRole(context: Context, username: String, role: String) {
+        require(role in setOf(
+            LocalUserAccount.ROLE_MASTER_ADMIN,
+            LocalUserAccount.ROLE_SUPERVISOR,
+            LocalUserAccount.ROLE_TECHNICIAN
+        )) { "Invalid server role." }
+        val users = all(context).toMutableList()
+        val index = users.indexOfFirst { it.username.equals(username, ignoreCase = true) }
+        require(index >= 0) { "User account එක හමු වුණේ නැහැ." }
+        users[index] = users[index].copy(role = role)
+        save(context, users)
     }
 
     @Synchronized
