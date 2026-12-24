@@ -121,7 +121,7 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: S14-Offline-AI-Debug-APK
+          name: S14-CI-Debug-APK-Unstable-Signing
           path: s14-offline-ai-engineer/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7
