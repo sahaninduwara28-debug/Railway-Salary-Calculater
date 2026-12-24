@@ -59,6 +59,11 @@ class ManualViewerActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Block ordinary screenshots and screen recording while confidential manuals are visible.
+        window.setFlags(
+            android.view.WindowManager.LayoutParams.FLAG_SECURE,
+            android.view.WindowManager.LayoutParams.FLAG_SECURE
+        )
         documentName = intent.getStringExtra(EXTRA_NAME) ?: documentName
         documentId = intent.getStringExtra(EXTRA_ID).orEmpty()
         username = intent.getStringExtra(EXTRA_USERNAME).orEmpty()

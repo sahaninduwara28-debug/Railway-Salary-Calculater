@@ -3,7 +3,7 @@
 This Worker manages accounts, device approvals, encrypted document manifests, and protected delivery. It must never receive a plaintext S14 PDF or a raw document encryption key.
 
 ## Confidentiality model
-1. The Admin Android app encrypts each PDF locally using a random AES-256-GCM document key (DEK). The encrypted package is the 12-byte IV followed by AES-GCM ciphertext and its 16-byte authentication tag.
+1. The Admin app creates a random UUID before encryption, then encrypts each PDF locally using a random AES-256-GCM document key (DEK). The encrypted package is the 12-byte IV followed by AES-GCM ciphertext and its 16-byte authentication tag. That same UUID is used as the cryptographic context for all recipient envelopes and the server manifest.
 2. For every selected, approved device, the Admin app wraps the DEK for that device's separate P-256 ECDH public key. It uses an ephemeral P-256 key, ECDH, HKDF-SHA256, and AES-256-GCM. Only the encrypted key envelope is sent to this Worker.
 3. D1 stores document metadata, per-device assignments, wrapped-key envelopes, ciphertext hash, and audit events.
 4. R2 is private. The Worker is the only access path. No public R2 URL or user-facing presigned URL is issued.
@@ -28,7 +28,7 @@ Never reuse the signing key for document key agreement. Private keys remain on t
 ## API
 - GET /v1/admin/document-targets
 - GET /v1/admin/documents
-- POST /v1/admin/documents
+- POST /v1/admin/documents (requires the client-generated documentId UUID and one envelope per selected device)
 - PUT /v1/admin/documents/{id}/ciphertext
 - POST /v1/admin/documents/{id}/revoke
 - POST /v1/admin/documents/{id}/devices/{deviceId}/revoke
