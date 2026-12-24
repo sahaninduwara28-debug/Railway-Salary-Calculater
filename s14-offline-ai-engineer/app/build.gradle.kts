@@ -6,7 +6,8 @@ plugins {
 val s14SigningStorePath = System.getenv("S14_KEYSTORE_PATH")
 val s14SigningStorePassword = System.getenv("S14_KEYSTORE_PASSWORD")
 val s14SigningKeyAlias = System.getenv("S14_KEY_ALIAS")
-val s14SigningKeyPassword = System.getenv("S14_KEY_PASSWORD")
+// PKCS12 uses the store password for the private-key entry as well.
+val s14SigningKeyPassword = s14SigningStorePassword
 
 android {
     namespace = "lk.s14.offlineai"
