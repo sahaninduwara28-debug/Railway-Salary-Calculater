@@ -204,7 +204,7 @@ class MainActivity : FragmentActivity() {
             setPadding(0, dp(8), 0, dp(16))
         }
 
-        lateinit var selectTab: (String) -> Unit
+        var selectTab: (String) -> Unit = { }
         val pages = linkedMapOf(
             "home" to newPage(),
             "manuals" to newPage(),
