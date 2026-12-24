@@ -692,6 +692,7 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun refreshDocuments() {
+        runCatching { S14CloudDocumentCache.pruneExpired(applicationContext) }
         val docs = runCatching { DocumentVault.documents(this) }.getOrDefault(emptyList())
         documentsView.text = if (docs.isEmpty()) {
             "No manuals imported yet. Import your approved S14 PDF documents below."
@@ -1773,6 +1774,7 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun openManualPicker() {
+        runCatching { S14CloudDocumentCache.pruneExpired(applicationContext) }
         val docs = DocumentVault.documents(this)
         if (docs.isEmpty()) {
             resultsView.text = "මුලින්ම අනුමත S14 Manual PDF එක import කරන්න."
@@ -2401,6 +2403,7 @@ Braking, traction, high voltage, engine control සහ safety interlock පද�
         searchButton.isEnabled = false
         resultsView.text = "Manual පිටු සොයමින් සිංහල විශ්ලේෂණය සකස් කරමින්..."
         worker.execute {
+            runCatching { S14CloudDocumentCache.pruneExpired(applicationContext) }
             val requestedCodes = Regex("""(?<!\d)\d{6}(?!\d)""")
                 .findAll(query)
                 .map { it.value }
