@@ -88,7 +88,6 @@ jobs:
         env:
           S14_KEYSTORE_PASSWORD: ${{ secrets.S14_KEYSTORE_PASSWORD }}
           S14_KEY_ALIAS: ${{ secrets.S14_KEY_ALIAS }}
-          S14_KEYSTORE_PATH: ${{ env.S14_KEYSTORE_PATH }}
         shell: bash
         run: |
           set -euo pipefail
