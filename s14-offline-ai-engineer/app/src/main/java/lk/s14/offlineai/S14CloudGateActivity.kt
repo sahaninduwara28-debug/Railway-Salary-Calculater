@@ -150,30 +150,31 @@ class S14CloudGateActivity : Activity() {
 
     private fun showMasterAdminRecovery() {
         val form = formPanel()
-        val username = field("ඔබ මුලින් භාවිතා කළ Master Admin username", "")
+        val username = field("ඔබගේ Master Admin username", "")
+        val recoveryCode = field("One-time Master Admin recovery code", "", password = true)
         form.addView(username)
+        form.addView(recoveryCode)
 
         AlertDialog.Builder(this)
-            .setTitle("Existing Master Admin Device Recovery")
+            .setTitle("Master Admin – New Install Recovery")
             .setMessage(
-                "මෙය අලුත් Invitation එකක් නොවේ. මෙම phone එකේ දැනටමත් තිබෙන S14 signing සහ encryption private keys දෙකම Server එකේ ලියාපදිංචි Master Admin device එකට ගැළපුණොත් පමණක් login එක නැවත සකස් කරයි. PIN එක හා private keys කිසිවක් Cloud වෙත යවන්නේ නැහැ."
+                "මෙම phone එකේ App එක නැවත install කර ඇති විට භාවිතා කරන්න. Cloudflare හි සුරැකි one-time recovery code එක පමණක් භාවිතයෙන් දැනට තිබෙන Master Admin account එකට අලුත් device identity එකක් සම්බන්ධ කරයි. පැරණි Master Admin device sessions revoke කරයි. සාමාන්‍ය invitation එකක් නිර්මාණය කරන්නේ නැහැ."
             )
             .setView(ScrollView(this).apply { addView(form) })
-            .setPositiveButton("මේ phone එක verify කරන්න") { _, _ ->
+            .setPositiveButton("මෙම phone එක Register කරන්න") { _, _ ->
                 val user = username.text.toString().trim().lowercase()
-                if (user.length !in 3..32) {
-                    showError("මුලින් භාවිතා කළ Master Admin username එක නිවැරදිව ඇතුළත් කරන්න.")
+                val secret = recoveryCode.text.toString()
+                if (user.length !in 3..32 || secret.length < 32) {
+                    showError("Master Admin username සහ recovery code එක පරීක්ෂා කරන්න.")
                     return@setPositiveButton
                 }
                 runSecure {
-                    val identity = S14CloudApi.recoverExistingMasterAdmin(
+                    S14CloudApi.rebindMasterAdmin(
                         applicationContext,
-                        user
+                        user,
+                        secret,
+                        deviceLabel()
                     )
-                    require(identity.role == "master_admin") {
-                        "මෙම device එක Master Admin account එකකට අයත් නොවේ."
-                    }
-                    identity
                 }
             }
             .setNeutralButton("ආපසු") { _, _ -> routeStartup() }
