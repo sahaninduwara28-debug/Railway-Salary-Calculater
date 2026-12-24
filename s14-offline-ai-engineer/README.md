@@ -5,7 +5,7 @@ Private Android-only project area. S14 remains isolated under `s14-offline-ai-en
 ## Privacy and deployment boundary
 
 - No S14 manuals, fault-code documents, wiring diagrams, scans, OCR output, embeddings or GGUF weights may be committed to GitHub or uploaded to a cloud service.
-- Runtime operation is designed to be offline. The merged APK audit must continue to reject `INTERNET` and `ACCESS_NETWORK_STATE`.
+- Local manuals, PDF viewing, OCR, search, maintenance records and on-device AI run offline. `INTERNET` is used only for Cloudflare authentication/device approval and encrypted document synchronization; `ACCESS_NETWORK_STATE` remains absent.
 - User manuals, search indexes, workspace records, photos and annotations are stored in app-private storage with AES-GCM encryption using Android Keystore keys.
 - Optional voice input uses Android's on-device speech recognizer only. Sinhala speech support depends on the device's installed offline language model.
 - Sinhala OCR is optional and requires the user to import a valid `sin.traineddata` file locally; the language model is not in GitHub or the APK.
