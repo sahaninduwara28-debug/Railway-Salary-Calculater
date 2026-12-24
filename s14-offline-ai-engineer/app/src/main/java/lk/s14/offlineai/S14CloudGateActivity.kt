@@ -151,30 +151,22 @@ class S14CloudGateActivity : Activity() {
     private fun showMasterAdminRecovery() {
         val form = formPanel()
         val username = field("ඔබගේ Master Admin username", "")
-        val recoveryCode = field("One-time Master Admin recovery code", "", password = true)
         form.addView(username)
-        form.addView(recoveryCode)
 
         AlertDialog.Builder(this)
-            .setTitle("Master Admin – New Install Recovery")
+            .setTitle("Master Admin – Existing Device Sign-in")
             .setMessage(
-                "මෙම phone එකේ App එක නැවත install කර ඇති විට භාවිතා කරන්න. Cloudflare හි සුරැකි one-time recovery code එක පමණක් භාවිතයෙන් දැනට තිබෙන Master Admin account එකට අලුත් device identity එකක් සම්බන්ධ කරයි. පැරණි Master Admin device sessions revoke කරයි. සාමාන්‍ය invitation එකක් නිර්මාණය කරන්නේ නැහැ."
+                "ඔබගේ phone එක Cloudflare හි දැනටමත් APPROVED කරලා තියෙනවා. එම phone එකේ තිබෙන Android Keystore private keys දෙකෙන්ම proof එකක් ලබාගෙන sign-in කරනවා. Recovery code එක නැවත අවශ්‍ය නැහැ; අලුත් device එකක් හෝ invitation එකක් සාදන්නේ නැහැ."
             )
             .setView(ScrollView(this).apply { addView(form) })
-            .setPositiveButton("මෙම phone එක Register කරන්න") { _, _ ->
+            .setPositiveButton("මෙම approved phone එකෙන් Sign in වන්න") { _, _ ->
                 val user = username.text.toString().trim().lowercase()
-                val secret = recoveryCode.text.toString()
-                if (user.length !in 3..32 || secret.length < 32) {
-                    showError("Master Admin username සහ recovery code එක පරීක්ෂා කරන්න.")
+                if (user.length !in 3..32) {
+                    showError("Master Admin username එක නිවැරදිව ඇතුළත් කරන්න.")
                     return@setPositiveButton
                 }
                 runSecure {
-                    S14CloudApi.rebindMasterAdmin(
-                        applicationContext,
-                        user,
-                        secret,
-                        deviceLabel()
-                    )
+                    S14CloudApi.recoverExistingMasterAdmin(applicationContext, user)
                 }
             }
             .setNeutralButton("ආපසු") { _, _ -> routeStartup() }
