@@ -1731,12 +1731,13 @@ class MainActivity : FragmentActivity() {
         AlertDialog.Builder(this)
             .setTitle("S14 Local Privacy")
             .setMessage(
-                "• Manual PDF සහ text index Android Keystore AES-GCM මගින් encrypt කරයි.\n" +
-                "• INTERNET සහ ACCESS_NETWORK_STATE permissions APK එකේ ඉවත් කර ඇත.\n" +
-                "• Optional voice input on-device recognition තිබුණොත් පමණයි.\n" +
-                "• User accounts කිහිපයක් ඇති shared phone එකක වෙන වෙනම PIN භාවිතා කරයි; device biometric එක සේවකයා හඳුනා නොගනී.\n" +
+                "• Local Manual PDF සහ text index Android Keystore AES-GCM මගින් encrypt කරයි.\n" +
+                "• INTERNET permission භාවිතා කරන්නේ Cloudflare sign-in, device approval සහ encrypted document sync සඳහා පමණයි. ACCESS_NETWORK_STATE permission එක ඉල්ලන්නේ නැහැ.\n" +
+                "• Local PDF viewing, OCR, search, diagnostics, maintenance records සහ on-device AI offline ක්‍රියාකරයි.\n" +
+                "• Cloud manuals download කරන්නේ ciphertext ලෙසයි; decryption key එක recipient device එකට වෙනම wrap කරයි.\n" +
+                "• Cloud manual copy එකේ signed 72-hour lease එක අවසන් වූ විට හෝ server grant එක ඉවත් කළ විට local encrypted copy එක ඉවත් කරයි.\n" +
                 "• Maintenance backup එකට Manual PDF හෝ GGUF model ඇතුළත් නොවේ.\n" +
-                "• PIN එක වෙනත් අය සමඟ හුවමාරු නොකරන්න; screen recording වල PIN ඇතුළත් නොකරන්න."
+                "• PIN, bootstrap secret හෝ API secret වෙනත් අය සමඟ හුවමාරු නොකරන්න; screen recording වල රහස් ඇතුළත් නොකරන්න."
             )
             .setPositiveButton("හරි", null)
             .show()
