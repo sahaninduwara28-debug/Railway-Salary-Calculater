@@ -1,41 +1,49 @@
-# S14 Online Access Control API
+# S14 Secure Access and Document Distribution
 
-This Worker manages account status, roles, enrolled Android devices, sessions, revocation and signed offline-access leases. It does not store S14 manuals, wiring diagrams, OCR text, maintenance photos or GGUF models.
+This Worker manages accounts, device approvals, encrypted document manifests, and protected delivery. It must never receive a plaintext S14 PDF or a raw document encryption key.
 
-## Security model
-- Each Android phone creates a P-256 signing key in Android Keystore. The private key stays on the phone. MAC address is not an authenticator.
-- Every authenticated online request uses a short-lived ES256 token and a device ECDSA proof bound to method, URL, body hash, timestamp and a single-use nonce.
-- The Worker rechecks organization, user, device, session and token-version state in D1 for each online privileged request.
-- The 72-hour signed offline lease is issued only after successful online authentication of an approved device. Revocation cannot reach a phone that remains offline; lease expiry or reconnection is required.
-- First Master Admin bootstrap is protected by a high-entropy one-time Worker secret and the unique D1 bootstrap_state row. The secret is not in source or APK.
-- User invitations are one-use, time-limited, and a claimed device remains PENDING until approved.
-- Only Master Admin can grant Supervisor role. Supervisors can manage Technician accounts only.
-- User disable, role change and device revocation revoke online sessions and increment token versions.
-- Rate limits and administrative audit events are stored in D1.
-- The API is for native Android clients; it does not return browser dashboards or enable wildcard CORS.
+## Confidentiality model
+1. The Admin Android app encrypts each PDF locally using a random AES-256-GCM document key (DEK). The encrypted package is the 12-byte IV followed by AES-GCM ciphertext and its 16-byte authentication tag.
+2. For every selected, approved device, the Admin app wraps the DEK for that device's separate P-256 ECDH public key. It uses an ephemeral P-256 key, ECDH, HKDF-SHA256, and AES-256-GCM. Only the encrypted key envelope is sent to this Worker.
+3. D1 stores document metadata, per-device assignments, wrapped-key envelopes, ciphertext hash, and audit events.
+4. R2 is private. The Worker is the only access path. No public R2 URL or user-facing presigned URL is issued.
+5. The User app downloads ciphertext only after user, session, device, and assignment checks. It unwraps the DEK locally and verifies SHA-256 before decrypting.
+6. A signed 72-hour document lease permits an already-authorized device to access its cached encrypted copy offline. Revocation is enforced on reconnection; an offline device can continue only until its lease expires.
+7. The local copy must remain in the existing Android Keystore-backed encrypted vault. Plain PDF bytes may exist only in app-private temporary cache while importing/viewing and must be removed immediately afterward.
 
-## Endpoints
-- GET /health
-- GET /v1/bootstrap/status
-- POST /v1/bootstrap/claim
-- POST /v1/invitations/claim
-- POST /v1/auth/challenge
-- POST /v1/auth/session
-- GET /v1/me
-- GET /v1/admin/users
-- GET /v1/admin/devices
-- GET /v1/admin/audit
-- POST /v1/admin/invitations
-- POST /v1/admin/devices/:id/approve
-- POST /v1/admin/devices/:id/revoke
-- POST /v1/admin/users/:id/disable
-- POST /v1/admin/users/:id/role
-- POST /v1/auth/logout
+The R2 object contains ciphertext only. D1 contains access-controlled document titles and assignment metadata; the raw PDF and DEK never reach the server.
 
-## Cloudflare bindings and secrets
-- D1 binding: DB -> s14-access-control
-- Worker secrets: BOOTSTRAP_SECRET and JWT_PRIVATE_KEY_PKCS8_B64
-- Never add secrets to source control, APK resources, logs, or screenshots.
+## Required bindings
+- D1 binding DB -> s14-access-control.
+- Private R2 binding DOCS -> s14-private-documents.
+- Do not enable public access on the R2 bucket.
 
-## Integration status
-This is the server-side foundation. Android still needs Keystore key creation, invitation QR claim, signed request generation, JWT and offline-lease verification, and a fail-closed gate before MainActivity/dashboard. Do not treat an APK as protected until Android integration and device tests are complete.
+## Separate device keys
+Each Android device must have two unrelated P-256 key pairs:
+- ECDSA signing key: signs API request proofs.
+- ECDH key-agreement pair: receives wrapped document keys.
+
+Never reuse the signing key for document key agreement. Private keys remain on the device.
+
+## API
+- GET /v1/admin/document-targets
+- GET /v1/admin/documents
+- POST /v1/admin/documents
+- PUT /v1/admin/documents/{id}/ciphertext
+- POST /v1/admin/documents/{id}/revoke
+- POST /v1/admin/documents/{id}/devices/{deviceId}/revoke
+- POST /v1/admin/documents/{id}/delete
+- GET /v1/documents
+- GET /v1/documents/{id}/ciphertext
+
+Encrypted uploads are limited to 25 MiB. GCM package size is plaintext size plus 28 bytes (12-byte IV + 16-byte tag).
+
+## Required Android work
+The Android app still needs ECDH device-key generation, local PDF encryption before upload, one wrapped DEK per approved device, authenticated ciphertext sync, offline lease verification, ciphertext hash verification, and in-app viewer integration. Do not use real railway manuals in R2 before this integration is built and tested.
+
+## Current blockers
+- R2 is not enabled on the connected Cloudflare account. The Cloudflare API returned error 10042 and requires enabling R2 in the Cloudflare Dashboard.
+- The Worker currently has no BOOTSTRAP_SECRET or JWT_PRIVATE_KEY_PKCS8_B64 secrets configured.
+- The new Android cryptographic flow and the MainActivity authorization gate have not yet been committed or device-tested.
+
+Do not treat the service as production-ready until the private R2 bucket is bound, secrets are provisioned securely, and Android integration passes CI and target-device tests.

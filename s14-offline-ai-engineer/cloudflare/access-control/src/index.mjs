@@ -121,7 +121,7 @@ async function limit(db,key,max,seconds) {
   return Number(r?.hit_count||0)<=max;
 }
 function ip(req) { return req.headers.get("CF-Connecting-IP")||"unknown"; }
-async function authenticate(req,env) {
+async function authenticate(req,env,maxBodyBytes=16384) {
   const auth=req.headers.get("Authorization")||"";
   const m=auth.match(/^Bearer ([A-Za-z0-9._-]+)$/);
   if(!m) return {response:error("Authentication required",401,"AUTH_REQUIRED")};
@@ -140,7 +140,7 @@ async function authenticate(req,env) {
   if(!Number.isSafeInteger(ts) || Math.abs(now()-ts)>CLOCK_SKEW || nonce.length<20 || nonce.length>128 || !/^[A-Za-z0-9_-]+$/.test(nonce))
     return {response:error("Request proof missing or expired",401,"INVALID_PROOF")};
   const b=new Uint8Array(await req.clone().arrayBuffer());
-  if(b.length>16384) return {response:error("Request body too large",413,"BODY_TOO_LARGE")};
+  if(b.length>maxBodyBytes) return {response:error("Request body too large",413,"BODY_TOO_LARGE")};
   const url=new URL(req.url);
   const canonical=["S14-REQ-V1",String(ts),nonce,req.method.toUpperCase(),url.pathname+url.search,b64url(await sha(b))].join("\n");
   let jwk;
@@ -161,8 +161,8 @@ async function bootstrap(req,env) {
   const name=typeof b.organizationName==="string"?b.organizationName.trim():"";
   const username=typeof b.username==="string"?b.username.trim().toLowerCase():"";
   const display=typeof b.displayName==="string"?b.displayName.trim():"";
-  if(name.length<2||name.length>100||!validUser(username)||display.length<2||display.length>100||!validJwk(b.publicJwk))
-    return error("Organization, Admin profile or device key invalid",400,"INVALID_BOOTSTRAP");
+  if(name.length<2||name.length>100||!validUser(username)||display.length<2||display.length>100||!validJwk(b.publicJwk)||!validJwk(b.encryptionPublicJwk))
+    return error("Organization, Admin profile or device signing/encryption key invalid",400,"INVALID_BOOTSTRAP");
   const t=now(),org=uuid(),uid=uuid(),did=uuid(),sid=uuid(),thumb=await thumbprint(b.publicJwk),expiry=t+SESSION_TTL;
   const user={id:uid,org_id:org,role:"master_admin",token_version:1,org_token_version:1};
   const device={id:did,token_version:1};
@@ -171,7 +171,7 @@ async function bootstrap(req,env) {
     await env.DB.batch([
       env.DB.prepare("INSERT INTO organizations(id,name,status,token_version,created_at) VALUES(?,?,'ACTIVE',1,?)").bind(org,name,t),
       env.DB.prepare("INSERT INTO users(id,org_id,username,display_name,role,status,token_version,created_at,updated_at) VALUES(?,?,?,?,'master_admin','ACTIVE',1,?,?)").bind(uid,org,username,display,t,t),
-      env.DB.prepare("INSERT INTO devices(id,org_id,user_id,label,platform,public_jwk,key_thumbprint,status,token_version,created_at,approved_at,last_seen_at) VALUES(?,?,?,?,?,?,?,'APPROVED',1,?,?,?)").bind(did,org,uid,(b.deviceLabel||"Master Admin phone").slice(0,80),"android",JSON.stringify(b.publicJwk),thumb,t,t,t),
+      env.DB.prepare("INSERT INTO devices(id,org_id,user_id,label,platform,public_jwk,encryption_public_jwk,key_thumbprint,status,token_version,created_at,approved_at,last_seen_at) VALUES(?,?,?,?,?,?,?,?,?,'APPROVED',1,?,?,?)").bind(did,org,uid,(b.deviceLabel||"Master Admin phone").slice(0,80),"android",JSON.stringify(b.publicJwk),JSON.stringify(b.encryptionPublicJwk),thumb,t,t,t),
       env.DB.prepare("INSERT INTO sessions(id,org_id,user_id,device_id,issued_at,expires_at) VALUES(?,?,?,?,?,?)").bind(sid,org,uid,did,t,expiry),
       env.DB.prepare("INSERT INTO bootstrap_state(singleton,org_id,completed_at) VALUES(1,?,?)").bind(org,t)
     ]);
@@ -182,8 +182,8 @@ async function bootstrap(req,env) {
 async function claimInvite(req,env) {
   if(!await limit(env.DB,"invite:"+ip(req),12,3600)) return error("Too many activation attempts",429,"RATE_LIMITED");
   const b=await bodyJson(req);
-  if(typeof b.activationToken!=="string" || b.activationToken.length<30 || b.activationToken.length>128 || !validJwk(b.publicJwk))
-    return error("Activation code or device key invalid",400,"INVALID_INVITATION");
+  if(typeof b.activationToken!=="string" || b.activationToken.length<30 || b.activationToken.length>128 || !validJwk(b.publicJwk)||!validJwk(b.encryptionPublicJwk))
+    return error("Activation code or device signing/encryption key invalid",400,"INVALID_INVITATION");
   const hash=await shaHex(b.activationToken),t=now();
   const i=await env.DB.prepare("SELECT i.id,i.org_id,i.user_id,i.expires_at,i.claimed_at,u.username,u.display_name,u.role,u.status FROM invitations i JOIN users u ON u.id=i.user_id WHERE i.token_hash=? LIMIT 1").bind(hash).first();
   if(!i || i.claimed_at || i.expires_at<=t || !["INVITED","ACTIVE"].includes(i.status)) return error("Activation code invalid, expired or already used",403,"INVITATION_INVALID");
@@ -191,7 +191,7 @@ async function claimInvite(req,env) {
   const claim=await env.DB.prepare("UPDATE invitations SET claimed_at=?,claimed_device_id=? WHERE id=? AND claimed_at IS NULL AND expires_at>?").bind(t,did,i.id,t).run();
   if(claim.meta?.changes!==1) return error("Activation code already used",409,"INVITATION_USED");
   try {
-    await env.DB.prepare("INSERT INTO devices(id,org_id,user_id,label,platform,public_jwk,key_thumbprint,status,token_version,created_at) VALUES(?,?,?,?,?,?,?,'PENDING',1,?)").bind(did,i.org_id,i.user_id,String(b.deviceLabel||"Android device").slice(0,80),String(b.platform||"android").slice(0,30),JSON.stringify(b.publicJwk),thumb,t).run();
+    await env.DB.prepare("INSERT INTO devices(id,org_id,user_id,label,platform,public_jwk,encryption_public_jwk,key_thumbprint,status,token_version,created_at) VALUES(?,?,?,?,?,?,?,?,?,'PENDING',1,?)").bind(did,i.org_id,i.user_id,String(b.deviceLabel||"Android device").slice(0,80),String(b.platform||"android").slice(0,30),JSON.stringify(b.publicJwk),JSON.stringify(b.encryptionPublicJwk),thumb,t).run();
   } catch {
     await env.DB.prepare("UPDATE invitations SET claimed_at=NULL,claimed_device_id=NULL WHERE id=? AND claimed_device_id=?").bind(i.id,did).run();
     return error("Device key already registered or could not be saved",409,"DEVICE_CONFLICT");
@@ -227,6 +227,211 @@ async function createSession(req,env) {
   await env.DB.prepare("UPDATE devices SET last_seen_at=? WHERE id=?").bind(t,r.did).run();
   return reply({ok:true,user:{id:r.user_id,username:r.username,displayName:r.display_name,role:r.role},deviceId:r.did,...tokens});
 }
+
+const MAX_DOCUMENT_CIPHERTEXT = 25 * 1024 * 1024;
+const MAX_DOCUMENT_GRANTS = 100;
+function isHexSha256(value) {
+  return typeof value==="string" && /^[a-f0-9]{64}$/i.test(value);
+}
+function validDocumentEnvelope(value) {
+  try {
+    if(!value || typeof value!=="object" ||
+       value.algorithm!=="ECDH-P256-HKDF-SHA256-AES256GCM" ||
+       !validJwk(value.ephemeralPublicJwk)) return false;
+    return unb64url(value.salt).length===32 &&
+      unb64url(value.iv).length===12 &&
+      unb64url(value.wrappedKey).length===48;
+  } catch { return false; }
+}
+async function docAudit(db,org,documentId,deviceId,actorId,action,details={}) {
+  await db.prepare(
+    "INSERT INTO document_audit_logs(id,org_id,document_id,device_id,actor_user_id,action,created_at,details_json) VALUES(?,?,?,?,?,?,?,?)"
+  ).bind(uuid(),org,documentId,deviceId||null,actorId||null,action,now(),JSON.stringify(details)).run();
+}
+function canManageDocuments(role) {
+  return role==="master_admin" || role==="supervisor";
+}
+async function documentAdmin(req,env,a,path) {
+  if(!canManageDocuments(a.role)) return error("Document administrator permission required",403,"INSUFFICIENT_ROLE");
+  if(path==="/v1/admin/document-targets" && req.method==="GET") {
+    const result=await env.DB.prepare(
+      "SELECT d.id AS deviceId,d.user_id AS userId,d.label AS deviceLabel,u.username,u.display_name AS displayName,u.role,u.status AS userStatus,d.encryption_public_jwk AS encryptionPublicJwk FROM devices d JOIN users u ON u.id=d.user_id WHERE d.org_id=? AND d.status='APPROVED' AND u.status='ACTIVE' AND d.encryption_public_jwk IS NOT NULL ORDER BY u.username,d.label"
+    ).bind(a.orgId).all();
+    const devices=(result.results||[]).filter(x=>a.role==="master_admin" || x.role==="technician")
+      .map(x=>({...x,encryptionPublicJwk:JSON.parse(x.encryptionPublicJwk)}));
+    return reply({ok:true,devices});
+  }
+  if(path==="/v1/admin/documents" && req.method==="GET") {
+    const result=await env.DB.prepare(
+      "SELECT d.id,d.name,d.description,d.mime_type AS mimeType,d.plaintext_size AS plaintextSize,d.ciphertext_size AS ciphertextSize,d.ciphertext_sha256 AS ciphertextSha256,d.version,d.status,d.created_at AS createdAt,d.published_at AS publishedAt,COUNT(g.id) AS activeDeviceCount FROM documents d LEFT JOIN document_device_grants g ON g.document_id=d.id AND g.status='ACTIVE' WHERE d.org_id=? GROUP BY d.id ORDER BY d.created_at DESC"
+    ).bind(a.orgId).all();
+    return reply({ok:true,documents:result.results||[]});
+  }
+  if(path==="/v1/admin/documents" && req.method==="POST") {
+    if(!env.DOCS) return error("Private document storage is not configured yet",503,"DOCUMENT_STORAGE_NOT_CONFIGURED");
+    const b=await bodyJson(req,128*1024);
+    const name=typeof b.name==="string"?b.name.trim():"";
+    const description=typeof b.description==="string"?b.description.trim():"";
+    const mimeType=b.mimeType||"application/pdf";
+    const plainSize=Number(b.plaintextSize);
+    const cipherSize=Number(b.ciphertextSize);
+    const cipherHash=typeof b.ciphertextSha256==="string"?b.ciphertextSha256.toLowerCase():"";
+    if(name.length<1 || name.length>160 || /[\\u0000-\\u001f\\\\/]/.test(name) ||
+       description.length>1000 || mimeType!=="application/pdf" ||
+       !Number.isSafeInteger(plainSize) || plainSize<8 || plainSize>MAX_DOCUMENT_CIPHERTEXT-28 ||
+       !Number.isSafeInteger(cipherSize) || cipherSize!==plainSize+28 || cipherSize>MAX_DOCUMENT_CIPHERTEXT ||
+       !isHexSha256(cipherHash) || !Array.isArray(b.envelopes) ||
+       b.envelopes.length<1 || b.envelopes.length>MAX_DOCUMENT_GRANTS) {
+      return error("Document metadata or encrypted package is invalid",400,"INVALID_DOCUMENT");
+    }
+    const deviceIds=b.envelopes.map(x=>x?.deviceId);
+    if(deviceIds.some(x=>typeof x!=="string" || !/^[0-9a-f-]{36}$/i.test(x)) ||
+       new Set(deviceIds).size!==deviceIds.length ||
+       b.envelopes.some(x=>!validDocumentEnvelope(x?.envelope))) {
+      return error("A device key envelope is invalid or duplicated",400,"INVALID_DOCUMENT_ENVELOPE");
+    }
+    const placeholders=deviceIds.map(()=>"?").join(",");
+    const targets=await env.DB.prepare(
+      "SELECT d.id AS device_id,d.user_id,u.role,u.status AS user_status,d.status AS device_status FROM devices d JOIN users u ON u.id=d.user_id WHERE d.org_id=? AND d.id IN ("+placeholders+")"
+    ).bind(a.orgId,...deviceIds).all();
+    const targetRows=targets.results||[];
+    if(targetRows.length!==deviceIds.length || targetRows.some(d=>
+      d.user_status!=="ACTIVE" || d.device_status!=="APPROVED" ||
+      (a.role==="supervisor" && d.role!=="technician"))) {
+      return error("One or more target devices are not approved or cannot be managed by this role",403,"INVALID_DOCUMENT_TARGET");
+    }
+    const targetSet=new Set(targetRows.map(d=>d.device_id));
+    if(deviceIds.some(id=>!targetSet.has(id))) return error("Invalid document recipient",403,"INVALID_DOCUMENT_TARGET");
+    const id=uuid(),storageKey=a.orgId+"/"+id+"/document.s14",t=now();
+    const statements=[
+      env.DB.prepare("INSERT INTO documents(id,org_id,name,description,mime_type,plaintext_size,ciphertext_size,ciphertext_sha256,storage_key,version,status,created_by,created_at) VALUES(?,?,?,?,?,?,?,?,?,1,'UPLOADING',?,?)")
+        .bind(id,a.orgId,name,description,mimeType,plainSize,cipherSize,cipherHash,storageKey,a.id,t)
+    ];
+    const userByDevice=new Map(targetRows.map(d=>[d.device_id,d.user_id]));
+    for(const grant of b.envelopes) {
+      statements.push(env.DB.prepare(
+        "INSERT INTO document_device_grants(id,org_id,document_id,user_id,device_id,envelope_json,status,created_at) VALUES(?,?,?,?,?,?,'ACTIVE',?)"
+      ).bind(uuid(),a.orgId,id,userByDevice.get(grant.deviceId),grant.deviceId,JSON.stringify(grant.envelope),t));
+    }
+    try { await env.DB.batch(statements); }
+    catch { return error("Document record could not be created",409,"DOCUMENT_CREATE_FAILED"); }
+    await docAudit(env.DB,a.orgId,id,null,a.id,"DOCUMENT_UPLOAD_CREATED",{name,deviceCount:deviceIds.length,ciphertextSize:cipherSize});
+    return reply({ok:true,documentId:id,status:"UPLOADING",ciphertextPath:"/v1/admin/documents/"+id+"/ciphertext"},201);
+  }
+  let match=path.match(/^\/v1\/admin\/documents\/([0-9a-f-]{36})\/ciphertext$/i);
+  if(match && req.method==="PUT") {
+    if(!env.DOCS) return error("Private document storage is not configured yet",503,"DOCUMENT_STORAGE_NOT_CONFIGURED");
+    const id=match[1];
+    const doc=await env.DB.prepare(
+      "SELECT id,org_id,storage_key,ciphertext_size,ciphertext_sha256,status FROM documents WHERE id=? AND org_id=?"
+    ).bind(id,a.orgId).first();
+    if(!doc || doc.status!=="UPLOADING") return error("Upload record not found or no longer writable",404,"DOCUMENT_NOT_FOUND");
+    const declared=Number(req.headers.get("Content-Length")||0);
+    if(declared && declared!==Number(doc.ciphertext_size)) return error("Encrypted file size does not match manifest",400,"DOCUMENT_SIZE_MISMATCH");
+    const bytes=new Uint8Array(await req.arrayBuffer());
+    if(bytes.length!==Number(doc.ciphertext_size) || bytes.length>MAX_DOCUMENT_CIPHERTEXT) return error("Encrypted file size does not match manifest",400,"DOCUMENT_SIZE_MISMATCH");
+    const hash=Array.from(await sha(bytes)).map(x=>x.toString(16).padStart(2,"0")).join("");
+    if(hash!==doc.ciphertext_sha256) return error("Encrypted file integrity check failed",400,"DOCUMENT_HASH_MISMATCH");
+    await env.DOCS.put(doc.storage_key,bytes,{
+      httpMetadata:{contentType:"application/octet-stream",cacheControl:"private, no-store"},
+      customMetadata:{documentId:id,orgId:a.orgId,sha256:hash,format:"S14-AES256GCM-V1"}
+    });
+    const t=now();
+    await env.DB.prepare("UPDATE documents SET status='PUBLISHED',published_at=? WHERE id=? AND status='UPLOADING'").bind(t,id).run();
+    await docAudit(env.DB,a.orgId,id,null,a.id,"DOCUMENT_PUBLISHED",{ciphertextSize:bytes.length,sha256:hash});
+    bytes.fill(0);
+    return reply({ok:true,documentId:id,status:"PUBLISHED"});
+  }
+  match=path.match(/^\/v1\/admin\/documents\/([0-9a-f-]{36})\/revoke$/i);
+  if(match && req.method==="POST") {
+    const id=match[1],t=now();
+    const doc=await env.DB.prepare("SELECT id,status FROM documents WHERE id=? AND org_id=?").bind(id,a.orgId).first();
+    if(!doc) return error("Document not found",404,"DOCUMENT_NOT_FOUND");
+    await env.DB.batch([
+      env.DB.prepare("UPDATE documents SET status='REVOKED',revoked_at=? WHERE id=? AND org_id=?").bind(t,id,a.orgId),
+      env.DB.prepare("UPDATE document_device_grants SET status='REVOKED',revoked_at=? WHERE document_id=? AND org_id=? AND status='ACTIVE'").bind(t,id,a.orgId)
+    ]);
+    await docAudit(env.DB,a.orgId,id,null,a.id,"DOCUMENT_REVOKED",{});
+    return reply({ok:true,documentId:id,status:"REVOKED"});
+  }
+  match=path.match(/^\/v1\/admin\/documents\/([0-9a-f-]{36})\/devices\/([0-9a-f-]{36})\/revoke$/i);
+  if(match && req.method==="POST") {
+    const id=match[1],deviceId=match[2];
+    const grant=await env.DB.prepare(
+      "SELECT g.id,g.user_id,u.role FROM document_device_grants g JOIN users u ON u.id=g.user_id WHERE g.document_id=? AND g.device_id=? AND g.org_id=? AND g.status='ACTIVE'"
+    ).bind(id,deviceId,a.orgId).first();
+    if(!grant) return error("Active document grant not found",404,"DOCUMENT_GRANT_NOT_FOUND");
+    if(a.role==="supervisor" && grant.role!=="technician") return error("Supervisors can revoke Technician grants only",403,"INSUFFICIENT_ROLE");
+    const t=now();
+    await env.DB.prepare("UPDATE document_device_grants SET status='REVOKED',revoked_at=? WHERE id=?").bind(t,grant.id).run();
+    await docAudit(env.DB,a.orgId,id,deviceId,a.id,"DOCUMENT_DEVICE_GRANT_REVOKED",{});
+    return reply({ok:true,documentId:id,deviceId,status:"REVOKED"});
+  }
+  match=path.match(/^\/v1\/admin\/documents\/([0-9a-f-]{36})\/delete$/i);
+  if(match && req.method==="POST") {
+    if(!env.DOCS) return error("Private document storage is not configured yet",503,"DOCUMENT_STORAGE_NOT_CONFIGURED");
+    const id=match[1];
+    const doc=await env.DB.prepare("SELECT storage_key FROM documents WHERE id=? AND org_id=?").bind(id,a.orgId).first();
+    if(!doc) return error("Document not found",404,"DOCUMENT_NOT_FOUND");
+    await env.DOCS.delete(doc.storage_key);
+    const t=now();
+    await env.DB.batch([
+      env.DB.prepare("UPDATE documents SET status='DELETED',revoked_at=? WHERE id=? AND org_id=?").bind(t,id,a.orgId),
+      env.DB.prepare("UPDATE document_device_grants SET status='REVOKED',revoked_at=? WHERE document_id=? AND org_id=?").bind(t,id,a.orgId)
+    ]);
+    await docAudit(env.DB,a.orgId,id,null,a.id,"DOCUMENT_DELETED",{});
+    return reply({ok:true,documentId:id,status:"DELETED"});
+  }
+  return error("Document admin endpoint not found",404,"NOT_FOUND");
+}
+async function userDocumentRoute(req,env,a,path) {
+  const idMatch=path.match(/^\/v1\/documents\/([0-9a-f-]{36})\/ciphertext$/i);
+  if(req.method==="GET" && path==="/v1/documents") {
+    const result=await env.DB.prepare(
+      "SELECT d.id,d.name,d.description,d.mime_type AS mimeType,d.plaintext_size AS plaintextSize,d.ciphertext_size AS ciphertextSize,d.ciphertext_sha256 AS ciphertextSha256,d.version,d.created_at AS createdAt,g.id AS grantId,g.envelope_json AS envelopeJson FROM document_device_grants g JOIN documents d ON d.id=g.document_id WHERE g.org_id=? AND g.user_id=? AND g.device_id=? AND g.status='ACTIVE' AND d.status='PUBLISHED' ORDER BY d.name COLLATE NOCASE"
+    ).bind(a.orgId,a.id,a.deviceId).all();
+    const t=now();
+    const documents=[];
+    for(const row of result.results||[]) {
+      const offlineGrant=await signJwt({
+        iss:"s14-access-control",aud:"s14-android",typ:"document_lease",
+        org:a.orgId,uid:a.id,did:a.deviceId,doc:row.id,gid:row.grantId,
+        sha256:row.ciphertextSha256,version:Number(row.version),iat:t,exp:t+OFFLINE_TTL
+      },env);
+      documents.push({
+        documentId:row.id,name:row.name,description:row.description,mimeType:row.mimeType,
+        plaintextSize:Number(row.plaintextSize),ciphertextSize:Number(row.ciphertextSize),
+        ciphertextSha256:row.ciphertextSha256,version:Number(row.version),
+        envelope:JSON.parse(row.envelopeJson),offlineGrant,offlineGrantExpiresAt:t+OFFLINE_TTL
+      });
+    }
+    return reply({ok:true,documents});
+  }
+  if(req.method==="GET" && idMatch) {
+    if(!env.DOCS) return error("Private document storage is not configured yet",503,"DOCUMENT_STORAGE_NOT_CONFIGURED");
+    const id=idMatch[1];
+    const doc=await env.DB.prepare(
+      "SELECT d.id,d.storage_key,d.ciphertext_size,d.ciphertext_sha256,d.status,g.id AS grant_id FROM documents d JOIN document_device_grants g ON g.document_id=d.id WHERE d.id=? AND d.org_id=? AND g.user_id=? AND g.device_id=? AND g.status='ACTIVE' AND d.status='PUBLISHED' LIMIT 1"
+    ).bind(id,a.orgId,a.id,a.deviceId).first();
+    if(!doc) return error("Document is not assigned to this account/device",403,"DOCUMENT_ACCESS_DENIED");
+    const object=await env.DOCS.get(doc.storage_key);
+    if(!object) return error("Encrypted document object is missing",404,"DOCUMENT_OBJECT_NOT_FOUND");
+    return new Response(object.body,{
+      status:200,
+      headers:{
+        "Content-Type":"application/octet-stream",
+        "Content-Length":String(doc.ciphertext_size),
+        "Cache-Control":"private, no-store, max-age=0",
+        "Pragma":"no-cache",
+        "X-Content-Type-Options":"nosniff",
+        "X-S14-Document-SHA256":doc.ciphertext_sha256,
+        "X-S14-Document-Id":id
+      }
+    });
+  }
+  return error("Document endpoint not found",404,"NOT_FOUND");
+}
+
 async function admin(req,env,a,path) {
   if(!["master_admin","supervisor"].includes(a.role)) return error("Admin permission required",403,"INSUFFICIENT_ROLE");
   if(path==="/v1/admin/users"&&req.method==="GET") {
@@ -338,7 +543,9 @@ async function handle(req,env) {
   if(req.method==="POST"&&path==="/v1/auth/challenge") return challenge(req,env);
   if(req.method==="POST"&&path==="/v1/auth/session") return createSession(req,env);
   if(!path.startsWith("/v1/")) return error("Not found",404,"NOT_FOUND");
-  const auth=await authenticate(req,env);
+  const isCipherUpload=req.method==="PUT" && /^\/v1\/admin\/documents\/[0-9a-f-]{36}\/ciphertext$/i.test(path);
+  const isDocumentCreate=req.method==="POST" && path==="/v1/admin/documents";
+  const auth=await authenticate(req,env,isCipherUpload?MAX_DOCUMENT_CIPHERTEXT:(isDocumentCreate?128*1024:16384));
   if(auth.response) return auth.response;
   const a=auth.actor;
   if(req.method==="GET"&&path==="/v1/me") return reply({ok:true,user:{id:a.id,username:a.username,displayName:a.displayName,role:a.role},device:{id:a.deviceId},organizationId:a.orgId});
@@ -346,6 +553,8 @@ async function handle(req,env) {
     await env.DB.prepare("UPDATE sessions SET revoked_at=? WHERE id=? AND revoked_at IS NULL").bind(now(),a.sessionId).run();
     return reply({ok:true,loggedOut:true});
   }
+  if(path.startsWith("/v1/admin/documents")) return documentAdmin(req,env,a,path);
+  if(path.startsWith("/v1/documents")) return userDocumentRoute(req,env,a,path);
   if(path.startsWith("/v1/admin/")) return admin(req,env,a,path);
   return error("Not found",404,"NOT_FOUND");
 }
