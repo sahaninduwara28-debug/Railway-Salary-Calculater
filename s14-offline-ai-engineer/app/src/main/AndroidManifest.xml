@@ -21,6 +21,9 @@
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
 
         <activity
+            android:name=".S14CloudGateActivity"
+            android:exported="false" />
+        <activity
             android:name=".ManualViewerActivity"
             android:exported="false" />
         <activity
