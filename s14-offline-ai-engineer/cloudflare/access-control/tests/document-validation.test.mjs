@@ -8,9 +8,9 @@ test("accepts normal S14 PDF filenames", () => {
   assert.equal(isValidDocumentName("Manual-01 (Rev 2).pdf"), true);
 });
 
-test("rejects empty, oversized and path-like document names", () => {
+test("rejects empty, whitespace-only, oversized and path-like names", () => {
   assert.equal(isValidDocumentName(""), false);
-  assert.equal(isValidDocumentName("   "), true);
+  assert.equal(isValidDocumentName("   "), false);
   assert.equal(isValidDocumentName("folder/manual.pdf"), false);
   assert.equal(isValidDocumentName("folder\\manual.pdf"), false);
   assert.equal(isValidDocumentName("x".repeat(161)), false);
