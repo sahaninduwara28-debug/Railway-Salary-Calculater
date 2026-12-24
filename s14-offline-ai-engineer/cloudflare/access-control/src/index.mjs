@@ -541,7 +541,7 @@ async function handle(req,env) {
   const url=new URL(req.url),path=url.pathname.replace(/\/+$/,"")||"/";
   if(req.method==="GET"&&path==="/health") {
     const r=await env.DB.prepare("SELECT 1 ok").first();
-    return reply({ok:r?.ok===1,service:"s14-access-control",region:"APAC"});
+    return reply({ok:r?.ok===1,service:"s14-access-control",region:"APAC",storageConfigured:isSupabaseStorageConfigured(env)});
   }
   if(req.method==="GET"&&path==="/v1/bootstrap/status") {
     const r=await env.DB.prepare("SELECT completed_at FROM bootstrap_state WHERE singleton=1").first();
