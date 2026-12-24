@@ -1060,13 +1060,18 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun showCreateAccountDialog() {
-        if (!requireSupervisor("නව account සෑදීම")) return
+        if (!requireSupervisor("නව cloud user invitation")) return
+        val identity = currentCloudIdentity ?: return openCloudGate()
         val form = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(8), dp(18), dp(4))
         }
         val username = EditText(this).apply {
             hint = "Username (අකුරු 3–32)"
+            setSingleLine(true)
+        }
+        val displayName = EditText(this).apply {
+            hint = "සේවකයාගේ නම"
             setSingleLine(true)
         }
         val role = Spinner(this).apply {
@@ -1076,36 +1081,44 @@ class MainActivity : FragmentActivity() {
                 listOf("Technician", "Supervisor")
             )
         }
-        val pin = pinInput("අංක 6ක් හෝ වැඩි PIN එක")
-        val confirm = pinInput("PIN එක නැවත ඇතුළත් කරන්න")
         form.addView(username)
+        form.addView(displayName)
         form.addView(role)
-        form.addView(pin)
-        form.addView(confirm)
         AlertDialog.Builder(this)
-            .setTitle("නව S14 account")
+            .setTitle("S14 Secure Invitation")
+            .setMessage("මෙයින් cloud invitation එකක් පමණක් සෑදේ. සේවකයාගේ phone එක device approval ලැබෙන තුරු Dashboard විවෘත නොකරයි.")
             .setView(form)
-            .setPositiveButton("Create account") { _, _ ->
-                val first = pin.text.toString()
-                val second = confirm.text.toString()
-                if (first != second) {
-                    resultsView.text = "PIN දෙක සමාන නැහැ."
+            .setPositiveButton("Invitation එක සාදන්න") { _, _ ->
+                val user = username.text.toString().trim().lowercase()
+                val name = displayName.text.toString().trim()
+                val roleCode = if (role.selectedItemPosition == 0) "technician" else "supervisor"
+                if (user.length !in 3..32 || name.length !in 2..100) {
+                    resultsViewOrToast("Username සහ නම නිවැරදිව ඇතුළත් කරන්න.")
                     return@setPositiveButton
                 }
-                val roleCode = if (role.selectedItemPosition == 0) {
-                    LocalUserAccount.ROLE_TECHNICIAN
-                } else LocalUserAccount.ROLE_SUPERVISOR
-                runCatching {
-                    UserAccountStore.create(
-                        applicationContext,
-                        username.text.toString(),
-                        roleCode,
-                        first.toCharArray()
-                    )
-                }.onSuccess {
-                    resultsView.text = it.username + " (" + it.roleLabel + ") account එක සෑදුවා."
-                }.onFailure {
-                    resultsView.text = "Account create අසාර්ථකයි: " + (it.message ?: "unknown error")
+                worker.execute {
+                    val result = runCatching {
+                        S14CloudApi.createInvitation(applicationContext, identity, user, name, roleCode)
+                    }
+                    runOnUiThread {
+                        result.onSuccess { response ->
+                            val invitation = response.optJSONObject("invitation")
+                            val token = invitation?.optString("activationToken").orEmpty()
+                            val expiry = invitation?.optLong("expiresAt") ?: 0L
+                            AlertDialog.Builder(this)
+                                .setTitle("Invitation සාර්ථකයි")
+                                .setMessage(
+                                    "Username: $user\nRole: $roleCode\n\nActivation code:\n$token\n\n" +
+                                        "Expires: " + java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault())
+                                            .format(java.util.Date(expiry * 1000L)) +
+                                        "\n\nමෙම code එක අදාළ සේවකයාට පමණක් ආරක්ෂිත ක්‍රමයකින් ලබාදෙන්න. GitHub හෝ public group එකකට දාන්න එපා."
+                                )
+                                .setPositiveButton("හරි", null)
+                                .show()
+                        }.onFailure {
+                            resultsViewOrToast("Invitation create අසාර්ථකයි: " + (it.message ?: "unknown error"))
+                        }
+                    }
                 }
             }
             .setNegativeButton("අවලංගු කරන්න", null)
