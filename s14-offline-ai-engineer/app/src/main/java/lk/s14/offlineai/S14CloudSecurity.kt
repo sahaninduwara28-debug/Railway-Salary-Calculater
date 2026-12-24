@@ -185,7 +185,7 @@ object S14DeviceKeys {
     private fun suffix(username: String): String =
         S14Crypto.sha256(username.trim().lowercase().toByteArray()).take(20)
 
-    private fun signingAlias(username: String) = "s14_sign_${suffix(username)}"
+    private fun signingAlias(username: String) = "s14_cloud_device_signing_v1"
     private fun ecdhPrivateFile(context: Context, username: String) =
         File(context.filesDir, "s14-ecdh-${suffix(username)}.enc")
     private fun ecdhPublicFile(context: Context, username: String) =
