@@ -58,6 +58,8 @@ class MainActivity : FragmentActivity() {
     private var openingSystemPicker = false
     private var currentAccount: LocalUserAccount? = null
     private var currentCloudIdentity: S14CloudIdentity? = null
+    private var selectedMainTab: String = "home"
+    private var mainTabSelector: ((String) -> Unit)? = null
 
     private val ink = Color.rgb(25, 39, 58)
     private val muted = Color.rgb(91, 107, 126)
@@ -169,6 +171,14 @@ class MainActivity : FragmentActivity() {
         }
     }
 
+    override fun onBackPressed() {
+        // Android Back returns to Home before leaving the signed-in app.
+        if (selectedMainTab != "home") {
+            mainTabSelector?.invoke("home")
+            return
+        }
+        super.onBackPressed()
+    }
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
         if (!openingLocalViewer && currentAccount != null) {
@@ -513,14 +523,19 @@ class MainActivity : FragmentActivity() {
                 item.background = if (active) rounded(Color.rgb(224, 236, 249), 14)
                     else android.graphics.drawable.ColorDrawable(Color.TRANSPARENT)
             }
+            selectedMainTab = selected
             scroll.smoothScrollTo(0, 0)
         }
+        mainTabSelector = selectTab
         navCaptions.forEach { (key, caption) ->
             val item = TextView(this).apply {
                 text = caption
                 textSize = 10f
                 gravity = Gravity.CENTER
+                textAlignment = TextView.TEXT_ALIGNMENT_CENTER
+                maxLines = 2
                 includeFontPadding = false
+                contentDescription = caption.replace("\n", " ") + " tab"
                 setPadding(dp(2), dp(8), dp(2), dp(8))
                 isClickable = true
                 isFocusable = true
@@ -879,10 +894,27 @@ class MainActivity : FragmentActivity() {
         rightAction: () -> Unit
     ): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
-        val left = actionButton(leftTitle).apply { textSize = 12f; setOnClickListener { leftAction() } }
-        val right = actionButton(rightTitle).apply { textSize = 12f; setOnClickListener { rightAction() } }
-        addView(left, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginEnd = dp(5) })
-        addView(right, LinearLayout.LayoutParams(0, dp(48), 1f).apply { marginStart = dp(5) })
+        val left = actionButton(leftTitle).apply {
+            textSize = 12f
+            gravity = Gravity.CENTER
+            textAlignment = TextView.TEXT_ALIGNMENT_CENTER
+            maxLines = 2
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setPadding(dp(6), dp(4), dp(6), dp(4))
+            setOnClickListener { leftAction() }
+        }
+        val right = actionButton(rightTitle).apply {
+            textSize = 12f
+            gravity = Gravity.CENTER
+            textAlignment = TextView.TEXT_ALIGNMENT_CENTER
+            maxLines = 2
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setPadding(dp(6), dp(4), dp(6), dp(4))
+            setOnClickListener { rightAction() }
+        }
+        // Allow two-line Sinhala/English labels without clipping on compact phones.
+        addView(left, LinearLayout.LayoutParams(0, dp(56), 1f).apply { marginEnd = dp(5) })
+        addView(right, LinearLayout.LayoutParams(0, dp(56), 1f).apply { marginStart = dp(5) })
     }
 
     private fun pinInput(hintText: String): EditText = EditText(this).apply {
