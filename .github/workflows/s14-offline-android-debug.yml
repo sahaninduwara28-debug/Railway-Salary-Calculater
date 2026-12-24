@@ -80,9 +80,36 @@ jobs:
           S14_KEYSTORE_BASE64: ${{ secrets.S14_KEYSTORE_BASE64 }}
         run: |
           set -e
-          printf '%s' "$S14_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/s14-beta-release.jks"
-          chmod 600 "$RUNNER_TEMP/s14-beta-release.jks"
-          echo "S14_KEYSTORE_PATH=$RUNNER_TEMP/s14-beta-release.jks" >> "$GITHUB_ENV"
+          printf '%s' "$S14_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/s14-beta-release.p12"
+          chmod 600 "$RUNNER_TEMP/s14-beta-release.p12"
+          echo "S14_KEYSTORE_PATH=$RUNNER_TEMP/s14-beta-release.p12" >> "$GITHUB_ENV"
+
+      - name: Validate stable signing keystore, alias and private-key password
+        if: ${{ steps.signing.outputs.available == 'true' }}
+        env:
+          S14_KEYSTORE_PASSWORD: ${{ secrets.S14_KEYSTORE_PASSWORD }}
+          S14_KEY_ALIAS: ${{ secrets.S14_KEY_ALIAS }}
+          S14_KEY_PASSWORD: ${{ secrets.S14_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          KEYSTORE="$S14_KEYSTORE_PATH"
+          keytool -list -keystore "$KEYSTORE" -storetype PKCS12 -storepass "$S14_KEYSTORE_PASSWORD" -alias "$S14_KEY_ALIAS" >/dev/null
+          echo "Keystore password and alias: OK"
+          TEMP_STORE="$RUNNER_TEMP/s14-signing-validation.p12"
+          rm -f "$TEMP_STORE"
+          if ! keytool -importkeystore -noprompt \
+            -srckeystore "$KEYSTORE" -srcstoretype PKCS12 \
+            -srcstorepass "$S14_KEYSTORE_PASSWORD" -srcalias "$S14_KEY_ALIAS" \
+            -srckeypass "$S14_KEY_PASSWORD" \
+            -destkeystore "$TEMP_STORE" -deststoretype PKCS12 \
+            -deststorepass "Temporary-S14-Validation-Only-92!A" \
+            -destkeypass "Temporary-S14-Validation-Only-92!A" >/dev/null 2>&1; then
+            echo "::error title=Incorrect S14_KEY_PASSWORD::The keystore and alias are valid, but S14_KEY_PASSWORD does not unlock the private key. Copy the exact value after S14_KEY_PASSWORD= from the password file into this GitHub secret."
+            exit 1
+          fi
+          rm -f "$TEMP_STORE"
+          echo "Private key password: OK"
 
       - name: Run offline logic unit tests
         run: gradle --no-daemon :app:testDebugUnitTest
