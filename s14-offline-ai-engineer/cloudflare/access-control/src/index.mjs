@@ -80,6 +80,17 @@ async function signingKey(env) {
     unb64(env.JWT_PRIVATE_KEY_PKCS8_B64),{name:"ECDSA",namedCurve:"P-256"},false,["sign"]);
   return privateKeyPromise;
 }
+async function jwtSigningKeyMatchesPublic(env) {
+  try {
+    const challenge=enc("S14-JWT-KEY-PAIR-CHECK-V1");
+    const signature=new Uint8Array(await crypto.subtle.sign(
+      {name:"ECDSA",hash:"SHA-256"},await signingKey(env),challenge));
+    const key=await importDeviceKey(PUB);
+    return await crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},key,signature,challenge);
+  } catch {
+    return false;
+  }
+}
 async function signJwt(payload,env) {
   const h=b64url(enc(JSON.stringify({alg:"ES256",typ:"JWT"})));
   const p=b64url(enc(JSON.stringify(payload)));
@@ -541,7 +552,16 @@ async function handle(req,env) {
   const url=new URL(req.url),path=url.pathname.replace(/\/+$/,"")||"/";
   if(req.method==="GET"&&path==="/health") {
     const r=await env.DB.prepare("SELECT 1 ok").first();
-    return reply({ok:r?.ok===1,service:"s14-access-control",region:"APAC",storageConfigured:isSupabaseStorageConfigured(env)});
+    const jwtKeyMatchesPublic=await jwtSigningKeyMatchesPublic(env);
+    return reply({
+      ok:r?.ok===1,
+      service:"s14-access-control",
+      region:"APAC",
+      storageConfigured:isSupabaseStorageConfigured(env),
+      jwtSigningConfigured:typeof env.JWT_PRIVATE_KEY_PKCS8_B64==="string" && env.JWT_PRIVATE_KEY_PKCS8_B64.length>40,
+      jwtKeyMatchesPublic,
+      bootstrapConfigured:typeof env.BOOTSTRAP_SECRET==="string" && env.BOOTSTRAP_SECRET.length>=32
+    });
   }
   if(req.method==="GET"&&path==="/v1/bootstrap/status") {
     const r=await env.DB.prepare("SELECT completed_at FROM bootstrap_state WHERE singleton=1").first();
