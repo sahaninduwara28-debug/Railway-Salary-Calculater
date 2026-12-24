@@ -1059,6 +1059,479 @@ class MainActivity : FragmentActivity() {
             .show()
     }
 
+    private fun cloudIdentityOrGate(): S14CloudIdentity? {
+        currentCloudIdentity?.let { return it }
+        val identity = runCatching {
+            S14CloudIdentityStore.all(applicationContext).values.firstOrNull()
+        }.getOrNull()
+        if (identity == null || identity.pendingApproval || identity.accessToken.isBlank()) {
+            openCloudGate()
+            return null
+        }
+        currentCloudIdentity = identity
+        return identity
+    }
+
+    private fun showCloudAccessStatus() {
+        val identity = cloudIdentityOrGate() ?: return
+        val message = buildString {
+            append("Cloud account: ").append(identity.username).append("\n")
+            append("Role: ").append(identity.role).append("\n")
+            append("Device: …").append(identity.deviceId.takeLast(8)).append("\n")
+            append("Offline access lease: ")
+            append(if (S14CloudApi.canUseOffline(identity)) "Valid" else "Expired / unavailable")
+            append("\n\nLocal PDFs, OCR, search and AI stay on this phone.")
+        }
+        AlertDialog.Builder(this)
+            .setTitle("S14 Cloud Security")
+            .setMessage(message)
+            .setPositiveButton("දැන් පරීක්ෂා කරන්න") { _, _ -> authorizeCloudThenBuild(currentAccount ?: return@setPositiveButton) }
+            .setNegativeButton("හරි", null)
+            .show()
+    }
+
+    private fun manageCloudAccess() {
+        if (!requireSupervisor("Cloud users සහ devices කළමනාකරණය")) return
+        val identity = cloudIdentityOrGate() ?: return
+        worker.execute {
+            val result = runCatching {
+                S14CloudApi.adminUsers(applicationContext, identity) to
+                    S14CloudApi.adminDevices(applicationContext, identity)
+            }
+            runOnUiThread {
+                result.onSuccess { (users, devices) ->
+                    AlertDialog.Builder(this)
+                        .setTitle("S14 Cloud Administration")
+                        .setItems(arrayOf(
+                            "Users (${users.optJSONArray("users")?.length() ?: 0})",
+                            "Devices (${devices.optJSONArray("devices")?.length() ?: 0})",
+                            "Create invitation"
+                        )) { _, which ->
+                            when (which) {
+                                0 -> showCloudUsers(users)
+                                1 -> showCloudDevices(devices)
+                                2 -> showCreateAccountDialog()
+                            }
+                        }
+                        .setNegativeButton("වසන්න", null)
+                        .show()
+                }.onFailure {
+                    resultsViewOrToast("Cloud admin data ලබාගත නොහැක: ${it.message}")
+                }
+            }
+        }
+    }
+
+    private fun showCloudUsers(response: org.json.JSONObject) {
+        val users = response.optJSONArray("users") ?: org.json.JSONArray()
+        if (users.length() == 0) {
+            resultsViewOrToast("Cloud users හමු වුණේ නැහැ.")
+            return
+        }
+        val rows = (0 until users.length()).mapNotNull { users.optJSONObject(it) }
+        val labels = rows.map {
+            "${it.optString("username")}  •  ${it.optString("role")}  •  ${it.optString("status")}"
+        }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("S14 Cloud Users")
+            .setItems(labels) { _, which -> showCloudUserActions(rows[which]) }
+            .setNegativeButton("වසන්න", null)
+            .show()
+    }
+
+    private fun showCloudUserActions(user: org.json.JSONObject) {
+        val identity = cloudIdentityOrGate() ?: return
+        val userId = user.optString("id")
+        val protected = user.optString("role") == "master_admin" || userId == identity.userId
+        val actions = if (protected) {
+            arrayOf("Protected account — view only")
+        } else {
+            arrayOf("Change role", "Disable user")
+        }
+        AlertDialog.Builder(this)
+            .setTitle(user.optString("username"))
+            .setMessage("Role: ${user.optString("role")}\nStatus: ${user.optString("status")}")
+            .setItems(actions) { _, which ->
+                if (protected) return@setItems
+                if (which == 0) {
+                    val roleOptions = if (identity.role == "master_admin") {
+                        arrayOf("Technician", "Supervisor")
+                    } else {
+                        arrayOf("Technician")
+                    }
+                    AlertDialog.Builder(this)
+                        .setTitle("නව server role එක")
+                        .setItems(roleOptions) { _, selected ->
+                            val role = if (roleOptions[selected] == "Supervisor") "supervisor" else "technician"
+                            worker.execute {
+                                val result = runCatching {
+                                    S14CloudApi.changeUserRole(applicationContext, identity, userId, role)
+                                }
+                                runOnUiThread {
+                                    result.onSuccess { resultsViewOrToast("Role එක server එකේ update කළා.") }
+                                        .onFailure { resultsViewOrToast("Role update අසාර්ථකයි: ${it.message}") }
+                                }
+                            }
+                        }
+                        .setNegativeButton("අවලංගු කරන්න", null)
+                        .show()
+                } else {
+                    AlertDialog.Builder(this)
+                        .setTitle("User access අක්‍රිය කරන්නද?")
+                        .setMessage("මෙම user එකේ sessions සහ devices server එකෙන් revoke කරයි.")
+                        .setPositiveButton("අක්‍රිය කරන්න") { _, _ ->
+                            worker.execute {
+                                val result = runCatching {
+                                    S14CloudApi.disableUser(applicationContext, identity, userId)
+                                }
+                                runOnUiThread {
+                                    result.onSuccess { resultsViewOrToast("User access අක්‍රිය කළා.") }
+                                        .onFailure { resultsViewOrToast("Disable අසාර්ථකයි: ${it.message}") }
+                                }
+                            }
+                        }
+                        .setNegativeButton("නැහැ", null)
+                        .show()
+                }
+            }
+            .setNegativeButton("වසන්න", null)
+            .show()
+    }
+
+    private fun showCloudDevices(response: org.json.JSONObject) {
+        val devices = response.optJSONArray("devices") ?: org.json.JSONArray()
+        if (devices.length() == 0) {
+            resultsViewOrToast("Registered devices තවම නැහැ.")
+            return
+        }
+        val rows = (0 until devices.length()).mapNotNull { devices.optJSONObject(it) }
+        val labels = rows.map {
+            "${it.optString("username")} • ${it.optString("label")} • ${it.optString("status")}"
+        }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("S14 Registered Devices")
+            .setItems(labels) { _, which -> showCloudDeviceActions(rows[which]) }
+            .setNegativeButton("වසන්න", null)
+            .show()
+    }
+
+    private fun showCloudDeviceActions(device: org.json.JSONObject) {
+        val identity = cloudIdentityOrGate() ?: return
+        val id = device.optString("id")
+        val pending = device.optString("status") == "PENDING"
+        val action = if (pending) "Approve device" else "Revoke device"
+        AlertDialog.Builder(this)
+            .setTitle(device.optString("label"))
+            .setMessage(
+                "User: ${device.optString("username")}\nRole: ${device.optString("role")}\nStatus: ${device.optString("status")}"
+            )
+            .setPositiveButton(action) { _, _ ->
+                worker.execute {
+                    val result = runCatching {
+                        if (pending) S14CloudApi.approveDevice(applicationContext, identity, id)
+                        else S14CloudApi.revokeDevice(applicationContext, identity, id)
+                    }
+                    runOnUiThread {
+                        result.onSuccess {
+                            resultsViewOrToast(if (pending) "Device එක approve කළා." else "Device එක revoke කළා.")
+                        }.onFailure {
+                            resultsViewOrToast("Device action අසාර්ථකයි: ${it.message}")
+                        }
+                    }
+                }
+            }
+            .setNegativeButton("අවලංගු කරන්න", null)
+            .show()
+    }
+
+    private fun manageCloudDocuments() {
+        if (!requireSupervisor("Cloud documents කළමනාකරණය")) return
+        val identity = cloudIdentityOrGate() ?: return
+        worker.execute {
+            val result = runCatching { S14CloudApi.listAdminDocuments(applicationContext, identity) }
+            runOnUiThread {
+                result.onSuccess { response ->
+                    val documents = response.optJSONArray("documents") ?: org.json.JSONArray()
+                    if (documents.length() == 0) {
+                        resultsViewOrToast("Cloud documents තවම නැහැ.")
+                        return@onSuccess
+                    }
+                    val rows = (0 until documents.length()).mapNotNull { documents.optJSONObject(it) }
+                    val labels = rows.map {
+                        "${it.optString("name")} • ${it.optString("status")} • assigned ${it.optInt("activeDeviceCount")}"
+                    }.toTypedArray()
+                    AlertDialog.Builder(this)
+                        .setTitle("Cloud Documents")
+                        .setItems(labels) { _, which -> showCloudDocumentActions(rows[which]) }
+                        .setNegativeButton("වසන්න", null)
+                        .show()
+                }.onFailure {
+                    resultsViewOrToast("Cloud document list ලබාගත නොහැක: ${it.message}")
+                }
+            }
+        }
+    }
+
+    private fun showCloudDocumentActions(document: org.json.JSONObject) {
+        val identity = cloudIdentityOrGate() ?: return
+        val id = document.optString("id")
+        AlertDialog.Builder(this)
+            .setTitle(document.optString("name"))
+            .setItems(arrayOf("Revoke සියලු devices", "Delete encrypted server copy")) { _, which ->
+                val title = if (which == 0) "Document access revoke කරන්නද?" else "Server ciphertext මකා දමන්නද?"
+                AlertDialog.Builder(this)
+                    .setTitle(title)
+                    .setMessage("මෙය server access එකට පමණක් බලපායි. දැනටමත් download කර ඇති device එකක lease එක 72 පැය දක්වා වලංගු විය හැකියි.")
+                    .setPositiveButton("තහවුරු කරන්න") { _, _ ->
+                        worker.execute {
+                            val result = runCatching {
+                                if (which == 0) S14CloudApi.revokeDocument(applicationContext, identity, id)
+                                else S14CloudApi.deleteDocument(applicationContext, identity, id)
+                            }
+                            runOnUiThread {
+                                result.onSuccess { resultsViewOrToast("Cloud document action සාර්ථකයි.") }
+                                    .onFailure { resultsViewOrToast("Cloud document action අසාර්ථකයි: ${it.message}") }
+                            }
+                        }
+                    }
+                    .setNegativeButton("අවලංගු කරන්න", null)
+                    .show()
+            }
+            .setNegativeButton("වසන්න", null)
+            .show()
+    }
+
+    private fun shareManualToDevices() {
+        if (!requireSupervisor("රහස්‍ය manual බෙදාහැරීම")) return
+        val identity = cloudIdentityOrGate() ?: return
+        val manuals = runCatching { DocumentVault.documents(applicationContext) }.getOrDefault(emptyList())
+        if (manuals.isEmpty()) {
+            resultsViewOrToast("Share කිරීමට local encrypted vault එකේ Manual එකක් නැහැ.")
+            return
+        }
+        val labels = manuals.map { "${it.name} • ${it.pageCount} pages" }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("බෙදාහැරීමට Manual එක තෝරන්න")
+            .setItems(labels) { _, which ->
+                val selected = manuals[which]
+                worker.execute {
+                    val result = runCatching {
+                        S14CloudApi.documentTargets(applicationContext, identity)
+                    }
+                    runOnUiThread {
+                        result.onSuccess { response ->
+                            val targets = response.optJSONArray("devices") ?: org.json.JSONArray()
+                            if (targets.length() == 0) {
+                                resultsViewOrToast("අනුමත recipient devices නැහැ. මුලින් device approval කරන්න.")
+                                return@onSuccess
+                            }
+                            chooseDocumentRecipients(identity, selected, targets)
+                        }.onFailure {
+                            resultsViewOrToast("Approved devices ලබාගත නොහැක: ${it.message}")
+                        }
+                    }
+                }
+            }
+            .setNegativeButton("අවලංගු කරන්න", null)
+            .show()
+    }
+
+    private fun chooseDocumentRecipients(
+        identity: S14CloudIdentity,
+        manual: VaultDocument,
+        targets: org.json.JSONArray
+    ) {
+        val rows = (0 until targets.length()).mapNotNull { targets.optJSONObject(it) }
+        if (rows.isEmpty()) {
+            resultsViewOrToast("අනුමත recipient devices නැහැ.")
+            return
+        }
+        val labels = rows.map {
+            "${it.optString("username")} • ${it.optString("deviceLabel")} • ${it.optString("role")}"
+        }.toTypedArray()
+        val checked = BooleanArray(rows.size) { true }
+        AlertDialog.Builder(this)
+            .setTitle("Manual එකට ප්‍රවේශය ලබාදෙන devices")
+            .setMultiChoiceItems(labels, checked) { _, which, isChecked -> checked[which] = isChecked }
+            .setPositiveButton("Encrypt and share") { _, _ ->
+                val recipients = rows.indices.filter { checked[it] }.map { index ->
+                    val item = rows[index]
+                    S14DocumentRecipient(
+                        item.getString("deviceId"),
+                        item.getJSONObject("encryptionPublicJwk")
+                    )
+                }
+                if (recipients.isEmpty()) {
+                    resultsViewOrToast("අවම වශයෙන් device එකක් තෝරන්න.")
+                    return@setPositiveButton
+                }
+                uploadEncryptedManual(identity, manual, recipients)
+            }
+            .setNegativeButton("අවලංගු කරන්න", null)
+            .show()
+    }
+
+    private fun uploadEncryptedManual(
+        identity: S14CloudIdentity,
+        manual: VaultDocument,
+        recipients: List<S14DocumentRecipient>
+    ) {
+        statusView.text = "●  ENCRYPTING MANUAL FOR APPROVED DEVICES"
+        worker.execute {
+            var plainPdf: java.io.File? = null
+            var encryptedFile: java.io.File? = null
+            var encryptedBytes: ByteArray? = null
+            val result = runCatching {
+                plainPdf = DocumentVault.decryptPdfToCache(applicationContext, manual.id)
+                val documentId = UUID.randomUUID().toString()
+                encryptedFile = java.io.File(cacheDir, "s14-share-$documentId.s14")
+                val packageData = S14DocumentCrypto.encryptForDevices(
+                    applicationContext,
+                    plainPdf!!,
+                    encryptedFile!!,
+                    identity.organizationId,
+                    documentId,
+                    recipients
+                )
+                val envelopeArray = org.json.JSONArray()
+                packageData.envelopesByDevice.forEach { (deviceId, envelope) ->
+                    envelopeArray.put(org.json.JSONObject().put("deviceId", deviceId).put("envelope", envelope))
+                }
+                val manifest = org.json.JSONObject()
+                    .put("documentId", documentId)
+                    .put("name", manual.name.take(160))
+                    .put("description", "Encrypted S14 manual")
+                    .put("mimeType", "application/pdf")
+                    .put("plaintextSize", packageData.plaintextSize)
+                    .put("ciphertextSize", packageData.ciphertextSize)
+                    .put("ciphertextSha256", packageData.ciphertextSha256)
+                    .put("envelopes", envelopeArray)
+                S14CloudApi.createDocumentManifest(applicationContext, identity, manifest)
+                encryptedBytes = encryptedFile!!.readBytes()
+                S14CloudApi.uploadDocumentCiphertext(applicationContext, identity, documentId, encryptedBytes!!)
+                documentId
+            }
+            encryptedBytes?.fill(0)
+            plainPdf?.delete()
+            encryptedFile?.delete()
+            runOnUiThread {
+                result.onSuccess {
+                    statusView.text = "●  ENCRYPTED MANUAL SHARED TO APPROVED DEVICES"
+                    resultsViewOrToast("Manual එක encrypted කරලා තෝරාගත් approved devices වෙත යැව්වා.")
+                }.onFailure {
+                    statusView.text = "●  SECURE MANUAL SHARE FAILED"
+                    resultsViewOrToast("Manual share අසාර්ථකයි: ${it.message}")
+                }
+            }
+        }
+    }
+
+    private fun syncAssignedDocuments() {
+        val identity = cloudIdentityOrGate() ?: return
+        statusView.text = "●  CHECKING ASSIGNED CLOUD MANUALS"
+        worker.execute {
+            val result = runCatching {
+                val response = S14CloudApi.listUserDocuments(applicationContext, identity)
+                val documents = response.optJSONArray("documents") ?: org.json.JSONArray()
+                S14CloudDocumentCache.pruneAgainstServer(applicationContext, identity, documents)
+                S14CloudDocumentCache.pruneExpired(applicationContext)
+                documents
+            }
+            runOnUiThread {
+                result.onSuccess { documents ->
+                    if (documents.length() == 0) {
+                        refreshDocuments()
+                        resultsViewOrToast("ඔබට දැනට assign කර ඇති cloud manuals නැහැ.")
+                        return@onSuccess
+                    }
+                    val labels = (0 until documents.length()).map { index ->
+                        val item = documents.getJSONObject(index)
+                        val cached = S14CloudDocumentCache.localDocumentId(applicationContext, item.optString("documentId")) != null
+                        (if (cached) "✓  " else "↓  ") + item.optString("name")
+                    }.toTypedArray()
+                    AlertDialog.Builder(this)
+                        .setTitle("Assigned S14 Manuals")
+                        .setItems(labels) { _, which ->
+                            val selected = documents.optJSONObject(which) ?: return@setItems
+                            downloadAssignedDocument(identity, selected)
+                        }
+                        .setNegativeButton("වසන්න", null)
+                        .show()
+                }.onFailure {
+                    statusView.text = "●  CLOUD DOCUMENT SYNC UNAVAILABLE"
+                    resultsViewOrToast("Assigned manuals sync අසාර්ථකයි: ${it.message}")
+                }
+            }
+        }
+    }
+
+    private fun downloadAssignedDocument(identity: S14CloudIdentity, remote: org.json.JSONObject) {
+        val serverId = remote.optString("documentId")
+        val cachedId = S14CloudDocumentCache.localDocumentId(applicationContext, serverId)
+        if (cachedId != null) {
+            val access = runCatching {
+                S14DocumentCrypto.remoteAccessFromJson(
+                    identity.organizationId, identity.userId, identity.deviceId, remote
+                )
+            }.getOrNull()
+            if (access != null && S14DocumentCrypto.verifyDocumentLease(access)) {
+                resultsViewOrToast("මෙම manual එක දැනටමත් local encrypted vault එකේ තිබෙනවා.")
+                return
+            }
+        }
+        statusView.text = "●  DOWNLOADING ENCRYPTED CIPHERTEXT"
+        worker.execute {
+            var encryptedFile: java.io.File? = null
+            var plainFile: java.io.File? = null
+            var downloaded: ByteArray? = null
+            val result = runCatching {
+                val access = S14DocumentCrypto.remoteAccessFromJson(
+                    identity.organizationId, identity.userId, identity.deviceId, remote
+                )
+                require(S14DocumentCrypto.verifyDocumentLease(access)) {
+                    "මෙම ලේඛනයේ signed offline lease එක වලංගු නැහැ හෝ කල් ඉකුත් වී ඇත."
+                }
+                downloaded = S14CloudApi.downloadUserDocument(applicationContext, identity, serverId)
+                require(downloaded!!.size.toLong() == remote.getLong("ciphertextSize")) {
+                    "Encrypted file size mismatch."
+                }
+                encryptedFile = java.io.File.createTempFile("s14-cloud-cipher-", ".s14", cacheDir)
+                plainFile = java.io.File.createTempFile("s14-cloud-plain-", ".pdf", cacheDir)
+                encryptedFile!!.writeBytes(downloaded!!)
+                S14DocumentCrypto.decryptForThisDevice(
+                    applicationContext,
+                    encryptedFile!!,
+                    plainFile!!,
+                    remote.getString("ciphertextSha256"),
+                    remote.getLong("plaintextSize"),
+                    identity.organizationId,
+                    serverId,
+                    identity.deviceId,
+                    remote.getJSONObject("envelope")
+                )
+                val local = PdfIngestor(applicationContext).importPdf(
+                    plainFile!!,
+                    remote.optString("name", "S14 cloud manual.pdf")
+                )
+                S14CloudDocumentCache.record(applicationContext, identity, remote, local)
+                local.name
+            }
+            downloaded?.fill(0)
+            encryptedFile?.delete()
+            plainFile?.delete()
+            runOnUiThread {
+                result.onSuccess {
+                    statusView.text = "●  CLOUD MANUAL CACHED ENCRYPTED LOCALLY"
+                    refreshDocuments()
+                    resultsViewOrToast("Manual එක සත්‍යාපනය කරලා local encrypted vault එකට import කළා: $it")
+                }.onFailure {
+                    statusView.text = "●  CLOUD DOCUMENT SYNC FAILED"
+                    resultsViewOrToast("Manual download/decrypt අසාර්ථකයි: ${it.message}")
+                }
+            }
+        }
+    }
+
     private fun showCreateAccountDialog() {
         if (!requireSupervisor("නව cloud user invitation")) return
         val identity = currentCloudIdentity ?: return openCloudGate()
