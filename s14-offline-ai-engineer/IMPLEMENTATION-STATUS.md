@@ -65,7 +65,7 @@ The Beta source includes an offline manual assistant and a separate Maintenance 
 
 ## CI
 
-- Gradle 8.10.2, Android Gradle Plugin 8.7.3, Java 17.
+- Gradle 9.8.1, Android Gradle Plugin 9.4.1, built-in Kotlin with Kotlin Gradle Plugin 2.5.0, Java 17. Gradle 9.8.1 is within the current-major two-minor grace band and is fully supported by KGP 2.5.0; AGP 9.4.1 requires Gradle 9.6.0 or newer.
 - Android NDK 27.2.12479018 and CMake 3.22.1.
 - The workflow checks that confidential PDF/GGUF/LiteRT-LM assets are not committed.
 - Passing CI proves only that configured automated tests and compilation succeeded; it does not prove the app is bug-free or approved for live maintenance use.
