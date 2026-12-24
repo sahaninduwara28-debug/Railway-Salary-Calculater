@@ -69,11 +69,8 @@ object S14CloudDocumentCache {
         val keys = all.keys()
         while (keys.hasNext()) {
             val id = keys.next()
-            val item = all.optJSONObject(id) ?: run {
-                expired += id
-                continue
-            }
-            if (!isValidLease(item)) expired += id
+            val item = all.optJSONObject(id)
+            if (item == null || !isValidLease(item)) expired += id
         }
         return removeAndDelete(context, all, expired)
     }
@@ -97,7 +94,8 @@ object S14CloudDocumentCache {
         val keys = all.keys()
         while (keys.hasNext()) {
             val id = keys.next()
-            val local = all.optJSONObject(id) ?: run {
+            val local = all.optJSONObject(id)
+            if (local == null) {
                 remove += id
                 continue
             }
@@ -161,15 +159,18 @@ object S14CloudDocumentCache {
         all: JSONObject,
         ids: List<String>
     ): Int {
-        ids.distinct().forEach { id ->
+        val uniqueIds = ids.distinct()
+        uniqueIds.forEach { id ->
             val localId = all.optJSONObject(id)?.optString("localDocumentId").orEmpty()
-            all.remove(id)
             if (localId.isNotBlank()) {
-                runCatching { DocumentVault.deleteDocument(context, localId) }
+                // Do not erase the grant record unless the local encrypted copy
+                // was actually removed. A cleanup failure must remain retryable.
+                DocumentVault.deleteDocument(context, localId)
             }
+            all.remove(id)
         }
-        if (ids.isNotEmpty()) write(context, all)
-        return ids.distinct().size
+        if (uniqueIds.isNotEmpty()) write(context, all)
+        return uniqueIds.size
     }
 
     private fun read(context: Context): JSONObject {
@@ -206,14 +207,23 @@ object S14CloudDocumentCache {
         }
         val destination = file(context)
         val temporary = File(context.noBackupFilesDir, "$FILE_NAME.tmp")
+        val backup = File(context.noBackupFilesDir, "$FILE_NAME.backup")
         try {
             FileOutputStream(temporary).use {
                 it.write(encrypted)
                 it.fd.sync()
             }
+            backup.delete()
+            if (destination.exists()) {
+                check(destination.renameTo(backup)) {
+                    "Previous cloud document grant metadata could not be backed up."
+                }
+            }
             if (!temporary.renameTo(destination)) {
+                if (backup.exists()) backup.renameTo(destination)
                 throw IllegalStateException("Cloud document grant metadata could not be saved.")
             }
+            backup.delete()
         } finally {
             encrypted.fill(0)
             temporary.delete()
