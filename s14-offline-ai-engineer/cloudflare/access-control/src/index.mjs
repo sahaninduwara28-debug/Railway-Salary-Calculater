@@ -124,8 +124,18 @@ async function issue(env,user,device,sid) {
   };
 }
 async function audit(db,org,actor,action,type,id,details={}) {
-  await db.prepare("INSERT INTO audit_logs (id,org_id,actor_user_id,action,subject_type,subject_id,details_json,created_at) VALUES (?,?,?,?,?,?,?,?)")
-    .bind(uuid(),org,actor||null,action,type,id||null,JSON.stringify(details),now()).run();
+  // Production D1 may have the older INTEGER PRIMARY KEY layout, while a
+  // fresh install uses the newer TEXT UUID layout. Match the deployed schema.
+  const columns=await db.prepare("PRAGMA table_info(audit_logs)").all();
+  const idColumn=columns.results?.find(column=>column.name==="id");
+  const idType=String(idColumn?.type||"TEXT").toUpperCase();
+  if(idType.includes("INT")) {
+    await db.prepare("INSERT INTO audit_logs (org_id,actor_user_id,action,subject_type,subject_id,details_json,created_at) VALUES (?,?,?,?,?,?,?)")
+      .bind(org,actor||null,action,type,id||null,JSON.stringify(details),now()).run();
+  } else {
+    await db.prepare("INSERT INTO audit_logs (id,org_id,actor_user_id,action,subject_type,subject_id,details_json,created_at) VALUES (?,?,?,?,?,?,?,?)")
+      .bind(uuid(),org,actor||null,action,type,id||null,JSON.stringify(details),now()).run();
+  }
 }
 async function limit(db,key,max,seconds) {
   const t=now();
