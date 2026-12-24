@@ -171,7 +171,7 @@ async function bootstrap(req,env) {
     await env.DB.batch([
       env.DB.prepare("INSERT INTO organizations(id,name,status,token_version,created_at) VALUES(?,?,'ACTIVE',1,?)").bind(org,name,t),
       env.DB.prepare("INSERT INTO users(id,org_id,username,display_name,role,status,token_version,created_at,updated_at) VALUES(?,?,?,?,'master_admin','ACTIVE',1,?,?)").bind(uid,org,username,display,t,t),
-      env.DB.prepare("INSERT INTO devices(id,org_id,user_id,label,platform,public_jwk,encryption_public_jwk,key_thumbprint,status,token_version,created_at,approved_at,last_seen_at) VALUES(?,?,?,?,?,?,?,?,?,'APPROVED',1,?,?,?)").bind(did,org,uid,(b.deviceLabel||"Master Admin phone").slice(0,80),"android",JSON.stringify(b.publicJwk),JSON.stringify(b.encryptionPublicJwk),thumb,t,t,t),
+      env.DB.prepare("INSERT INTO devices(id,org_id,user_id,label,platform,public_jwk,encryption_public_jwk,key_thumbprint,status,token_version,created_at,approved_at,last_seen_at) VALUES(?,?,?,?,?,?,?,?,'APPROVED',1,?,?,?)").bind(did,org,uid,(b.deviceLabel||"Master Admin phone").slice(0,80),"android",JSON.stringify(b.publicJwk),JSON.stringify(b.encryptionPublicJwk),thumb,t,t,t),
       env.DB.prepare("INSERT INTO sessions(id,org_id,user_id,device_id,issued_at,expires_at) VALUES(?,?,?,?,?,?)").bind(sid,org,uid,did,t,expiry),
       env.DB.prepare("INSERT INTO bootstrap_state(singleton,org_id,completed_at) VALUES(1,?,?)").bind(org,t)
     ]);
@@ -191,7 +191,7 @@ async function claimInvite(req,env) {
   const claim=await env.DB.prepare("UPDATE invitations SET claimed_at=?,claimed_device_id=? WHERE id=? AND claimed_at IS NULL AND expires_at>?").bind(t,did,i.id,t).run();
   if(claim.meta?.changes!==1) return error("Activation code already used",409,"INVITATION_USED");
   try {
-    await env.DB.prepare("INSERT INTO devices(id,org_id,user_id,label,platform,public_jwk,encryption_public_jwk,key_thumbprint,status,token_version,created_at) VALUES(?,?,?,?,?,?,?,?,?,'PENDING',1,?)").bind(did,i.org_id,i.user_id,String(b.deviceLabel||"Android device").slice(0,80),String(b.platform||"android").slice(0,30),JSON.stringify(b.publicJwk),JSON.stringify(b.encryptionPublicJwk),thumb,t).run();
+    await env.DB.prepare("INSERT INTO devices(id,org_id,user_id,label,platform,public_jwk,encryption_public_jwk,key_thumbprint,status,token_version,created_at) VALUES(?,?,?,?,?,?,?,?,'PENDING',1,?)").bind(did,i.org_id,i.user_id,String(b.deviceLabel||"Android device").slice(0,80),String(b.platform||"android").slice(0,30),JSON.stringify(b.publicJwk),JSON.stringify(b.encryptionPublicJwk),thumb,t).run();
   } catch {
     await env.DB.prepare("UPDATE invitations SET claimed_at=NULL,claimed_device_id=NULL WHERE id=? AND claimed_device_id=?").bind(i.id,did).run();
     return error("Device key already registered or could not be saved",409,"DEVICE_CONFLICT");
@@ -229,7 +229,7 @@ async function createSession(req,env) {
 }
 
 const MAX_DOCUMENT_CIPHERTEXT = 25 * 1024 * 1024;
-const MAX_DOCUMENT_GRANTS = 100;
+const MAX_DOCUMENT_GRANTS = 80;
 function isHexSha256(value) {
   return typeof value==="string" && /^[a-f0-9]{64}$/i.test(value);
 }
