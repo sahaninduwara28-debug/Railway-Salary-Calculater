@@ -402,6 +402,13 @@ async function docAudit(db,org,documentId,deviceId,actorId,action,details={}) {
 function canManageDocuments(role) {
   return role==="master_admin" || role==="supervisor";
 }
+export function isValidDocumentName(value) {
+  return typeof value==="string" &&
+    value.length>=1 &&
+    value.length<=160 &&
+    !/[\u0000-\u001f\\/]/.test(value);
+}
+
 export function isDocumentAdminRoute(path) {
   return path === "/v1/admin/document-targets" ||
     path === "/v1/admin/documents" ||
@@ -432,7 +439,7 @@ async function documentAdmin(req,env,a,path) {
     const plainSize=Number(b.plaintextSize);
     const cipherSize=Number(b.ciphertextSize);
     const cipherHash=typeof b.ciphertextSha256==="string"?b.ciphertextSha256.toLowerCase():"";
-    if(name.length<1 || name.length>160 || /[\\u0000-\\u001f\\\\/]/.test(name) ||
+    if(name.length<1 || name.length>160 || /[\u0000-\u001f\\/]/.test(name) ||
        description.length>1000 || mimeType!=="application/pdf" ||
        !Number.isSafeInteger(plainSize) || plainSize<8 || plainSize>MAX_DOCUMENT_CIPHERTEXT-28 ||
        !Number.isSafeInteger(cipherSize) || cipherSize!==plainSize+28 || cipherSize>MAX_DOCUMENT_CIPHERTEXT ||
