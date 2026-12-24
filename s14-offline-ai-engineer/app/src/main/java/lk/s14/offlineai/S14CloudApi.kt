@@ -44,7 +44,7 @@ object S14CloudApi {
         val challengeId = challenge.getString("challengeId")
         val nonce = challenge.getString("challenge")
         val message = listOf("S14-AUTH-V1", nonce, deviceId, challengeId)
-            .joinToString("\\n").toByteArray(Charsets.UTF_8)
+            .joinToString("\n").toByteArray(Charsets.UTF_8)
         val signature = S14Crypto.b64Url(S14DeviceKeys.sign(context, normalized, message))
         val session = jsonRequest(
             "POST",
