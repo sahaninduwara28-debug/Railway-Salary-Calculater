@@ -183,7 +183,8 @@ object S14DeviceKeys {
     private const val CURVE = "secp256r1"
 
     private fun suffix(username: String): String =
-        S14Crypto.sha256(username.trim().lowercase().toByteArray()).take(20)
+        S14Crypto.sha256(username.trim().lowercase().toByteArray()).take(10)
+            .joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
 
     private fun signingAlias(username: String) = "s14_cloud_device_signing_v1"
     private fun ecdhPrivateFile(context: Context, username: String) =
