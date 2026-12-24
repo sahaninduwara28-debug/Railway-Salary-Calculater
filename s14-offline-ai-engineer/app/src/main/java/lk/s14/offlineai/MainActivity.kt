@@ -1786,7 +1786,7 @@ class MainActivity : FragmentActivity() {
         content.addView(label("DEVELOPER", 11, blue, true))
         content.addView(gap(4))
         content.addView(label("Sahan Induwara", 19, ink, true))
-        content.addView(label("Electrical Technician • Independent App Developer", 13, muted))
+        content.addView(label("Electrical Technician – Sri Lanka Railway Department\nIndependent App Developer", 13, muted))
         content.addView(label("Sri Lanka", 13, muted))
         content.addView(gap(14))
         content.addView(label("PROJECT", 11, blue, true))
