@@ -8,6 +8,12 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.security.SecureRandom
 
+internal fun needsAccessTokenRefresh(
+    expiresAtEpochSeconds: Long,
+    nowEpochSeconds: Long,
+    leewaySeconds: Long = 60L
+): Boolean = expiresAtEpochSeconds <= 0L || expiresAtEpochSeconds <= nowEpochSeconds + leewaySeconds
+
 class S14ApiException(
     val httpStatus: Int,
     val errorCode: String,
@@ -262,6 +268,48 @@ object S14CloudApi {
         contentType: String = "application/octet-stream"
     ): ByteArray {
         require(path.startsWith("/v1/") && !path.contains("#")) { "Invalid S14 API path." }
+        val current = freshIdentity(context, identity)
+        return try {
+            authenticatedBytesOnce(context, current, method, path, body, contentType)
+        } catch (error: S14ApiException) {
+            // A server-side expiry or key/session rotation may invalidate a token
+            // earlier than the locally stored expiry. Re-authenticate only for
+            // INVALID_TOKEN, never for revoked devices or invalid request proofs.
+            if (error.httpStatus != 401 || error.errorCode != "INVALID_TOKEN") throw error
+            val refreshed = authenticate(context, current)
+            authenticatedBytesOnce(context, refreshed, method, path, body, contentType)
+        }
+    }
+
+    @Synchronized
+    private fun freshIdentity(context: Context, identity: S14CloudIdentity): S14CloudIdentity {
+        // A previous request may already have refreshed this account. Prefer the
+        // encrypted identity-store version when it matches the same user/device.
+        val stored = runCatching {
+            S14CloudIdentityStore.get(context, identity.username)
+        }.getOrNull()
+        val candidate = stored?.takeIf {
+            it.userId == identity.userId &&
+                it.deviceId == identity.deviceId &&
+                it.organizationId == identity.organizationId &&
+                !it.pendingApproval
+        } ?: identity
+        val now = System.currentTimeMillis() / 1000L
+        return if (needsAccessTokenRefresh(candidate.accessTokenExpiresAt, now)) {
+            authenticate(context, candidate)
+        } else {
+            candidate
+        }
+    }
+
+    private fun authenticatedBytesOnce(
+        context: Context,
+        identity: S14CloudIdentity,
+        method: String,
+        path: String,
+        body: ByteArray,
+        contentType: String
+    ): ByteArray {
         require(identity.accessToken.isNotBlank()) { "Cloud session එකට නැවත login විය යුතුයි." }
         val timestamp = (System.currentTimeMillis() / 1000L).toString()
         val nonce = ByteArray(32).also { SecureRandom().nextBytes(it) }.let(S14Crypto::b64Url)
