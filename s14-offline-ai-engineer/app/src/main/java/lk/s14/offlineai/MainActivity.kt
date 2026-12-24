@@ -57,6 +57,7 @@ class MainActivity : FragmentActivity() {
     private var openingLocalViewer = false
     private var openingSystemPicker = false
     private var currentAccount: LocalUserAccount? = null
+    private var currentCloudIdentity: S14CloudIdentity? = null
 
     private val ink = Color.rgb(25, 39, 58)
     private val muted = Color.rgb(91, 107, 126)
@@ -66,13 +67,81 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         DocumentVault.purgeTemporaryViews(this)
-        val accountResult = runCatching { UserAccountStore.all(applicationContext) }
-        accountResult.onSuccess { accounts ->
-            if (accounts.isNotEmpty()) showAccountLogin()
-            else if (AppLock.isConfigured(this)) showPinVerification()
-            else showPinSetup()
-        }.onFailure { error ->
-            showAccountStorageError(error)
+        val identities = runCatching { S14CloudIdentityStore.all(applicationContext) }
+            .getOrElse {
+                showAccountStorageError(it)
+                return
+            }
+        val identity = identities.values.firstOrNull()
+        if (identity == null || identity.pendingApproval || identity.accessToken.isBlank()) {
+            openCloudGate()
+            return
+        }
+        val linkedAccount = runCatching { UserAccountStore.all(applicationContext) }
+            .getOrElse {
+                showAccountStorageError(it)
+                return
+            }
+            .firstOrNull { it.username.equals(identity.username, true) }
+        if (linkedAccount == null) {
+            openCloudGate()
+            return
+        }
+        showAccountLogin()
+    }
+
+    private fun openCloudGate() {
+        startActivity(Intent(this, S14CloudGateActivity::class.java))
+        finish()
+    }
+
+    private fun localRole(serverRole: String): String = when (serverRole.lowercase()) {
+        "master_admin" -> LocalUserAccount.ROLE_MASTER_ADMIN
+        "supervisor" -> LocalUserAccount.ROLE_SUPERVISOR
+        "technician" -> LocalUserAccount.ROLE_TECHNICIAN
+        else -> throw IllegalArgumentException("Unsupported S14 server role.")
+    }
+
+    private fun authorizeCloudThenBuild(account: LocalUserAccount) {
+        val identity = runCatching {
+            S14CloudIdentityStore.get(applicationContext, account.username)
+        }.getOrNull()
+        if (identity == null || identity.pendingApproval || identity.userId.isBlank()) {
+            openCloudGate()
+            return
+        }
+        worker.execute {
+            val online = runCatching {
+                S14CloudApi.authenticate(applicationContext, identity)
+            }
+            val authorized = online.getOrNull() ?: identity.takeIf { S14CloudApi.canUseOffline(it) }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (authorized == null) {
+                    val message = online.exceptionOrNull()?.message
+                        ?: "Cloud access lease එක කල් ඉකුත් වී ඇත. නැවත අන්තර්ජාලය හරහා sign in වන්න."
+                    resultsViewOrToast("S14 Cloud authorization අසාර්ථකයි: $message")
+                    showAccountLogin()
+                    return@runOnUiThread
+                }
+                currentCloudIdentity = authorized
+                runCatching {
+                    UserAccountStore.setServerRole(
+                        applicationContext,
+                        account.username,
+                        localRole(authorized.role)
+                    )
+                }.onFailure {
+                    resultsViewOrToast("Server role update failed: ${it.message}")
+                    return@runOnUiThread
+                }
+                currentAccount = UserAccountStore.all(applicationContext)
+                    .firstOrNull { it.username.equals(account.username, true) }
+                buildMainScreen()
+                if (online.isFailure) {
+                    statusView.text = "●  OFFLINE  •  signed lease active"
+                }
+            }
         }
     }
 
@@ -732,7 +801,7 @@ class MainActivity : FragmentActivity() {
                 runCatching { UserAccountStore.all(applicationContext) }
                     .onSuccess { accounts ->
                         if (accounts.isEmpty()) {
-                            if (AppLock.isConfigured(this)) showPinVerification() else showPinSetup()
+                            openCloudGate()
                         } else {
                             showAccountLogin()
                         }
@@ -745,15 +814,23 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun showAccountLogin() {
+        val cloudIdentity = runCatching {
+            S14CloudIdentityStore.all(applicationContext).values.firstOrNull()
+        }.getOrNull()
+        if (cloudIdentity == null || cloudIdentity.pendingApproval) {
+            openCloudGate()
+            return
+        }
         val accounts = try {
             UserAccountStore.all(applicationContext)
+                .filter { it.username.equals(cloudIdentity.username, true) }
         } catch (error: Exception) {
             showAccountStorageError(error)
             return
         }
 
         if (accounts.isEmpty()) {
-            if (AppLock.isConfigured(this)) showPinVerification() else showPinSetup()
+            openCloudGate()
             return
         }
 
@@ -852,8 +929,7 @@ class MainActivity : FragmentActivity() {
                     )
                 }.getOrNull()
                 if (authenticated != null) {
-                    currentAccount = authenticated
-                    buildMainScreen()
+                    authorizeCloudThenBuild(authenticated)
                 } else {
                     resultsViewOrToast("Username හෝ PIN එක වැරදියි.")
                     showAccountLogin()
@@ -899,8 +975,7 @@ class MainActivity : FragmentActivity() {
                             resultsViewOrToast("Biometric setting save කළ නොහැක: " + (it.message ?: "unknown error"))
                         }
                     } else {
-                        currentAccount = account
-                        buildMainScreen()
+                        authorizeCloudThenBuild(account)
                     }
                 }
 
