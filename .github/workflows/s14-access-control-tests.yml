@@ -31,7 +31,7 @@ jobs:
         run: |
           response="$(curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 --max-time 15 https://s14-access-control.sahaninduwara28.workers.dev/health)"
           echo "Health response: $response"
-          echo "$response" | node -e 'let raw=""; process.stdin.on("data", c => raw += c); process.stdin.on("end", () => { const value = JSON.parse(raw); if (value.ok !== true || value.storageConfigured !== true) { console.error("Worker or Supabase Storage configuration health check failed"); process.exit(1); } console.log("Worker D1 health and Supabase Storage configuration are ready"); });'
+          echo "$response" | node -e 'let raw=""; process.stdin.on("data", c => raw += c); process.stdin.on("end", () => { const value = JSON.parse(raw); if (value.ok !== true || value.storageConfigured !== true || value.jwtSigningConfigured !== true || value.jwtKeyMatchesPublic !== true || value.bootstrapConfigured !== true) { console.error("Worker, Supabase Storage, JWT key-pair or bootstrap health check failed"); process.exit(1); } console.log("Worker, Supabase Storage, JWT key pair and bootstrap configuration are ready"); });'
       - name: Run access-control storage tests
         working-directory: s14-offline-ai-engineer/cloudflare/access-control
         run: npm test && node --check src/index.mjs
