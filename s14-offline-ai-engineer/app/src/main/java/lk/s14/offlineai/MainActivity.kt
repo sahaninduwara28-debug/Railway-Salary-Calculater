@@ -310,8 +310,8 @@ class MainActivity : FragmentActivity() {
             toolsCard.addView(toolRow("Sync assigned manuals", { syncAssignedDocuments() },
                 "Cloud access status", { showCloudAccessStatus() }))
         }
-        toolsCard.addView(toolRow("Switch account", { switchAccount() },
-            "Privacy විස්තර", { showPrivacyNotes() }))
+        toolsCard.addView(toolRow("About S14", { showAboutUs() },
+            "Switch account", { switchAccount() }))
         root.addView(toolsCard, fullWidth())
 
         root.addView(gap(14))
@@ -417,11 +417,29 @@ class MainActivity : FragmentActivity() {
         refreshModelStatus()
     }
 
+    /**
+     * Frosted, layered surface inspired by Liquid Glass.
+     * Keeps S14's original light/navy/blue palette instead of replacing it.
+     */
+    private fun glassSurface(radiusDp: Int = 22): GradientDrawable =
+        GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            intArrayOf(
+                Color.argb(249, 255, 255, 255),
+                Color.argb(239, 250, 252, 255),
+                Color.argb(229, 235, 243, 252)
+            )
+        ).apply {
+            cornerRadius = dp(radiusDp).toFloat()
+            setStroke(dp(1), Color.argb(220, 255, 255, 255))
+        }
+
     private fun card(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(dp(16), dp(16), dp(16), dp(16))
-        background = rounded(Color.WHITE, 16)
-        elevation = dp(2).toFloat()
+        setPadding(dp(17), dp(17), dp(17), dp(17))
+        background = glassSurface()
+        clipToOutline = true
+        elevation = dp(6).toFloat()
     }
 
     private fun label(
@@ -452,9 +470,26 @@ class MainActivity : FragmentActivity() {
         textSize = 15f
         setTypeface(typeface, Typeface.BOLD)
         setTextColor(Color.WHITE)
-        backgroundTintList = ColorStateList.valueOf(blue)
+        val buttonFace = GradientDrawable(
+            GradientDrawable.Orientation.LEFT_RIGHT,
+            intArrayOf(
+                Color.rgb(43, 104, 164),
+                blue,
+                Color.rgb(19, 67, 122)
+            )
+        ).apply {
+            cornerRadius = dp(18).toFloat()
+            setStroke(dp(1), Color.argb(135, 255, 255, 255))
+        }
+        backgroundTintList = null
+        background = android.graphics.drawable.RippleDrawable(
+            ColorStateList.valueOf(Color.argb(48, 255, 255, 255)),
+            buttonFace,
+            null
+        )
         minHeight = dp(52)
         setPadding(dp(16), dp(10), dp(16), dp(10))
+        elevation = dp(2).toFloat()
     }
 
     private fun gap(height: Int): TextView = TextView(this).apply {
@@ -1725,6 +1760,57 @@ class MainActivity : FragmentActivity() {
         if (currentAccount?.isSupervisor == true) return true
         resultsViewOrToast(action + " සඳහා Supervisor අවසරය අවශ්‍යයි.")
         return false
+    }
+
+    private fun showAboutUs() {
+        val versionName = runCatching {
+            packageManager.getPackageInfo(packageName, 0).versionName
+        }.getOrNull() ?: "Beta"
+
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(12), dp(20), dp(14))
+            background = glassSurface(20)
+        }
+        content.addView(label("S14 AI MAINTENANCE ENGINEER", 12, blue, true).apply {
+            letterSpacing = 0.08f
+        })
+        content.addView(gap(8))
+        content.addView(label("Offline-first technical support", 21, ink, true))
+        content.addView(gap(10))
+        content.addView(label(
+            "S14 locomotives සඳහා manual-based fault lookup, guided troubleshooting, wiring-diagram reference, maintenance notes සහ on-device AI සහාය එකම ස්ථානයක ලබාදීමට නිර්මාණය කළ offline-first Android application එකකි.",
+            14, ink
+        ).apply { setLineSpacing(dp(4).toFloat(), 1f) })
+        content.addView(gap(16))
+        content.addView(label("DEVELOPER", 11, blue, true))
+        content.addView(gap(4))
+        content.addView(label("Sahan Induwara", 19, ink, true))
+        content.addView(label("Electrical Technician • Independent App Developer", 13, muted))
+        content.addView(label("Sri Lanka", 13, muted))
+        content.addView(gap(14))
+        content.addView(label("PROJECT", 11, blue, true))
+        content.addView(gap(4))
+        content.addView(label(
+            "S14 Offline AI Maintenance Engineer\nVersion $versionName",
+            14, ink, true
+        ))
+        content.addView(gap(14))
+        content.addView(label("IMPORTANT NOTICE", 11, blue, true))
+        content.addView(gap(4))
+        content.addView(label(
+            "මෙය ස්වාධීනව සංවර්ධනය කරන ලද සහායක application එකකි. Sri Lanka Railways විසින් නිකුත් කළ නිල publication එකක්, engineering instruction එකක් හෝ maintenance approval එකක් නොවේ. AI/keyword ප්‍රතිඵල පමණක් මත maintenance කටයුතු නොකරන්න. සෑම විටම අදාළ, වර්තමාන approved S14/OEM manuals සහ බලයලත් procedures අනුව තහවුරු කරන්න.",
+            13, muted
+        ).apply { setLineSpacing(dp(3).toFloat(), 1f) })
+
+        AlertDialog.Builder(this)
+            .setTitle("About S14")
+            .setView(ScrollView(this).apply {
+                setPadding(dp(2), dp(2), dp(2), dp(2))
+                addView(content)
+            })
+            .setPositiveButton("හරි", null)
+            .show()
     }
 
     private fun showPrivacyNotes() {
