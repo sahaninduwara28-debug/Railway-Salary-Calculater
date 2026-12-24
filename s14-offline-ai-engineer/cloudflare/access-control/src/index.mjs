@@ -227,7 +227,7 @@ async function createSession(req,env) {
   await env.DB.prepare("INSERT INTO sessions(id,org_id,user_id,device_id,issued_at,expires_at) VALUES(?,?,?,?,?,?)").bind(sid,r.org_id,r.did===r.device_id?r.user_id:r.user_id,r.did,t,exp).run();
   const tokens=await issue(env,{id:r.user_id,org_id:r.org_id,role:r.role,token_version:r.uv,org_token_version:r.ov},{id:r.did,token_version:r.dv},sid);
   await env.DB.prepare("UPDATE devices SET last_seen_at=? WHERE id=?").bind(t,r.did).run();
-  return reply({ok:true,user:{id:r.user_id,username:r.username,displayName:r.display_name,role:r.role},deviceId:r.did,...tokens});
+  return reply({ok:true,user:{id:r.user_id,username:r.username,displayName:r.display_name,role:r.role},organizationId:r.org_id,deviceId:r.did,...tokens});
 }
 
 const MAX_DOCUMENT_CIPHERTEXT = 25 * 1024 * 1024;
@@ -406,7 +406,7 @@ async function userDocumentRoute(req,env,a,path) {
         documentId:row.id,name:row.name,description:row.description,mimeType:row.mimeType,
         plaintextSize:Number(row.plaintextSize),ciphertextSize:Number(row.ciphertextSize),
         ciphertextSha256:row.ciphertextSha256,version:Number(row.version),
-        envelope:JSON.parse(row.envelopeJson),offlineGrant,offlineGrantExpiresAt:t+OFFLINE_TTL
+        grantId:row.grantId,envelope:JSON.parse(row.envelopeJson),offlineGrant,offlineGrantExpiresAt:t+OFFLINE_TTL
       });
     }
     return reply({ok:true,documents});
