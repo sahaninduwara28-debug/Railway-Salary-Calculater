@@ -1,4 +1,4 @@
-# S14 Offline AI Maintenance Engineer — Beta 0.7
+# S14 Offline AI Maintenance Engineer — Beta 0.7.4
 
 Private Android-only project area. S14 remains isolated under `s14-offline-ai-engineer/` and must not alter the Salary Pro application.
 
@@ -19,6 +19,19 @@ Private Android-only project area. S14 remains isolated under `s14-offline-ai-en
 - MediaTek Helio G200
 - 8 GB physical RAM
 - 40+ GB free storage
+
+## App navigation and developer information
+
+The Android app uses a focused six-section bottom navigation to keep the landing page uncluttered:
+
+- Home: short dashboard and quick links.
+- Manuals: local PDF import, browse and removal controls.
+- Diagnosis: fault-code browser, guided diagnosis, offline voice input, local GGUF model and manual-evidence search with diagram previews.
+- Maintenance: maintenance records, history, dictionary, workspace, knowledge links, report export and encrypted backup (role-gated).
+- Cloud: user/device administration, invitations, encrypted document sharing and assigned-manual sync (role-gated).
+- Settings: PIN, biometric sign-in, OCR tools, local accounts, privacy and About S14.
+
+About S14 lists the Founder & Developer as Sahan Induwara, with a mail link to the developer email and a Facebook Page link supplied by the developer. This is personal contact information for the developer, not a support or official Sri Lanka Railways contact channel.
 
 ## Features in source
 
