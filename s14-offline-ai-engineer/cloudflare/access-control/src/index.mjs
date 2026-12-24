@@ -264,6 +264,71 @@ async function recoverMasterAdminChallenge(req,env) {
   return reply({ok:true,username:row.username,deviceId:row.device_id,challengeId,challenge:nonce,expiresAt});
 }
 
+async function rebindMasterAdminDevice(req,env) {
+  if(!await limit(env.DB,"master-rebind:"+ip(req),4,3600)) {
+    return error("Too many Master Admin recovery attempts",429,"RATE_LIMITED");
+  }
+  const b=await bodyJson(req);
+  if(!env.BOOTSTRAP_SECRET || !safeEqual(b.bootstrapSecret,env.BOOTSTRAP_SECRET)) {
+    return error("Master Admin recovery code is invalid",403,"MASTER_RECOVERY_DENIED");
+  }
+  const username=typeof b.username==="string"?b.username.trim().toLowerCase():"";
+  if(!validUser(username)||!validJwk(b.publicJwk)||!validJwk(b.encryptionPublicJwk)) {
+    return error("Master Admin profile or device keys are invalid",400,"INVALID_MASTER_RECOVERY");
+  }
+  const owner=await env.DB.prepare(
+    "SELECT u.id user_id,u.org_id,u.username,u.status user_status,o.status org_status " +
+    "FROM users u JOIN organizations o ON o.id=u.org_id " +
+    "JOIN bootstrap_state bs ON bs.org_id=o.id AND bs.singleton=1 " +
+    "WHERE u.username=? AND u.role='master_admin' LIMIT 1"
+  ).bind(username).first();
+  if(!owner || owner.user_status!=="ACTIVE" || owner.org_status!=="ACTIVE") {
+    return error("Active Master Admin account not found",404,"MASTER_ADMIN_NOT_FOUND");
+  }
+
+  const deviceId=uuid(),challengeId=uuid(),nonce=token(),t=now(),expiresAt=t+300;
+  const thumb=await thumbprint(b.publicJwk);
+  const label=typeof b.deviceLabel==="string" && b.deviceLabel.trim()
+    ? b.deviceLabel.trim().slice(0,80)
+    : "S14 Master Admin device";
+
+  try {
+    await env.DB.batch([
+      env.DB.prepare(
+        "UPDATE devices SET status='REVOKED',token_version=token_version+1 " +
+        "WHERE user_id=? AND org_id=? AND status IN('APPROVED','PENDING')"
+      ).bind(owner.user_id,owner.org_id),
+      env.DB.prepare(
+        "INSERT INTO devices(id,org_id,user_id,label,platform,public_jwk,encryption_public_jwk,key_thumbprint,status,token_version,created_at,approved_at,last_seen_at) " +
+        "VALUES(?,?,?,?,?,?,?,?,'APPROVED',1,?,?,?)"
+      ).bind(
+        deviceId,owner.org_id,owner.user_id,label,"android",
+        JSON.stringify(b.publicJwk),JSON.stringify(b.encryptionPublicJwk),thumb,t,t,t
+      ),
+      env.DB.prepare("DELETE FROM challenges WHERE expires_at<?").bind(t),
+      env.DB.prepare(
+        "INSERT INTO challenges(id,device_id,nonce,expires_at,created_at) VALUES(?,?,?,?,?)"
+      ).bind(challengeId,deviceId,nonce,expiresAt,t)
+    ]);
+  } catch {
+    return error("Master Admin device could not be re-registered",409,"MASTER_DEVICE_REBIND_FAILED");
+  }
+
+  await audit(env.DB,owner.org_id,owner.user_id,"MASTER_ADMIN_DEVICE_REBOUND","device",deviceId,{
+    previousDevicesRevoked:true,
+    keyThumbprint:thumb
+  });
+  return reply({
+    ok:true,
+    username:owner.username,
+    deviceId,
+    challengeId,
+    challenge:nonce,
+    expiresAt,
+    previousMasterAdminDevicesRevoked:true
+  },201);
+}
+
 async function createSession(req,env) {
   const b=await bodyJson(req);
   if(typeof b.deviceId!=="string"||typeof b.challengeId!=="string"||typeof b.signature!=="string") return error("Challenge proof incomplete",400,"INVALID_CHALLENGE_PROOF");
@@ -609,6 +674,7 @@ async function handle(req,env) {
   if(req.method==="POST"&&path==="/v1/bootstrap/claim") return bootstrap(req,env);
   if(req.method==="POST"&&path==="/v1/invitations/claim") return claimInvite(req,env);
   if(req.method==="POST"&&path==="/v1/auth/master-recovery/challenge") return recoverMasterAdminChallenge(req,env);
+  if(req.method==="POST"&&path==="/v1/auth/master-recovery/rebind") return rebindMasterAdminDevice(req,env);
   if(req.method==="POST"&&path==="/v1/auth/challenge") return challenge(req,env);
   if(req.method==="POST"&&path==="/v1/auth/session") return createSession(req,env);
   if(!path.startsWith("/v1/")) return error("Not found",404,"NOT_FOUND");
