@@ -416,8 +416,9 @@ class MainActivity : FragmentActivity() {
             maintenanceTools.addView(toolRow("PDF Report", { exportMaintenancePdf() },
                 "Encrypted Backup", { showBackupMenu() }))
         } else {
-            maintenanceTools.addView(toolRow("Maintenance History", { showMaintenanceHistory() },
-                "PDF Report", { exportMaintenancePdf() }))
+            maintenanceTools.addView(actionButton("Maintenance History").apply {
+                setOnClickListener { showMaintenanceHistory() }
+            }, fullWidth())
         }
         maintenancePage.addView(maintenanceTools, fullWidth())
 
@@ -493,12 +494,12 @@ class MainActivity : FragmentActivity() {
             elevation = dp(8).toFloat()
         }
         val navCaptions = linkedMapOf(
-            "home" to "⌂\\nHome",
-            "manuals" to "▤\\nManuals",
-            "diagnosis" to "⌕\\nDiagnose",
-            "maintenance" to "⚒\\nMaintain",
-            "cloud" to "☁\\nCloud",
-            "settings" to "⚙\\nSettings"
+            "home" to "⌂\nHome",
+            "manuals" to "▤\nManuals",
+            "diagnosis" to "⌕\nDiagnose",
+            "maintenance" to "⚒\nMaintain",
+            "cloud" to "☁\nCloud",
+            "settings" to "⚙\nSettings"
         )
         val navViews = linkedMapOf<String, TextView>()
         selectTab = { selected ->
