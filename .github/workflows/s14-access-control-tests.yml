@@ -1,0 +1,30 @@
+name: S14 Access Control Tests
+
+on:
+  push:
+    branches:
+      - feature/s14-offline-ai-engineer-android-v1
+    paths:
+      - "s14-offline-ai-engineer/cloudflare/access-control/**"
+      - ".github/workflows/s14-access-control-tests.yml"
+  pull_request:
+    paths:
+      - "s14-offline-ai-engineer/cloudflare/access-control/**"
+      - ".github/workflows/s14-access-control-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run access-control storage tests
+        working-directory: s14-offline-ai-engineer/cloudflare/access-control
+        run: npm test
