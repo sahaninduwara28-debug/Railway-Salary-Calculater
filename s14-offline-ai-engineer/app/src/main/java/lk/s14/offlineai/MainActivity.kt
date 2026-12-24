@@ -274,11 +274,17 @@ class MainActivity : FragmentActivity() {
         if (isSupervisor) {
             toolsCard.addView(toolRow("Sinhala OCR Model import", { openSinhalaOcrPicker() },
                 "OCR තත්ත්වය", { showSinhalaOcrStatus() }))
-            toolsCard.addView(toolRow("User accounts", { manageUserAccounts() },
-                "Biometric login", { toggleBiometricLogin() }))
+            toolsCard.addView(toolRow("Cloud users / devices", { manageCloudAccess() },
+                "Invite S14 user", { showCreateAccountDialog() }))
+            toolsCard.addView(toolRow("Share encrypted manual", { shareManualToDevices() },
+                "Cloud documents", { manageCloudDocuments() }))
+            toolsCard.addView(toolRow("Biometric login", { toggleBiometricLogin() },
+                "Local accounts", { manageUserAccounts() }))
         } else {
             toolsCard.addView(toolRow("OCR තත්ත්වය", { showSinhalaOcrStatus() },
                 "Biometric login", { toggleBiometricLogin() }))
+            toolsCard.addView(toolRow("Sync assigned manuals", { syncAssignedDocuments() },
+                "Cloud access status", { showCloudAccessStatus() }))
         }
         toolsCard.addView(toolRow("Switch account", { switchAccount() },
             "Privacy විස්තර", { showPrivacyNotes() }))
