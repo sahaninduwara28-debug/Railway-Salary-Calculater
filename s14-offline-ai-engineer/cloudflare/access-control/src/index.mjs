@@ -402,6 +402,11 @@ async function docAudit(db,org,documentId,deviceId,actorId,action,details={}) {
 function canManageDocuments(role) {
   return role==="master_admin" || role==="supervisor";
 }
+export function isDocumentAdminRoute(path) {
+  return path === "/v1/admin/document-targets" ||
+    path === "/v1/admin/documents" ||
+    path.startsWith("/v1/admin/documents/");
+}
 async function documentAdmin(req,env,a,path) {
   if(!canManageDocuments(a.role)) return error("Document administrator permission required",403,"INSUFFICIENT_ROLE");
   if(path==="/v1/admin/document-targets" && req.method==="GET") {
@@ -724,7 +729,7 @@ async function handle(req,env) {
     await env.DB.prepare("UPDATE sessions SET revoked_at=? WHERE id=? AND revoked_at IS NULL").bind(now(),a.sessionId).run();
     return reply({ok:true,loggedOut:true});
   }
-  if(path.startsWith("/v1/admin/documents")) return documentAdmin(req,env,a,path);
+  if(isDocumentAdminRoute(path)) return documentAdmin(req,env,a,path);
   if(path.startsWith("/v1/documents")) return userDocumentRoute(req,env,a,path);
   if(path.startsWith("/v1/admin/")) return admin(req,env,a,path);
   return error("Not found",404,"NOT_FOUND");
