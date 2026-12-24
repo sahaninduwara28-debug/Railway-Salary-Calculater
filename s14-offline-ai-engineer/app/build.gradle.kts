@@ -15,8 +15,8 @@ android {
         applicationId = "lk.s14.offlineai.beta"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.7.0-beta1"
+        versionCode = 2
+        versionName = "0.7.1-beta1"
         ndk { abiFilters += listOf("arm64-v8a") }
         externalNativeBuild {
             cmake { cppFlags += listOf("-std=c++17", "-O3") }
@@ -38,7 +38,7 @@ android {
     }
     buildTypes {
         getByName("debug") {
-            applicationIdSuffix = ".debug"
+            applicationIdSuffix = ".debugfix"
         }
         getByName("release") {
             isMinifyEnabled = false
