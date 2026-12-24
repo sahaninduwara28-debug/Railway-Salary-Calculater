@@ -21,6 +21,56 @@ object S14CloudApi {
     private const val MAX_JSON_BYTES = 256 * 1024
     private const val MAX_CIPHERTEXT_BYTES = 25 * 1024 * 1024
 
+    fun recoverExistingMasterAdmin(context: Context, username: String): S14CloudIdentity {
+        val normalized = username.trim().lowercase()
+        require(normalized.length in 3..32) {
+            "Master Admin username එක අකුරු 3ත් 32ත් අතර විය යුතුයි."
+        }
+        // The Worker only returns a challenge if BOTH this phone's registered
+        // ECDSA signing key and ECDH document-encryption key match the approved
+        // Master Admin device already stored on the server.
+        S14DeviceKeys.ensure(context, normalized)
+        val request = JSONObject()
+            .put("username", normalized)
+            .put("publicJwk", S14DeviceKeys.signingPublicJwk(context, normalized))
+            .put("encryptionPublicJwk", S14DocumentCrypto.deviceEncryptionPublicJwk(context))
+        val challenge = jsonRequest(
+            "POST",
+            "/v1/auth/master-recovery/challenge",
+            request,
+            null
+        )
+        val deviceId = challenge.getString("deviceId")
+        val challengeId = challenge.getString("challengeId")
+        val nonce = challenge.getString("challenge")
+        val message = listOf("S14-AUTH-V1", nonce, deviceId, challengeId)
+            .joinToString("\\n").toByteArray(Charsets.UTF_8)
+        val signature = S14Crypto.b64Url(S14DeviceKeys.sign(context, normalized, message))
+        val session = jsonRequest(
+            "POST",
+            "/v1/auth/session",
+            JSONObject()
+                .put("deviceId", deviceId)
+                .put("challengeId", challengeId)
+                .put("signature", signature),
+            null
+        )
+        val user = session.getJSONObject("user")
+        require(user.optString("role") == "master_admin") {
+            "Recovered device is not registered to a Master Admin account."
+        }
+        val identity = tokenIdentity(
+            username = user.getString("username"),
+            userId = user.getString("id"),
+            role = user.getString("role"),
+            organizationId = session.getString("organizationId"),
+            deviceId = session.getString("deviceId"),
+            response = session
+        )
+        S14CloudIdentityStore.put(context, identity)
+        return identity
+    }
+
     fun bootstrapStatus(): JSONObject =
         jsonRequest("GET", "/v1/bootstrap/status", null, null)
 
