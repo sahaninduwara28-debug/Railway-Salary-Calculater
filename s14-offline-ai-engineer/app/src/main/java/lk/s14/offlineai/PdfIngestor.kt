@@ -31,41 +31,76 @@ class PdfIngestor(private val context: Context) {
         val temporaryPdf = File.createTempFile("s14-import-", ".pdf", context.cacheDir)
         try {
             copyUriToFile(uri, temporaryPdf)
-            require(isPdf(temporaryPdf)) { "Selected file is not a valid PDF." }
-
-            PDFBoxResourceLoader.init(context.applicationContext)
-            val indexedPages = mutableListOf<IndexedPage>()
-
-            PDDocument.load(temporaryPdf).use { document ->
-                require(document.numberOfPages > 0) { "The PDF has no pages." }
-                require(document.numberOfPages <= MAX_PDF_PAGES) {
-                    "මෙම PDF එකේ පිටු ${document.numberOfPages}ක් ඇත. උපරිමය $MAX_PDF_PAGES පිටුයි."
-                }
-
-                val ocrNeeded = mutableListOf<Int>()
-                for (pageNumber in 1..document.numberOfPages) {
-                    val stripper = PDFTextStripper().apply {
-                        startPage = pageNumber
-                        endPage = pageNumber
-                    }
-                    val extracted = stripper.getText(document).trim()
-                    if (extracted.length >= MIN_NATIVE_TEXT_CHARS) {
-                        indexedPages += IndexedPage(pageNumber, extracted, "PDF text")
-                    } else {
-                        ocrNeeded += pageNumber
-                        indexedPages += IndexedPage(pageNumber, extracted, "OCR pending")
-                    }
-                }
-
-                if (ocrNeeded.isNotEmpty()) {
-                    runOnDeviceOcr(temporaryPdf, ocrNeeded, indexedPages)
-                }
-            }
-
-            return DocumentVault.save(context, temporaryPdf, displayName, indexedPages.sortedBy { it.pageNumber })
+            return importLocalPdf(temporaryPdf, displayName)
         } finally {
             temporaryPdf.delete()
         }
+    }
+
+    /** Imports a decrypted server file into the existing encrypted local vault. */
+    fun importPdf(sourceFile: File, displayName: String): VaultDocument {
+        require(sourceFile.isFile && sourceFile.length() in 8..MAX_PDF_BYTES) {
+            "Decrypted PDF file is missing or exceeds the local import limit."
+        }
+        val temporaryPdf = File.createTempFile("s14-cloud-import-", ".pdf", context.cacheDir)
+        try {
+            sourceFile.inputStream().use { input ->
+                FileOutputStream(temporaryPdf).use { output ->
+                    val buffer = ByteArray(128 * 1024)
+                    var total = 0L
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        total += count
+                        require(total <= MAX_PDF_BYTES) { "PDF exceeds the local import size limit." }
+                        output.write(buffer, 0, count)
+                    }
+                    buffer.fill(0)
+                }
+            }
+            return importLocalPdf(temporaryPdf, displayName)
+        } finally {
+            temporaryPdf.delete()
+        }
+    }
+
+    private fun importLocalPdf(temporaryPdf: File, displayName: String): VaultDocument {
+        require(isPdf(temporaryPdf)) { "Selected file is not a valid PDF." }
+        PDFBoxResourceLoader.init(context.applicationContext)
+        val indexedPages = mutableListOf<IndexedPage>()
+
+        PDDocument.load(temporaryPdf).use { document ->
+            require(document.numberOfPages > 0) { "The PDF has no pages." }
+            require(document.numberOfPages <= MAX_PDF_PAGES) {
+                "මෙම PDF එකේ පිටු ${document.numberOfPages}ක් ඇත. උපරිමය $MAX_PDF_PAGES පිටුයි."
+            }
+
+            val ocrNeeded = mutableListOf<Int>()
+            for (pageNumber in 1..document.numberOfPages) {
+                val stripper = PDFTextStripper().apply {
+                    startPage = pageNumber
+                    endPage = pageNumber
+                }
+                val extracted = stripper.getText(document).trim()
+                if (extracted.length >= MIN_NATIVE_TEXT_CHARS) {
+                    indexedPages += IndexedPage(pageNumber, extracted, "PDF text")
+                } else {
+                    ocrNeeded += pageNumber
+                    indexedPages += IndexedPage(pageNumber, extracted, "OCR pending")
+                }
+            }
+
+            if (ocrNeeded.isNotEmpty()) {
+                runOnDeviceOcr(temporaryPdf, ocrNeeded, indexedPages)
+            }
+        }
+
+        return DocumentVault.save(
+            context,
+            temporaryPdf,
+            displayName,
+            indexedPages.sortedBy { it.pageNumber }
+        )
     }
 
     private fun runOnDeviceOcr(
