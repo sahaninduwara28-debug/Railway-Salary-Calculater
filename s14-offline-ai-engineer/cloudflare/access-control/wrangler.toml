@@ -8,6 +8,7 @@ binding = "DB"
 database_name = "s14-access-control"
 database_id = "7a89c6a1-76ae-41bf-8236-40c7de00cb96"
 
-[[r2_buckets]]
-binding = "DOCS"
-bucket_name = "s14-private-documents"
+
+[vars]
+SUPABASE_URL = "https://ljqfeybrtxphcdgvtzjc.supabase.co"
+SUPABASE_BUCKET = "s14-private-documents"
