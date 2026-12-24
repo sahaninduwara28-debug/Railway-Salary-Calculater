@@ -22,7 +22,7 @@ function storageConfig(env) {
     url.password ||
     url.search ||
     url.hash ||
-    url.pathname !== ""
+    (url.pathname !== "" && url.pathname !== "/")
   ) {
     throw new Error("Supabase Storage URL is invalid");
   }
