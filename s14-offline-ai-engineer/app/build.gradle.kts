@@ -16,8 +16,8 @@ android {
         applicationId = "lk.s14.offlineai.beta"
         minSdk = 26
         targetSdk = 35
-        versionCode = 9
-        versionName = "0.7.8-beta8"
+        versionCode = 10
+        versionName = "0.7.9-beta9"
         ndk { abiFilters += listOf("arm64-v8a") }
         externalNativeBuild {
             cmake { cppFlags += listOf("-std=c++17", "-O3") }

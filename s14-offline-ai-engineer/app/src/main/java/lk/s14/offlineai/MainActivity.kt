@@ -448,6 +448,10 @@ class MainActivity : FragmentActivity() {
         cloudTools.addView(sectionHeading("S14 Cloud", "ACCESS CONTROL"))
         cloudTools.addView(gap(8))
         if (isSupervisor) {
+            cloudTools.addView(actionButton("⏳  Pending device approvals").apply {
+                setOnClickListener { managePendingDeviceApprovals() }
+            }, fullWidth())
+            cloudTools.addView(gap(8))
             cloudTools.addView(toolRow("Cloud users / devices", { manageCloudAccess() },
                 "Invite S14 user", { showCreateAccountDialog() }))
             cloudTools.addView(toolRow("Share encrypted manual", { shareManualToDevices() },
@@ -1341,14 +1345,16 @@ class MainActivity : FragmentActivity() {
                     AlertDialog.Builder(this)
                         .setTitle("S14 Cloud Administration")
                         .setItems(arrayOf(
+                            "Pending device approvals (${pendingDeviceRows(devices).size})",
                             "Users (${users.optJSONArray("users")?.length() ?: 0})",
-                            "Devices (${devices.optJSONArray("devices")?.length() ?: 0})",
+                            "All devices (${devices.optJSONArray("devices")?.length() ?: 0})",
                             "Create invitation"
                         )) { _, which ->
                             when (which) {
-                                0 -> showCloudUsers(users)
-                                1 -> showCloudDevices(devices)
-                                2 -> showCreateAccountDialog()
+                                0 -> showPendingCloudDevices(devices)
+                                1 -> showCloudUsers(users)
+                                2 -> showCloudDevices(devices)
+                                3 -> showCreateAccountDialog()
                             }
                         }
                         .setNegativeButton("වසන්න", null)
@@ -1358,6 +1364,46 @@ class MainActivity : FragmentActivity() {
                 }
             }
         }
+    }
+
+    private fun pendingDeviceRows(response: org.json.JSONObject): List<org.json.JSONObject> {
+        val devices = response.optJSONArray("devices") ?: org.json.JSONArray()
+        return (0 until devices.length())
+            .mapNotNull { devices.optJSONObject(it) }
+            .filter { it.optString("status") == "PENDING" }
+    }
+
+    private fun managePendingDeviceApprovals() {
+        if (!requireSupervisor("Pending device approvals")) return
+        val identity = cloudIdentityOrGate() ?: return
+        worker.execute {
+            val result = runCatching {
+                S14CloudApi.adminDevices(applicationContext, identity)
+            }
+            runOnUiThread {
+                result.onSuccess { response ->
+                    showPendingCloudDevices(response)
+                }.onFailure {
+                    resultsViewOrToast("Pending approvals ලබාගත නොහැක: ${it.message}")
+                }
+            }
+        }
+    }
+
+    private fun showPendingCloudDevices(response: org.json.JSONObject) {
+        val rows = pendingDeviceRows(response)
+        if (rows.isEmpty()) {
+            resultsViewOrToast("දැනට අනුමැතිය බලාපොරොත්තු වන devices නැහැ.")
+            return
+        }
+        val labels = rows.map {
+            "${it.optString("username")} • ${it.optString("label")} • ${it.optString("role")} • APPROVAL REQUIRED"
+        }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("Pending device approvals (${rows.size})")
+            .setItems(labels) { _, which -> showCloudDeviceActions(rows[which]) }
+            .setNegativeButton("වසන්න", null)
+            .show()
     }
 
     private fun showCloudUsers(response: org.json.JSONObject) {
@@ -1444,7 +1490,9 @@ class MainActivity : FragmentActivity() {
         }
         val rows = (0 until devices.length()).mapNotNull { devices.optJSONObject(it) }
         val labels = rows.map {
-            "${it.optString("username")} • ${it.optString("label")} • ${it.optString("status")}"
+            val status = it.optString("status")
+            val statusLabel = if (status == "PENDING") "⏳ APPROVAL REQUIRED" else status
+            "${it.optString("username")} • ${it.optString("label")} • $statusLabel"
         }.toTypedArray()
         AlertDialog.Builder(this)
             .setTitle("S14 Registered Devices")
