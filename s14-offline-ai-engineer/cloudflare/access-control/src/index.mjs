@@ -659,6 +659,20 @@ async function userDocumentRoute(req,env,a,path) {
 
 async function admin(req,env,a,path) {
   if(!["master_admin","supervisor"].includes(a.role)) return error("Admin permission required",403,"INSUFFICIENT_ROLE");
+  if(path==="/v1/admin/invitations"&&req.method==="GET") {
+    const rows=await env.DB.prepare(
+      "SELECT i.id,i.user_id,i.expires_at,i.claimed_at,i.claimed_device_id,i.created_at,u.username,u.display_name,u.role,d.status AS device_status " +
+      "FROM invitations i JOIN users u ON u.id=i.user_id LEFT JOIN devices d ON d.id=i.claimed_device_id " +
+      "WHERE i.org_id=? AND (i.expires_at>? OR (i.claimed_at IS NOT NULL AND d.status='PENDING')) ORDER BY i.created_at DESC"
+    ).bind(a.orgId,now()).all();
+    const invitations=(rows.results||[]).map(row=>({
+      id:row.id,userId:row.user_id,username:row.username,displayName:row.display_name,role:row.role,
+      expiresAt:Number(row.expires_at),claimedAt:row.claimed_at==null?null:Number(row.claimed_at),
+      claimedDeviceId:row.claimed_device_id||null,
+      status:row.claimed_at!=null?(row.device_status==="PENDING"?"PENDING_APPROVAL":"CLAIMED"):"OPEN"
+    }));
+    return reply({ok:true,invitations});
+  }
   if(path==="/v1/admin/users"&&req.method==="GET") {
     const rows=await env.DB.prepare("SELECT id,username,display_name,role,status,created_at,updated_at FROM users WHERE org_id=? ORDER BY created_at DESC").bind(a.orgId).all();
     return reply({ok:true,users:rows.results||[]});
@@ -675,10 +689,19 @@ async function admin(req,env,a,path) {
     const b=await bodyJson(req),role=b.role;
     if(!["supervisor","technician"].includes(role)) return error("Only Supervisor or Technician roles can be invited",400,"INVALID_ROLE");
     if(a.role==="supervisor"&&role!=="technician") return error("Supervisors may invite Technicians only",403,"INSUFFICIENT_ROLE");
-    let userId=b.userId,user;
+    let userId=b.userId,user,newUser=false,reactivateUser=false;
     if(!userId) {
       if(!validUser(b.username)||typeof b.displayName!=="string"||b.displayName.trim().length<2||b.displayName.trim().length>100) return error("User profile invalid",400,"INVALID_USER");
-      userId=uuid();user={id:userId,username:b.username.trim().toLowerCase(),display_name:b.displayName.trim(),role};
+      const username=b.username.trim().toLowerCase();
+      user=await env.DB.prepare("SELECT id,username,display_name,role,status FROM users WHERE org_id=? AND username=? LIMIT 1").bind(a.orgId,username).first();
+      if(user) {
+        if(user.role!==role) return error("Username already exists with a different role",409,"INVITATION_CONFLICT");
+        if(user.status==="DISABLED") reactivateUser=true;
+        else if(!["INVITED","ACTIVE"].includes(user.status)) return error("User cannot receive an invitation",409,"INVITATION_CONFLICT");
+        userId=user.id;
+      } else {
+        userId=uuid();user={id:userId,username,display_name:b.displayName.trim(),role,status:"INVITED"};newUser=true;
+      }
     } else {
       user=await env.DB.prepare("SELECT id,username,display_name,role,status FROM users WHERE id=? AND org_id=?").bind(userId,a.orgId).first();
       if(!user||user.status!=="ACTIVE") return error("Active user not found",404,"USER_NOT_FOUND");
@@ -687,12 +710,38 @@ async function admin(req,env,a,path) {
     const id=uuid(),activationToken=token(),t=now(),exp=t+INVITE_TTL,hash=await shaHex(activationToken);
     try {
       const batch=[];
-      if(!b.userId) batch.push(env.DB.prepare("INSERT INTO users(id,org_id,username,display_name,role,status,token_version,created_at,updated_at) VALUES(?,?,?,?,?,'INVITED',1,?,?)").bind(userId,a.orgId,user.username,user.display_name,role,t,t));
+      if(newUser) batch.push(env.DB.prepare("INSERT INTO users(id,org_id,username,display_name,role,status,token_version,created_at,updated_at) VALUES(?,?,?,?,?,'INVITED',1,?,?)").bind(userId,a.orgId,user.username,user.display_name,role,t,t));
+      if(reactivateUser) batch.push(env.DB.prepare("UPDATE users SET status='INVITED',display_name=?,token_version=token_version+1,updated_at=?,disabled_at=NULL WHERE id=? AND org_id=? AND status='DISABLED'").bind(user.display_name,t,userId,a.orgId));
       batch.push(env.DB.prepare("INSERT INTO invitations(id,org_id,user_id,token_hash,expires_at,created_by,created_at) VALUES(?,?,?,?,?,?,?)").bind(id,a.orgId,userId,hash,exp,a.id,t));
       await env.DB.batch(batch);
     } catch { return error("Could not create invitation; username may already exist",409,"INVITATION_CONFLICT"); }
     await audit(env.DB,a.orgId,a.id,"INVITATION_CREATED","user",userId,{role,id});
     return reply({ok:true,user:{id:userId,username:user.username,displayName:user.display_name,role:user.role},invitation:{id,activationToken,expiresAt:exp}},201);
+  }
+  const inviteMatch=path.match(/^\\/v1\\/admin\\/invitations\\/([0-9a-f-]{36})$/i);
+  if(inviteMatch&&req.method==="DELETE") {
+    const invitationId=inviteMatch[1];
+    const invitation=await env.DB.prepare(
+      "SELECT i.id,i.user_id,i.claimed_device_id,u.role,u.status user_status,u.username FROM invitations i JOIN users u ON u.id=i.user_id WHERE i.id=? AND i.org_id=?"
+    ).bind(invitationId,a.orgId).first();
+    if(!invitation) return error("Invitation not found",404,"INVITATION_NOT_FOUND");
+    if(a.role==="supervisor"&&invitation.role!=="technician")
+      return error("Supervisors may cancel Technician invitations only",403,"INSUFFICIENT_ROLE");
+    const t=now();
+    const remaining=await env.DB.prepare(
+      "SELECT COUNT(*) AS n FROM invitations WHERE user_id=? AND org_id=? AND id<>? AND expires_at>?"
+    ).bind(invitation.user_id,a.orgId,invitationId,t).first();
+    const statements=[env.DB.prepare("DELETE FROM invitations WHERE id=? AND org_id=?").bind(invitationId,a.orgId)];
+    if(invitation.claimed_device_id) statements.push(env.DB.prepare(
+      "UPDATE devices SET status='REVOKED',token_version=token_version+1 WHERE id=? AND status='PENDING'"
+    ).bind(invitation.claimed_device_id));
+    if(invitation.user_status==="INVITED"&&Number(remaining?.n||0)===0) {
+      statements.push(env.DB.prepare("UPDATE users SET status='DISABLED',token_version=token_version+1,updated_at=?,disabled_at=? WHERE id=? AND status='INVITED'").bind(t,t,invitation.user_id));
+      statements.push(env.DB.prepare("UPDATE devices SET status='REVOKED',token_version=token_version+1 WHERE user_id=? AND status='PENDING'").bind(invitation.user_id));
+    }
+    await env.DB.batch(statements);
+    await audit(env.DB,a.orgId,a.id,"INVITATION_CANCELLED","invitation",invitationId,{username:invitation.username,claimedDeviceId:invitation.claimed_device_id||null});
+    return reply({ok:true,invitationId,status:"CANCELLED"});
   }
   let m=path.match(/^\/v1\/admin\/devices\/([0-9a-f-]{36})\/(approve|revoke)$/i);
   if(m&&req.method==="POST") {
@@ -721,6 +770,23 @@ async function admin(req,env,a,path) {
     ]);
     await audit(env.DB,a.orgId,a.id,"DEVICE_REVOKED","device",did,{userId:d.user_id});
     return reply({ok:true,status:"REVOKED",deviceId:did});
+  }
+  const pendingDelete=path.match(/^\\/v1\\/admin\\/devices\\/([0-9a-f-]{36})\\/pending$/i);
+  if(pendingDelete&&req.method==="DELETE") {
+    const did=pendingDelete[1];
+    const device=await env.DB.prepare(
+      "SELECT d.id,d.user_id,d.status,u.role,u.username FROM devices d JOIN users u ON u.id=d.user_id WHERE d.id=? AND d.org_id=?"
+    ).bind(did,a.orgId).first();
+    if(!device) return error("Device request not found",404,"DEVICE_NOT_FOUND");
+    if(device.status!=="PENDING") return error("Only pending requests can be removed",409,"DEVICE_STATE");
+    if(a.role==="supervisor"&&device.role!=="technician")
+      return error("Supervisors may manage Technician devices only",403,"INSUFFICIENT_ROLE");
+    await env.DB.batch([
+      env.DB.prepare("UPDATE devices SET status='REVOKED',token_version=token_version+1 WHERE id=? AND status='PENDING'").bind(did),
+      env.DB.prepare("DELETE FROM invitations WHERE claimed_device_id=? AND org_id=?").bind(did,a.orgId)
+    ]);
+    await audit(env.DB,a.orgId,a.id,"PENDING_DEVICE_CANCELLED","device",did,{username:device.username});
+    return reply({ok:true,deviceId:did,status:"CANCELLED"});
   }
   m=path.match(/^\/v1\/admin\/users\/([0-9a-f-]{36})\/(disable|role)$/i);
   if(m&&req.method==="POST") {

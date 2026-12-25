@@ -452,6 +452,10 @@ class MainActivity : FragmentActivity() {
                 setOnClickListener { managePendingDeviceApprovals() }
             }, fullWidth())
             cloudTools.addView(gap(8))
+            cloudTools.addView(actionButton("✉  Manage invitations").apply {
+                setOnClickListener { manageCloudInvitations() }
+            }, fullWidth())
+            cloudTools.addView(gap(8))
             cloudTools.addView(toolRow("Cloud users / devices", { manageCloudAccess() },
                 "Invite S14 user", { showCreateAccountDialog() }))
             cloudTools.addView(toolRow("Share encrypted manual", { shareManualToDevices() },
@@ -1337,24 +1341,29 @@ class MainActivity : FragmentActivity() {
         val identity = cloudIdentityOrGate() ?: return
         worker.execute {
             val result = runCatching {
-                S14CloudApi.adminUsers(applicationContext, identity) to
-                    S14CloudApi.adminDevices(applicationContext, identity)
+                Triple(
+                    S14CloudApi.adminUsers(applicationContext, identity),
+                    S14CloudApi.adminDevices(applicationContext, identity),
+                    S14CloudApi.adminInvitations(applicationContext, identity)
+                )
             }
             runOnUiThread {
-                result.onSuccess { (users, devices) ->
+                result.onSuccess { (users, devices, invitations) ->
                     AlertDialog.Builder(this)
                         .setTitle("S14 Cloud Administration")
                         .setItems(arrayOf(
                             "Pending device approvals (${pendingDeviceRows(devices).size})",
+                            "Invitations (${invitations.optJSONArray("invitations")?.length() ?: 0})",
                             "Users (${users.optJSONArray("users")?.length() ?: 0})",
                             "All devices (${devices.optJSONArray("devices")?.length() ?: 0})",
                             "Create invitation"
                         )) { _, which ->
                             when (which) {
                                 0 -> showPendingCloudDevices(devices)
-                                1 -> showCloudUsers(users)
-                                2 -> showCloudDevices(devices)
-                                3 -> showCreateAccountDialog()
+                                1 -> showCloudInvitations(invitations)
+                                2 -> showCloudUsers(users)
+                                3 -> showCloudDevices(devices)
+                                4 -> showCreateAccountDialog()
                             }
                         }
                         .setNegativeButton("වසන්න", null)
@@ -1402,6 +1411,64 @@ class MainActivity : FragmentActivity() {
         AlertDialog.Builder(this)
             .setTitle("Pending device approvals (${rows.size})")
             .setItems(labels) { _, which -> showCloudDeviceActions(rows[which]) }
+            .setNegativeButton("වසන්න", null)
+            .show()
+    }
+
+    private fun manageCloudInvitations() {
+        if (!requireSupervisor("Cloud invitations කළමනාකරණය")) return
+        val identity = cloudIdentityOrGate() ?: return
+        worker.execute {
+            val result = runCatching { S14CloudApi.adminInvitations(applicationContext, identity) }
+            runOnUiThread {
+                result.onSuccess { showCloudInvitations(it) }
+                    .onFailure { resultsViewOrToast("Invitations ලබාගත නොහැක: ${it.message}") }
+            }
+        }
+    }
+
+    private fun showCloudInvitations(response: org.json.JSONObject) {
+        val items = response.optJSONArray("invitations") ?: org.json.JSONArray()
+        val rows = (0 until items.length()).mapNotNull { items.optJSONObject(it) }
+        if (rows.isEmpty()) {
+            resultsViewOrToast("අවලංගු නොකළ invitations හෝ pending requests නැහැ.")
+            return
+        }
+        val labels = rows.map {
+            "${it.optString("username")} • ${it.optString("role")} • ${it.optString("status")}"
+        }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("S14 Invitations (${rows.size})")
+            .setItems(labels) { _, which ->
+                val item = rows[which]
+                AlertDialog.Builder(this)
+                    .setTitle(item.optString("username"))
+                    .setMessage("Role: ${item.optString("role")}\\nStatus: ${item.optString("status")}\\nExpires: ${item.optLong("expiresAt")}")
+                    .setPositiveButton("Delete invitation") { _, _ ->
+                        AlertDialog.Builder(this)
+                            .setTitle("Invitation එක delete කරන්නද?")
+                            .setMessage("මෙම invitation එක තවදුරටත් භාවිත කළ නොහැක. claim කර ඇති pending device එකක් තිබේ නම් එයත් අවලංගු වේ.")
+                            .setPositiveButton("Delete") { _, _ ->
+                                worker.execute {
+                                    val result = runCatching {
+                                        S14CloudApi.cancelInvitation(applicationContext, identity, item.optString("id"))
+                                    }
+                                    runOnUiThread {
+                                        result.onSuccess {
+                                            resultsViewOrToast("Invitation එක delete කළා.")
+                                            manageCloudInvitations()
+                                        }.onFailure {
+                                            resultsViewOrToast("Invitation delete අසාර්ථකයි: ${it.message}")
+                                        }
+                                    }
+                                }
+                            }
+                            .setNegativeButton("අවලංගු කරන්න", null)
+                            .show()
+                    }
+                    .setNegativeButton("වසන්න", null)
+                    .show()
+            }
             .setNegativeButton("වසන්න", null)
             .show()
     }
@@ -1505,28 +1572,55 @@ class MainActivity : FragmentActivity() {
         val identity = cloudIdentityOrGate() ?: return
         val id = device.optString("id")
         val pending = device.optString("status") == "PENDING"
-        val action = if (pending) "Approve device" else "Revoke device"
+        val actions = if (pending) arrayOf("Approve device", "Delete pending request")
+            else arrayOf("Revoke device")
         AlertDialog.Builder(this)
             .setTitle(device.optString("label"))
-            .setMessage(
-                "User: ${device.optString("username")}\nRole: ${device.optString("role")}\nStatus: ${device.optString("status")}"
-            )
-            .setPositiveButton(action) { _, _ ->
-                worker.execute {
-                    val result = runCatching {
-                        if (pending) S14CloudApi.approveDevice(applicationContext, identity, id)
-                        else S14CloudApi.revokeDevice(applicationContext, identity, id)
-                    }
-                    runOnUiThread {
-                        result.onSuccess {
-                            resultsViewOrToast(if (pending) "Device එක approve කළා." else "Device එක revoke කළා.")
-                        }.onFailure {
-                            resultsViewOrToast("Device action අසාර්ථකයි: ${it.message}")
+            .setMessage("User: ${device.optString("username")}\\nRole: ${device.optString("role")}\\nStatus: ${device.optString("status")}")
+            .setItems(actions) { _, which ->
+                if (pending && which == 1) {
+                    AlertDialog.Builder(this)
+                        .setTitle("Pending request එක ඉවත් කරන්නද?")
+                        .setMessage("මෙම device request එක අවලංගු කරයි. අවශ්‍ය නම් පසුව අලුත් invitation එකක් සාදාගත හැක.")
+                        .setPositiveButton("ඉවත් කරන්න") { _, _ ->
+                            worker.execute {
+                                val result = runCatching { S14CloudApi.cancelPendingDevice(applicationContext, identity, id) }
+                                runOnUiThread {
+                                    result.onSuccess {
+                                        resultsViewOrToast("Pending device request එක ඉවත් කළා.")
+                                        managePendingDeviceApprovals()
+                                    }.onFailure {
+                                        resultsViewOrToast("Request ඉවත් කිරීම අසාර්ථකයි: ${it.message}")
+                                    }
+                                }
+                            }
                         }
-                    }
+                        .setNegativeButton("නැහැ", null)
+                        .show()
+                } else {
+                    AlertDialog.Builder(this)
+                        .setTitle(if (pending) "Device එක approve කරන්නද?" else "Device access revoke කරන්නද?")
+                        .setPositiveButton("තහවුරු කරන්න") { _, _ ->
+                            worker.execute {
+                                val result = runCatching {
+                                    if (pending) S14CloudApi.approveDevice(applicationContext, identity, id)
+                                    else S14CloudApi.revokeDevice(applicationContext, identity, id)
+                                }
+                                runOnUiThread {
+                                    result.onSuccess {
+                                        resultsViewOrToast(if (pending) "Device එක approve කළා." else "Device එක revoke කළා.")
+                                        if (pending) managePendingDeviceApprovals()
+                                    }.onFailure {
+                                        resultsViewOrToast("Device action අසාර්ථකයි: ${it.message}")
+                                    }
+                                }
+                            }
+                        }
+                        .setNegativeButton("අවලංගු කරන්න", null)
+                        .show()
                 }
             }
-            .setNegativeButton("අවලංගු කරන්න", null)
+            .setNegativeButton("වසන්න", null)
             .show()
     }
 

@@ -337,6 +337,19 @@ object S14CloudApi {
     fun adminDevices(context: Context, identity: S14CloudIdentity): JSONObject =
         authenticatedJson(context, identity, "GET", "/v1/admin/devices")
 
+    fun adminInvitations(context: Context, identity: S14CloudIdentity): JSONObject =
+        authenticatedJson(context, identity, "GET", "/v1/admin/invitations")
+
+    fun cancelInvitation(context: Context, identity: S14CloudIdentity, invitationId: String): JSONObject {
+        requireUuid(invitationId)
+        return authenticatedJson(context, identity, "DELETE", "/v1/admin/invitations/$invitationId")
+    }
+
+    fun cancelPendingDevice(context: Context, identity: S14CloudIdentity, deviceId: String): JSONObject {
+        requireUuid(deviceId)
+        return authenticatedJson(context, identity, "DELETE", "/v1/admin/devices/$deviceId/pending")
+    }
+
     fun approveDevice(context: Context, identity: S14CloudIdentity, deviceId: String): JSONObject {
         requireUuid(deviceId)
         return authenticatedJson(
