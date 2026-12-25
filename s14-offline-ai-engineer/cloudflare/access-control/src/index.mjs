@@ -718,7 +718,7 @@ async function admin(req,env,a,path) {
     await audit(env.DB,a.orgId,a.id,"INVITATION_CREATED","user",userId,{role,id});
     return reply({ok:true,user:{id:userId,username:user.username,displayName:user.display_name,role:user.role},invitation:{id,activationToken,expiresAt:exp}},201);
   }
-  const inviteMatch=path.match(/^\\/v1\\/admin\\/invitations\\/([0-9a-f-]{36})$/i);
+  const inviteMatch=path.match(/^\/v1\/admin\/invitations\/([0-9a-f-]{36})$/i);
   if(inviteMatch&&req.method==="DELETE") {
     const invitationId=inviteMatch[1];
     const invitation=await env.DB.prepare(
@@ -771,7 +771,7 @@ async function admin(req,env,a,path) {
     await audit(env.DB,a.orgId,a.id,"DEVICE_REVOKED","device",did,{userId:d.user_id});
     return reply({ok:true,status:"REVOKED",deviceId:did});
   }
-  const pendingDelete=path.match(/^\\/v1\\/admin\\/devices\\/([0-9a-f-]{36})\\/pending$/i);
+  const pendingDelete=path.match(/^\/v1\/admin\/devices\/([0-9a-f-]{36})\/pending$/i);
   if(pendingDelete&&req.method==="DELETE") {
     const did=pendingDelete[1];
     const device=await env.DB.prepare(
