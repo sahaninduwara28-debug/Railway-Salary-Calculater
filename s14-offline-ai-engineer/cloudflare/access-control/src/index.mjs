@@ -202,6 +202,52 @@ async function bootstrap(req,env) {
   await audit(env.DB,org,uid,"MASTER_ADMIN_BOOTSTRAPPED","organization",org,{deviceId:did});
   return reply({ok:true,organization:{id:org,name},user:{id:uid,username,displayName:display,role:"master_admin"},deviceId:did,...tokens},201);
 }
+/**
+ * Claim an invitation without violating invitations.claimed_device_id -> devices.id.
+ * The referenced PENDING device row must exist before the invitation points at it.
+ * If the invitation loses a race, delete the unreferenced pending device row.
+ */
+export async function claimInvitationDevice(db, input) {
+  let inserted;
+  try {
+    inserted = await db.prepare(
+      "INSERT INTO devices(id,org_id,user_id,label,platform,public_jwk,encryption_public_jwk,key_thumbprint,status,token_version,created_at) " +
+      "VALUES(?,?,?,?,?,?,?,?,'PENDING',1,?)"
+    ).bind(
+      input.deviceId,
+      input.organizationId,
+      input.userId,
+      input.deviceLabel,
+      input.platform,
+      JSON.stringify(input.publicJwk),
+      JSON.stringify(input.encryptionPublicJwk),
+      input.keyThumbprint,
+      input.createdAt
+    ).run();
+  } catch {
+    return { code: "DEVICE_CONFLICT" };
+  }
+  if (inserted.meta?.changes !== 1) return { code: "DEVICE_CONFLICT" };
+
+  try {
+    const claimed = await db.prepare(
+      "UPDATE invitations SET claimed_at=?,claimed_device_id=? " +
+      "WHERE id=? AND claimed_at IS NULL AND expires_at>?"
+    ).bind(input.createdAt,input.deviceId,input.invitationId,input.createdAt).run();
+
+    if (claimed.meta?.changes === 1) return { code: "OK" };
+
+    await db.prepare("DELETE FROM devices WHERE id=? AND status='PENDING'")
+      .bind(input.deviceId).run();
+    return { code: "INVITATION_USED" };
+  } catch (error) {
+    // If D1 rejects the claim, leave the invitation reusable and remove the orphan.
+    await db.prepare("DELETE FROM devices WHERE id=? AND status='PENDING'")
+      .bind(input.deviceId).run().catch(() => {});
+    throw error;
+  }
+}
+
 async function claimInvite(req,env) {
   if(!await limit(env.DB,"invite:"+ip(req),12,3600)) return error("Too many activation attempts",429,"RATE_LIMITED");
   const b=await bodyJson(req);
@@ -211,14 +257,22 @@ async function claimInvite(req,env) {
   const i=await env.DB.prepare("SELECT i.id,i.org_id,i.user_id,i.expires_at,i.claimed_at,u.username,u.display_name,u.role,u.status FROM invitations i JOIN users u ON u.id=i.user_id WHERE i.token_hash=? LIMIT 1").bind(hash).first();
   if(!i || i.claimed_at || i.expires_at<=t || !["INVITED","ACTIVE"].includes(i.status)) return error("Activation code invalid, expired or already used",403,"INVITATION_INVALID");
   const did=uuid(),thumb=await thumbprint(b.publicJwk);
-  const claim=await env.DB.prepare("UPDATE invitations SET claimed_at=?,claimed_device_id=? WHERE id=? AND claimed_at IS NULL AND expires_at>?").bind(t,did,i.id,t).run();
-  if(claim.meta?.changes!==1) return error("Activation code already used",409,"INVITATION_USED");
-  try {
-    await env.DB.prepare("INSERT INTO devices(id,org_id,user_id,label,platform,public_jwk,encryption_public_jwk,key_thumbprint,status,token_version,created_at) VALUES(?,?,?,?,?,?,?,?,'PENDING',1,?)").bind(did,i.org_id,i.user_id,String(b.deviceLabel||"Android device").slice(0,80),String(b.platform||"android").slice(0,30),JSON.stringify(b.publicJwk),JSON.stringify(b.encryptionPublicJwk),thumb,t).run();
-  } catch {
-    await env.DB.prepare("UPDATE invitations SET claimed_at=NULL,claimed_device_id=NULL WHERE id=? AND claimed_device_id=?").bind(i.id,did).run();
+  const claimResult=await claimInvitationDevice(env.DB,{
+    invitationId:i.id,
+    deviceId:did,
+    organizationId:i.org_id,
+    userId:i.user_id,
+    deviceLabel:String(b.deviceLabel||"Android device").slice(0,80),
+    platform:String(b.platform||"android").slice(0,30),
+    publicJwk:b.publicJwk,
+    encryptionPublicJwk:b.encryptionPublicJwk,
+    keyThumbprint:thumb,
+    createdAt:t
+  });
+  if(claimResult.code==="DEVICE_CONFLICT")
     return error("Device key already registered or could not be saved",409,"DEVICE_CONFLICT");
-  }
+  if(claimResult.code==="INVITATION_USED")
+    return error("Activation code already used or expired",409,"INVITATION_USED");
   return reply({ok:true,status:"PENDING_APPROVAL",deviceId:did,username:i.username,displayName:i.display_name,role:i.role},202);
 }
 async function challenge(req,env) {
