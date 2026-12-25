@@ -1,8 +1,10 @@
 package lk.s14.offlineai
 
+import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.ClipboardManager
 import android.os.Build
 import android.os.Bundle
@@ -26,6 +28,10 @@ class S14CloudGateActivity : Activity() {
     private var busy = false
     private var invitationUsernameInput: EditText? = null
     private var invitationActivationInput: EditText? = null
+
+    companion object {
+        private const val CAMERA_PERMISSION_REQUEST = 4107
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -235,15 +241,39 @@ class S14CloudGateActivity : Activity() {
     }
 
     private fun startInvitationQrScan() {
+        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.CAMERA), CAMERA_PERMISSION_REQUEST)
+            return
+        }
+        launchPortraitInvitationScanner()
+    }
+
+    private fun launchPortraitInvitationScanner() {
         runCatching {
             IntentIntegrator(this)
+                .setCaptureActivity(S14PortraitCaptureActivity::class.java)
                 .setDesiredBarcodeFormats(IntentIntegrator.QR_CODE)
-                .setPrompt("S14 invitation QR code එක scan කරන්න")
+                .setPrompt("S14 invitation QR එක වෙනත් phone එකක හෝ print කළ පිටුවක පෙන්වා scan කරන්න.")
                 .setBeepEnabled(false)
-                .setOrientationLocked(false)
+                .setOrientationLocked(true)
+                .setCameraId(0)
                 .initiateScan()
         }.onFailure {
             showError("QR scanner එක ආරම්භ කළ නොහැක: ${it.message ?: "unknown error"}")
+        }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != CAMERA_PERMISSION_REQUEST) return
+        if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            launchPortraitInvitationScanner()
+        } else {
+            showError("Invitation QR scan කිරීමට Camera අවසරය අවශ්‍යයි. App Settings → Permissions → Camera සක්‍රිය කර නැවත උත්සාහ කරන්න.")
         }
     }
 

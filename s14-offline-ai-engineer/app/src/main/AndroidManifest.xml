@@ -23,7 +23,14 @@
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
 
         <activity
+            android:name=".S14PortraitCaptureActivity"
+            android:screenOrientation="portrait"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:stateNotNeeded="true"
+            android:exported="false" />
+        <activity
             android:name=".S14CloudGateActivity"
+            android:screenOrientation="portrait"
             android:exported="false" />
         <activity
             android:name=".ManualViewerActivity"
