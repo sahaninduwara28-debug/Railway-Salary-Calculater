@@ -54,8 +54,14 @@ class S14InvitationPayloadTest {
 
     @Test
     fun rejectsSharedMessagesWithoutBothRequiredFields() {
-        assertNull(S14InvitationPayload.decode("S14 Secure Invitation\\nUsername: tech_01"))
-        assertNull(S14InvitationPayload.decode("S14 Secure Invitation\\nActivation code: $token"))
+        assertNull(S14InvitationPayload.decode("""
+            S14 Secure Invitation
+            Username: tech_01
+        """.trimIndent()))
+        assertNull(S14InvitationPayload.decode("""
+            S14 Secure Invitation
+            Activation code: $token
+        """.trimIndent()))
     }
 
     @Test

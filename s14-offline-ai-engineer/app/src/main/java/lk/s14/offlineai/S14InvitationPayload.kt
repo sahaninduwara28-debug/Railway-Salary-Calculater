@@ -35,12 +35,16 @@ object S14InvitationPayload {
             return null
         }
 
-        // Full text shared by WhatsApp, SMS or email. Extract only the two
+        // Full text shared by WhatsApp, SMS or email. Extract only the
         // expected fields; do not treat the entire message as an activation key.
-        val username = Regex("""(?im)^\\s*Username\\s*:\\s*([a-z0-9][a-z0-9._-]{2,31})\\s*$""")
-            .find(raw)?.groupValues?.getOrNull(1)?.lowercase() ?: return null
-        val token = Regex("""(?im)^\\s*Activation code\\s*:\\s*([A-Za-z0-9_-]{30,128})\\s*$""")
-            .find(raw)?.groupValues?.getOrNull(1) ?: return null
+        val usernameLine = raw.lineSequence()
+            .firstOrNull { it.trimStart().startsWith("Username:", ignoreCase = true) }
+            ?: return null
+        val tokenLine = raw.lineSequence()
+            .firstOrNull { it.trimStart().startsWith("Activation code:", ignoreCase = true) }
+            ?: return null
+        val username = usernameLine.substringAfter(':').trim().lowercase()
+        val token = tokenLine.substringAfter(':').trim()
         if (!usernamePattern.matches(username) || !tokenPattern.matches(token)) return null
         return S14InvitationDetails(username, token)
     }
