@@ -40,6 +40,25 @@ class S14InvitationPayloadTest {
     }
 
     @Test
+    fun decodesTheFullInvitationMessageSharedByWhatsAppOrEmail() {
+        val message = """
+            S14 Secure Invitation
+            Username: tech_01
+            Role: technician
+            Activation code: $token
+            Expires: 2026-12-26 17:29
+            මෙම code එක අදාළ සේවකයාට පමණක් දෙන්න.
+        """.trimIndent()
+        assertEquals(S14InvitationDetails("tech_01", token), S14InvitationPayload.decode(message))
+    }
+
+    @Test
+    fun rejectsSharedMessagesWithoutBothRequiredFields() {
+        assertNull(S14InvitationPayload.decode("S14 Secure Invitation\\nUsername: tech_01"))
+        assertNull(S14InvitationPayload.decode("S14 Secure Invitation\\nActivation code: $token"))
+    }
+
+    @Test
     fun encoderRejectsInvalidValues() {
         assertThrows(IllegalArgumentException::class.java) {
             S14InvitationPayload.encode("bad username", token)

@@ -22,11 +22,25 @@ object S14InvitationPayload {
     }
 
     fun decode(payload: String?): S14InvitationDetails? {
-        val raw = payload?.trim()?.takeIf { it.length in 1..256 } ?: return null
+        val raw = payload?.trim()?.takeIf { it.length in 1..1024 } ?: return null
+
+        // Compact QR/copy payload.
         val parts = raw.split('|')
-        if (parts.size != 3 || parts[0] != PREFIX) return null
-        val username = parts[1]
-        val token = parts[2]
+        if (parts.size == 3 && parts[0] == PREFIX) {
+            val username = parts[1]
+            val token = parts[2]
+            if (usernamePattern.matches(username) && tokenPattern.matches(token)) {
+                return S14InvitationDetails(username, token)
+            }
+            return null
+        }
+
+        // Full text shared by WhatsApp, SMS or email. Extract only the two
+        // expected fields; do not treat the entire message as an activation key.
+        val username = Regex("""(?im)^\\s*Username\\s*:\\s*([a-z0-9][a-z0-9._-]{2,31})\\s*$""")
+            .find(raw)?.groupValues?.getOrNull(1)?.lowercase() ?: return null
+        val token = Regex("""(?im)^\\s*Activation code\\s*:\\s*([A-Za-z0-9_-]{30,128})\\s*$""")
+            .find(raw)?.groupValues?.getOrNull(1) ?: return null
         if (!usernamePattern.matches(username) || !tokenPattern.matches(token)) return null
         return S14InvitationDetails(username, token)
     }

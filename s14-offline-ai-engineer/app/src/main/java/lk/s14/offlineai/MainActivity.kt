@@ -1889,6 +1889,22 @@ class MainActivity : FragmentActivity() {
         panel.addView(copyButton, fullWidth())
         panel.addView(gap(6))
 
+        val copyFullInvitationButton = actionButton("Copy full invitation for paste").apply {
+            setOnClickListener {
+                val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+                clipboard.setPrimaryClip(
+                    ClipData.newPlainText("S14 complete invitation", qrPayload)
+                )
+                Toast.makeText(
+                    this@MainActivity,
+                    "Username සහ activation code දෙකම copy කළා.",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+        panel.addView(copyFullInvitationButton, fullWidth())
+        panel.addView(gap(6))
+
         val shareButton = actionButton("Share invitation").apply {
             setOnClickListener {
                 val shareText = buildString {
