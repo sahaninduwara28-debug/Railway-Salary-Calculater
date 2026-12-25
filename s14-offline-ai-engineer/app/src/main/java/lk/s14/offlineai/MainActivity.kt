@@ -1428,6 +1428,7 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun showCloudInvitations(response: org.json.JSONObject) {
+        val identity = cloudIdentityOrGate() ?: return
         val items = response.optJSONArray("invitations") ?: org.json.JSONArray()
         val rows = (0 until items.length()).mapNotNull { items.optJSONObject(it) }
         if (rows.isEmpty()) {
