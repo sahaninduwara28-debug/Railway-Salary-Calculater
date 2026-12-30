@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'salary-pro-v3-6-shell-45-salary-admin-separated';
+const CACHE_NAME = 'salary-pro-v3-6-shell-46-salary-notifications';
 
 const APP_SHELL = [
   './',
