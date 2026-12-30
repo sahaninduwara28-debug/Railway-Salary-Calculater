@@ -37,6 +37,13 @@ assert.match(worker, /secretName = "FIREBASE_SERVICE_ACCOUNT_JSON"/, 'Firestore 
 assert.match(worker, /serviceAccessToken\(env, scopes, "FIREBASE_FCM_SERVICE_ACCOUNT_JSON"\)/, 'FCM must use its separate dedicated service-account secret.');
 assert.match(worker, /fcm_service_account_secret_missing/, 'A missing dedicated FCM secret must return a clear diagnostic instead of silently using the Firestore account.');
 assert.match(worker, /salary-pro-salary-status/);
+assert.match(worker, /async function validateSalaryStatusFcm/);
+assert.match(worker, /validate_only: true/);
+assert.match(worker, /\/admin\/fcm-diagnostics/);
+assert.match(worker, /notificationSent: false/);
+assert.match(admin, /adminApi\("\/admin\/fcm-diagnostics"/);
+assert.match(admin, /FCM credentials and send permission are valid/);
+assert.match(admin, /No mobile notification was sent/);
 assert.match(worker, /salary_pro_salary_status_v1/);
 assert.match(worker, /https:\/\/fcm\.googleapis\.com\/v1\/projects/);
 assert.match(worker, /fcm_permission_denied/);
