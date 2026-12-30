@@ -33,6 +33,7 @@ async function testLateProgressCannotMaskPreparationError(){
  };
  let saved=null;
  const sandbox={
+  window:{SalaryProOfflineSallyReady:false},
   document:{documentElement:{lang:'en'},getElementById(id){return elements[id]||null;}},
   navigator:{storage:{estimate:async()=>({quota:1024*1024*1024,usage:0})}},
   sallyFormatE5Bytes:n=>String(n)+' B',
