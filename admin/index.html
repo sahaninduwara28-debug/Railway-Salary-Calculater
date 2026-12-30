@@ -120,7 +120,7 @@ pre{background:#071321;border:1px solid var(--line);border-radius:14px;padding:1
  <button class="primary" id="emailLogin">Email මගින් පිවිසෙන්න</button>
  <button id="googleLogin">Google මගින් පිවිසෙන්න</button>
  <div id="loginStatus" class="status"></div>
- <div class="notice">මෙම Dashboard එක Read-only වේ. පරිශීලක දත්ත බැලීම සඳහා ඔවුන්ගේ දැනුවත් කිරීම සහ අවසරය තිබිය යුතුය.</div>
+ <div class="notice">පරිශීලකයන්ගේ පුද්ගලික Cloud දත්ත audit කිරීම consent පදනම මත පමණි. Payroll status පළ කිරීම වෙනම සීමිත Admin ක්‍රියාවකි.</div>
 </section>
 
 <main id="appPanel" class="hidden">
@@ -157,6 +157,31 @@ pre{background:#071321;border:1px solid var(--line);border-radius:14px;padding:1
   </div>
   <p id="releaseStatus" class="status" aria-live="polite">Loading latest public release…</p>
   <div class="small muted" id="releaseNotesPreview"></div>
+ </section>
+
+ <section class="panel section-gap" id="salaryLiveAdminManager">
+  <div class="headrow"><h2 class="section-title">Salary Live · Payroll Status Manager</h2><span class="badge">ADMIN ONLY · VERIFIED UPDATE</span></div>
+  <p class="muted small">Publish a carefully verified monthly payroll status to the Salary Live Tracker. This control exists only in the separate Admin Dashboard. It does not read or publish individual employee names, account numbers or salary amounts.</p>
+  <div class="grid section-gap">
+   <div><label for="salaryAdminMonth">Payroll month</label><input id="salaryAdminMonth" type="month"></div>
+   <div><label for="salaryAdminStatus">Verified status</label>
+    <select id="salaryAdminStatus">
+     <option value="preparing">Payroll preparation reported</option>
+     <option value="sent_to_bank">Payment instructions reported as sent to bank</option>
+     <option value="bank_processing">Bank processing reported</option>
+     <option value="completed">Payment process marked complete</option>
+     <option value="delayed">Delay reported</option>
+    </select>
+   </div>
+  </div>
+  <label for="salaryAdminNote">Short source/status note (optional · maximum 240 characters)</label>
+  <input id="salaryAdminNote" maxlength="240" placeholder="e.g. Internal notice checked · no personal information">
+  <div class="actions">
+   <button id="publishSalaryAdminStatus" class="primary" type="button">Publish verified status</button>
+   <button id="refreshSalaryAdminStatus" type="button">↻ Refresh current status</button>
+  </div>
+  <div id="salaryAdminCurrentStatus" class="notice" aria-live="polite">Select a month to view its current published status.</div>
+  <p id="salaryAdminStatusMessage" class="status" role="status" aria-live="polite"></p>
  </section>
 
  <section class="panel section-gap">
@@ -221,14 +246,14 @@ pre{background:#071321;border:1px solid var(--line);border-radius:14px;padding:1
    </div>
   </section>
  </div>
- <div class="footer">Salary Pro Ultimate · Admin Dashboard · Read-only · Private Admin Access</div>
+ <div class="footer">Salary Pro Ultimate · Private Admin Dashboard · Consent-controlled user-data audit · Payroll status publishing</div>
 </main>
 </div>
 
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,signOut}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-import{getFirestore,collection,getDocs,collectionGroup,query,where,Timestamp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import{getFirestore,collection,getDocs,collectionGroup,query,where,Timestamp,doc,getDoc,onSnapshot,setDoc,serverTimestamp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 import{getFunctions,httpsCallable}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-functions.js";
 
 const firebaseConfig={
@@ -240,6 +265,15 @@ const firebaseConfig={
  appId:"1:991198165482:web:60a20d85414c8702679a93"
 };
 const ADMIN_UID="1X8eXTwV5Aa1JX8EzgOYdbF7Gpr2";
+const SALARY_LIVE_STATUS_LABELS={
+ preparing:"Payroll preparation reported",
+ sent_to_bank:"Payment instructions reported as sent to bank",
+ bank_processing:"Bank processing reported",
+ completed:"Payment process marked complete by administrator",
+ delayed:"Delay reported by administrator"
+};
+let salaryAdminStatusUnsubscribe=null;
+
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),functions=getFunctions(app);
 const $=id=>document.getElementById(id);
 let users=[],selectedUser=null,activeTab="overview";
@@ -414,6 +448,70 @@ async function loadUsers(){
  }catch(e){console.error(e);status("loadStatus","දත්ත ලබාගැනීමට නොහැකි වුණා: "+e.message,"error")}
  finally{$("refreshBtn").disabled=false}
 }
+
+function salaryAdminMonthKey(date=new Date()){
+ return date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0");
+}
+function salaryAdminStatusMessage(message,type=""){
+ const node=$("salaryAdminStatusMessage");
+ if(!node)return;
+ node.textContent=String(message||"");
+ node.className="status "+type;
+}
+function watchSalaryAdminStatus(){
+ const month=String($("salaryAdminMonth")?.value||"");
+ const panel=$("salaryAdminCurrentStatus");
+ if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)){
+  if(panel)panel.textContent="Select a valid payroll month.";
+  return;
+ }
+ if(salaryAdminStatusUnsubscribe){salaryAdminStatusUnsubscribe();salaryAdminStatusUnsubscribe=null;}
+ panel.textContent="Loading the published payroll status…";
+ salaryAdminStatusUnsubscribe=onSnapshot(doc(db,"salaryLiveAdminStatus",month),snapshot=>{
+  if(!snapshot.exists()){
+   panel.textContent="No administrator update has been published for "+month+".";
+   return;
+  }
+  const data=snapshot.data()||{};
+  const label=SALARY_LIVE_STATUS_LABELS[data.status];
+  if(!label){panel.textContent="A status record exists, but its value is not recognised. Check the Firestore record.";return;}
+  const updated=data.updatedAt?.toDate?.()||null;
+  const note=String(data.note||"").trim();
+  panel.textContent=label+" · "+month+(note?" · "+note:"")+(updated?" · Updated "+updated.toLocaleString():"");
+  if($("salaryAdminStatus"))$("salaryAdminStatus").value=data.status;
+  if($("salaryAdminNote"))$("salaryAdminNote").value=note;
+ },error=>{
+  console.error("Salary Live admin status read failed:",error);
+  panel.textContent="Could not read this month's status. Check the signed-in Admin account and Firestore rules.";
+ });
+}
+async function publishSalaryAdminStatus(){
+ const user=auth.currentUser;
+ if(!user||user.uid!==ADMIN_UID)throw new Error("Only the authorised Admin account can publish payroll status.");
+ const month=String($("salaryAdminMonth")?.value||"");
+ const statusValue=String($("salaryAdminStatus")?.value||"");
+ const note=String($("salaryAdminNote")?.value||"").trim().slice(0,240);
+ if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))throw new Error("Choose a valid payroll month.");
+ if(!Object.prototype.hasOwnProperty.call(SALARY_LIVE_STATUS_LABELS,statusValue))throw new Error("Choose a valid payroll status.");
+ const button=$("publishSalaryAdminStatus");
+ if(button)button.disabled=true;
+ salaryAdminStatusMessage("Publishing the verified payroll status…");
+ try{
+  await setDoc(doc(db,"salaryLiveAdminStatus",month),{
+   monthKey:month,
+   status:statusValue,
+   note,
+   updatedBy:user.uid,
+   updatedAt:serverTimestamp(),
+   schemaVersion:1
+  });
+  salaryAdminStatusMessage("Payroll status published successfully for "+month+".","success");
+  watchSalaryAdminStatus();
+ }finally{
+  if(button)button.disabled=false;
+ }
+}
+
 const RELEASES_LATEST_API="https://api.github.com/repos/sahaninduwara28-debug/Railway-Salary-Calculater/releases/latest";
 async function loadAppRelease(){
  const badge=$("releaseBadge"),version=$("releaseVersion"),date=$("releaseDate"),apkStatus=$("releaseApkStatus"),notes=$("releaseNotesPreview");
@@ -458,6 +556,14 @@ $("googleLogin").addEventListener("click",async()=>{
 $("logoutBtn").addEventListener("click",()=>signOut(auth));
 $("refreshBtn").addEventListener("click",loadUsers);
 $("refreshReleaseBtn").addEventListener("click",loadAppRelease);
+$("salaryAdminMonth").value=salaryAdminMonthKey();
+$("salaryAdminMonth").addEventListener("change",watchSalaryAdminStatus);
+$("refreshSalaryAdminStatus").addEventListener("click",watchSalaryAdminStatus);
+$("publishSalaryAdminStatus").addEventListener("click",async()=>{
+ try{await publishSalaryAdminStatus();}
+ catch(error){salaryAdminStatusMessage(error?.message||"Could not publish payroll status.","error");}
+});
+
 $("searchInput").addEventListener("input",renderList);
 $("dateFilter").addEventListener("change",renderList);
 $("consentFilter").addEventListener("change",renderList);
@@ -466,6 +572,7 @@ document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()
 onAuthStateChanged(auth,async user=>{
  if(!user){
   users=[];selectedUser=null;
+  if(salaryAdminStatusUnsubscribe){salaryAdminStatusUnsubscribe();salaryAdminStatusUnsubscribe=null;}
   $("loginPanel").classList.remove("hidden");$("appPanel").classList.add("hidden");$("topActions").classList.add("hidden");
   return;
  }
@@ -477,6 +584,7 @@ onAuthStateChanged(auth,async user=>{
  $("loginPanel").classList.add("hidden");$("appPanel").classList.remove("hidden");$("topActions").classList.remove("hidden");
  $("adminEmail").textContent=user.email||"Admin";
  await loadUsers();
+ watchSalaryAdminStatus();
  loadAppRelease();
 });
 </script>
