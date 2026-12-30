@@ -43,10 +43,10 @@ assert.doesNotMatch(fcmSource, /\bnote\b|employeeId|accountNumber|salaryAmount/i
 
 assert.match(admin, /https:\/\/salarypro-admin-api\.sahaninduwara28\.workers\.dev/);
 assert.match(admin, /current\.getIdToken\(\)/);
-assert.match(admin, /adminApi\("\\\/admin\/users"/);
-assert.match(admin, /adminApi\("\\\/admin\/user"/);
-assert.match(admin, /adminApi\("\\\/admin\/ai-analytics/);
-assert.match(admin, /adminApi\("\\\/admin\/salary-status/);
+assert.match(admin, /adminApi\("\/admin\/users"/);
+assert.match(admin, /adminApi\("\/admin\/user"/);
+assert.match(admin, /adminApi\("\/admin\/ai-analytics/);
+assert.match(admin, /adminApi\("\/admin\/salary-status/);
 assert.doesNotMatch(admin, /httpsCallable|getFunctions|getFirestore|firebase-functions|firebase-firestore/);
 assert.match(admin, /user\.uid!==ADMIN_UID/);
 assert.match(admin, /salaryLiveAdminManager/);
