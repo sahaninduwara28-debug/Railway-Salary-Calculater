@@ -102,15 +102,15 @@ assert.ok(html.includes('info.loaded'));
 assert.ok(html.toLowerCase().includes('still preparing'));
 assert.ok(html.includes('navigator.storage.estimate'));
 assert.ok(html.includes('QuotaExceededError'));
-assert.ok(html.includes('Search local demo knowledge'));
+assert.ok(html.includes('Search saved notes'));
 assert.ok(html.includes("if(searchButton)searchButton.disabled=true;"));
-assert.ok(html.includes("if(searchButton)searchButton.disabled=false;"));
+assert.ok(html.includes("if(searchButton)searchButton.disabled=noteCount<1;"));
 assert.ok(html.includes('NOT READY'));
 
 console.log('PASS E5 loader uses an isolated browser cache, model-file preflight and full-cache verification.');
 console.log('PASS UI handles manifest, initiate, download, file progress, total progress, done and ready events.');
 console.log('PASS UI reports storage quota errors, waiting-for-progress, network retry/resume and cache verification states.');
-console.log('PASS semantic search remains disabled until model preparation succeeds.');
+console.log('PASS saved-source semantic search is enabled only when local knowledge notes are available.');
 
 async function testE5RuntimeCacheInvalidation() {
   const handlers = {};
