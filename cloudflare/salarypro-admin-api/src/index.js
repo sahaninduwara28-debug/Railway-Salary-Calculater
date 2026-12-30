@@ -458,6 +458,64 @@ async function sendSalaryStatusFcm(env, monthKey, status) {
   }
 }
 
+
+async function readSallyAiAnalytics(env, token, days = 30) {
+  const boundedDays = Math.max(1, Math.min(30, Number(days) || 30));
+  const since = new Date(Date.now() - boundedDays * 86400000).toISOString();
+  const structuredQuery = {
+    from: [{ collectionId: "daily", allDescendants: true }],
+    where: {
+      fieldFilter: {
+        field: { fieldPath: "updatedAt" },
+        op: "GREATER_THAN_OR_EQUAL",
+        value: { timestampValue: since }
+      }
+    },
+    limit: 5000
+  };
+  const rows = await firestoreRequest(firestoreRoot(env) + ":runQuery", token, {
+    method: "POST",
+    body: JSON.stringify({ structuredQuery })
+  });
+  const documents = rows.map((row) => row.document).filter(Boolean);
+  const activeUsers = new Set();
+  const daily = new Map();
+  let totalRequests = 0, successCount = 0, errorCount = 0, totalLatencyMs = 0;
+  for (const document of documents) {
+    const data = decodeFields(document.fields || {});
+    const requests = Math.max(0, Number(data.totalRequests || 0));
+    const successes = Math.max(0, Number(data.successCount || 0));
+    const errors = Math.max(0, Number(data.errorCount || 0));
+    const latency = Math.max(0, Number(data.totalLatencyMs || 0));
+    const dayKey = String(data.dayKey || document.name.split("/").pop());
+    totalRequests += requests;
+    successCount += successes;
+    errorCount += errors;
+    totalLatencyMs += latency;
+    if (requests > 0) {
+      const parts = document.name.split("/");
+      const userIndex = parts.indexOf("users");
+      if (userIndex >= 0 && parts[userIndex + 1]) activeUsers.add(parts[userIndex + 1]);
+    }
+    daily.set(dayKey, (daily.get(dayKey) || 0) + requests);
+  }
+  await writeAudit(env, token, {
+    adminUid: ADMIN_UID,
+    action: "read_sally_ai_aggregate_analytics",
+    days: boundedDays,
+    documentCount: documents.length,
+    createdAt: new Date().toISOString()
+  });
+  return {
+    totalRequests,
+    successCount,
+    errorCount,
+    activeUsers: activeUsers.size,
+    averageResponseMs: successCount ? Math.round(totalLatencyMs / successCount) : null,
+    daily: Array.from(daily.entries()).sort(([a], [b]) => a.localeCompare(b)).map(([dayKey, requests]) => ({ dayKey, requests }))
+  };
+}
+
 var index_default = {
   async fetch(request, env) {
     const cors = corsHeaders(request, env);
@@ -480,10 +538,54 @@ var index_default = {
         const body = await request.json();
         return json(await readUserSummary(env, token, String(body.uid || "")), 200, cors);
       }
+      if (url.pathname === "/admin/ai-analytics" && request.method === "GET") {
+        const days = Number(url.searchParams.get("days") || "30");
+        return json(await readSallyAiAnalytics(env, token, days), 200, cors);
+      }
+      if (url.pathname === "/admin/salary-status" && request.method === "GET") {
+        const monthKey = url.searchParams.get("monthKey") || "";
+        return json(await getSalaryAdminStatus(env, token, monthKey), 200, cors);
+      }
+      if (url.pathname === "/admin/salary-status" && request.method === "POST") {
+        const body = await request.json();
+        const monthKey = String(body.monthKey || "");
+        const status = String(body.status || "");
+        const note = String(body.note || "").slice(0, 240);
+        const saved = await putSalaryAdminStatus(env, token, monthKey, status, note, ADMIN_UID);
+        const notification = await sendSalaryStatusFcm(env, monthKey, status);
+        let auditRecorded = true;
+        try {
+          await writeAudit(env, token, {
+            adminUid: ADMIN_UID,
+            action: "publish_salary_status_and_send_fcm",
+            monthKey,
+            status,
+            fcmTopic: SALARY_STATUS_FCM_TOPIC,
+            notificationSent: notification.sent,
+            notificationError: notification.errorCode || null,
+            createdAt: new Date().toISOString()
+          });
+        } catch (auditError) {
+          auditRecorded = false;
+          console.error("[salarypro-admin-worker] salary_status_audit_failed", {
+            diagnosticCode: String(auditError?.message || "audit_write_failed").slice(0, 80)
+          });
+        }
+        return json({
+          statusPublished: true,
+          monthKey: saved.monthKey,
+          status: saved.status,
+          updatedAt: saved.updatedAt,
+          notificationSent: notification.sent,
+          notificationTopic: SALARY_STATUS_FCM_TOPIC,
+          notificationError: notification.errorCode || null,
+          auditRecorded
+        }, 200, cors);
+      }
       return json({ error: "not_found" }, 404, cors);
     } catch (error) {
       const message = String(error?.message || "internal_error");
-      const status = message === "unauthenticated" ? 401 : message === "auth_verification_unavailable" ? 503 : message === "forbidden" || message === "consent_not_verified" ? 403 : message === "invalid_uid" || message === "invalid_encrypted_backup" ? 400 : 500;
+      const status = message === "unauthenticated" ? 401 : message === "auth_verification_unavailable" ? 503 : message === "forbidden" || message === "consent_not_verified" ? 403 : message === "invalid_uid" || message === "invalid_encrypted_backup" || message === "invalid_month_key" || message === "invalid_salary_status" ? 400 : 500;
       const safeDiagnosticCodes = [
         "service_account_json_invalid",
         "service_account_config_invalid",
