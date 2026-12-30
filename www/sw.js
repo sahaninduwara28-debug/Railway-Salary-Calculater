@@ -27,6 +27,7 @@ const APP_SHELL = [
   './lab01-duty-roster-engine.js',
   './lab01-duty-roster-app.js',
   './data/railway-holidays-2027.json',
+  './data/treasury-salary-dates-2026.json',
   './data/treasury-salary-dates-2027.json',
   './data/railway-career-reference-v1.2.3.gz.b64',
   './data/railway-profile-cascade-v1.2.3.json',
