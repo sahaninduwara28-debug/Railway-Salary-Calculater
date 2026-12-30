@@ -201,6 +201,9 @@ jobs:
         run: npm run test:offline-assets
       - name: Run Salary Live Tracker schedule, privacy and UI regression tests
         run: npm run test:salary-live-tracker
+
+      - name: Run Cloudflare Admin Worker integration and security contract tests
+        run: node --check cloudflare/salarypro-admin-api/src/index.js && npm run test:cloudflare-admin-api
       - name: Run Firestore Emulator security rules and atomic salary report tests
         run: npm run test:firestore-emulator
 
