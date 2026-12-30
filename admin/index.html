@@ -271,7 +271,6 @@ const SALARY_LIVE_STATUS_LABELS={
  delayed:"Delay reported by administrator"
 };
 const SALARY_LIVE_MONTH_PATTERN=/^\d{4}-(0[1-9]|1[0-2])$/;
-let salaryAdminStatusUnsubscribe=null;
 
 const app=initializeApp(firebaseConfig),auth=getAuth(app);
 const $=id=>document.getElementById(id);
@@ -372,9 +371,7 @@ function renderStats(){
 async function loadSallyAiAnalytics(){
  const statusEl=$("sallyAiStatus");
  try{
-  const readAnalytics=httpsCallable(functions,"adminReadSallyAiAnalytics");
-  const result=await readAnalytics({});
-  const data=result.data||{};
+  const data=await adminApi("/admin/ai-analytics?days=30");
   const total=number(data.totalRequests),successes=number(data.successCount),errors=number(data.errorCount);
   $("sallyAiTotal").textContent=total.toLocaleString();
   $("sallyAiUsers").textContent=number(data.activeUsers).toLocaleString();
@@ -399,14 +396,16 @@ $("refreshSallyAi")?.addEventListener("click",loadSallyAiAnalytics);
 
 async function selectUser(uid){
  selectedUser=users.find(u=>u.__uid===uid)||null;activeTab="overview";renderList();renderDetails();
- if(!selectedUser?.encryptedBackup)return;
- status("loadStatus","Encrypted backup එක ආරක්ෂිත callable function එකෙන් විවෘත කරමින්…");
+ if(!selectedUser?.backupAvailable&&!selectedUser?.encryptedBackup)return;
+ status("loadStatus","Encrypted backup එක Cloudflare Admin Worker හරහා ආරක්ෂිතව විවෘත කරමින්…");
  try{
-  const readUser=httpsCallable(functions,"adminReadUserData");
-  const result=await readUser({uid:selectedUser.__uid});
-  if(selectedUser&&selectedUser.__uid===uid){selectedUser._decryptedState=result.data.state;renderDetails();}
-  status("loadStatus","Encrypted backup එක audit log සමඟ සාර්ථකව විවෘත කළා.","success");
- }catch(e){console.error(e);status("loadStatus","Encrypted backup විවෘත කළ නොහැක: "+e.message,"error");}
+  const result=await adminApi("/admin/user",{method:"POST",body:{uid:selectedUser.__uid}});
+  if(selectedUser&&selectedUser.__uid===uid){selectedUser._decryptedState=result.state;renderDetails();}
+  status("loadStatus","Encrypted backup එක Cloudflare Worker audit log සමඟ සාර්ථකව විවෘත කළා.","success");
+ }catch(e){
+  console.error(e);
+  status("loadStatus","Encrypted backup විවෘත කළ නොහැක: "+e.message,"error");
+ }
 }
 function renderDetails(){
  if(!selectedUser){$("detail").classList.add("hidden");$("detailEmpty").classList.remove("hidden");return}
@@ -451,17 +450,24 @@ $("exportUsers").addEventListener("click",()=>{
  download("salary-pro-users.csv","\uFEFF"+rows.map(r=>r.map(csvCell).join(",")).join("\r\n"),"text/csv;charset=utf-8");
 });
 async function loadUsers(){
- $("refreshBtn").disabled=true;status("loadStatus","Cloud දත්ත ලබාගනිමින්…");
+ $("refreshBtn").disabled=true;status("loadStatus","Cloudflare Admin Worker වෙතින් Cloud දත්ත ලබාගනිමින්…");
  try{
-  const listConsentedUsers=httpsCallable(functions,"adminListConsentedUsers");
-  const result=await listConsentedUsers({});
-  users=Array.isArray(result.data?.users)?result.data.users:[];
+  const collected=[];let cursor="",pages=0;
+  do{
+   const suffix=cursor?"?cursor="+encodeURIComponent(cursor):"";
+   const result=await adminApi("/admin/users"+suffix);
+   if(Array.isArray(result.users))collected.push(...result.users);
+   cursor=result.nextCursor||"";pages++;
+  }while(cursor&&pages<10);
+  users=collected;
   if(selectedUser)selectedUser=users.find(u=>u.__uid===selectedUser.__uid)||null;
   renderStats();renderList();renderDetails();
   await loadSallyAiAnalytics();
-  status("loadStatus",users.length+" දෙනෙකුගේ වලංගු Cloud Consent සහිත දත්ත පමණක් ලබාගත්තා.","success");
- }catch(e){console.error(e);status("loadStatus","දත්ත ලබාගැනීමට නොහැකි වුණා: "+e.message,"error")}
- finally{$("refreshBtn").disabled=false}
+  status("loadStatus",users.length+" දෙනෙකුගේ වලංගු Cloud Consent සහිත දත්ත Cloudflare හරහා ලබාගත්තා."+ (cursor?" (පළමු "+pages+" පිටු පමණි.)":""),"success");
+ }catch(e){
+  console.error(e);
+  status("loadStatus","Cloudflare Admin API දත්ත ලබාගැනීමට නොහැකි වුණා: "+e.message,"error");
+ }finally{$("refreshBtn").disabled=false}
 }
 
 function salaryAdminMonthKey(date=new Date()){
@@ -473,30 +479,30 @@ function salaryAdminStatusMessage(message,type=""){
  node.textContent=String(message||"");
  node.className="status "+type;
 }
-function watchSalaryAdminStatus(){
+async function watchSalaryAdminStatus(){
  const month=String($("salaryAdminMonth")?.value||"");
  const panel=$("salaryAdminCurrentStatus");
  if(!SALARY_LIVE_MONTH_PATTERN.test(month)){
   if(panel)panel.textContent="Select a valid payroll month.";
   return;
  }
- if(salaryAdminStatusUnsubscribe){salaryAdminStatusUnsubscribe();salaryAdminStatusUnsubscribe=null;}
  if(panel)panel.textContent="Loading published status…";
- salaryAdminStatusUnsubscribe=onSnapshot(doc(db,"salaryLiveAdminStatus",month),snapshot=>{
-  if(!snapshot.exists()){
+ try{
+  const data=await adminApi("/admin/salary-status?monthKey="+encodeURIComponent(month));
+  if(!data.exists){
    panel.textContent="No administrator update has been published for "+month+".";
    return;
   }
-  const data=snapshot.data()||{},label=SALARY_LIVE_STATUS_LABELS[data.status];
+  const label=SALARY_LIVE_STATUS_LABELS[data.status];
   if(!label){panel.textContent="A status record exists, but the status value is not recognised.";return;}
-  const updated=data.updatedAt?.toDate?.()||null,note=String(data.note||"").trim();
-  panel.textContent=label+" · "+month+(note?" · "+note:"")+(updated?" · Updated "+updated.toLocaleString():"");
+  const updated=data.updatedAt?new Date(data.updatedAt):null,note=String(data.note||"").trim();
+  panel.textContent=label+" · "+month+(note?" · "+note:"")+(updated&&!Number.isNaN(updated.getTime())?" · Updated "+updated.toLocaleString():"");
   $("salaryAdminStatus").value=data.status;
   $("salaryAdminNote").value=note;
- },error=>{
+ }catch(error){
   console.error("Salary Live status read failed:",error);
-  if(panel)panel.textContent="Could not load published status: "+(error?.code||error?.message||"unknown error");
- });
+  if(panel)panel.textContent="Could not load published status: "+(error?.message||"unknown error");
+ }
 }
 async function publishSalaryAdminStatus(){
  const user=auth.currentUser;
@@ -510,22 +516,20 @@ async function publishSalaryAdminStatus(){
  if(button)button.disabled=true;
  salaryAdminStatusMessage("Publishing status and requesting mobile notification…");
  try{
-  const publish=httpsCallable(functions,"adminPublishSalaryStatus");
-  const result=await publish({monthKey:month,status:statusValue,note});
-  const data=result.data||{};
+  const data=await adminApi("/admin/salary-status",{method:"POST",body:{monthKey:month,status:statusValue,note}});
   if(!data.statusPublished)throw new Error(data.message||"Salary status was not published.");
   if(data.notificationSent){
-   salaryAdminStatusMessage("Status published. Firebase accepted the mobile notification request. Devices with permission and the updated APK can receive it.","success");
+   salaryAdminStatusMessage("Status published. Cloudflare accepted the Firebase mobile notification request. Devices with permission and the updated APK can receive it.","success");
   }else{
-   salaryAdminStatusMessage("Status was published, but Firebase could not send the mobile notification ("+(data.notificationError||"send_failed")+"). Check the Functions log and FCM permissions.","error");
+   salaryAdminStatusMessage("Status published, but Firebase did not accept the mobile notification ("+(data.notificationError||"send_failed")+"). Check the Firebase Cloud Messaging service-account permission.","error");
   }
-  watchSalaryAdminStatus();
+  if(data.auditRecorded===false)salaryAdminStatusMessage("Status published, but the audit record could not be written. Review Firestore Admin audit permissions.","error");
+  await watchSalaryAdminStatus();
   return data;
  }finally{
   if(button)button.disabled=false;
  }
 }
-
 const RELEASES_LATEST_API="https://api.github.com/repos/sahaninduwara28-debug/Railway-Salary-Calculater/releases/latest";
 async function loadAppRelease(){
  const badge=$("releaseBadge"),version=$("releaseVersion"),date=$("releaseDate"),apkStatus=$("releaseApkStatus"),notes=$("releaseNotesPreview");
