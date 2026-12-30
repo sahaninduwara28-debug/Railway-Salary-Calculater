@@ -1,0 +1,82 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = path.resolve(__dirname, '..');
+const html = fs.readFileSync(path.join(root, 'www/index.html'), 'utf8');
+const tracker = fs.readFileSync(path.join(root, 'www/salary-live-tracker.js'), 'utf8');
+const schedule = JSON.parse(fs.readFileSync(path.join(root, 'www/data/treasury-salary-dates-2027.json'), 'utf8'));
+const serviceWorker = fs.readFileSync(path.join(root, 'www/sw.js'), 'utf8');
+const rules = fs.readFileSync(path.join(root, 'firestore.rules'), 'utf8');
+const nativePatch = fs.readFileSync(path.join(root, 'scripts/patch-android-bank-notifications.py'), 'utf8');
+
+assert.ok(html.includes('id="salaryLive"'), 'Salary Live page must exist.');
+assert.ok(html.includes("onclick=\"tab('salaryLive')\""), 'Salary Live page must be reachable from More.');
+assert.ok(html.includes('src="./salary-live-tracker.js"'), 'Salary Live module must be loaded.');
+for (const control of [
+  'salaryLiveMonth', 'salaryLiveSchedule', 'salaryLiveEnableDetection',
+  'salaryLiveCandidates', 'salaryLiveBank', 'salaryLiveConfirm',
+  'salaryLiveNotYet', 'salaryLiveCommunityConsent',
+  'salaryLiveCommunityStats', 'salaryLiveAdminPanel',
+  'salaryLivePublishAdmin', 'salaryLiveEnableReminders'
+]) {
+  assert.ok(html.includes('id="' + control + '"'), 'Missing Salary Live UI control: ' + control);
+}
+
+assert.equal(schedule.schema, 'salary-pro-treasury-salary-calendar/v1');
+assert.equal(schedule.year, 2027);
+assert.equal(schedule.category, 'Government Servants');
+assert.equal(schedule.months.length, 12, 'The 2027 Treasury schedule must contain all 12 months.');
+assert.equal(schedule.status, 'REFERENCE_ONLY_RAILWAY_EXECUTION_NOT_INDEPENDENTLY_CONFIRMED');
+assert.equal(schedule.months.find(item => item.month === 4).salaryDate, '2027-04-09');
+assert.equal(schedule.months.find(item => item.month === 7).salaryDate, '2027-07-23');
+for (const item of schedule.months) {
+  assert.match(item.salaryDate, /^2027-\d{2}-\d{2}$/);
+  assert.match(item.salaryAdvanceDate, /^2027-\d{2}-\d{2}$/);
+}
+
+assert.ok(tracker.includes("salaryLiveAdminStatus"), 'Admin update listener must exist.');
+assert.ok(tracker.includes("salaryLiveStats"), 'Optional aggregate statistics must exist.');
+assert.ok(tracker.includes("salaryLiveReports"), 'Private user report path must exist.');
+assert.ok(tracker.includes("salaryProSalaryLiveCommunityConsentV1"), 'Community sharing must have a distinct consent key.');
+assert.ok(tracker.includes("salaryProSalaryLiveLocalStatusV1"), 'Personal status must be stored locally.');
+assert.ok(tracker.includes("bank_notification"), 'Bank candidates must be identified as unconfirmed signals.');
+assert.ok(tracker.includes("not_received"), 'Not-yet status must be supported locally.');
+assert.ok(tracker.includes("SalaryProBankNotificationAccess"), 'Android native notification bridge must be used.');
+assert.ok(tracker.includes("salaryProSalaryLiveReminders2027"), 'Reminder preference must be local to the device.');
+assert.ok(tracker.includes("not an official payroll count"), 'Community values must not be represented as official totals.');
+
+assert.ok(serviceWorker.includes("'./salary-live-tracker.js'"), 'Salary Live module must be cached in the offline shell.');
+assert.ok(serviceWorker.includes("'./data/treasury-salary-dates-2027.json'"), 'Treasury schedule must be cached in the offline shell.');
+assert.ok(serviceWorker.includes('shell-44-salary-live-tracker'), 'App shell cache version must be advanced.');
+
+assert.ok(rules.includes('validSalaryLiveReportCreate'), 'Owner-only salary reports must have strict validation.');
+assert.ok(rules.includes('validSalaryLiveStatsWrite'), 'Public aggregate updates must be transaction-bound.');
+assert.ok(rules.includes('getAfter('), 'Community report and count writes must be validated atomically.');
+assert.ok(rules.includes('match /salaryLiveAdminStatus/{monthKey}'), 'Admin salary status path must be protected.');
+assert.ok(rules.includes("request.auth.uid == userId"), 'Private user reports must be owner-scoped.');
+
+for (const bankApp of [
+  'com.ofss.fcdb.mobile.android.phone.boc.launcher',
+  'com.peoplesbank.retailbanking',
+  'lk.sampath.sampathvishwa',
+  'com.fg.seylan',
+  'com.dfcc.digitalapp'
+]) {
+  assert.ok(nativePatch.includes(bankApp), 'Missing verified optional bank package: ' + bankApp);
+}
+assert.ok(nativePatch.includes('android.permission.BIND_NOTIFICATION_LISTENER_SERVICE'));
+assert.ok(!nativePatch.includes('android.permission.READ_SMS'), 'SMS access must not be introduced.');
+assert.ok(!nativePatch.includes('QUERY_ALL_PACKAGES'), 'Installed app enumeration must not be introduced.');
+assert.ok(nativePatch.includes('transientText.toString()'), 'Notification text may be inspected only transiently.');
+assert.ok(!nativePatch.includes('candidate.put("notificationText"'), 'Raw notification text must not be persisted.');
+assert.ok(!nativePatch.includes('candidate.put("accountNumber"'), 'Account numbers must not be persisted.');
+assert.ok(!nativePatch.includes('candidate.put("amount"'), 'Transaction amounts must not be persisted.');
+
+console.log('PASS Salary Live page, navigation and offline bundle references.');
+console.log('PASS Treasury 2027 salary dates and Railway-specific caveat.');
+console.log('PASS local reminders, personal status, separate opt-in community and admin updates.');
+console.log('PASS protected Firestore report/stat/admin collections.');
+console.log('PASS Android bank listener uses allow-listed apps and does not persist raw bank notification data.');
