@@ -125,7 +125,7 @@ async function authenticateAdmin(request, env) {
   return uid;
 }
 __name(authenticateAdmin, "authenticateAdmin");
-async function serviceAccessToken(env) {
+async function serviceAccessToken(env, scopes = FIRESTORE_SCOPE) {
   let sa;
   try {
     sa = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON || "");
@@ -142,7 +142,7 @@ async function serviceAccessToken(env) {
     aud: "https://oauth2.googleapis.com/token",
     iat: now,
     exp: now + 3600,
-    scope: FIRESTORE_SCOPE
+    scope: scopes
   }))}`;
   let key;
   try {
