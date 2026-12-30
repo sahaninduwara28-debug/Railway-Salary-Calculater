@@ -7,6 +7,7 @@ const { execFileSync } = require('node:child_process');
 
 const root = path.resolve(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'www/index.html'), 'utf8');
+const adminHtml = fs.readFileSync(path.join(root, 'admin/index.html'), 'utf8');
 const tracker = fs.readFileSync(path.join(root, 'www/salary-live-tracker.js'), 'utf8');
 const schedule = JSON.parse(fs.readFileSync(path.join(root, 'www/data/treasury-salary-dates-2027.json'), 'utf8'));
 const schedule2026 = JSON.parse(fs.readFileSync(path.join(root, 'www/data/treasury-salary-dates-2026.json'), 'utf8'));
@@ -18,12 +19,25 @@ execFileSync(process.execPath, ['--check', path.join(root, 'www/salary-live-trac
 assert.ok(html.includes('id="salaryLive"'), 'Salary Live page must exist.');
 assert.ok(html.includes("onclick=\"tab('salaryLive')\""), 'Salary Live page must be reachable from More.');
 assert.ok(html.includes('src="./salary-live-tracker.js"'), 'Salary Live module must be loaded.');
+assert.ok(!html.includes('salaryLiveAdminPanel'), 'Employee app must not contain the Admin payroll publishing panel.');
+assert.ok(!html.includes('salaryLivePublishAdmin'), 'Employee app must not expose an Admin publish control.');
+assert.ok(!tracker.includes('publishAdminStatus'), 'Employee app must not contain payroll publishing logic.');
+assert.ok(!tracker.includes('ADMIN_UID'), 'Employee tracker must not decide Admin privileges locally.');
+assert.ok(tracker.includes('salaryLiveAdminStatus'), 'Employee app must still read the published Admin status.');
+assert.ok(adminHtml.includes('id="salaryLiveAdminManager"'), 'Private Admin Dashboard must contain the Salary Live status manager.');
+assert.ok(adminHtml.includes('id="publishSalaryAdminStatus"'), 'Admin Dashboard must expose the payroll publish action.');
+assert.ok(adminHtml.includes('async function publishSalaryAdminStatus()'), 'Admin Dashboard must implement the status publishing action.');
+assert.ok(adminHtml.includes('user.uid!==ADMIN_UID'), 'Admin Dashboard must verify the exact authorised Firebase UID.');
+assert.ok(adminHtml.includes('updatedBy:user.uid'), 'Admin status writes must identify the authorised publisher.');
+assert.ok(adminHtml.includes('updatedAt:serverTimestamp()'), 'Admin status writes must use a Firestore server timestamp.');
+assert.ok(adminHtml.includes('setDoc(doc(db,"salaryLiveAdminStatus",month)'), 'Admin Dashboard must write to the shared Salary Live status document.');
+assert.ok(adminHtml.includes('onSnapshot(doc(db,"salaryLiveAdminStatus",month)'), 'Admin Dashboard must display live published status.');
+
 for (const control of [
   'salaryLiveMonth', 'salaryLiveSchedule', 'salaryLiveEnableDetection',
   'salaryLiveCandidates', 'salaryLiveBank', 'salaryLiveConfirm',
   'salaryLiveNotYet', 'salaryLiveCommunityConsent',
-  'salaryLiveCommunityStats', 'salaryLiveAdminPanel',
-  'salaryLivePublishAdmin', 'salaryLiveEnableReminders'
+  'salaryLiveCommunityStats', 'salaryLiveEnableReminders'
 ]) {
   assert.ok(html.includes('id="' + control + '"'), 'Missing Salary Live UI control: ' + control);
 }
@@ -82,7 +96,9 @@ assert.ok(!nativePatch.includes('candidate.put("notificationText"'), 'Raw notifi
 assert.ok(!nativePatch.includes('candidate.put("accountNumber"'), 'Account numbers must not be persisted.');
 assert.ok(!nativePatch.includes('candidate.put("amount"'), 'Transaction amounts must not be persisted.');
 
-console.log('PASS Salary Live page, navigation and offline bundle references.');
+console.log('PASS Salary Live employee page contains no Admin controls or publishing logic.');
+console.log('PASS private Admin Dashboard publishes verified status using the authorised UID and server timestamp.');
+console.log('PASS employees can still read shared Admin status.');
 console.log('PASS Treasury 2027 salary dates and Railway-specific caveat.');
 console.log('PASS local reminders, personal status, separate opt-in community and admin updates.');
 console.log('PASS protected Firestore report/stat/admin collections.');
