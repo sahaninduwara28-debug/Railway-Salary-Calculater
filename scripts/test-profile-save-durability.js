@@ -83,6 +83,8 @@ function bodyOf(source, start, end) {
   assert.match(saveGate, /await persistAndConfirm\(\)/);
   assert.match(saveProfile, /if\(!p\.photo&&user&&user\.photoURL\)p\.photo=user\.photoURL/);
   assert.match(saveGate, /if\(!p\.photo&&user&&user\.photoURL\)p\.photo=user\.photoURL/);
+  assert.match(html, /authStateInitialized&&user\.photoURL/, 'A confirmed late Google photo may complete the saved profile gate.');
+  assert.match(html, /authMod\.reload\(u\)/, 'Firebase should refresh delayed Google profile metadata.');
 
   // A Google photo may satisfy the required-photo rule before startup falls back.
   // Once the profile gate appears after an auth timeout, a late photo must not
@@ -91,14 +93,16 @@ function bodyOf(source, start, end) {
   const photoValidation = bodyOf(html, 'function profilePhotoError(p,photoCandidate){', '\nfunction profileError(p)');
   const photoSandbox = {
     user: { photoURL: 'https://example.test/google-profile.jpg' },
+    authStateInitialized: false,
     profileStartupAuthOfflineFallback: false
   };
   vm.createContext(photoSandbox);
   const validatePhoto = vm.runInContext(photoValidation + '\nprofilePhotoError;', photoSandbox);
-  assert.equal(validatePhoto({}), '', 'Google photo is accepted before offline startup fallback');
+  assert.match(validatePhoto({}), /Profile photo is required/, 'Unconfirmed Google photo must not bypass Firebase auth restoration');
   photoSandbox.profileStartupAuthOfflineFallback = true;
-  assert.match(validatePhoto({}), /Profile photo is required/, 'Late Google photo must not auto-complete the gate after fallback');
-  assert.equal(validatePhoto({ photo: 'data:image/jpeg;base64,local-photo' }), '', 'A saved local photo remains valid after fallback');
+  photoSandbox.authStateInitialized = true;
+  assert.equal(validatePhoto({}), '', 'A late Google photo is accepted once Firebase confirms the signed-in account');
+  assert.equal(validatePhoto({ photo: 'data:image/jpeg;base64,local-photo' }), '', 'A saved local photo remains valid after offline fallback');
 
   assert.match(profileModule, /if\(!data\)return \{\}/);
   assert.match(profileModule, /function hydrateFromCurrentState\(prefix\)/);
