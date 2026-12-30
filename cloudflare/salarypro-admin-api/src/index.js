@@ -402,6 +402,62 @@ async function putSalaryAdminStatus(env, token, monthKey, status, note, adminUid
   return { exists: true, monthKey, status, note: savedNote, updatedBy: adminUid, updatedAt: new Date().toISOString(), schemaVersion: 1 };
 }
 
+
+async function sendSalaryStatusFcm(env, monthKey, status) {
+  try {
+    const scopes = FIRESTORE_SCOPE + " " + FIREBASE_MESSAGING_SCOPE;
+    const token = await serviceAccessToken(env, scopes);
+    const monthLabel = new Intl.DateTimeFormat("en", { month: "long", year: "numeric", timeZone: "UTC" })
+      .format(new Date(monthKey + "-01T00:00:00Z"));
+    const response = await fetch(
+      "https://fcm.googleapis.com/v1/projects/" + encodeURIComponent(env.FIREBASE_PROJECT_ID) + "/messages:send",
+      {
+        method: "POST",
+        headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+        body: JSON.stringify({
+          message: {
+            topic: SALARY_STATUS_FCM_TOPIC,
+            notification: {
+              title: "Railway Salary Update",
+              body: monthLabel + ": " + SALARY_STATUS_LABELS[status]
+            },
+            data: { type: "salary_status", monthKey, status },
+            android: {
+              priority: "HIGH",
+              notification: {
+                channelId: SALARY_STATUS_FCM_CHANNEL,
+                sound: "default",
+                tag: "salary-status-" + monthKey
+              }
+            }
+          }
+        })
+      }
+    );
+    if (!response.ok) {
+      const providerBody = await response.json().catch(() => ({}));
+      const providerStatus = String(providerBody?.error?.status || "");
+      return {
+        sent: false,
+        errorCode: response.status === 403 ? "fcm_permission_denied" :
+          response.status === 404 ? "fcm_api_or_project_unavailable" : "fcm_http_" + response.status,
+        providerStatus: providerStatus.slice(0, 64)
+      };
+    }
+    const result = await response.json().catch(() => ({}));
+    return { sent: true, messageId: typeof result.name === "string" ? result.name : null };
+  } catch (error) {
+    const message = String(error?.message || "fcm_send_failed");
+    const oauth = /^service_account_oauth_http_(\d{3})$/.exec(message);
+    return {
+      sent: false,
+      errorCode: oauth ? "service_account_oauth_http_" + oauth[1] :
+        ["service_account_json_invalid", "service_account_config_invalid", "service_account_private_key_invalid"].includes(message)
+          ? message : "fcm_send_unavailable"
+    };
+  }
+}
+
 var index_default = {
   async fetch(request, env) {
     const cors = corsHeaders(request, env);
