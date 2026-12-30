@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/rebuild/salary-pro-build-197'
+    if: github.ref == 'refs/heads/rebuild/salary-pro-build-197' || github.ref == 'refs/heads/feature/salary-live-tracker-build-1172'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout selected rebuild branch
