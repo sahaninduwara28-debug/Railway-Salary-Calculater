@@ -3204,7 +3204,9 @@ const SALARY_PRO_NOTIFICATION_CHANNEL_ID='salary_pro_reminders_custom_sound_v10'
 const SALARY_PRO_NOTIFICATION_SOUND='salarypro_notification_chime';
 const SALARY_PRO_DEFAULT_SOUND_PROBE_CHANNEL_ID='salary_pro_android_default_sound_probe_v1';
 const SALARY_PRO_UPDATE_TOPIC='salary-pro-updates';
+const SALARY_PRO_SALARY_STATUS_TOPIC='salary-pro-salary-status';
 const SALARY_PRO_UPDATE_NOTIFICATION_CHANNEL_ID='salary_pro_updates_custom_sound_v3';
+const SALARY_PRO_SALARY_STATUS_CHANNEL_ID='salary_pro_salary_status_v1';
 function isNativeSalaryProAndroid(){return window.Capacitor?.getPlatform?.()==='android'}
 function parseAppVersion(value){
  const match=String(value||'').trim().replace(/^v/i,'').match(/^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/);
@@ -5410,20 +5412,45 @@ async function ensureSalaryProUpdateNotificationChannel(messaging){
   }
  }
 }
+async function ensureSalaryProSalaryStatusNotificationChannel(messaging){
+ if(!isNativeSalaryProAndroid())return;
+ if(!messaging?.createChannel)throw new Error('Firebase Messaging cannot create the salary status notification channel.');
+ const channel={id:SALARY_PRO_SALARY_STATUS_CHANNEL_ID,name:'Railway Salary Updates',description:'Verified monthly payroll status updates published by Salary Pro Admin.',importance:4,vibration:true,visibility:1,sound:SALARY_PRO_NOTIFICATION_SOUND+'.wav'};
+ await messaging.createChannel(channel);
+ const local=window.SalaryProLocalNotifications||window.Capacitor?.Plugins?.LocalNotifications;
+ if(local?.createChannel){
+  try{await local.createChannel(channel);}
+  catch(error){
+   console.warn('Local Notifications could not register the foreground salary-status channel; background FCM remains enabled:',error);
+   window.SalaryProDiagnostics?.recordError('salary.status.push.local_channel_registration_failed',error,{channelId:SALARY_PRO_SALARY_STATUS_CHANNEL_ID});
+  }
+ }
+}
 function bindSalaryProReleaseNotificationListeners(messaging){
  if(!messaging?.addListener||window.__salaryProReleasePushListenersBound)return;
  window.__salaryProReleasePushListenersBound=true;
  messaging.addListener('notificationReceived',async event=>{
   const notification=event?.notification||{},data=notification.data||{};
-  if(data.type!=='app_update')return;
   const local=window.SalaryProLocalNotifications||window.Capacitor?.Plugins?.LocalNotifications;
   if(!local?.schedule)return;
+  let channelId='',title='',fallbackBody='',diagnosticType='';
+  if(data.type==='salary_status'){
+   channelId=SALARY_PRO_SALARY_STATUS_CHANNEL_ID;
+   title=notification.title||'Railway Salary Update';
+   fallbackBody=notification.body||'A new verified monthly salary status is available. Open Salary Pro → More → Salary Live Tracker.';
+   diagnosticType='salary.status.push.foreground_notification_failed';
+  }else if(data.type==='app_update'){
+   channelId=SALARY_PRO_UPDATE_NOTIFICATION_CHANNEL_ID;
+   title=notification.title||'Salary Pro update available';
+   fallbackBody=notification.body||'A new Salary Pro version is available. Open Settings → App Updates.';
+   diagnosticType='app.update.push.foreground_notification_failed';
+  }else return;
   try{
-   const id=6400+Math.floor(Date.now()%1000000);
-   await local.schedule({notifications:[{id,title:notification.title||'Salary Pro update available',body:notification.body||'A new Salary Pro version is available. Open Settings → App Updates.',schedule:{at:new Date(Date.now()+1200)},channelId:SALARY_PRO_UPDATE_NOTIFICATION_CHANNEL_ID}]});
+   const id=(data.type==='salary_status'?6500:6400)+Math.floor(Date.now()%1000000);
+   await local.schedule({notifications:[{id,title,body:fallbackBody,schedule:{at:new Date(Date.now()+1200)},channelId}]});
   }catch(error){
-   console.warn('Could not display foreground Salary Pro release notification:',error);
-   window.SalaryProDiagnostics?.recordError('app.update.push.foreground_notification_failed',error,{operation:'foreground_notification'});
+   console.warn('Could not display foreground Salary Pro notification:',error);
+   window.SalaryProDiagnostics?.recordError(diagnosticType,error,{operation:'foreground_notification'});
   }
  });
 }
@@ -5435,10 +5462,12 @@ async function ensureSalaryProUpdatePushSubscription(requestPermission=false){
  if(permission.receive!=='granted'&&requestPermission)permission=await messaging.requestPermissions();
  if(permission.receive!=='granted')return false;
  await ensureSalaryProUpdateNotificationChannel(messaging);
+ await ensureSalaryProSalaryStatusNotificationChannel(messaging);
  await messaging.getToken();
  await messaging.subscribeToTopic({topic:SALARY_PRO_UPDATE_TOPIC});
+ await messaging.subscribeToTopic({topic:SALARY_PRO_SALARY_STATUS_TOPIC});
  bindSalaryProReleaseNotificationListeners(messaging);
- window.SalaryProDiagnostics?.record('info','app.update.push.subscribed',{topic:SALARY_PRO_UPDATE_TOPIC});
+ window.SalaryProDiagnostics?.record('info','app.update.push.subscribed',{topics:[SALARY_PRO_UPDATE_TOPIC,SALARY_PRO_SALARY_STATUS_TOPIC]});
  return true;
 }
 async function requestSalaryProNotificationPermission(){
