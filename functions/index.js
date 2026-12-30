@@ -278,6 +278,61 @@ exports.adminPublishSalaryStatus = onCall(async (request) => {
   }
 });
 
+exports.adminReadSallyAiAnalytics = onCall(async (request) => {
+  const adminUid = requireAuth(request);
+  if (adminUid !== ADMIN_UID) {
+    throw new HttpsError('permission-denied', 'Admin access is not permitted.');
+  }
+
+  const since = admin.firestore.Timestamp.fromDate(new Date(Date.now() - 30 * 86400000));
+  const snapshot = await db.collectionGroup('daily')
+    .where('updatedAt', '>=', since)
+    .get();
+
+  const activeUsers = new Set();
+  const dailyCounts = new Map();
+  let totalRequests = 0;
+  let successCount = 0;
+  let errorCount = 0;
+  let totalLatencyMs = 0;
+
+  snapshot.docs.forEach((document) => {
+    const data = document.data() || {};
+    const requests = Math.max(0, Number(data.totalRequests || 0));
+    const successes = Math.max(0, Number(data.successCount || 0));
+    const errors = Math.max(0, Number(data.errorCount || 0));
+    const latency = Math.max(0, Number(data.totalLatencyMs || 0));
+    const dayKey = String(data.dayKey || document.id);
+
+    totalRequests += requests;
+    successCount += successes;
+    errorCount += errors;
+    totalLatencyMs += latency;
+
+    if (requests > 0) {
+      const userId = document.ref.parent.parent?.id;
+      if (userId) activeUsers.add(userId);
+    }
+    dailyCounts.set(dayKey, (dailyCounts.get(dayKey) || 0) + requests);
+  });
+
+  await db.collection('adminVaultAudit').add({
+    adminUid,
+    action: 'read_sally_ai_aggregate_analytics',
+    documentCount: snapshot.size,
+    createdAt: admin.firestore.FieldValue.serverTimestamp()
+  });
+
+  return {
+    totalRequests,
+    successCount,
+    errorCount,
+    activeUsers: activeUsers.size,
+    averageResponseMs: successCount ? Math.round(totalLatencyMs / successCount) : null,
+    daily: Array.from(dailyCounts.entries()).map(([dayKey, requests]) => ({ dayKey, requests }))
+  };
+});
+
 exports.startVaultTotpEnrollment = onCall({ secrets: [OTP_PEPPER] }, async (request) => {
   const uid = requireAuth(request);
   await assertVaultRecoveryEnabled(uid);
