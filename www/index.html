@@ -4597,15 +4597,19 @@ async function loadFirebase(){
    // Firebase can restore the account before its Google profile photo metadata.
    // Refresh once, with a short bound, before deciding whether the profile gate is required.
    if(u&&!state.profile?.photo&&!u.photoURL&&typeof authMod.reload==='function'){
-    try{
-     await Promise.race([
-      authMod.reload(u),
-      new Promise(resolve=>setTimeout(resolve,2200))
-     ]);
-     if(auth?.currentUser?.uid===u.uid)user=auth.currentUser;
-    }catch(photoRefreshError){
+    const photoRefresh=authMod.reload(u).then(()=>{
+     if(auth?.currentUser?.uid!==u.uid)return;
+     user=auth.currentUser;
+     // If the photo arrives after the bounded startup wait, refresh the visible
+     // profile gate again instead of leaving the user on a stale setup screen.
+     if(appReady)adoptGoogle();
+    }).catch(photoRefreshError=>{
      window.SalaryProDiagnostics?.recordError('profile.auth.google_photo_refresh.failed',photoRefreshError,{operation:'auth_startup_profile_photo'});
-    }
+    });
+    await Promise.race([
+     photoRefresh,
+     new Promise(resolve=>setTimeout(resolve,2200))
+    ]);
    }
    if(appReady){
     adoptGoogle();
