@@ -22,6 +22,7 @@ const adminDeployWorkflow = fs.readFileSync(path.join(root, '.github/workflows/d
 const salaryLiveDeployWorkflow = fs.readFileSync(path.join(root, '.github/workflows/deploy-salary-live-firebase.yml'), 'utf8');
 
 execFileSync(process.execPath, ['--check', path.join(root, 'www/salary-live-tracker.js')], { stdio: 'pipe' });
+execFileSync(process.execPath, ['--check', path.join(root, 'functions/index.js')], { stdio: 'pipe' });
 const adminModule = adminHtml.match(/<script\s+type="module">([\s\S]*?)<\/script>/i);
 assert.ok(adminModule, 'Admin Dashboard must contain its executable module script.');
 const adminCheckDir = fs.mkdtempSync(path.join(os.tmpdir(), 'salary-pro-admin-inline-'));
@@ -34,12 +35,16 @@ try {
 }
 assert.ok(adminHtml.includes('<main id="appPanel" class="hidden">'), 'Admin controls must remain inside the hidden authenticated Admin app.');
 assert.ok(adminHtml.includes('if(user.uid!==ADMIN_UID)'), 'The Admin dashboard must sign out unauthorised accounts.');
-assert.ok(adminServiceWorker.includes('salary-pro-admin-shell-v2-salary-status-manager'), 'Admin PWA cache must be refreshed.');
+assert.ok(adminServiceWorker.includes('salary-pro-admin-shell-v3-preserved-admin-and-mobile-salary-push'), 'Admin PWA cache must be refreshed.');
 assert.ok(adminDeployWorkflow.includes("github.ref == 'refs/heads/feature/salary-live-tracker-build-1172'"), 'Admin PWA deployment must be manually available from the Salary Live branch.');
 assert.ok(salaryLiveDeployWorkflow.includes("workflow_dispatch:"), 'Salary Live Firebase deployment must require a manual dispatch.');
 assert.ok(salaryLiveDeployWorkflow.includes("github.ref == 'refs/heads/feature/salary-live-tracker-build-1172'"), 'Salary Live Firebase deployment must be restricted to the verified feature branch.');
 assert.ok(salaryLiveDeployWorkflow.includes("npm run test:firestore-emulator"), 'Firestore rules must pass emulator tests before deployment.');
-assert.ok(salaryLiveDeployWorkflow.includes("firebase deploy --only firestore:rules,hosting:admin"), 'Deployment must be limited to Firestore Rules and Admin Hosting.');
+assert.ok(salaryLiveDeployWorkflow.includes("functions:adminListConsentedUsers"), 'Deployment must include the consent-limited user list callable.');
+assert.ok(salaryLiveDeployWorkflow.includes("functions:adminReadUserData"), 'Deployment must include the audited encrypted user-data reader.');
+assert.ok(salaryLiveDeployWorkflow.includes("functions:adminReadSallyAiAnalytics"), 'Deployment must include privacy-safe AI analytics callable.');
+assert.ok(salaryLiveDeployWorkflow.includes("functions:adminPublishSalaryStatus"), 'Deployment must include the Admin payroll notification callable.');
+assert.ok(salaryLiveDeployWorkflow.includes("firebase deploy --only functions:adminListConsentedUsers,functions:adminReadUserData,functions:adminReadSallyAiAnalytics,functions:adminPublishSalaryStatus,firestore:rules,hosting:admin"), 'Deployment must be restricted to the four named functions, Firestore Rules and Admin Hosting.');
 assert.ok(!salaryLiveDeployWorkflow.includes("--only firestore,functions"), 'Deployment must not publish all Firebase resources.');
 assert.ok(salaryLiveDeployWorkflow.includes("FIREBASE_SERVICE_ACCOUNT"), 'Deployment must use the protected Firebase service account secret.');
 assert.ok(tracker.includes("The Salary Live Firestore rules must be deployed"), 'Permission-denied errors should identify the missing rules deployment.');
@@ -57,19 +62,21 @@ assert.ok(adminHtml.includes('id="salaryLiveAdminManager"'), 'Private Admin Dash
 assert.ok(adminHtml.includes('id="publishSalaryAdminStatus"'), 'Admin Dashboard must expose the payroll publish action.');
 assert.ok(adminHtml.includes('async function publishSalaryAdminStatus()'), 'Admin Dashboard must implement the status publishing action.');
 assert.ok(adminHtml.includes('user.uid!==ADMIN_UID'), 'Admin Dashboard must verify the exact authorised Firebase UID.');
-assert.ok(adminHtml.includes('updatedBy:user.uid'), 'Admin status writes must identify the authorised publisher.');
-assert.ok(adminHtml.includes('updatedAt:serverTimestamp()'), 'Admin status writes must use a Firestore server timestamp.');
-assert.ok(adminHtml.includes('setDoc(doc(db,"salaryLiveAdminStatus",month)'), 'Admin Dashboard must write to the shared Salary Live status document.');
+assert.ok(adminHtml.includes('httpsCallable(functions,"adminReadSallyAiAnalytics")'), 'Admin Dashboard must read Sally AI aggregates through its callable.');
+assert.ok(!adminHtml.includes('collectionGroup(db,"daily")'), 'Admin Dashboard must not bypass Firestore rules for Sally AI analytics.');
+assert.ok(!adminHtml.includes('setDoc(doc(db,"salaryLiveAdminStatus",month)'), 'Admin Dashboard must not write payroll status directly from the client.');
 assert.ok(adminHtml.includes('onSnapshot(doc(db,"salaryLiveAdminStatus",month)'), 'Admin Dashboard must display live published status.');
 assert.ok(adminHtml.includes('httpsCallable(functions,"adminPublishSalaryStatus")'), 'Admin must publish through the protected Cloud Function rather than client-side Firestore writes.');
 assert.ok(adminHtml.includes('Firebase accepted the mobile notification request'), 'Admin must distinguish FCM acceptance from confirmed device delivery.');
 assert.ok(cloudFunctions.includes('exports.adminListConsentedUsers = onCall'), 'Admin user list callable must be available for deployment.');
 assert.ok(cloudFunctions.includes('exports.adminReadUserData = onCall'), 'Consent-gated encrypted user-data reader must remain available.');
 assert.ok(cloudFunctions.includes('exports.adminPublishSalaryStatus = onCall'), 'Admin payroll publisher callable must exist.');
+assert.ok(cloudFunctions.includes('exports.adminReadSallyAiAnalytics = onCall'), 'Sally AI aggregate analytics callable must exist.');
 assert.ok(cloudFunctions.includes("const SALARY_STATUS_FCM_TOPIC = 'salary-pro-salary-status'"), 'Server FCM topic must match the Android app.');
 assert.ok(cloudFunctions.includes("type: 'salary_status'"), 'Salary status push must use its typed data payload.');
 assert.ok(cloudFunctions.includes("channelId: 'salary_pro_salary_status_v1'"), 'Server FCM channel must match the Android app channel.');
-assert.ok(!cloudFunctions.slice(cloudFunctions.indexOf('exports.adminPublishSalaryStatus'), cloudFunctions.indexOf('exports.startVaultTotpEnrollment')).includes('note,\\n        monthKey'), 'Internal admin notes must not be included in the mobile notification payload.');
+assert.ok(cloudFunctions.includes("body: monthLabel + ': ' + SALARY_STATUS_PUSH_TEXT[status]"), 'Mobile push body must contain only the generic month/status message.');
+assert.ok(!cloudFunctions.slice(cloudFunctions.indexOf('const messageId = await admin.messaging().send({'), cloudFunctions.indexOf('return {\n      statusPublished: true,\n      notificationSent: true')).includes('note'), 'Internal admin notes must not be included in the mobile FCM payload.');
 assert.ok(appSource.includes("const SALARY_PRO_SALARY_STATUS_TOPIC='salary-pro-salary-status'"), 'Android app must subscribe to the server salary-status topic.');
 assert.ok(appSource.includes("await messaging.subscribeToTopic({topic:SALARY_PRO_SALARY_STATUS_TOPIC})"), 'Android app must subscribe after notification permission is granted.');
 assert.ok(appSource.includes("data.type==='salary_status'"), 'Foreground salary-status push must generate a local notification.');
