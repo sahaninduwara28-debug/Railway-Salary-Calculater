@@ -359,23 +359,24 @@ function renderStats(){
 async function loadSallyAiAnalytics(){
  const statusEl=$("sallyAiStatus");
  try{
-  const since=new Date(Date.now()-30*86400000);
-  const usageQuery=query(collectionGroup(db,"daily"),where("updatedAt",">=",Timestamp.fromDate(since)));
-  const snap=await getDocs(usageQuery);
-  const rows=snap.docs.map(d=>({...d.data(),__userId:d.ref.parent.parent?.id||""}));
-  const total=rows.reduce((n,x)=>n+number(x.totalRequests),0);
-  const successes=rows.reduce((n,x)=>n+number(x.successCount),0);
-  const errors=rows.reduce((n,x)=>n+number(x.errorCount),0);
-  const latency=rows.reduce((n,x)=>n+number(x.totalLatencyMs),0);
-  const active=new Set(rows.filter(x=>number(x.totalRequests)>0).map(x=>x.__userId).filter(Boolean)).size;
+  const readAnalytics=httpsCallable(functions,"adminReadSallyAiAnalytics");
+  const result=await readAnalytics({});
+  const data=result.data||{};
+  const total=number(data.totalRequests),successes=number(data.successCount),errors=number(data.errorCount);
   $("sallyAiTotal").textContent=total.toLocaleString();
-  $("sallyAiUsers").textContent=active.toLocaleString();
-  $("sallyAiLatency").textContent=successes?Math.round(latency/Math.max(1,successes))+" ms":"—";
+  $("sallyAiUsers").textContent=number(data.activeUsers).toLocaleString();
+  $("sallyAiLatency").textContent=data.averageResponseMs==null?"—":number(data.averageResponseMs)+" ms";
   $("sallyAiErrors").textContent=errors.toLocaleString();
-  const daily=Array.from({length:14},(_,i)=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(13-i));const key=d.toLocaleDateString("en-CA");return{key,label:d.toLocaleDateString(undefined,{month:"short",day:"numeric"}),n:rows.filter(x=>x.dayKey===key).reduce((sum,x)=>sum+number(x.totalRequests),0)}});
+  const sourceDaily=Array.isArray(data.daily)?data.daily:[];
+  const dailyMap=new Map(sourceDaily.map(item=>[String(item.dayKey||""),number(item.requests)]));
+  const daily=Array.from({length:14},(_,i)=>{
+   const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(13-i));
+   const key=d.toLocaleDateString("en-CA");
+   return{key,label:d.toLocaleDateString(undefined,{month:"short",day:"numeric"}),n:dailyMap.get(key)||0};
+  });
   const max=Math.max(1,...daily.map(x=>x.n));
   $("sallyAiChart").innerHTML=daily.map(x=>'<div class="barrow"><span>'+esc(x.label)+'</span><div class="track"><div class="fill" style="width:'+(x.n/max*100)+'%"></div></div><b>'+x.n+'</b></div>').join("");
-  if(statusEl)statusEl.textContent="Last 30 days · "+rows.length+" per-user daily metric documents · No prompts or responses are stored.";
+  if(statusEl)statusEl.textContent="Last 30 days · "+sourceDaily.length+" aggregate daily metric documents · No prompts, responses or employee records are returned.";
  }catch(e){
   console.error("Sally AI analytics load failed:",e);
   if(statusEl)statusEl.textContent="AI analytics unavailable: "+e.message;
