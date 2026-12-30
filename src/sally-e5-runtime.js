@@ -411,6 +411,9 @@ import { createResumableFetch } from './sally-e5-download.mjs';
     revision: MODEL_REVISION,
     dtype: MODEL_DTYPE,
     embeddingSize: EMBEDDING_SIZE,
+    isReady() {
+      return !!extractorInstance;
+    },
     async prepare(onProgress) {
       const extractor = await ensureModel(onProgress);
       return {

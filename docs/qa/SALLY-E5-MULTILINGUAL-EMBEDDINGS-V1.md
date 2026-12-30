@@ -83,3 +83,14 @@ The Android workflow now downloads the exact pinned model files during the build
 At runtime, Android prefers the packaged `/models/` assets, disables remote model downloads and avoids creating a second 140 MB Cache API copy. Web/PWA remains compatible with its existing first-use download/cache path when the packaged manifest is absent. A native Android APK missing the bundle fails clearly rather than silently retrying the same failing network download.
 
 The APK will be substantially larger (approximately 140 MB of model files in addition to the app). The pinned model is MIT-licensed and every bundled file is SHA-256 checked during the build. This removes the unreliable first-run model transfer from Android; actual TECNO KM7 inference still requires device acceptance testing.
+
+
+## Build #1164 — Automatic Offline Sally and local Chat retrieval
+
+The TECNO KM7 retest showed that the bundled E5 model loaded successfully after the user manually pressed Prepare, but the setup button returned after an Android process/WebView restart. The ONNX/WASM session is held in memory and cannot survive process death; the pinned model files remain bundled in the APK.
+
+The Android app now starts E5 automatically when the Sally tab is opened, retries readiness checks on foreground return and after App Lock is dismissed, and shares one preparation promise so multiple lifecycle events do not start duplicate model loads. The manual button is hidden on success and becomes a retry control only after a genuine failure. PWA first-use downloads remain opt-in because they can be approximately 140 MB.
+
+The Chat with Sally flow now invokes local semantic retrieval from previously saved public-source notes when the device is offline or optional Gemini Cloud AI fails App Check. Matching extracts are shown with original source links and an explicit note that they are retrieved references, not generated official advice. Existing private salary, attendance, leave and OT calculations remain local intent handlers. The E5 knowledge retrieval does not read those private app records.
+
+Synthetic sample passages have been removed from the end-user search. No matching saved source means Sally says so and gives practical next steps instead of inventing Railway rules. Device acceptance remains required after Build #1164.

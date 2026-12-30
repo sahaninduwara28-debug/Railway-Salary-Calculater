@@ -40,22 +40,27 @@ assert.ok(runtime.includes("env.cacheKey = 'salary-pro-sally-e5-cache-v3-bundled
 assert.ok(runtime.includes('env.useWasmCache = true'));
 assert.ok(runtime.includes('ModelRegistry.get_pipeline_files'));
 assert.ok(runtime.includes('ModelRegistry.get_file_metadata'));
-assert.ok(serviceWorker.includes("const CACHE_NAME = 'salary-pro-v3-6-shell-41-e5-wasm-alias'"),
+assert.ok(serviceWorker.includes("const CACHE_NAME = 'salary-pro-v3-6-shell-42-sally-auto-offline'"),
   'The Android WebView app-shell cache version must change so the new index.html is installed.');
 
-const E5_RUNTIME_CACHE_NAME = 'salary-pro-e5-runtime-v4.3.6-wasm-alias';
+const E5_RUNTIME_CACHE_NAME = 'salary-pro-e5-runtime-v4.3.7-auto-offline-chat';
 assert.ok(serviceWorker.includes("const E5_RUNTIME_CACHE_NAME = '" + E5_RUNTIME_CACHE_NAME + "'"),
   'The E5 runtime bundle cache must be versioned whenever its download-recovery code changes.');
 assert.ok(serviceWorker.includes("(key.startsWith('salary-pro-e5-runtime-') && key !== E5_RUNTIME_CACHE_NAME)"),
   'Activation must delete previous E5 runtime bundle caches.');
 assert.ok(serviceWorker.includes("'./index.html'"),
   'The updated index.html must be part of the new service-worker app shell.');
-assert.ok(html.includes('Bundled E5 model · SW shell-41'),
+assert.ok(html.includes('Auto-ready offline assistant · SW shell-42'),
   'The visible E5 panel must identify the refreshed download recovery UI.');
 assert.ok(html.includes('id="sallyE5NetworkStatus"'));
 assert.ok(html.includes('Android APK includes the pinned E5 model on-device'));
 assert.ok(html.includes("info?.status==='asset_bundle'"));
 assert.ok(html.includes("info?.status==='asset_bundle_verified'"));
+assert.ok(html.includes('let sallyE5PreparationPromise=null;'));
+assert.ok(html.includes('sallyPrepareE5Model({automatic:true})'));
+assert.ok(html.includes('Search saved notes'));
+assert.ok(!html.includes('SALLY_E5_DEMO_PASSAGES'));
+
 assert.ok(html.includes("info?.status==='network_request'"));
 assert.ok(html.includes("info?.status==='network_response'"));
 assert.ok(html.includes("info?.status==='network_chunk'"));

@@ -37,7 +37,23 @@
   const label=$(current)?.querySelector(':scope > .app-page-backbar .app-page-title');
   if(label)label.textContent='Back to '+backLabel();
  }
+ function sallyCanAutoStart(){
+  if(current!=='sally'||document.hidden)return false;
+  const shell=$('appShell'),lock=$('lockOverlay');
+  if(shell&&shell.style.visibility==='hidden')return false;
+  if(lock&&!lock.classList.contains('hidden'))return false;
+  return true;
+ }
+ let sallyStartTimer=null;
+ function scheduleSallyAutoStart(){
+  if(sallyStartTimer!==null)clearTimeout(sallyStartTimer);
+  sallyStartTimer=setTimeout(()=>{
+   sallyStartTimer=null;
+   if(sallyCanAutoStart()&&typeof global.sallyOnPageActivated==='function')global.sallyOnPageActivated();
+  },350);
+ }
  function runLifecycle(id){
+  if(id==='sally')scheduleSallyAutoStart();
   if(id==='publicHolidayCalendar')global.SalaryProHolidayCalendar?.init?.();
   if(id==='leavePlanner')global.SalaryProRoadmapApp?.renderLeavePlans?.();
   if(id==='salaryArrears')global.SalaryProRoadmapApp?.renderArrearsScenarios?.();
@@ -69,6 +85,12 @@
  global.SalaryProNavigation=Object.freeze({getCurrentPage:()=>current,getHistory:()=>stack.slice(),back:()=>global.appNavigateBack(),refresh});
  installStyles();refresh();
  global.addEventListener('salarypro:roadmap-pages-ready',refresh);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleSallyAutoStart();});
+ const lockOverlay=$('lockOverlay');
+ if(lockOverlay&&typeof MutationObserver==='function'){
+  new MutationObserver(()=>scheduleSallyAutoStart()).observe(lockOverlay,{attributes:true,attributeFilter:['class']});
+ }
+ if(current==='sally')scheduleSallyAutoStart();
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',refresh,{once:true});
  const appPlugin=global.Capacitor?.Plugins?.App;
  if(appPlugin&&typeof appPlugin.addListener==='function'){

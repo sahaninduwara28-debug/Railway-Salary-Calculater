@@ -997,8 +997,7 @@ body.light #paysheet.paysheet-view> .card{
 }
 #syncCenter .sync-account-card>div.space-y-2{min-width:0}
 #syncCenter .sync-account-card .input{
-  min-width:0;width:100%;min-height:44px;border-radius:12px;}
-#syncCenter .sync-account-card textarea.input{min-height:110px;line-height:1.45}
+  min-width:0;width:100%;min-height:44px;border-radius:12px;}#syncCenter .sync-account-card textarea.input{min-height:110px;line-height:1.45}
 #syncCenter .sync-account-card .rounded-xl.border{
   border-color:var(--v36-edge);border-radius:15px;
 }
@@ -1962,19 +1961,19 @@ body.light #profileGate .profile-gate-step{color:#2565bb}
     <p id="sallyOnnxRuntimeStatus" class="subtle text-xs mt-2" role="status" aria-live="polite">Not tested yet. The first web/PWA test needs to cache the local runtime files; Android APK files are bundled.</p>
    </div>
    <div class="card p-3" id="sallyE5SemanticCard">
-    <div class="flex items-center justify-between gap-2 flex-wrap mb-2"><b class="text-sm">Sally Sinhala / English Semantic Search · E5 Small</b><span class="pill">On-device · Bundled E5 model · SW shell-41</span></div>
+    <div class="flex items-center justify-between gap-2 flex-wrap mb-2"><b class="text-sm">Sally Sinhala / English Semantic Search · E5 Small</b><span class="pill">On-device · Auto-ready offline assistant · SW shell-42</span></div>
     <p class="subtle text-xs mb-2">Android APK includes the pinned E5 model on-device, so no 140 MB first-run download is required. Browser/PWA installs download and cache it on first use. Sally creates embeddings and searches locally; search text is not uploaded.</p>
     <p class="subtle text-xs mb-3">Android APK එක තුළ model files ඇතුළත් බැවින් පළමු වරට 140 MB download කිරීම අවශ්‍ය නැත. Web/PWA version එකේ පළමු වරට පමණක් download වේ. Search එක device එක තුළ ක්‍රියා කරයි.</p>
-    <button id="sallyE5PrepareBtn" class="btn w-full" type="button" onclick="sallyPrepareE5Model()">Prepare offline model · included in Android APK</button>
+    <button id="sallyE5PrepareBtn" class="btn w-full hidden" type="button" onclick="sallyPrepareE5Model()">Retry offline setup · නැවත උත්සාහ කරන්න</button>
     <div class="mt-3 rounded-full bg-white/10 h-2 overflow-hidden" role="progressbar" aria-label="E5 model download progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="sallyE5ProgressFill" class="h-full rounded-full bg-sky-400" style="width:0%"></div></div>
     <p id="sallyE5ProgressText" class="subtle text-xs mt-1" aria-live="polite">0% · Model not prepared yet.</p>
-    <p id="sallyE5NetworkStatus" class="subtle text-xs mt-1" aria-live="polite">Model diagnostics v3 · checking packaged model assets first.</p>
-    <p id="sallyE5Status" class="subtle text-xs mt-2" role="status" aria-live="polite">No model file will download until you press the button. Keep this screen open during the first download.</p>
-    <label class="block text-xs font-semibold mt-3 mb-1" for="sallyE5Query">Sinhala / English search query</label>
-    <input id="sallyE5Query" class="input w-full" type="search" value="වාර්ෂික නිවාඩු ලබා ගැනීමට අයදුම් කරන්නේ කෙසේද?" placeholder="Search in Sinhala or English" autocomplete="off" disabled>
-    <button id="sallyE5SearchBtn" class="btn w-full mt-2" type="button" onclick="sallyRunE5DemoSearch()" disabled>Search local demo knowledge · සොයන්න</button>
+    <details class="mt-2"><summary class="subtle text-xs cursor-pointer">Technical details · තාක්ෂණික තොරතුරු</summary><p id="sallyE5NetworkStatus" class="subtle text-xs mt-2" aria-live="polite">Offline assistant diagnostics will appear here.</p></details>
+    <p id="sallyE5Status" class="subtle text-xs mt-2" role="status" aria-live="polite">On Android, Offline Sally starts automatically when you open this page. No setup button is needed.</p>
+    <label class="block text-xs font-semibold mt-3 mb-1" for="sallyE5Query">Search saved offline knowledge · සුරැකි දැනුම සොයන්න</label>
+    <input id="sallyE5Query" class="input w-full" type="search" value="" placeholder="Ask about a source saved on this device" autocomplete="off" disabled>
+    <button id="sallyE5SearchBtn" class="btn w-full mt-2" type="button" onclick="sallyRunE5DemoSearch()" disabled>Search saved notes · සුරැකි සටහන් සොයන්න</button>
     <div id="sallyE5Results" class="mt-3 space-y-2" aria-live="polite"></div>
-    <p class="subtle text-xs mt-2">Demo passages are synthetic and are not official Railway rules. Similarity scores are ranking signals, not confidence or official answers.</p>
+    <p class="subtle text-xs mt-2">Search uses only public-source notes you previously saved on this device. Results show source excerpts; they are not generated legal advice. Your salary and attendance records are not searched or uploaded.</p>
    </div>
    <div class="card p-3">
     <div class="flex items-center justify-between gap-2 flex-wrap mb-2"><b class="text-sm">Sally Learning · Hybrid ML</b><span class="pill">On-device · Local data only</span></div>
@@ -1997,8 +1996,7 @@ body.light #profileGate .profile-gate-step{color:#2565bb}
     <div class="paysheet-view-header">
       <div class="paysheet-view-heading">
         <span class="paysheet-view-kicker">SALARY PRO · SAVED PAYSHEET</span>        <h2 id="paysheetViewTitle">Paysheet details</h2>
-        <p id="paysheetViewSubtitle" class="subtle text-xs">Monthly salary record</p>
-      </div>
+        <p id="paysheetViewSubtitle" class="subtle text-xs">Monthly salary record</p>      </div>
       <button class="paysheet-view-close" type="button" aria-label="Close paysheet details" onclick="document.getElementById('paysheetViewDialog').close()">×</button>
     </div>
     <div class="paysheet-view-net">
@@ -2997,8 +2995,7 @@ function queueCloudSync(){
  const scheduledUid=user?.uid;
  if(!appReady||!isCloudConsentAccepted(scheduledUid)||localStorage.getItem('salaryProAutoSync')==='0'||!scheduledUid||!db)return; clearTimeout(cloudTimer);
  cloudTimer=setTimeout(async()=>{
-  if(!appReady||!user||user.uid!==scheduledUid||!db||cloudSyncBusy)return;
-  try{assertCloudSyncAllowed(scheduledUid,true);}catch{return;}
+  if(!appReady||!user||user.uid!==scheduledUid||!db||cloudSyncBusy)return;  try{assertCloudSyncAllowed(scheduledUid,true);}catch{return;}
   cloudSyncBusy=true;
   try{
    await vaultSaveQueue;
@@ -3997,8 +3994,7 @@ function toggleScreenCaptureProtection(enabled){
   renderScreenCaptureProtectionSettings();  return true;
  }catch(error){
   if(toggle)toggle.checked=previous;
-  alert('Could not update Screen Capture Protection: '+(error?.message||'Unknown error'));
-  return false;
+  alert('Could not update Screen Capture Protection: '+(error?.message||'Unknown error'));  return false;
  }
 }
 
@@ -4997,8 +4993,7 @@ async function showOtpSetup(method){
    if(!window.QRCode)await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc);});
    await window.QRCode.toCanvas(canvas,uri,{width:220,margin:2});
    body.innerHTML='<p>Scan this QR code with Google Authenticator, Microsoft Authenticator or Aegis. Enter the current 6-digit code below to finish enrollment.</p><p class="mt-2 text-xs">Manual setup key:</p><code class="block break-all rounded-xl p-3 mt-1" style="background:var(--panel2)"></code><p class="text-xs mt-2">Keep this key private. Anyone who has it can generate your codes.</p>';
-   body.querySelector('code').textContent=pendingTotpSecret.secretKey;
-   send.classList.add('hidden');
+   body.querySelector('code').textContent=pendingTotpSecret.secretKey;   send.classList.add('hidden');
   }else if(method==='sms'){
    title.textContent='SMS Multi-Factor Setup';
    body.innerHTML='<p>Verify a phone number as a second factor. Firebase Identity Platform SMS MFA must be enabled, and a phone reCAPTCHA challenge is required.</p><label class="block text-xs mt-3" for="mfaPhoneInput">Phone number in international format</label><input id="mfaPhoneInput" class="input mt-1" placeholder="+9477xxxxxxx" type="tel">';
@@ -5997,8 +5992,7 @@ async function scanPaysheet(){
   const text=result?.data?.text||'';
   document.getElementById('paysheetText').value=text;
   const parsed=extractPaysheetValues(text);
-  const derivedNotes=[];
-  if(parsed.colaCorrected)derivedNotes.push('C.O.L. needed an OCR label / number correction. Check this amount against the original paysheet.');
+  const derivedNotes=[];  if(parsed.colaCorrected)derivedNotes.push('C.O.L. needed an OCR label / number correction. Check this amount against the original paysheet.');
   else if(parsed.colaInferred)derivedNotes.push('C.O.L. was identified from its position between Language and Incentive. Check this amount against the original paysheet.');
   if(parsed.otDerived)derivedNotes.push('OT was calculated from Gross Pay minus the other earnings.');
   if(parsed.dedDerived)derivedNotes.push('Total deductions were calculated from Gross Pay minus Net Pay.');
@@ -6352,14 +6346,7 @@ async function sallyCheckOnnxRuntime(){
 
 
 let sallyE5RuntimeLoadPromise=null;
-const SALLY_E5_DEMO_PASSAGES=[
- {id:'leave-en',title:'Annual leave · English',language:'English',text:'An employee may request annual leave by submitting the approved leave application form.'},
- {id:'ot-en',title:'Overtime · English',language:'English',text:'Overtime claims should record approved duty hours and the applicable overtime category.'},
- {id:'salary-en',title:'Monthly salary · English',language:'English',text:'Monthly salary is calculated using the approved salary scale and payable allowances.'},
- {id:'leave-si',title:'වාර්ෂික නිවාඩු · Sinhala',language:'Sinhala',text:'සේවකයෙකුට වාර්ෂික නිවාඩු ලබා ගැනීමට අනුමත නිවාඩු අයදුම්පත ඉදිරිපත් කළ හැකිය.'},
- {id:'ot-si',title:'අතිකාල · Sinhala',language:'Sinhala',text:'අතිකාල දීමනාව සඳහා අනුමත රාජකාරි පැය සහ අදාළ අතිකාල වර්ගය සටහන් කළ යුතුය.'},
- {id:'salary-si',title:'මාසික වැටුප · Sinhala',language:'Sinhala',text:'මාසික වැටුප අනුමත වැටුප් පරිමාණය සහ ගෙවිය යුතු දීමනා අනුව ගණනය කරයි.'}
-];
+
 async function sallyGetE5Runtime(){
  if(!sallyE5RuntimeLoadPromise){
   sallyE5RuntimeLoadPromise=import('./sally-e5-runtime.js').then(()=>{
@@ -6375,7 +6362,15 @@ function sallyFormatE5Bytes(value){
  if(bytes<1048576)return (bytes/1024).toFixed(1)+' KB';
  return (bytes/1048576).toFixed(1)+' MB';
 }
-async function sallyPrepareE5Model(){
+let sallyE5PreparationPromise=null;
+let sallyE5ReadyForSession=false;
+async function sallyPrepareE5Model(options={}){
+ if(sallyE5ReadyForSession)return true;
+ if(sallyE5PreparationPromise)return sallyE5PreparationPromise;
+ sallyE5PreparationPromise=sallyPrepareE5ModelRun(options);
+ try{return await sallyE5PreparationPromise}finally{sallyE5PreparationPromise=null}
+}
+async function sallyPrepareE5ModelRun(options={}){
  const button=document.getElementById('sallyE5PrepareBtn');
  const status=document.getElementById('sallyE5Status');
  const progressText=document.getElementById('sallyE5ProgressText');
@@ -6404,8 +6399,9 @@ async function sallyPrepareE5Model(){
  let bundledAssets=false;
  let preparationSettled=false;
  const format=sallyFormatE5Bytes;
- const buttonOriginal=button?.textContent||'Download / prepare offline model';
- if(button){button.disabled=true;button.setAttribute('aria-busy','true');button.textContent=isSi?'Model එක සූදානම් කරමින්…':'Preparing offline model…';}
+ const automatic=options?.automatic===true;
+ const buttonOriginal=button?.textContent||'Retry offline setup';
+ if(button){button.hidden=false;button.disabled=true;button.setAttribute('aria-busy','true');button.textContent=isSi?'සැලිගේ Offline AI සූදානම් කරමින්…':'Preparing Offline Sally automatically…';}
  if(searchButton)searchButton.disabled=true;
  setProgress(0,'0% · Checking required model files…','0% · අවශ්‍ය model ගොනු පරීක්ෂා කරමින්…');
  show('Checking the pinned model files and available storage…','Pinned model ගොනු සහ device storage පරීක්ෂා කරමින්…');
@@ -6544,9 +6540,15 @@ async function sallyPrepareE5Model(){
   preparationSettled=true;
   setProgress(100,'100% · Model ready','100% · Model එක සූදානම්');
   const elapsed=((Date.now()-startedAt)/1000).toFixed(1);
-  show('READY · Multilingual E5 Small is loaded on this device. Local WASM CPU search is ready. Model revision: '+ready.revision.slice(0,7)+' · '+elapsed+' s.','සූදානම් · Multilingual E5 Small device එකට load කළා. Local WASM CPU search සූදානම්. Model revision: '+ready.revision.slice(0,7)+' · '+elapsed+' s.');
-  if(searchButton)searchButton.disabled=false;
+  sallyE5ReadyForSession=true;
+  window.SalaryProOfflineSallyReady=true;
+  const noteCount=typeof sallyKnowledgeRead==='function'?sallyKnowledgeRead().length:0;
+  show('READY · Offline Sally is ready on this device. Saved-source search: '+noteCount+' note(s).','සූදානම් · Offline Sally මෙම උපාංගයේ සූදානම්. සුරැකි මූලාශ්‍ර සටහන්: '+noteCount+'ක්.');
+  sallySetStatus(isSi?'Offline Sally සූදානම්. අන්තර්ජාලය නැතිවත් දේශීය විශේෂාංග භාවිත කළ හැකියි.':'Offline Sally is ready. Local features work without internet.');
+  if(searchButton)searchButton.disabled=noteCount<1;
   if(query)query.disabled=false;
+  if(button)button.hidden=true;
+  return true;
  }catch(error){
   preparationSettled=true;
   const name=String(error?.name||'Error');
@@ -6557,12 +6559,32 @@ async function sallyPrepareE5Model(){
   }else{
    show('NOT READY · '+name+': '+detail+'. Check Wi-Fi/data, free storage, then retry.','සූදානම් නැහැ · '+name+': '+detail+'. Wi-Fi/data connection සහ free storage පරීක්ෂා කර නැවත උත්සාහ කරන්න.');
   }
-  if(progressText)progressText.textContent=isSi?'Download සම්පූර්ණ වී නැහැ.':'Download incomplete.';
+  sallyE5ReadyForSession=false;
+  window.SalaryProOfflineSallyReady=false;
+  if(progressText)progressText.textContent=isSi?'සූදානම් කිරීම සම්පූර්ණ වුණේ නැහැ.':'Setup incomplete.';
+  sallySetStatus(isSi?'Offline Sally සූදානම් කළ නොහැකි වුණා. Retry බොත්තම ඔබන්න.':'Offline Sally could not start. Tap Retry to try again.');
  }finally{
   preparationSettled=true;
   if(watchdog)clearInterval(watchdog);
-  if(button){button.disabled=false;button.removeAttribute('aria-busy');button.textContent=buttonOriginal;}
+  if(button){button.disabled=false;button.removeAttribute('aria-busy');button.hidden=sallyE5ReadyForSession;button.textContent=sallyE5ReadyForSession?(isSi?'Offline Sally සූදානම්':'Offline Sally ready'):(automatic?(isSi?'නැවත උත්සාහ කරන්න':'Retry offline setup'):buttonOriginal);}
  }
+}
+function sallyIsNativeAndroid(){
+ const cap=window.Capacitor||globalThis.Capacitor;
+ try{return cap?.isNativePlatform?.()===true&&cap?.getPlatform?.()==='android'}catch(_){return false}
+}
+function sallyOnPageActivated(){
+ const section=document.getElementById('sally');
+ if(!section||section.classList.contains('hidden'))return;
+ const button=document.getElementById('sallyE5PrepareBtn');
+ if(!sallyIsNativeAndroid()){
+  if(button){button.hidden=false;button.textContent='Set up optional offline search';}
+  sallySetStatus(sallyIsSinhala('')?'Web/PWA සඳහා පළමු වරට model එක download කිරීමට ඔබේ අවසරය අවශ්‍යයි.':'Web/PWA needs your permission before downloading the optional offline model.');
+  return;
+ }
+ if(sallyE5ReadyForSession||sallyE5PreparationPromise)return;
+ sallySetStatus(sallyIsSinhala('')?'Offline Sally ස්වයංක්‍රීයව සූදානම් කරමින්…':'Preparing Offline Sally automatically…');
+ void sallyPrepareE5Model({automatic:true});
 }
 
 async function sallyRunE5DemoSearch(){
@@ -6571,40 +6593,25 @@ async function sallyRunE5DemoSearch(){
  const query=document.getElementById('sallyE5Query');
  const results=document.getElementById('sallyE5Results');
  if(!query||!results)return;
- const isSi=(document.documentElement.lang||'').toLowerCase().startsWith('si')||(typeof lang!=='undefined'&&lang==='si');
+ const isSi=sallyIsSinhala(query.value);
  const show=(en,si)=>{if(status)status.textContent=isSi?si:en};
  const value=String(query.value||'').trim();
- if(!value){show('Enter a search query in Sinhala or English.','Sinhala හෝ English සෙවුම් වචන ඇතුළත් කරන්න.');return;}
+ if(!value){show('Enter a Sinhala or English search question.','Sinhala හෝ English ප්‍රශ්නයක් ඇතුළත් කරන්න.');return;}
  if(button)button.disabled=true;
  results.replaceChildren();
- show('Searching the local sample passages…','Device එකේ local sample passages සොයමින්…');
+ show('Searching notes saved on this device…','මෙම උපාංගයේ සුරැකි සටහන් සොයමින්…');
  try{
-  const runtime=await sallyGetE5Runtime();
-  const response=await runtime.search(value,SALLY_E5_DEMO_PASSAGES);
-  const fragment=document.createDocumentFragment();
-  for(const item of response.results.slice(0,4)){
-   const card=document.createElement('div');
-   card.className='rounded-xl border border-white/10 p-3';
-   const title=document.createElement('div');
-   title.className='text-sm font-semibold';
-   title.textContent=item.title;
-   const score=document.createElement('div');
-   score.className='subtle text-xs mt-1';
-   score.textContent='Cosine similarity · '+item.similarity.toFixed(3)+' · '+item.language;
-   const body=document.createElement('div');
-   body.className='text-xs mt-2';
-   body.textContent=item.text;
-   card.append(title,score,body);
-   fragment.append(card);
+  const matches=await sallyFindRelevantOfflineKnowledge(value);
+  if(!matches.length){
+   show('No matching saved source notes were found. Save official notes while online, then search them here.','ගැලපෙන සුරැකි මූලාශ්‍ර සටහන් හමු වුණේ නැහැ. Internet ඇති විට නිල සටහන් සුරකින්න.');
+   return;
   }
-  results.append(fragment);
-  show('PASS · '+response.resultCount+' sample passages ranked locally. The query was not uploaded.','සාර්ථකයි · sample passages '+response.resultCount+' ක් device එක තුළ rank කළා. Search query එක upload කළේ නැහැ.');
+  sallyRenderOfflineKnowledgeMatches(results,matches,value);
+  show('Found '+matches.length+' relevant saved note(s). Search was performed on this device; nothing was uploaded.','අදාළ සුරැකි සටහන් '+matches.length+'ක් හමු වුණා. සෙවුම මෙම උපාංගයේම සිදු කළා; කිසිවක් upload කළේ නැහැ.');
  }catch(error){
-  const detail=String(error?.message||'Local semantic search failed.').slice(0,260);
-  show('Search failed: '+detail,'Local semantic search අසාර්ථකයි: '+detail);
- }finally{
-  if(button)button.disabled=false;
- }
+  const detail=String(error?.message||'Local semantic search failed.').slice(0,180);
+  show('Offline search could not start: '+detail,'Offline සෙවුම ආරම්භ කළ නොහැකි වුණා: '+detail);
+ }finally{if(button)button.disabled=false;}
 }
 
 async function sallyCheckGeminiNanoAvailability(){
@@ -6997,8 +7004,7 @@ function sallyGeminiErrorCategory(error){
  const status=Number(error?.customData?.httpStatus??error?.customData?.status??error?.status??error?.code);
  const details=[error?.code,error?.message,error?.customData?.httpStatus,error?.customData?.status,error?.status].filter(Boolean).join(' ').slice(0,500);
  // Only explicit HTTP 429 / RESOURCE[-_]EXHAUSTED signals are rate limits.
- if(status===429||/RESOURCE[-_]EXHAUSTED|GEMINI_DEVELOPER_API_OVERLOADED/i.test(details))return 'rate_limited';
- if(/timed?\s*out|timeout|deadline exceeded/i.test(details))return 'timeout'; if(code==='fetch-error'||code==='network-request-failed'||/network request failed|failed to fetch|networkerror|connection reset|offline|\b-3\b|NETWORK_ERROR/i.test(details))return 'network_error';
+ if(status===429||/RESOURCE[-_]EXHAUSTED|GEMINI_DEVELOPER_API_OVERLOADED/i.test(details))return 'rate_limited'; if(/timed?\s*out|timeout|deadline exceeded/i.test(details))return 'timeout'; if(code==='fetch-error'||code==='network-request-failed'||/network request failed|failed to fetch|networkerror|connection reset|offline|\b-3\b|NETWORK_ERROR/i.test(details))return 'network_error';
  if(status===502||status===503||status===504||/\b50[234]\b|UNAVAILABLE|service unavailable|overloaded/i.test(details))return 'service_unavailable';
  if(status===404||/\b404\b|NOT_FOUND|model.{0,30}(not found|unsupported)/i.test(details))return 'model_or_endpoint_not_found';
  if(status===403||/\b403\b|PERMISSION_DENIED|unauthenticated|app.?check|permission/i.test(details))return 'permission_or_app_check';
@@ -7138,10 +7144,7 @@ async function sallyAskCloudAI(question,researchContext=null){
   const failedPhase=requestDiagnostics.phase;requestDiagnostics.phase='failed';
   window.SalaryProDiagnostics?.recordError('sally.cloud.request.failed',error,{operation:'generate',durationMs:Date.now()-started,totalDurationMs:Date.now()-started,phase:failedPhase,category:sallyGeminiErrorCategory(error),errorCode:sallyGeminiErrorCode(error),model:modelUsed,primaryDurationMs:requestDiagnostics.primaryDurationMs,fallbackDurationMs:requestDiagnostics.fallbackDurationMs,appCheckDurationMs:requestDiagnostics.appCheckDurationMs});
   console.warn('Sally Gemini Cloud AI unavailable:',error?.code||error?.message||'unknown');
-  const diag=window._sallyAppCheckDiag;
-  const diagText=diag?'\\nApp Check diagnostic: token '+(diag.tokenReceived?'received':'missing')+', JWT parts '+diag.jwtParts+', expires in '+diag.expiresInSeconds+'s.':'\\nApp Check diagnostic: '+(fbAppCheckError||'Native token diagnostics were not recorded.');
-  sallyAddMessage('assistant',sallyIsSinhala(question)?'Gemini Cloud AI භාවිත කළ නොහැක: '+(error?.message||'ගැටලුවක් ඇති වුණා')+diagText+'\\nOffline Sally භාවිත කරගෙන යන්න.':'Gemini Cloud AI is unavailable: '+(error?.message||'Something went wrong')+diagText+'\\nOffline Sally is still available.');
-  sallySetStatus('Gemini Cloud AI unavailable · Offline Sally is still ready.');
+  await sallyAnswerOfflineFallback(question,{cloudUnavailable:true,error});
  }finally{
   sallyFinishStreamingMessage(streamTarget);
   if(sallyRequestController===controller)sallyRequestController=null;
@@ -7272,6 +7275,82 @@ function sallyFindSavedKnowledge(query){
  const terms=String(query||'').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(x=>x.length>2);
  if(!terms.length)return [];
  return sallyKnowledgeRead().map(item=>({item,score:terms.reduce((n,t)=>n+((item.title+' '+item.extract).toLowerCase().includes(t)?1:0),0)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,3).map(x=>x.item)
+}
+function sallyOfflineKnowledgeDocuments(){
+ return sallyKnowledgeRead().slice(0,32).map((item,index)=>({
+  id:'saved-'+index,
+  title:String(item.title||'Saved source note'),
+  text:(String(item.title||'')+'\n'+String(item.extract||'').slice(0,1400)).trim(),
+  language:String(item.language||'unknown')
+ }));
+}
+async function sallyFindRelevantOfflineKnowledge(query){
+ const notes=sallyKnowledgeRead().slice(0,32);
+ if(!notes.length)return [];
+ if(notes.length===1)return sallyFindSavedKnowledge(query).map(item=>({item,similarity:null}));
+ const documents=sallyOfflineKnowledgeDocuments();
+ const runtime=await sallyGetE5Runtime();
+ const ready=await sallyPrepareE5Model({automatic:true});
+ if(!ready)throw new Error('Offline semantic search is not ready.');
+ const ranked=await runtime.search(query,documents);
+ const byId=new Map(documents.map((doc,index)=>[doc.id,notes[index]]));
+ return (ranked.results||[]).slice(0,3)
+  .map(result=>({item:byId.get(result.id),similarity:Number(result.similarity)}))
+  .filter(result=>result.item&&Number.isFinite(result.similarity)&&result.similarity>=0.25);
+}
+function sallyRenderOfflineKnowledgeMatches(host,matches,languageQuery){
+ if(!host)return;
+ const isSi=sallyIsSinhala(languageQuery);
+ host.replaceChildren();
+ const heading=document.createElement('div');
+ heading.className='sally-meta mb-2';
+ heading.textContent=isSi?'මෙම උපාංගයේ සුරැකි මූලාශ්‍රවලින් අදාළ සටහන්':'Relevant notes from sources saved on this device';
+ host.appendChild(heading);
+ matches.forEach(({item})=>{
+  const card=document.createElement('article');
+  card.className='sally-knowledge-item p-3 mt-2 rounded-xl';
+  card.style.border='1px solid var(--line)';
+  const title=document.createElement('b');title.className='block text-sm';
+  title.textContent=String(item.title||'Saved source');
+  const type=document.createElement('p');type.className='sally-meta mt-1';
+  type.textContent=(item.sourceType==='railway-official'?'Official source extract':'Saved research note')+' · '+(item.language||'unknown')+' · saved locally';
+  const excerpt=document.createElement('p');excerpt.className='text-xs mt-2';
+  excerpt.textContent=String(item.extract||'').slice(0,850);
+  card.append(title,type,excerpt);
+  if(/^https?:\/\//i.test(String(item.url||''))){
+   const link=document.createElement('a');link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';
+   link.className='text-xs underline inline-block mt-2';
+   link.textContent=isSi?'මුල් මූලාශ්‍රය විවෘත කරන්න ↗':'Open original source ↗';
+   card.appendChild(link);
+  }
+  host.appendChild(card);
+ });
+ const note=document.createElement('p');note.className='subtle text-xs mt-3';
+ note.textContent=isSi
+  ?'මෙය සුරැකි මූලාශ්‍ර කොටස් සෙවීමක් පමණයි; නීතිමය හෝ වැටුප් හිමිකම් පිළිබඳ අවසාන තීරණයක් නොවේ. මුල් ලේඛනය සහ අලුත් සංශෝධන තහවුරු කරන්න.'
+  :'These are retrieved source excerpts, not a generated legal or payroll decision. Check the original document and later amendments.';
+ host.appendChild(note);
+}
+async function sallyAnswerOfflineFallback(query,options={}){
+ const isSi=sallyIsSinhala(query);
+ try{
+  const matches=await sallyFindRelevantOfflineKnowledge(query);
+  if(matches.length){
+   const node=sallyAddMessage('assistant',isSi?'සුරැකි මූලාශ්‍රවලින් සොයාගත් දේ':'What I found in your saved sources');
+   const host=document.createElement('div');host.className='mt-2';node?.appendChild(host);
+   sallyRenderOfflineKnowledgeMatches(host,matches,query);
+   sallySetStatus(isSi?'Offline Sally · සුරැකි මූලාශ්‍ර භාවිත කළා.':'Offline Sally · searched saved source notes.');
+   return true;
+  }
+ }catch(error){console.warn('Sally offline knowledge search unavailable:',error?.message||error);}
+ const cloudLine=options.cloudUnavailable
+  ?(isSi?'Gemini අන්තර්ජාල සේවාව මේ මොහොතේ ලබාගත නොහැකියි. ':'Gemini is currently unavailable. ')
+  :'';
+ const si=cloudLine+'මෙම උපාංගයේ සුරැකි මූලාශ්‍රවලින් මේ ප්‍රශ්නයට ගැලපෙන සටහනක් හමු වුණේ නැහැ. මට ඔබේ සුරැකි වැටුප්, OT, නිවාඩු සහ පැමිණීම් දත්ත විශ්ලේෂණය කළ හැකියි. නිල නීති සොයන්න internet ඇති විට Railway Rules භාවිත කර සටහන් සුරකින්න.';
+ const en=cloudLine+'I could not find a matching note in the sources saved on this device. I can still analyse your saved salary, OT, leave and attendance records. To use official rules offline, save the relevant sources while you are connected to the internet.';
+ sallyReply(query,si,en);
+ sallySetStatus(isSi?'Offline Sally · සුරැකි මූලාශ්‍ර ගැලපුණේ නැහැ.':'Offline Sally · no matching saved source note.');
+ return false;
 }
 
 // ===== Sally Railway Official Rules Research V1 =====
@@ -7535,7 +7614,12 @@ async function sallyHandleMessage(q){
   sallyReply(query,'මට මේ දේවල් කරන්න පුළුවන්:\n• මේ මාසේ/පසුගිය මාසවල salary, OT සහ leave විශ්ලේෂණය\n• වැටුප් මාස දෙකක් සසඳා බලන්න\n• OT target simulation කරන්න\n• Dashboard, Attendance, History, Settings වැනි පිටු විවෘත කරන්න\n• ඔබ තහවුරු කළ පසු OT/leave/bata සටහන් කරන්න\n• ඔබ තහවුරු කළ පසු salary snapshot save කරන්න\n• Android notification මඟින් මතක් කිරීම් සකස් කරන්න\n• මයික්‍රෆෝනයෙන් කතා කරන්න (උපාංගය සහ අවසරය මත)\n\nඋදා: “අද OT පැය 2ක් දාන්න”',
   'I can analyze salary, OT and leave; compare months; run simple OT simulations; open app sections; add OT/leave/Bata entries after confirmation; save salary snapshots after confirmation; schedule Android reminders; and accept voice input where supported.\n\nTry: “Add 2 hours OT today”.');return;
  }
- if(sallyCloudAIEnabled()){sallySetStatus('Gemini Cloud AI is thinking…');await sallyAskCloudAI(query);return;} sallyReply(query,'මට ඒ ප්‍රශ්නය තව ටිකක් පැහැදිලි කරන්න. ඔබට වැටුප, OT, නිවාඩු, records, මාසික විශ්ලේෂණය හෝ app එකේ පිටුවක් ගැන අහන්න පුළුවන්.','I am not sure I understood that. Ask about salary, OT, leave, records, monthly analysis, or say “open settings”. You can also say “help”.');
+ if(/^(hi|hello|hey|ආයුබෝවන්|හෙලෝ|හලෝ|සුභ උදෑසනක්)$/i.test(query)){
+  sallyReply(query,'ආයුබෝවන්! මම සැලි. ඔබේ වැටුප්, OT, නිවාඩු සහ මෙම උපාංගයේ සුරැකි නිල දැනුම ගැන උදව් කරන්නම්.','Hello! I am Sally. I can help with your saved salary, OT, leave and knowledge on this device.');
+  return;
+ }
+ if(sallyCloudAIEnabled()&&navigator.onLine!==false){sallySetStatus('Optional Gemini Cloud AI is thinking…');await sallyAskCloudAI(query);return;}
+ await sallyAnswerOfflineFallback(query,{cloudUnavailable:sallyCloudAIEnabled()&&navigator.onLine===false});
 }
 async function sallySend(){
  const box=document.getElementById('sallyInput'),send=document.getElementById('sallySendBtn');

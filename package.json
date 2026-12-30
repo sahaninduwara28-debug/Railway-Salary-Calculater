@@ -22,7 +22,8 @@
     "test:sally-e5-download": "node scripts/test-sally-e5-download.mjs",
     "build:sally-e5-assets": "node scripts/build-sally-e5-assets.mjs",
     "test:sally-e5-assets": "node scripts/test-sally-e5-assets.mjs",
-    "test:sally-e5-runtime": "node scripts/test-sally-e5-runtime.js"
+    "test:sally-e5-runtime": "node scripts/test-sally-e5-runtime.js",
+    "test:sally-offline-assistant-ux": "node scripts/test-sally-offline-assistant-ux.js"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",
