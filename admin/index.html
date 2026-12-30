@@ -179,6 +179,7 @@ pre{background:#071321;border:1px solid var(--line);border-radius:14px;padding:1
   <div class="actions">
    <button id="publishSalaryAdminStatus" class="primary" type="button">Publish status + send mobile notification</button>
    <button id="refreshSalaryAdminStatus" type="button">↻ Refresh status</button>
+   <button id="testSalaryAdminFcm" type="button">Check FCM permission (no message sent)</button>
   </div>
   <div id="salaryAdminCurrentStatus" class="notice" aria-live="polite">Select a month to view its current published status.</div>
   <p id="salaryAdminStatusMessage" class="status" role="status" aria-live="polite"></p>
@@ -504,6 +505,22 @@ async function watchSalaryAdminStatus(){
   if(panel)panel.textContent="Could not load published status: "+(error?.message||"unknown error");
  }
 }
+async function testSalaryAdminFcm(){
+ const user=auth.currentUser;
+ if(!user||user.uid!==ADMIN_UID)throw new Error("Only the authorised Admin account can run this check.");
+ const button=$("testSalaryAdminFcm");
+ if(button)button.disabled=true;
+ salaryAdminStatusMessage("Checking Firebase Cloud Messaging permission. No mobile notification will be sent…");
+ try{
+  const result=await adminApi("/admin/fcm-diagnostics",{method:"POST",body:{}});
+  if(result.valid&&result.validateOnly&&result.notificationSent===false){
+   salaryAdminStatusMessage("FCM credentials and send permission are valid. This was a validate-only check; no notification was sent.","success");
+  }else{
+   salaryAdminStatusMessage("FCM check failed ("+(result.errorCode||result.providerStatus||"permission_not_valid")+"). No mobile notification was sent.","error");
+  }
+  return result;
+ }finally{if(button)button.disabled=false;}
+}
 async function publishSalaryAdminStatus(){
  const user=auth.currentUser;
  if(!user||user.uid!==ADMIN_UID)throw new Error("Only the authorised Admin account can publish payroll status.");
@@ -577,6 +594,10 @@ $("refreshReleaseBtn").addEventListener("click",loadAppRelease);
 $("salaryAdminMonth").value=salaryAdminMonthKey();
 $("salaryAdminMonth").addEventListener("change",watchSalaryAdminStatus);
 $("refreshSalaryAdminStatus").addEventListener("click",watchSalaryAdminStatus);
+$("testSalaryAdminFcm").addEventListener("click",async()=>{
+ try{await testSalaryAdminFcm();}
+ catch(error){salaryAdminStatusMessage(error?.message||"FCM permission check failed. No mobile notification was sent.","error");}
+});
 $("publishSalaryAdminStatus").addEventListener("click",async()=>{
  try{await publishSalaryAdminStatus();}
  catch(error){salaryAdminStatusMessage(error?.message||"Could not publish payroll status.","error");}
