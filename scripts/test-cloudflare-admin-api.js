@@ -33,6 +33,9 @@ assert.match(worker, /timestampValue: new Date\(\)\.toISOString\(\)/);
 assert.match(worker, /adminVaultAudit/);
 
 assert.match(worker, /https:\/\/www\.googleapis\.com\/auth\/firebase\.messaging/);
+assert.match(worker, /secretName = "FIREBASE_SERVICE_ACCOUNT_JSON"/, 'Firestore must keep using the existing Admin Worker service account by default.');
+assert.match(worker, /serviceAccessToken\(env, scopes, "FIREBASE_FCM_SERVICE_ACCOUNT_JSON"\)/, 'FCM must use its separate dedicated service-account secret.');
+assert.match(worker, /fcm_service_account_secret_missing/, 'A missing dedicated FCM secret must return a clear diagnostic instead of silently using the Firestore account.');
 assert.match(worker, /salary-pro-salary-status/);
 assert.match(worker, /salary_pro_salary_status_v1/);
 assert.match(worker, /https:\/\/fcm\.googleapis\.com\/v1\/projects/);
