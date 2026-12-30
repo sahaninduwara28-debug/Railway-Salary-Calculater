@@ -10,6 +10,8 @@ const root = path.resolve(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'www/index.html'), 'utf8');
 const adminHtml = fs.readFileSync(path.join(root, 'admin/index.html'), 'utf8');
 const tracker = fs.readFileSync(path.join(root, 'www/salary-live-tracker.js'), 'utf8');
+const appSource = fs.readFileSync(path.join(root, 'www/index.html'), 'utf8');
+const cloudFunctions = fs.readFileSync(path.join(root, 'functions/index.js'), 'utf8');
 const schedule = JSON.parse(fs.readFileSync(path.join(root, 'www/data/treasury-salary-dates-2027.json'), 'utf8'));
 const schedule2026 = JSON.parse(fs.readFileSync(path.join(root, 'www/data/treasury-salary-dates-2026.json'), 'utf8'));
 const serviceWorker = fs.readFileSync(path.join(root, 'www/sw.js'), 'utf8');
@@ -59,6 +61,21 @@ assert.ok(adminHtml.includes('updatedBy:user.uid'), 'Admin status writes must id
 assert.ok(adminHtml.includes('updatedAt:serverTimestamp()'), 'Admin status writes must use a Firestore server timestamp.');
 assert.ok(adminHtml.includes('setDoc(doc(db,"salaryLiveAdminStatus",month)'), 'Admin Dashboard must write to the shared Salary Live status document.');
 assert.ok(adminHtml.includes('onSnapshot(doc(db,"salaryLiveAdminStatus",month)'), 'Admin Dashboard must display live published status.');
+assert.ok(adminHtml.includes('httpsCallable(functions,"adminPublishSalaryStatus")'), 'Admin must publish through the protected Cloud Function rather than client-side Firestore writes.');
+assert.ok(adminHtml.includes('Firebase accepted the mobile notification request'), 'Admin must distinguish FCM acceptance from confirmed device delivery.');
+assert.ok(cloudFunctions.includes('exports.adminListConsentedUsers = onCall'), 'Admin user list callable must be available for deployment.');
+assert.ok(cloudFunctions.includes('exports.adminReadUserData = onCall'), 'Consent-gated encrypted user-data reader must remain available.');
+assert.ok(cloudFunctions.includes('exports.adminPublishSalaryStatus = onCall'), 'Admin payroll publisher callable must exist.');
+assert.ok(cloudFunctions.includes("const SALARY_STATUS_FCM_TOPIC = 'salary-pro-salary-status'"), 'Server FCM topic must match the Android app.');
+assert.ok(cloudFunctions.includes("type: 'salary_status'"), 'Salary status push must use its typed data payload.');
+assert.ok(cloudFunctions.includes("channelId: 'salary_pro_salary_status_v1'"), 'Server FCM channel must match the Android app channel.');
+assert.ok(!cloudFunctions.slice(cloudFunctions.indexOf('exports.adminPublishSalaryStatus'), cloudFunctions.indexOf('exports.startVaultTotpEnrollment')).includes('note,\\n        monthKey'), 'Internal admin notes must not be included in the mobile notification payload.');
+assert.ok(appSource.includes("const SALARY_PRO_SALARY_STATUS_TOPIC='salary-pro-salary-status'"), 'Android app must subscribe to the server salary-status topic.');
+assert.ok(appSource.includes("await messaging.subscribeToTopic({topic:SALARY_PRO_SALARY_STATUS_TOPIC})"), 'Android app must subscribe after notification permission is granted.');
+assert.ok(appSource.includes("data.type==='salary_status'"), 'Foreground salary-status push must generate a local notification.');
+assert.ok(appSource.includes("const SALARY_PRO_SALARY_STATUS_CHANNEL_ID='salary_pro_salary_status_v1'"), 'Android app must register the salary status channel.');
+assert.ok(serviceWorker.includes('shell-46-salary-notifications'), 'App shell cache must change when notification subscription code changes.');
+
 
 for (const control of [
   'salaryLiveMonth', 'salaryLiveSchedule', 'salaryLiveEnableDetection',
