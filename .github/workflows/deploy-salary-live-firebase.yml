@@ -1,0 +1,87 @@
+name: Deploy Salary Live Firestore Rules and Admin PWA
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_production_deploy:
+        description: "Confirm deployment of Salary Live Firestore Rules and Admin PWA to the production Firebase project"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: salary-pro-live-firebase-admin-deploy
+  cancel-in-progress: false
+
+jobs:
+  validate-and-deploy:
+    if: github.ref == 'refs/heads/main' && inputs.confirm_production_deploy == true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout the reviewed Salary Live source branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/salary-live-tracker-build-1172
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install locked project dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Verify Salary Live employee/Admin separation
+        run: npm run test:salary-live-tracker
+
+      - name: Verify Firestore Security Rules in the Emulator
+        run: npm run test:firestore-emulator
+
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools@15.40.0
+
+      - name: Authenticate Firebase CLI
+        env:
+          FIREBASE_SERVICE_ACCOUNT: \${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "\${FIREBASE_SERVICE_ACCOUNT:-}" ]; then
+            echo "Missing FIREBASE_SERVICE_ACCOUNT repository secret."
+            exit 1
+          fi
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/firebase-service-account.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/firebase-service-account.json" >> "$GITHUB_ENV"
+
+      - name: Confirm the intended Firebase project and Admin Hosting target
+        shell: bash
+        run: |
+          set -euo pipefail
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const rc = JSON.parse(fs.readFileSync('.firebaserc', 'utf8'));
+          const firebase = JSON.parse(fs.readFileSync('firebase.json', 'utf8'));
+          if (rc.projects?.default !== 'railway-salary-calculato-1fd86') {
+            throw new Error('Unexpected default Firebase project.');
+          }
+          if (firebase.firestore?.rules !== 'firestore.rules') {
+            throw new Error('Firestore rules path is not the expected file.');
+          }
+          const admin = (firebase.hosting || []).find(x => x.target === 'admin');
+          if (!admin || admin.public !== 'admin') {
+            throw new Error('Admin Hosting target does not point to the private Admin PWA source.');
+          }
+          console.log('Verified Firebase project, Firestore rules file and Admin Hosting target.');
+          NODE
+
+      - name: Deploy only Firestore Rules and the Admin PWA
+        run: firebase deploy --only firestore:rules,hosting:admin --project railway-salary-calculato-1fd86 --non-interactive
+
+      - name: Report deployment scope
+        run: |
+          echo "Deployed: Firestore Security Rules and Salary Pro Admin Hosting only."
+          echo "Not deployed: Cloud Functions, public employee Hosting, or FCM broadcast."
