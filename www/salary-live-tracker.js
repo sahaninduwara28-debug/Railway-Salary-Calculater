@@ -242,6 +242,8 @@
    const bank=$('salaryLiveBank');
    if(bank)bank.value=candidate.bankCode||'';
    saveLocalStatus('received');
+   const nativePlugin=getNativePlugin();
+   try{await nativePlugin?.clearCandidate?.({id:candidate.id});}catch(error){console.warn('Could not clear confirmed local bank candidate:',error);}
    if(localStorage.getItem(STORAGE.consent)==='1'){
     try{await reportCommunity('bank_notification',candidate.bankCode||'');}catch(error){setStatus(error?.message||'Community report was not submitted.',true);}
    }
