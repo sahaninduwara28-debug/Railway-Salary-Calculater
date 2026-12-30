@@ -120,7 +120,7 @@ pre{background:#071321;border:1px solid var(--line);border-radius:14px;padding:1
  <button class="primary" id="emailLogin">Email මගින් පිවිසෙන්න</button>
  <button id="googleLogin">Google මගින් පිවිසෙන්න</button>
  <div id="loginStatus" class="status"></div>
- <div class="notice">පරිශීලකයන්ගේ පුද්ගලික Cloud දත්ත audit කිරීම consent පදනම මත පමණි. Payroll status පළ කිරීම වෙනම සීමිත Admin ක්‍රියාවකි.</div>
+ <div class="notice">මෙම Dashboard එක Read-only වේ. පරිශීලක දත්ත බැලීම සඳහා ඔවුන්ගේ දැනුවත් කිරීම සහ අවසරය තිබිය යුතුය.</div>
 </section>
 
 <main id="appPanel" class="hidden">
@@ -160,8 +160,8 @@ pre{background:#071321;border:1px solid var(--line);border-radius:14px;padding:1
  </section>
 
  <section class="panel section-gap" id="salaryLiveAdminManager">
-  <div class="headrow"><h2 class="section-title">Salary Live · Payroll Status Manager</h2><span class="badge">ADMIN ONLY · VERIFIED UPDATE</span></div>
-  <p class="muted small">Publish a carefully verified monthly payroll status to the Salary Live Tracker. This control exists only in the separate Admin Dashboard. It does not read or publish individual employee names, account numbers or salary amounts.</p>
+  <div class="headrow"><h2 class="section-title">Railway Salary · Mobile Notification Manager</h2><span class="badge">ADMIN ONLY</span></div>
+  <p class="muted small">Publish a verified monthly payroll status. Salary Pro will send a short FCM notification to Android devices that have installed the salary-status notification update and allowed notifications. No employee name, account number, salary amount or internal note is included in the push message.</p>
   <div class="grid section-gap">
    <div><label for="salaryAdminMonth">Payroll month</label><input id="salaryAdminMonth" type="month"></div>
    <div><label for="salaryAdminStatus">Verified status</label>
@@ -174,18 +174,18 @@ pre{background:#071321;border:1px solid var(--line);border-radius:14px;padding:1
     </select>
    </div>
   </div>
-  <label for="salaryAdminNote">Short source/status note (optional · maximum 240 characters)</label>
-  <input id="salaryAdminNote" maxlength="240" placeholder="e.g. Internal notice checked · no personal information">
+  <label for="salaryAdminNote">Internal source/status note (optional · maximum 240 characters · not sent to mobiles)</label>
+  <input id="salaryAdminNote" maxlength="240" placeholder="e.g. Internal notice checked">
   <div class="actions">
-   <button id="publishSalaryAdminStatus" class="primary" type="button">Publish verified status</button>
-   <button id="refreshSalaryAdminStatus" type="button">↻ Refresh current status</button>
+   <button id="publishSalaryAdminStatus" class="primary" type="button">Publish status + send mobile notification</button>
+   <button id="refreshSalaryAdminStatus" type="button">↻ Refresh status</button>
   </div>
   <div id="salaryAdminCurrentStatus" class="notice" aria-live="polite">Select a month to view its current published status.</div>
   <p id="salaryAdminStatusMessage" class="status" role="status" aria-live="polite"></p>
+  <p class="muted small">Notification delivery is best-effort. Devices must have granted Android notification permission and be subscribed to the Salary Pro salary-status topic in the updated APK. A successful FCM send means the message was accepted by Firebase, not proof that every device displayed it.</p>
  </section>
 
  <section class="panel section-gap">
-  <div class="headrow"><h2 class="section-title">Cloud Analytics</h2><span class="badge">LIVE DATA · READ ONLY</span></div> <section class="panel section-gap">
   <div class="headrow"><h2 class="section-title">Cloud Analytics</h2><span class="badge">LIVE DATA · READ ONLY</span></div>
   <div id="syncChart" class="barlist"></div>
  </section>
@@ -246,14 +246,14 @@ pre{background:#071321;border:1px solid var(--line);border-radius:14px;padding:1
    </div>
   </section>
  </div>
- <div class="footer">Salary Pro Ultimate · Private Admin Dashboard · Consent-controlled user-data audit · Payroll status publishing</div>
+ <div class="footer">Salary Pro Ultimate · Admin Dashboard · Read-only · Private Admin Access</div>
 </main>
 </div>
 
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,signOut}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-import{getFirestore,collection,getDocs,collectionGroup,query,where,Timestamp,doc,onSnapshot,setDoc,serverTimestamp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import{getFirestore,collection,getDocs,collectionGroup,query,where,Timestamp,doc,onSnapshot}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 import{getFunctions,httpsCallable}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-functions.js";
 
 const firebaseConfig={
@@ -272,6 +272,7 @@ const SALARY_LIVE_STATUS_LABELS={
  completed:"Payment process marked complete by administrator",
  delayed:"Delay reported by administrator"
 };
+const SALARY_LIVE_MONTH_PATTERN=/^\d{4}-(0[1-9]|1[0-2])$/;
 let salaryAdminStatusUnsubscribe=null;
 
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),functions=getFunctions(app);
@@ -461,28 +462,26 @@ function salaryAdminStatusMessage(message,type=""){
 function watchSalaryAdminStatus(){
  const month=String($("salaryAdminMonth")?.value||"");
  const panel=$("salaryAdminCurrentStatus");
- if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)){
+ if(!SALARY_LIVE_MONTH_PATTERN.test(month)){
   if(panel)panel.textContent="Select a valid payroll month.";
   return;
  }
  if(salaryAdminStatusUnsubscribe){salaryAdminStatusUnsubscribe();salaryAdminStatusUnsubscribe=null;}
- panel.textContent="Loading the published payroll status…";
+ if(panel)panel.textContent="Loading published status…";
  salaryAdminStatusUnsubscribe=onSnapshot(doc(db,"salaryLiveAdminStatus",month),snapshot=>{
   if(!snapshot.exists()){
    panel.textContent="No administrator update has been published for "+month+".";
    return;
   }
-  const data=snapshot.data()||{};
-  const label=SALARY_LIVE_STATUS_LABELS[data.status];
-  if(!label){panel.textContent="A status record exists, but its value is not recognised. Check the Firestore record.";return;}
-  const updated=data.updatedAt?.toDate?.()||null;
-  const note=String(data.note||"").trim();
+  const data=snapshot.data()||{},label=SALARY_LIVE_STATUS_LABELS[data.status];
+  if(!label){panel.textContent="A status record exists, but the status value is not recognised.";return;}
+  const updated=data.updatedAt?.toDate?.()||null,note=String(data.note||"").trim();
   panel.textContent=label+" · "+month+(note?" · "+note:"")+(updated?" · Updated "+updated.toLocaleString():"");
-  if($("salaryAdminStatus"))$("salaryAdminStatus").value=data.status;
-  if($("salaryAdminNote"))$("salaryAdminNote").value=note;
+  $("salaryAdminStatus").value=data.status;
+  $("salaryAdminNote").value=note;
  },error=>{
-  console.error("Salary Live admin status read failed:",error);
-  panel.textContent="Could not read this month's status. Check the signed-in Admin account and Firestore rules.";
+  console.error("Salary Live status read failed:",error);
+  if(panel)panel.textContent="Could not load published status: "+(error?.code||error?.message||"unknown error");
  });
 }
 async function publishSalaryAdminStatus(){
@@ -491,22 +490,23 @@ async function publishSalaryAdminStatus(){
  const month=String($("salaryAdminMonth")?.value||"");
  const statusValue=String($("salaryAdminStatus")?.value||"");
  const note=String($("salaryAdminNote")?.value||"").trim().slice(0,240);
- if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))throw new Error("Choose a valid payroll month.");
+ if(!SALARY_LIVE_MONTH_PATTERN.test(month))throw new Error("Choose a valid payroll month.");
  if(!Object.prototype.hasOwnProperty.call(SALARY_LIVE_STATUS_LABELS,statusValue))throw new Error("Choose a valid payroll status.");
  const button=$("publishSalaryAdminStatus");
  if(button)button.disabled=true;
- salaryAdminStatusMessage("Publishing the verified payroll status…");
+ salaryAdminStatusMessage("Publishing status and requesting mobile notification…");
  try{
-  await setDoc(doc(db,"salaryLiveAdminStatus",month),{
-   monthKey:month,
-   status:statusValue,
-   note,
-   updatedBy:user.uid,
-   updatedAt:serverTimestamp(),
-   schemaVersion:1
-  });
-  salaryAdminStatusMessage("Payroll status published successfully for "+month+".","success");
+  const publish=httpsCallable(functions,"adminPublishSalaryStatus");
+  const result=await publish({monthKey:month,status:statusValue,note});
+  const data=result.data||{};
+  if(!data.statusPublished)throw new Error(data.message||"Salary status was not published.");
+  if(data.notificationSent){
+   salaryAdminStatusMessage("Status published. Firebase accepted the mobile notification request. Devices with permission and the updated APK can receive it.","success");
+  }else{
+   salaryAdminStatusMessage("Status was published, but Firebase could not send the mobile notification ("+(data.notificationError||"send_failed")+"). Check the Functions log and FCM permissions.","error");
+  }
   watchSalaryAdminStatus();
+  return data;
  }finally{
   if(button)button.disabled=false;
  }
