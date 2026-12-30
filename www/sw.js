@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'salary-pro-v3-6-shell-46-salary-notifications';
+const CACHE_NAME = 'salary-pro-v3-6-shell-47-profile-startup-photo';
 
 const APP_SHELL = [
   './',
