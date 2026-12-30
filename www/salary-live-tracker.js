@@ -319,7 +319,7 @@
     if(summary)summary.textContent=tr('Voluntary confirmations shared: ','ස්වේච්ඡාවෙන් බෙදාගත් තහවුරු කිරීම්: ')+total+' · '+tr('not an official payroll count or a complete employee total.','මෙය නිල වැටුප් ගණනක් හෝ සියලු සේවකයන්ගේ සම්පූර්ණ ගණනක් නොවේ.');
    },error=>{
     console.warn('Salary Live stats listener failed:',error);
-    host.textContent=tr('Community counts are unavailable. Check sign-in and cloud consent.','Community ගණන් ලබාගත නොහැක. Sign-in සහ Cloud අවසර පරීක්ෂා කරන්න.');
+    host.textContent=error?.code==='permission-denied' ? tr('Firebase denied access. The Salary Live Firestore rules must be deployed for this app version.','Firebase ප්‍රවේශය ප්‍රතික්ෂේප කළා. මෙම App version එක සඳහා Salary Live Firestore rules deploy කළ යුතුයි.') : tr('Community counts could not be loaded. Check internet, Firebase sign-in and cloud access.','Community ගණන් ලබාගත නොහැකි වුණා. Internet, Firebase sign-in සහ Cloud access පරීක්ෂා කරන්න.');
    });
   } catch(error) {
    host.textContent=tr('Sign in to view optional community aggregates.','විකල්ප Community සමූහ ගණන් බැලීමට Sign in වන්න.');
@@ -338,7 +338,7 @@
     const item=STATUS_LABELS[data.status];
     if(!item){node.textContent=tr('An administrator update is available, but its status is not recognised.','පරිපාලක යාවත්කාලීනයක් ඇත; තත්ත්වය හඳුනාගත නොහැක.');return;}
     node.textContent=(isSinhala()?item.si:item.en)+(data.note?' · '+data.note:'')+' · '+(data.updatedAt?.toDate?.().toLocaleString(isSinhala()?'si-LK':'en-GB')||'');
-   },error=>{node.textContent=tr('Administrator updates could not be loaded.','පරිපාලක යාවත්කාලීන ලබාගත නොහැකි වුණා.');});
+   },error=>{node.textContent=error?.code==='permission-denied' ? tr('Firebase denied access. The Salary Live Firestore rules must be deployed.','Firebase ප්‍රවේශය ප්‍රතික්ෂේප කළා. Salary Live Firestore rules deploy කළ යුතුයි.') : tr('Administrator updates could not be loaded. Check internet and Firebase access.','පරිපාලක යාවත්කාලීන ලබාගත නොහැකි වුණා. Internet සහ Firebase access පරීක්ෂා කරන්න.');});
   }catch(_){node.textContent=tr('Sign in to load optional administrator updates.','විකල්ප පරිපාලක යාවත්කාලීන ලබාගැනීමට Sign in වන්න.');}
  }
  async function onMonthChanged() {
