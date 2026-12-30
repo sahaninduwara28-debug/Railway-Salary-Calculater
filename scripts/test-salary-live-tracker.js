@@ -8,6 +8,7 @@ const root = path.resolve(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'www/index.html'), 'utf8');
 const tracker = fs.readFileSync(path.join(root, 'www/salary-live-tracker.js'), 'utf8');
 const schedule = JSON.parse(fs.readFileSync(path.join(root, 'www/data/treasury-salary-dates-2027.json'), 'utf8'));
+const schedule2026 = JSON.parse(fs.readFileSync(path.join(root, 'www/data/treasury-salary-dates-2026.json'), 'utf8'));
 const serviceWorker = fs.readFileSync(path.join(root, 'www/sw.js'), 'utf8');
 const rules = fs.readFileSync(path.join(root, 'firestore.rules'), 'utf8');
 const nativePatch = fs.readFileSync(path.join(root, 'scripts/patch-android-bank-notifications.py'), 'utf8');
@@ -32,6 +33,9 @@ assert.equal(schedule.months.length, 12, 'The 2027 Treasury schedule must contai
 assert.equal(schedule.status, 'REFERENCE_ONLY_RAILWAY_EXECUTION_NOT_INDEPENDENTLY_CONFIRMED');
 assert.equal(schedule.months.find(item => item.month === 4).salaryDate, '2027-04-09');
 assert.equal(schedule.months.find(item => item.month === 7).salaryDate, '2027-07-23');
+assert.equal(schedule2026.year, 2026);
+assert.equal(schedule2026.months.length, 12);
+assert.equal(schedule2026.months.find(item => item.month === 12).salaryDate, '2026-12-22');
 for (const item of schedule.months) {
   assert.match(item.salaryDate, /^2027-\d{2}-\d{2}$/);
   assert.match(item.salaryAdvanceDate, /^2027-\d{2}-\d{2}$/);
@@ -49,7 +53,8 @@ assert.ok(tracker.includes("salaryProSalaryLiveReminders2027"), 'Reminder prefer
 assert.ok(tracker.includes("not an official payroll count"), 'Community values must not be represented as official totals.');
 
 assert.ok(serviceWorker.includes("'./salary-live-tracker.js'"), 'Salary Live module must be cached in the offline shell.');
-assert.ok(serviceWorker.includes("'./data/treasury-salary-dates-2027.json'"), 'Treasury schedule must be cached in the offline shell.');
+assert.ok(serviceWorker.includes("'./data/treasury-salary-dates-2026.json'"), 'Treasury 2026 schedule must be cached in the offline shell.');
+assert.ok(serviceWorker.includes("'./data/treasury-salary-dates-2027.json'"), 'Treasury 2027 schedule must be cached in the offline shell.');
 assert.ok(serviceWorker.includes('shell-44-salary-live-tracker'), 'App shell cache version must be advanced.');
 
 assert.ok(rules.includes('validSalaryLiveReportCreate'), 'Owner-only salary reports must have strict validation.');
