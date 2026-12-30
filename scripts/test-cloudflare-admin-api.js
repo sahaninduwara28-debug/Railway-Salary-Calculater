@@ -1,0 +1,57 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = path.resolve(__dirname, '..');
+const worker = fs.readFileSync(path.join(root, 'cloudflare/salarypro-admin-api/src/index.js'), 'utf8');
+const admin = fs.readFileSync(path.join(root, 'admin/index.html'), 'utf8');
+const workerConfig = JSON.parse(fs.readFileSync(path.join(root, 'cloudflare/salarypro-admin-api/wrangler.jsonc'), 'utf8'));
+
+assert.equal(workerConfig.name, 'salarypro-admin-api');
+assert.equal(workerConfig.main, 'src/index.js');
+assert.equal(workerConfig.vars.FIREBASE_PROJECT_ID, 'railway-salary-calculato-1fd86');
+
+assert.match(worker, /async function authenticateAdmin/);
+assert.match(worker, /if \(uid !== ADMIN_UID\) throw new Error\("forbidden"\)/);
+assert.match(worker, /hasVerifiedCloudConsent\(record, uid\)/);
+assert.match(worker, /async function listConsentUsers/);
+assert.match(worker, /async function readUser\(/);
+assert.match(worker, /async function readUserSummary\(/);
+
+assert.match(worker, /\/admin\/users/);
+assert.match(worker, /\/admin\/user"/);
+assert.match(worker, /\/admin\/user-summary/);
+assert.match(worker, /\/admin\/ai-analytics/);
+assert.match(worker, /\/admin\/salary-status/);
+assert.match(worker, /updateMask\.fieldPaths/);
+assert.match(worker, /timestampValue: new Date\(\)\.toISOString\(\)/);
+assert.match(worker, /adminVaultAudit/);
+
+assert.match(worker, /https:\/\/www\.googleapis\.com\/auth\/firebase\.messaging/);
+assert.match(worker, /salary-pro-salary-status/);
+assert.match(worker, /salary_pro_salary_status_v1/);
+assert.match(worker, /https:\/\/fcm\.googleapis\.com\/v1\/projects/);
+assert.match(worker, /fcm_permission_denied/);
+assert.match(worker, /notificationSent: notification\.sent/);
+const fcmStart = worker.indexOf('async function sendSalaryStatusFcm');
+const fcmEnd = worker.indexOf('async function readSallyAiAnalytics', fcmStart);
+assert.ok(fcmStart >= 0 && fcmEnd > fcmStart, 'FCM sender must be present.');
+const fcmSource = worker.slice(fcmStart, fcmEnd);
+assert.doesNotMatch(fcmSource, /\bnote\b|employeeId|accountNumber|salaryAmount/i, 'Push messages must not include internal notes or personal/bank data.');
+
+assert.match(admin, /https:\/\/salarypro-admin-api\.sahaninduwara28\.workers\.dev/);
+assert.match(admin, /current\.getIdToken\(\)/);
+assert.match(admin, /adminApi\("\\\/admin\/users"/);
+assert.match(admin, /adminApi\("\\\/admin\/user"/);
+assert.match(admin, /adminApi\("\\\/admin\/ai-analytics/);
+assert.match(admin, /adminApi\("\\\/admin\/salary-status/);
+assert.doesNotMatch(admin, /httpsCallable|getFunctions|getFirestore|firebase-functions|firebase-firestore/);
+assert.match(admin, /user\.uid!==ADMIN_UID/);
+assert.match(admin, /salaryLiveAdminManager/);
+
+console.log('PASS existing Cloudflare Worker retains Admin UID and consent security.');
+console.log('PASS Admin PWA uses Firebase ID tokens with the existing Worker for users, analytics and salary status.');
+console.log('PASS payroll publishing stores an audited Firestore status and requests a generic FCM topic notification.');
+console.log('PASS FCM payload excludes internal notes and employee/bank personal data.');
