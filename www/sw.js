@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'salary-pro-v3-6-shell-44-salary-live-tracker';
+const CACHE_NAME = 'salary-pro-v3-6-shell-45-salary-admin-separated';
 
 const APP_SHELL = [
   './',
