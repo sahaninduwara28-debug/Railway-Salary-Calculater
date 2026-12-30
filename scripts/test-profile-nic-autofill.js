@@ -46,10 +46,10 @@ const profileCompletionEnd=html.indexOf('\nlet pendingPhoto=',profileCompletionS
 assert.ok(profileCompletionStart>=0&&profileCompletionEnd>profileCompletionStart, 'Profile completion validation functions must exist.');
 const validSavedProfile={name:'Sahan Induwara',nic:'200130202939',dob:'2001-10-28',gender:'Male',phone:'0764700204',employeeId:'73979'};
 const completionSandbox={state:{profile:validSavedProfile},user:null,authStateInitialized:false,isValidProfileDateOnly:value=>/^\d{4}-\d{2}-\d{2}$/.test(value)};
-const profileIsComplete=vm.runInNewContext(html.slice(profileCompletionStart,profileCompletionEnd)+'\nprofileComplete();',completionSandbox);
-assert.equal(profileIsComplete,true,'Existing valid employee data must open the app even when Google photo is still missing.');
+const isSavedProfileComplete=vm.runInNewContext(html.slice(profileCompletionStart,profileCompletionEnd)+'\nprofileComplete;',completionSandbox);
+assert.equal(isSavedProfileComplete(),true,'Existing valid employee data must open the app even when Google photo is still missing.');
 completionSandbox.state.profile={...validSavedProfile,employeeId:''};
-assert.equal(vm.runInNewContext(html.slice(profileCompletionStart,profileCompletionEnd)+'\nprofileComplete();',completionSandbox),false,'A genuinely incomplete employee profile must still require setup.');
+assert.equal(isSavedProfileComplete(),false,'A genuinely incomplete employee profile must still require setup.');
 
 assert.ok(html.includes("'email','dob','gender'"));assert.ok(html.includes('Backup profile DOB/Gender fields are invalid'));
 for(const id of ['g_nic','g_dob','g_gender','gNicStatus','p_nic','p_dob','p_gender','pNicStatus','gPhotoStatus'])assert.ok(html.includes('id="'+id+'"'));
