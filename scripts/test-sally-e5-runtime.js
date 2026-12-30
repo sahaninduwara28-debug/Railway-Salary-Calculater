@@ -20,7 +20,7 @@ assert.match(html, /if\s*\(preparationSettled\)\s*return;/);
 assert.match(html, /catch\(error\)\s*\{\s*preparationSettled\s*=\s*true;/);
 assert.match(workflow, /run:\s*npm run test:sally-e5-runtime/);
 assert.match(workflow, /refs\/heads\/fix\/sally-e5-wasm-alias-and-progress-guard/);
-const start = html.indexOf('async function sallyPrepareE5Model(){');
+const start = html.indexOf('async function sallyPrepareE5ModelRun(options={}){');
 const end = html.indexOf('\nasync function sallyRunE5DemoSearch()', start);
 assert.ok(start >= 0 && end > start);
 const source = html.slice(start, end);
@@ -40,8 +40,8 @@ async function testLateProgressCannotMaskPreparationError(){
   setInterval:()=>1,clearInterval(){},Date,Math,Number,String,Promise
  };
  vm.createContext(sandbox);
- vm.runInContext(source,sandbox,{filename:'www/index.html#sallyPrepareE5Model'});
- await sandbox.sallyPrepareE5Model();
+ vm.runInContext(source,sandbox,{filename:'www/index.html#sallyPrepareE5ModelRun'});
+ await sandbox.sallyPrepareE5ModelRun({automatic:true});
  const status=elements.sallyE5Status.textContent;
  const progress=elements.sallyE5ProgressText.textContent;
  assert.match(status,/NOT READY.*Unsupported device/i);
