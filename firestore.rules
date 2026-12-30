@@ -131,7 +131,7 @@ service cloud.firestore {
         && statsAfter.receivedCount == previousCount + 1;
     }
 
-    function validSalaryLiveStatsWrite() {
+    function validSalaryLiveStatsWrite(statId) {
       let data = request.resource.data;
       let monthKey = data.monthKey;
       let bankCode = data.bankCode;
@@ -144,7 +144,7 @@ service cloud.firestore {
         && validSalaryLiveBank(bankCode)
         && request.resource.data.keys().hasOnly(['monthKey', 'bankCode', 'receivedCount', 'updatedAt', 'schemaVersion'])
         && request.resource.data.keys().hasAll(['monthKey', 'bankCode', 'receivedCount', 'updatedAt', 'schemaVersion'])
-        && data.monthKey + '_' + data.bankCode == resource.id
+        && statId == data.monthKey + '_' + data.bankCode
         && data.receivedCount is int
         && data.receivedCount == previousCount + 1
         && data.updatedAt == request.time
@@ -165,7 +165,7 @@ service cloud.firestore {
 
     match /salaryLiveStats/{statId} {
       allow get, list: if signedIn();
-      allow create, update: if validSalaryLiveStatsWrite();
+      allow create, update: if validSalaryLiveStatsWrite(statId);
       allow delete: if false;
     }
 
