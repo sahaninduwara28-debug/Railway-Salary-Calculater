@@ -360,6 +360,48 @@ async function readUserSummary(env, token, uid) {
   };
 }
 __name(readUserSummary, "readUserSummary");
+
+var FIREBASE_MESSAGING_SCOPE = "https://www.googleapis.com/auth/firebase.messaging";
+var SALARY_STATUS_FCM_TOPIC = "salary-pro-salary-status";
+var SALARY_STATUS_FCM_CHANNEL = "salary_pro_salary_status_v1";
+var SALARY_STATUS_LABELS = {
+  preparing: "Payroll preparation has been reported.",
+  sent_to_bank: "Payment instructions have reportedly been sent to the bank.",
+  bank_processing: "The bank is reportedly processing the salary payment.",
+  completed: "The payroll payment process has been marked complete. Check your bank account for the actual credit.",
+  delayed: "A salary payment delay has been reported."
+};
+function isValidSalaryMonth(monthKey) {
+  return typeof monthKey === "string" && /^[0-9]{4}-(0[1-9]|1[0-2])$/.test(monthKey);
+}
+async function getSalaryAdminStatus(env, token, monthKey) {
+  if (!isValidSalaryMonth(monthKey)) throw new Error("invalid_month_key");
+  try {
+    const document = await firestoreRequest(firestoreRoot(env) + "/salaryLiveAdminStatus/" + encodeURIComponent(monthKey), token);
+    const data = decodeFields(document.fields || {});
+    return { exists: true, monthKey, status: data.status || null, note: data.note || "", updatedBy: data.updatedBy || null, updatedAt: data.updatedAt || null, schemaVersion: data.schemaVersion || 1 };
+  } catch (error) {
+    if (String(error?.message || "").startsWith("firestore_404:")) return { exists: false, monthKey, status: null, note: "", updatedAt: null };
+    throw error;
+  }
+}
+async function putSalaryAdminStatus(env, token, monthKey, status, note, adminUid) {
+  if (!isValidSalaryMonth(monthKey)) throw new Error("invalid_month_key");
+  if (!Object.prototype.hasOwnProperty.call(SALARY_STATUS_LABELS, status)) throw new Error("invalid_salary_status");
+  const query = new URLSearchParams();
+  for (const key of ["monthKey", "status", "note", "updatedBy", "updatedAt", "schemaVersion"]) query.append("updateMask.fieldPaths", key);
+  const savedNote = String(note || "").slice(0, 240);
+  const fields = {
+    ...encodeFields({ monthKey, status, note: savedNote, updatedBy: adminUid, schemaVersion: 1 }),
+    updatedAt: { timestampValue: new Date().toISOString() }
+  };
+  await firestoreRequest(firestoreRoot(env) + "/salaryLiveAdminStatus/" + encodeURIComponent(monthKey) + "?" + query.toString(), token, {
+    method: "PATCH",
+    body: JSON.stringify({ fields })
+  });
+  return { exists: true, monthKey, status, note: savedNote, updatedBy: adminUid, updatedAt: new Date().toISOString(), schemaVersion: 1 };
+}
+
 var index_default = {
   async fetch(request, env) {
     const cors = corsHeaders(request, env);
