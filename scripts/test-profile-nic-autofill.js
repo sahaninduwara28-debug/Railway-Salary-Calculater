@@ -72,13 +72,25 @@ const gate={classList:{
 const gateContext={document:{getElementById(id){return id==='profileGate'?gate:null;}},profileStartupAuthWait:true,authStateInitialized:false,profileComplete(){return false;},premiumOnboardingActive:false,premiumOnboardingStep:0,fillGate(){fillCalls++;}};
 vm.runInNewContext(html.slice(enforceStart,enforceEnd),gateContext);
 gateContext.enforceProfile();
-assert.equal(visible,false,'Profile gate stays hidden while auth is unresolved');
-assert.equal(fillCalls,0,'Do not populate profile gate while auth is unresolved');
+assert.equal(visible,false,'Profile gate stays hidden while auth is being restored');
+assert.equal(fillCalls,0,'Do not populate profile gate while auth is being restored');
 gateContext.profileStartupAuthWait=false;gateContext.authStateInitialized=true;
 gateContext.enforceProfile();
 assert.equal(visible,true,'Show profile gate once Firebase confirms signed out');
 assert.equal(fillCalls,1,'Populate profile after auth resolution');
 assert.ok(html.includes('beginProfileStartupAuthWait();buildSettings();'),'Startup must start the auth wait');
+assert.match(html.slice(enforceStart,enforceEnd), /if\\(profileStartupAuthWait\\)/, 'Profile gate must remain hidden for the full auth restoration window.');
+const onboardingStart=html.indexOf('function startPremiumOnboarding(){');
+const onboardingEnd=html.indexOf('\nfunction onboardingAcceptLegal()',onboardingStart);
+assert.ok(onboardingStart>=0&&onboardingEnd>onboardingStart,'Premium onboarding startup source must exist.');
+assert.match(html.slice(onboardingStart,onboardingEnd), /if\\(profileStartupAuthWait\\)return;/, 'Premium onboarding must not force the profile gate open while auth/profile metadata are restoring.');
+const releaseStart=html.indexOf('function releaseProfileStartupAuthWait(');
+const releaseEnd=html.indexOf('function beginProfileStartupAuthWait()',releaseStart);
+assert.ok(releaseStart>=0&&releaseEnd>releaseStart,'Profile auth release source must exist.');
+assert.match(html.slice(releaseStart,releaseEnd), /startPremiumOnboarding\\(\\);/, 'Deferred onboarding must resume after Firebase auth settles.');
+assert.match(html, /await Promise\\.race\\(\\[\\s*authMod\\.reload\\(u\\),\\s*new Promise\\(resolve=>setTimeout\\(resolve,2200\\)\\)/, 'Google profile photo refresh must have a bounded wait.');
+assert.match(html, /authStateInitialized&&user\\.photoURL/, 'A delayed Google photo may satisfy the photo requirement after auth is confirmed.');
+
 assert.ok(html.includes("releaseProfileStartupAuthWait(u?'signed-in':'signed-out')"),'Auth callback must release startup gate');
 assert.ok(html.includes('auth-timeout-offline-fallback'),'Timeout must preserve offline fallback');
 assert.ok(html.includes('firebase-unavailable-offline-fallback'),'Firebase failure must preserve offline fallback');
