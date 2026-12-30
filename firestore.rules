@@ -78,113 +78,72 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Salary Live: private one-time user reports and privacy-safe bank/month aggregates.
-    // Community statistics contain counts only; user identities remain in owner-only report paths.
+    // Salary Live: private user reports and privacy-safe bank/month aggregates.
     function validSalaryLiveMonth(monthKey) {
-      return monthKey is string
-        && monthKey.matches('^[0-9]{4}-(0[1-9]|1[0-2])
-    // refresh tokens and audit records. Callable Cloud Functions use Admin SDK.
-    match /vaultOtp/{document=**} { allow read, write: if false; }
-    match /vaultRecoveryTokens/{document=**} { allow read, write: if false; }
-    match /vaultTotpFactors/{document=**} { allow read, write: if false; }
-    match /vaultRecoverySettings/{document=**} { allow read, write: if false; }
-    match /vaultTotpEnrollments/{document=**} { allow read, write: if false; }
-    match /calendarTokens/{document=**} { allow read, write: if false; }
-    match /adminVaultAudit/{document=**} { allow read, write: if false; }
-  }
-}
-);
+      return monthKey is string && monthKey.matches('^[0-9]{4}-(0[1-9]|1[0-2])$');
     }
-
     function validSalaryLiveBank(bankCode) {
       return bankCode in ['BOC', 'PEOPLES', 'SAMPATH', 'SEYLAN', 'DFCC', 'NSB', 'COMMERCIAL', 'OTHER'];
     }
-
     function salaryLiveReportPath(monthKey, userId) {
       return /databases/$(database)/documents/salaryLiveReports/$(monthKey)/members/$(userId);
     }
-
     function salaryLiveStatsPath(monthKey, bankCode) {
       return /databases/$(database)/documents/salaryLiveStats/$(monthKey + '_' + bankCode);
     }
-
     function validSalaryLiveReportCreate(monthKey, userId) {
       let data = request.resource.data;
       let statsPath = salaryLiveStatsPath(monthKey, data.bankCode);
-      let statsAfter = getAfter(statsPath).data;
       let previousCount = exists(statsPath) ? get(statsPath).data.receivedCount : 0;
-      return signedIn()
-        && userId == request.auth.uid
-        && validSalaryLiveMonth(monthKey)
+      let statsAfter = getAfter(statsPath).data;
+      return signedIn() && userId == request.auth.uid && validSalaryLiveMonth(monthKey)
         && data.keys().hasOnly(['uid', 'monthKey', 'bankCode', 'status', 'source', 'reportedAt', 'schemaVersion'])
         && data.keys().hasAll(['uid', 'monthKey', 'bankCode', 'status', 'source', 'reportedAt', 'schemaVersion'])
-        && data.uid == request.auth.uid
-        && data.monthKey == monthKey
-        && validSalaryLiveBank(data.bankCode)
-        && data.status == 'received'
-        && data.source in ['manual', 'bank_notification']
-        && data.reportedAt == request.time
-        && data.schemaVersion == 1
-        && existsAfter(statsPath)
-        && statsAfter.monthKey == monthKey
-        && statsAfter.bankCode == data.bankCode
+        && data.uid == request.auth.uid && data.monthKey == monthKey && validSalaryLiveBank(data.bankCode)
+        && data.status == 'received' && data.source in ['manual', 'bank_notification']
+        && data.reportedAt == request.time && data.schemaVersion == 1
+        && existsAfter(statsPath) && statsAfter.monthKey == monthKey && statsAfter.bankCode == data.bankCode
         && statsAfter.receivedCount == previousCount + 1;
     }
-
     function validSalaryLiveStatsWrite(statId) {
       let data = request.resource.data;
       let monthKey = data.monthKey;
       let bankCode = data.bankCode;
       let statPath = salaryLiveStatsPath(monthKey, bankCode);
       let reportPath = salaryLiveReportPath(monthKey, request.auth.uid);
-      let reportAfter = getAfter(reportPath).data;
       let previousCount = exists(statPath) ? get(statPath).data.receivedCount : 0;
-      return signedIn()
-        && validSalaryLiveMonth(monthKey)
-        && validSalaryLiveBank(bankCode)
-        && request.resource.data.keys().hasOnly(['monthKey', 'bankCode', 'receivedCount', 'updatedAt', 'schemaVersion'])
-        && request.resource.data.keys().hasAll(['monthKey', 'bankCode', 'receivedCount', 'updatedAt', 'schemaVersion'])
-        && statId == data.monthKey + '_' + data.bankCode
-        && data.receivedCount is int
-        && data.receivedCount == previousCount + 1
-        && data.updatedAt == request.time
-        && data.schemaVersion == 1
-        && existsAfter(reportPath)
-        && reportAfter.uid == request.auth.uid
-        && reportAfter.monthKey == monthKey
-        && reportAfter.bankCode == bankCode
-        && reportAfter.status == 'received';
+      let reportAfter = getAfter(reportPath).data;
+      return signedIn() && validSalaryLiveMonth(monthKey) && validSalaryLiveBank(bankCode)
+        && data.keys().hasOnly(['monthKey', 'bankCode', 'receivedCount', 'updatedAt', 'schemaVersion'])
+        && data.keys().hasAll(['monthKey', 'bankCode', 'receivedCount', 'updatedAt', 'schemaVersion'])
+        && statId == data.monthKey + '_' + data.bankCode && data.receivedCount is int
+        && data.receivedCount == previousCount + 1 && data.updatedAt == request.time && data.schemaVersion == 1
+        && existsAfter(reportPath) && reportAfter.uid == request.auth.uid
+        && reportAfter.monthKey == monthKey && reportAfter.bankCode == bankCode && reportAfter.status == 'received';
     }
-
     match /salaryLiveReports/{monthKey}/members/{userId} {
       allow get: if signedIn() && request.auth.uid == userId;
       allow list: if false;
       allow create: if validSalaryLiveReportCreate(monthKey, userId);
       allow update, delete: if false;
     }
-
     match /salaryLiveStats/{statId} {
       allow get, list: if signedIn();
       allow create, update: if validSalaryLiveStatsWrite(statId);
       allow delete: if false;
     }
-
     match /salaryLiveAdminStatus/{monthKey} {
       allow get, list: if signedIn();
-      allow create, update: if isAdmin()
-        && validSalaryLiveMonth(monthKey)
+      allow create, update: if isAdmin() && validSalaryLiveMonth(monthKey)
         && request.resource.data.keys().hasOnly(['monthKey', 'status', 'note', 'updatedBy', 'updatedAt', 'schemaVersion'])
         && request.resource.data.keys().hasAll(['monthKey', 'status', 'note', 'updatedBy', 'updatedAt', 'schemaVersion'])
         && request.resource.data.monthKey == monthKey
         && request.resource.data.status in ['preparing', 'sent_to_bank', 'bank_processing', 'completed', 'delayed']
-        && request.resource.data.note is string
-        && request.resource.data.note.size() <= 240
+        && request.resource.data.note is string && request.resource.data.note.size() <= 240
         && request.resource.data.updatedBy == request.auth.uid
-        && request.resource.data.updatedAt == request.time
-        && request.resource.data.schemaVersion == 1;
+        && request.resource.data.updatedAt == request.time && request.resource.data.schemaVersion == 1;
       allow delete: if false;
     }
-
     // These collections contain one-time codes, recovery tokens, server-only OAuth
     // refresh tokens and audit records. Callable Cloud Functions use Admin SDK.
     match /vaultOtp/{document=**} { allow read, write: if false; }
