@@ -234,7 +234,7 @@ public class SalaryProBankNotificationListener extends NotificationListenerServi
             return;
         }
 
-        if (salaryHint) showPossibleSalaryNotification();
+        showPossibleCreditNotification();
     }
 
     private void append(StringBuilder target, CharSequence value) {
@@ -279,7 +279,7 @@ public class SalaryProBankNotificationListener extends NotificationListenerServi
         prefs.edit().putString(KEY_CANDIDATES, next.toString()).apply();
     }
 
-    private void showPossibleSalaryNotification() {
+    private void showPossibleCreditNotification() {
         try {
             NotificationManager manager =
                 (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
@@ -288,10 +288,10 @@ public class SalaryProBankNotificationListener extends NotificationListenerServi
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 NotificationChannel channel = new NotificationChannel(
                     CHANNEL_ID,
-                    "Possible salary credit",
+                    "Possible bank credit",
                     NotificationManager.IMPORTANCE_DEFAULT
                 );
-                channel.setDescription("A supported bank app displayed a possible salary-related credit. Confirm it in Salary Pro.");
+                channel.setDescription("A supported bank app displayed an incoming-credit alert. Check whether it was salary in Salary Pro.");
                 manager.createNotificationChannel(channel);
             }
 
@@ -315,7 +315,7 @@ public class SalaryProBankNotificationListener extends NotificationListenerServi
                 : new Notification.Builder(this);
             builder.setSmallIcon(smallIcon)
                 .setContentTitle("Possible salary credit")
-                .setContentText("A supported bank app reported a salary-related credit. Open Salary Pro and confirm it.")
+                .setContentText("An incoming bank credit may have arrived. Open Salary Pro to check whether it was salary.")
                 .setContentIntent(pending)
                 .setAutoCancel(true)
                 .setOnlyAlertOnce(true);
