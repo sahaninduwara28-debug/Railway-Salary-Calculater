@@ -24,7 +24,7 @@ jobs:
       - name: Checkout the reviewed Salary Live source branch
         uses: actions/checkout@v4
         with:
-          ref: feature/salary-live-tracker-build-1172
+          ref: feature/cloudflare-admin-api-integration
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -41,8 +41,9 @@ jobs:
       - name: Verify Firestore Security Rules in the Emulator
         run: npm run test:firestore-emulator
 
-      - name: Check Cloud Functions JavaScript syntax
-        run: node --check functions/index.js
+
+      - name: Validate the Cloudflare Admin Worker and PWA contract
+        run: node --check cloudflare/salarypro-admin-api/src/index.js && npm run test:cloudflare-admin-api
 
       - name: Install Firebase CLI
         run: npm install --global firebase-tools@15.40.0
@@ -82,9 +83,9 @@ jobs:
           NODE
 
       - name: Deploy only the four Admin callables, Firestore Rules and Admin PWA
-        run: firebase deploy --only functions:adminListConsentedUsers,functions:adminReadUserData,functions:adminReadSallyAiAnalytics,functions:adminPublishSalaryStatus,firestore:rules,hosting:admin --project railway-salary-calculato-1fd86 --non-interactive
+        run: firebase deploy --only firestore:rules,hosting:admin --project railway-salary-calculato-1fd86 --non-interactive
 
       - name: Report deployment scope
         run: |
-          echo "Deployed: four named Admin Cloud Functions, Firestore Security Rules and Salary Pro Admin Hosting only."
-          echo "Not deployed: other Cloud Functions, public employee Hosting, or GitHub Release FCM broadcasts."
+          echo "Deployed: Firestore Security Rules and Salary Pro Admin Hosting only. The Admin API runs on the existing Cloudflare Worker."
+          echo "Not deployed: Firebase Cloud Functions, public employee Hosting, or GitHub Release FCM broadcasts."
