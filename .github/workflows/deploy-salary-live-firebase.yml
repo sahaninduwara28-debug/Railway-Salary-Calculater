@@ -41,6 +41,9 @@ jobs:
       - name: Verify Firestore Security Rules in the Emulator
         run: npm run test:firestore-emulator
 
+      - name: Check Cloud Functions JavaScript syntax
+        run: node --check functions/index.js
+
       - name: Install Firebase CLI
         run: npm install --global firebase-tools@15.40.0
 
@@ -78,10 +81,10 @@ jobs:
           console.log('Verified Firebase project, Firestore rules file and Admin Hosting target.');
           NODE
 
-      - name: Deploy only Firestore Rules and the Admin PWA
-        run: firebase deploy --only firestore:rules,hosting:admin --project railway-salary-calculato-1fd86 --non-interactive
+      - name: Deploy only the four Admin callables, Firestore Rules and Admin PWA
+        run: firebase deploy --only functions:adminListConsentedUsers,functions:adminReadUserData,functions:adminReadSallyAiAnalytics,functions:adminPublishSalaryStatus,firestore:rules,hosting:admin --project railway-salary-calculato-1fd86 --non-interactive
 
       - name: Report deployment scope
         run: |
-          echo "Deployed: Firestore Security Rules and Salary Pro Admin Hosting only."
-          echo "Not deployed: Cloud Functions, public employee Hosting, or FCM broadcast."
+          echo "Deployed: four named Admin Cloud Functions, Firestore Security Rules and Salary Pro Admin Hosting only."
+          echo "Not deployed: other Cloud Functions, public employee Hosting, or GitHub Release FCM broadcasts."
