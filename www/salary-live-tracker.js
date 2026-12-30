@@ -5,7 +5,6 @@
 (function (global) {
  'use strict';
 
- const ADMIN_UID = '1X8eXTwV5Aa1JX8EzgOYdbF7Gpr2';
  const BANKS = [
   {code:'BOC',name:'Bank of Ceylon'},
   {code:'PEOPLES',name:"People's Bank"},
@@ -342,32 +341,13 @@
    },error=>{node.textContent=tr('Administrator updates could not be loaded.','පරිපාලක යාවත්කාලීන ලබාගත නොහැකි වුණා.');});
   }catch(_){node.textContent=tr('Sign in to load optional administrator updates.','විකල්ප පරිපාලක යාවත්කාලීන ලබාගැනීමට Sign in වන්න.');}
  }
- async function publishAdminStatus() {
-  const status=$('salaryLiveAdminStatusSelect')?.value||'';
-  const note=String($('salaryLiveAdminNote')?.value||'').trim().slice(0,240);
-  if(!STATUS_LABELS[status])throw new Error(tr('Select a valid status.','නිවැරදි තත්ත්වයක් තෝරන්න.'));
-  const {db,mod,user}=await ensureFirebase();
-  if(user.uid!==ADMIN_UID)throw new Error(tr('Administrator permission is required.','පරිපාලක අවසරය අවශ්‍යයි.'));
-  await mod.setDoc(mod.doc(db,'salaryLiveAdminStatus',selectedMonth()),{
-   monthKey:selectedMonth(),status,note,updatedBy:user.uid,updatedAt:mod.serverTimestamp(),schemaVersion:1
-  });
-  setStatus(tr('Administrator update published to signed-in users.','පරිපාලක යාවත්කාලීනය Sign in වී සිටින පරිශීලකයන්ට නිකුත් කළා.'));
- }
- async function setupAdminPanel() {
-  const panel=$('salaryLiveAdminPanel');
-  if(!panel)return;
-  try {
-   const {user}=await ensureFirebase();
-   panel.classList.toggle('hidden',user.uid!==ADMIN_UID);
-  } catch(_){panel.classList.add('hidden');}
- }
  async function onMonthChanged() {
   const value=selectedMonth();
   localStorage.setItem(STORAGE.lastMonth,value);
   renderSchedule();renderLocalStatus();
   if(unsubscribeStats){unsubscribeStats();unsubscribeStats=null;}
   if(unsubscribeAdmin){unsubscribeAdmin();unsubscribeAdmin=null;}
-  await Promise.allSettled([refreshCommunityStats(),watchAdminStatus(),setupAdminPanel()]);
+  await Promise.allSettled([refreshCommunityStats(),watchAdminStatus()]);
  }
  async function init() {
   const section=$('salaryLive');
@@ -402,7 +382,6 @@
   $('salaryLiveDisableReminders')?.addEventListener('click',async()=>{try{await disableReminders();setStatus(tr('Local reminders disabled.','Local මතක් කිරීම් අක්‍රියයි.'));}catch(error){setStatus(error?.message||'Could not disable reminders.',true);}});
   $('salaryLiveEnableDetection')?.addEventListener('click',async()=>{try{await confirmBankDetection();}catch(error){setStatus(error?.message||'Bank detection could not be changed.',true);}});
   $('salaryLiveRefreshCandidates')?.addEventListener('click',getCandidates);
-  $('salaryLivePublishAdmin')?.addEventListener('click',async()=>{try{await publishAdminStatus();}catch(error){setStatus(error?.message||'Could not publish update.',true);}});
   await updateNotificationAccess();
   await getCandidates();
   if(localStorage.getItem(STORAGE.reminder)==='1') {
