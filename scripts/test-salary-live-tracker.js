@@ -3,6 +3,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { execFileSync } = require('node:child_process');
 
 const root = path.resolve(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'www/index.html'), 'utf8');
@@ -13,6 +14,7 @@ const serviceWorker = fs.readFileSync(path.join(root, 'www/sw.js'), 'utf8');
 const rules = fs.readFileSync(path.join(root, 'firestore.rules'), 'utf8');
 const nativePatch = fs.readFileSync(path.join(root, 'scripts/patch-android-bank-notifications.py'), 'utf8');
 
+execFileSync(process.execPath, ['--check', path.join(root, 'www/salary-live-tracker.js')], { stdio: 'pipe' });
 assert.ok(html.includes('id="salaryLive"'), 'Salary Live page must exist.');
 assert.ok(html.includes("onclick=\"tab('salaryLive')\""), 'Salary Live page must be reachable from More.');
 assert.ok(html.includes('src="./salary-live-tracker.js"'), 'Salary Live module must be loaded.');
