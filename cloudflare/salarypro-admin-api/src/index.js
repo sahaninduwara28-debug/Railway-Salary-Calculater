@@ -413,7 +413,7 @@ async function putSalaryAdminStatus(env, token, monthKey, status, note, adminUid
 }
 
 
-async function sendSalaryStatusFcm(env, monthKey, status) {
+async function sendSalaryStatusFcm(env, monthKey, status, validateOnly = false) {
   try {
     const scopes = FIRESTORE_SCOPE + " " + FIREBASE_MESSAGING_SCOPE;
     const token = await serviceAccessToken(env, scopes, "FIREBASE_FCM_SERVICE_ACCOUNT_JSON");
@@ -425,6 +425,7 @@ async function sendSalaryStatusFcm(env, monthKey, status) {
         method: "POST",
         headers: { authorization: "Bearer " + token, "content-type": "application/json" },
         body: JSON.stringify({
+          ...(validateOnly ? { validate_only: true } : {}),
           message: {
             topic: SALARY_STATUS_FCM_TOPIC,
             notification: {
@@ -455,7 +456,7 @@ async function sendSalaryStatusFcm(env, monthKey, status) {
       };
     }
     const result = await response.json().catch(() => ({}));
-    return { sent: true, messageId: typeof result.name === "string" ? result.name : null };
+    return { sent: true, validateOnly: validateOnly, messageId: typeof result.name === "string" ? result.name : null };
   } catch (error) {
     const message = String(error?.message || "fcm_send_failed");
     const oauth = /^service_account_oauth_http_(\d{3})$/.exec(message);
@@ -469,6 +470,18 @@ async function sendSalaryStatusFcm(env, monthKey, status) {
 }
 
 
+async function validateSalaryStatusFcm(env) {
+  const monthKey = new Date().toISOString().slice(0, 7);
+  const result = await sendSalaryStatusFcm(env, monthKey, "preparing", true);
+  return {
+    valid: result.sent === true,
+    validateOnly: true,
+    notificationSent: false,
+    errorCode: result.errorCode || null,
+    providerStatus: result.providerStatus || null,
+    topic: SALARY_STATUS_FCM_TOPIC
+  };
+}
 async function readSallyAiAnalytics(env, token, days = 30) {
   const boundedDays = Math.max(1, Math.min(30, Number(days) || 30));
   const since = new Date(Date.now() - boundedDays * 86400000).toISOString();
@@ -547,6 +560,24 @@ var index_default = {
       if (url.pathname === "/admin/user-summary" && request.method === "POST") {
         const body = await request.json();
         return json(await readUserSummary(env, token, String(body.uid || "")), 200, cors);
+      }
+      if (url.pathname === "/admin/fcm-diagnostics" && request.method === "POST") {
+        const result = await validateSalaryStatusFcm(env);
+        try {
+          await writeAudit(env, token, {
+            adminUid: ADMIN_UID,
+            action: "validate_salary_status_fcm_configuration",
+            fcmTopic: SALARY_STATUS_FCM_TOPIC,
+            permissionValid: result.valid,
+            validateOnly: true,
+            createdAt: new Date().toISOString()
+          });
+        } catch (auditError) {
+          console.error("[salarypro-admin-worker] fcm_diagnostics_audit_failed", {
+            diagnosticCode: String(auditError?.message || "audit_write_failed").slice(0, 80)
+          });
+        }
+        return json(result, result.valid ? 200 : 403, cors);
       }
       if (url.pathname === "/admin/ai-analytics" && request.method === "GET") {
         const days = Number(url.searchParams.get("days") || "30");
