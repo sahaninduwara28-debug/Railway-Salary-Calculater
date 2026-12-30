@@ -1,0 +1,30 @@
+name: Test Cloudflare Admin API Integration
+
+on:
+  push:
+    branches:
+      - feature/cloudflare-admin-api-integration
+  pull_request:
+    branches:
+      - feature/cloudflare-admin-api-integration
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check Worker JavaScript syntax
+        run: node --check cloudflare/salarypro-admin-api/src/index.js
+
+      - name: Run Admin Worker integration and privacy contract tests
+        run: node scripts/test-cloudflare-admin-api.js
