@@ -174,8 +174,8 @@
    const salary=new Date(item.salaryDate+'T08:30:00');
    const prior=new Date(salary.getTime()-24*60*60*1000);
    const base=96000000+2027*1000+item.month*10;
-   notifications.push({id:base,title:tr('Salary date reminder','වැටුප් දින මතක් කිරීම'),body:tr('The published Government Servants salary date is scheduled for tomorrow. This is a reminder, not a credit confirmation.','ප්‍රකාශිත රජයේ සේවක වැටුප් දිනය හෙටට නියම කර ඇත. මෙය මතක් කිරීමක් පමණි; මුදල් බැරවීම තහවුරු කිරීමක් නොවේ.'),schedule:{at:prior},smallIcon:'ic_stat_salarypro_train'});
-   notifications.push({id:base+1,title:tr('Published salary date','ප්‍රකාශිත වැටුප් දිනය'),body:tr('Today is the published Government Servants salary date. Check your bank app for actual credit.','අද ප්‍රකාශිත රජයේ සේවක වැටුප් දිනයයි. සැබෑ මුදල් බැරවීම බැංකු App එකෙන් පරීක්ෂා කරන්න.'),schedule:{at:salary},smallIcon:'ic_stat_salarypro_train'});
+   if(prior.getTime()>Date.now()+60000)notifications.push({id:base,title:tr('Salary date reminder','වැටුප් දින මතක් කිරීම'),body:tr('The published Government Servants salary date is scheduled for tomorrow. This is a reminder, not a credit confirmation.','ප්‍රකාශිත රජයේ සේවක වැටුප් දිනය හෙටට නියම කර ඇත. මෙය මතක් කිරීමක් පමණි; මුදල් බැරවීම තහවුරු කිරීමක් නොවේ.'),schedule:{at:prior},smallIcon:'ic_stat_salarypro_train'});
+   if(salary.getTime()>Date.now()+60000)notifications.push({id:base+1,title:tr('Published salary date','ප්‍රකාශිත වැටුප් දිනය'),body:tr('Today is the published Government Servants salary date. Check your bank app for actual credit.','අද ප්‍රකාශිත රජයේ සේවක වැටුප් දිනයයි. සැබෑ මුදල් බැරවීම බැංකු App එකෙන් පරීක්ෂා කරන්න.'),schedule:{at:salary},smallIcon:'ic_stat_salarypro_train'});
   });
   await plugin.schedule({notifications});
   localStorage.setItem(STORAGE.reminder,'1');
@@ -232,9 +232,12 @@
    const bank=$('salaryLiveBank');
    if(bank)bank.value=candidate.bankCode||'';
    saveLocalStatus('received');
-   try{await reportCommunity('bank_notification',candidate.bankCode||'');}catch(error){setStatus(error?.message||'Community report was not submitted.',true);}
+   if(localStorage.getItem(STORAGE.consent)==='1'){
+    try{await reportCommunity('bank_notification',candidate.bankCode||'');}catch(error){setStatus(error?.message||'Community report was not submitted.',true);}
+   }
    await getCandidates();
-   setStatus(tr('You confirmed this notification as salary received on your device.','ඔබ මෙම Notification එක වැටුප ලැබුණු බව තහවුරු කළා.'));
+   if(localStorage.getItem(STORAGE.consent)==='1')setStatus(tr('You confirmed this notification as salary received and shared the anonymous bank/month count.','ඔබ මෙම Notification එක වැටුප බව තහවුරු කර නම/ගිණුම් විස්තර නොමැති බැංකු/මාස ගණන බෙදාගත්තා.'));
+   else setStatus(tr('You confirmed this notification as salary received on this device only.','ඔබ මෙම Notification එක වැටුප ලැබුණු බව මෙම උපාංගයේ පමණක් තහවුරු කළා.'));
   }));
  }
  async function getCandidates() {
