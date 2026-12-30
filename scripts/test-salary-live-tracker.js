@@ -122,7 +122,7 @@ assert.ok(tracker.includes("not an official payroll count"), 'Community values m
 assert.ok(serviceWorker.includes("'./salary-live-tracker.js'"), 'Salary Live module must be cached in the offline shell.');
 assert.ok(serviceWorker.includes("'./data/treasury-salary-dates-2026.json'"), 'Treasury 2026 schedule must be cached in the offline shell.');
 assert.ok(serviceWorker.includes("'./data/treasury-salary-dates-2027.json'"), 'Treasury 2027 schedule must be cached in the offline shell.');
-assert.ok(serviceWorker.includes('shell-45-salary-admin-separated'), 'App shell cache version must be advanced.');
+assert.ok(serviceWorker.includes('shell-46-salary-notifications'), 'App shell cache version must be advanced.');
 
 assert.ok(rules.includes('validSalaryLiveReportCreate'), 'Owner-only salary reports must have strict validation.');
 assert.ok(rules.includes('validSalaryLiveStatsWrite'), 'Public aggregate updates must be transaction-bound.');
@@ -148,7 +148,7 @@ assert.ok(!nativePatch.includes('candidate.put("accountNumber"'), 'Account numbe
 assert.ok(!nativePatch.includes('candidate.put("amount"'), 'Transaction amounts must not be persisted.');
 
 console.log('PASS Salary Live employee page contains no Admin controls or publishing logic.');
-console.log('PASS private Admin Dashboard publishes verified status using the authorised UID and server timestamp.');
+console.log('PASS private Admin Dashboard publishes verified status through the Admin-only callable and FCM topic.');
 console.log('PASS employees can still read shared Admin status.');
 console.log('PASS Treasury 2027 salary dates and Railway-specific caveat.');
 console.log('PASS local reminders, personal status, separate opt-in community and admin updates.');
