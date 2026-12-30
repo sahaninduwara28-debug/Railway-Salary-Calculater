@@ -1,7 +1,18 @@
-name: Deploy Salary Live Firestore Rules and Admin Dashboard
+name: Deploy Salary Live Firestore Rules and Admin PWA
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/deploy-salary-live-firebase.yml"
   workflow_dispatch:
+    inputs:
+      confirm_production_deploy:
+        description: "Confirm deployment of Salary Live Firestore Rules and Admin PWA to the production Firebase project"
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -12,13 +23,13 @@ concurrency:
 
 jobs:
   validate-and-deploy:
-    if: github.ref == 'refs/heads/feature/salary-live-tracker-build-1172'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.confirm_production_deploy == true)
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout the verified Salary Live branch
+      - name: Checkout the reviewed Salary Live source branch
         uses: actions/checkout@v4
         with:
-          ref: feature/salary-live-tracker-build-1172
+          ref: feature/cloudflare-admin-api-integration
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -34,6 +45,10 @@ jobs:
 
       - name: Verify Firestore Security Rules in the Emulator
         run: npm run test:firestore-emulator
+
+
+      - name: Validate the Cloudflare Admin Worker and PWA contract
+        run: node --check cloudflare/salarypro-admin-api/src/index.js && npm run test:cloudflare-admin-api
 
       - name: Install Firebase CLI
         run: npm install --global firebase-tools@15.40.0
@@ -72,10 +87,10 @@ jobs:
           console.log('Verified Firebase project, Firestore rules file and Admin Hosting target.');
           NODE
 
-      - name: Deploy only Firestore Rules and the Admin PWA
-        run: firebase deploy --only functions:adminListConsentedUsers,functions:adminReadUserData,functions:adminReadSallyAiAnalytics,functions:adminPublishSalaryStatus,firestore:rules,hosting:admin --project railway-salary-calculato-1fd86 --non-interactive
+      - name: Deploy only Firestore Rules and Cloudflare-backed Admin PWA
+        run: firebase deploy --only firestore:rules,hosting:admin --project railway-salary-calculato-1fd86 --non-interactive
 
       - name: Report deployment scope
         run: |
-          echo "Deployed: only the four named Admin callable functions, Firestore Security Rules and Salary Pro Admin Hosting."
-          echo "Not deployed: other Cloud Functions, public employee Hosting, or public FCM release broadcasts."
+          echo "Deployed: Firestore Security Rules and Salary Pro Admin Hosting only. The Admin API runs on the existing Cloudflare Worker."
+          echo "Not deployed: Firebase Cloud Functions, public employee Hosting, or GitHub Release FCM broadcasts."
