@@ -36,7 +36,7 @@ try {
 }
 assert.ok(adminHtml.includes('<main id="appPanel" class="hidden">'), 'Admin controls must remain inside the hidden authenticated Admin app.');
 assert.ok(adminHtml.includes('if(user.uid!==ADMIN_UID)'), 'The Admin dashboard must sign out unauthorised accounts.');
-assert.ok(adminServiceWorker.includes('salary-pro-admin-shell-v3-preserved-admin-and-mobile-salary-push'), 'Admin PWA cache must be refreshed.');
+assert.ok(adminServiceWorker.includes('salary-pro-admin-shell-v4-fcm-safe-diagnostics'), 'Admin PWA cache must be refreshed.');
 assert.ok(adminDeployWorkflow.includes("github.ref == 'refs/heads/feature/salary-live-tracker-build-1172'"), 'Admin PWA deployment must be manually available from the Salary Live branch.');
 assert.ok(salaryLiveDeployWorkflow.includes("workflow_dispatch:"), 'Admin deployment must retain a manual recovery trigger.');
 assert.ok(salaryLiveDeployWorkflow.includes("ref: feature/cloudflare-admin-api-integration"), 'Admin deployment must check out the Cloudflare-backed Admin source branch.');
