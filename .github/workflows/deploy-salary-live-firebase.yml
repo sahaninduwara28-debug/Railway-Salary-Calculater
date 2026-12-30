@@ -1,6 +1,11 @@
 name: Deploy Salary Live Firestore Rules and Admin PWA
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/deploy-salary-live-firebase.yml"
   workflow_dispatch:
     inputs:
       confirm_production_deploy:
@@ -18,7 +23,7 @@ concurrency:
 
 jobs:
   validate-and-deploy:
-    if: github.ref == 'refs/heads/main' && inputs.confirm_production_deploy == true
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.confirm_production_deploy == true)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout the reviewed Salary Live source branch
