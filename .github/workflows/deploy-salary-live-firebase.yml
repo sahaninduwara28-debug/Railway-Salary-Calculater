@@ -73,9 +73,9 @@ jobs:
           NODE
 
       - name: Deploy only Firestore Rules and the Admin PWA
-        run: firebase deploy --only firestore:rules,hosting:admin --project railway-salary-calculato-1fd86 --non-interactive
+        run: firebase deploy --only functions:adminListConsentedUsers,functions:adminReadUserData,functions:adminReadSallyAiAnalytics,functions:adminPublishSalaryStatus,firestore:rules,hosting:admin --project railway-salary-calculato-1fd86 --non-interactive
 
       - name: Report deployment scope
         run: |
-          echo "Deployed: Firestore Security Rules and Salary Pro Admin Hosting only."
-          echo "Not deployed: Cloud Functions, public employee Hosting, or FCM broadcast."
+          echo "Deployed: only the four named Admin callable functions, Firestore Security Rules and Salary Pro Admin Hosting."
+          echo "Not deployed: other Cloud Functions, public employee Hosting, or public FCM release broadcasts."
