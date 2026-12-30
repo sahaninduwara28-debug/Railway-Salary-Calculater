@@ -87,7 +87,7 @@ jobs:
           console.log('Verified Firebase project, Firestore rules file and Admin Hosting target.');
           NODE
 
-      - name: Deploy only Firestore Rules and Cloudflare-backed Admin PWA
+      - name: Publish Admin PWA (Firebase Hosting only; Admin API on Cloudflare)
         run: firebase deploy --only firestore:rules,hosting:admin --project railway-salary-calculato-1fd86 --non-interactive
 
       - name: Report deployment scope
