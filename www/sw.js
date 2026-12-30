@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'salary-pro-v3-6-shell-42-sally-auto-offline';
+const CACHE_NAME = 'salary-pro-v3-6-shell-43-sally-advanced-diagnostics';
 
 const APP_SHELL = [
   './',

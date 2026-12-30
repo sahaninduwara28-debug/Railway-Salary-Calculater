@@ -94,3 +94,8 @@ The Android app now starts E5 automatically when the Sally tab is opened, retrie
 The Chat with Sally flow now invokes local semantic retrieval from previously saved public-source notes when the device is offline or optional Gemini Cloud AI fails App Check. Matching extracts are shown with original source links and an explicit note that they are retrieved references, not generated official advice. Existing private salary, attendance, leave and OT calculations remain local intent handlers. The E5 knowledge retrieval does not read those private app records.
 
 Synthetic sample passages have been removed from the end-user search. No matching saved source means Sally says so and gives practical next steps instead of inventing Railway rules. Device acceptance remains required after Build #1164.
+
+
+## Build #1171 — Keep developer tests out of the normal Sally screen
+
+The optional Gemini Nano availability probe and ONNX Runtime smoke-test controls are now grouped inside a collapsed “Advanced diagnostics & experimental AI” section. Normal employees see the Sally chat, automatic offline-ready status and saved-source features without being asked to run developer tests. The tools remain available for support and diagnostics when explicitly expanded. The Service Worker shell cache is rotated to shell-43 to deliver the updated screen.
