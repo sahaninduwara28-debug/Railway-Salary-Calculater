@@ -71,7 +71,7 @@ with tempfile.TemporaryDirectory(prefix="salary-pro-bank-listener-") as temp:
     assert "android.permission.READ_SMS" not in plugin + service + first_manifest
     assert "QUERY_ALL_PACKAGES" not in plugin + service + first_manifest
     assert "Notification.EXTRA_BIG_TEXT" in service
-    assert "showPossibleSalaryNotification" in service
+    assert "showPossibleCreditNotification" in service
 
 print("PASS notification listener bridge and Android manifest patch are idempotent.")
 print("PASS plugin provides opt-in, notification-access status and local candidate controls.")
