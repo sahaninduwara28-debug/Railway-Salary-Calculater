@@ -253,8 +253,6 @@ pre{background:#071321;border:1px solid var(--line);border-radius:14px;padding:1
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,signOut}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-import{getFirestore,collection,getDocs,collectionGroup,query,where,Timestamp,doc,onSnapshot}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
-import{getFunctions,httpsCallable}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-functions.js";
 
 const firebaseConfig={
  apiKey:"AIzaSyBSH3lIizj6C-nvhabq_vnZ_ZvcunOvhbc",
@@ -275,8 +273,23 @@ const SALARY_LIVE_STATUS_LABELS={
 const SALARY_LIVE_MONTH_PATTERN=/^\d{4}-(0[1-9]|1[0-2])$/;
 let salaryAdminStatusUnsubscribe=null;
 
-const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),functions=getFunctions(app);
+const app=initializeApp(firebaseConfig),auth=getAuth(app);
 const $=id=>document.getElementById(id);
+const ADMIN_API_BASE="https://salarypro-admin-api.sahaninduwara28.workers.dev";
+async function adminApi(path,{method="GET",body}={}){
+ const current=auth.currentUser;
+ if(!current)throw new Error("Admin sign-in required.");
+ const token=await current.getIdToken();
+ const response=await fetch(ADMIN_API_BASE+path,{
+  method,
+  headers:{Authorization:"Bearer "+token,Accept:"application/json",...(body===undefined?{}:{"Content-Type":"application/json"})},
+  body:body===undefined?undefined:JSON.stringify(body),
+  cache:"no-store"
+ });
+ const data=await response.json().catch(()=>({error:"invalid_worker_response"}));
+ if(!response.ok)throw new Error(data.error||("Admin API request failed (HTTP "+response.status+")."));
+ return data;
+}
 let users=[],selectedUser=null,activeTab="overview";
 
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
