@@ -68,9 +68,12 @@
   return global.SalaryProLocalNotifications || global.Capacitor?.Plugins?.LocalNotifications || null;
  }
  function salaryDateFor(month) {
-  if(!schedule || !month.startsWith('2027-'))return null;
+  if(!schedule)return null;
+  const year=Number(month.slice(0,4));
+  const yearSchedule=schedule[year];
+  if(!yearSchedule||!Array.isArray(yearSchedule.months))return null;
   const monthNumber=Number(month.slice(5,7));
-  return schedule.months.find(item=>item.month===monthNumber)||null;
+  return yearSchedule.months.find(item=>item.month===monthNumber)||null;
  }
  function renderSchedule() {
   const month=selectedMonth();
@@ -79,7 +82,7 @@
   const adminBox=$('salaryLiveAdminStatus');
   if(target) {
    if(!item) {
-    target.innerHTML='<p class="subtle text-sm">'+tr('The Treasury reference calendar currently loaded in Salary Pro covers 2027 only. A new year must be added after its official schedule is published.','Salary Pro තුළ දැනට ඇතුළත් භාණ්ඩාගාර යොමු දින දර්ශනය 2027 වර්ෂයට පමණයි. නව වර්ෂයක නිල දින දර්ශනය නිකුත් වූ පසු එය එකතු කළ යුතුයි.')+'</p>';
+    target.innerHTML='<p class="subtle text-sm">'+tr('An official Treasury salary schedule for this year is not loaded in Salary Pro.','මෙම වර්ෂය සඳහා නිල භාණ්ඩාගාර වැටුප් දින දර්ශනය Salary Pro තුළ ඇතුළත් කර නැහැ.')+'</p>';
    } else {
     const salary=new Date(item.salaryDate+'T00:00:00');
     const advance=new Date(item.salaryAdvanceDate+'T00:00:00');
@@ -87,21 +90,28 @@
     target.innerHTML='<div class="grid sm:grid-cols-2 gap-3">'+
      '<div class="rounded-xl p-3" style="background:var(--panel2);border:1px solid var(--line)"><small class="subtle">'+tr('Published Government Servants salary date','රජයේ සේවක වැටුප් සඳහා ප්‍රකාශිත දිනය')+'</small><b class="block text-lg mt-1">'+escapeHtml(fmt(salary))+'</b></div>'+
      '<div class="rounded-xl p-3" style="background:var(--panel2);border:1px solid var(--line)"><small class="subtle">'+tr('Salary advance date (separate payment)','වැටුප් අත්තිකාරම් දිනය (වෙනම ගෙවීමක්)')+'</small><b class="block text-lg mt-1">'+escapeHtml(fmt(advance))+'</b></div></div>'+
-     '<p class="subtle text-xs mt-3">'+tr('Reference only: this is the published Government Servants schedule. It is not a confirmed Railway Accounts processing time or an individual bank-credit guarantee. If a Railway-specific instruction differs, follow that instruction.','යොමුවක් පමණි: මෙය ප්‍රකාශිත රජයේ සේවක දින දර්ශනයයි. Railway Accounts සැකසීමේ නිශ්චිත වේලාවක් හෝ එක් එක් සේවකයාගේ ගිණුමට මුදල් බැර වන සහතිකයක් නොවේ. Railway විශේෂ උපදෙස් වෙනස් නම් ඒවා අනුගමනය කරන්න.')+'</p>';
+     '<p class="subtle text-xs mt-3">'+tr('Reference only: this is the published Government Servants schedule. It is not a confirmed Railway Accounts processing time or an individual bank-credit guarantee. If a Railway-specific instruction differs, follow that instruction. Do not infer a new date just because a scheduled day is a holiday.','යොමුවක් පමණි: මෙය ප්‍රකාශිත රජයේ සේවක දින දර්ශනයයි. Railway Accounts සැකසීමේ නිශ්චිත වේලාවක් හෝ එක් එක් සේවකයාගේ ගිණුමට මුදල් බැර වන සහතිකයක් නොවේ. Railway විශේෂ උපදෙස් වෙනස් නම් ඒවා අනුගමනය කරන්න. නිවාඩු දිනයක් වූ පමණින් වෙනත් දිනයක් අනුමාන නොකරන්න.')+'</p>';
    }
   }
   if(adminBox) adminBox.textContent=tr('Waiting for an administrator update. The schedule above is not a bank-credit confirmation.','පරිපාලක යාවත්කාලීන කිරීමක් බලාපොරොත්තු වේ. ඉහත දිනය බැංකු ගිණුමට මුදල් බැරවීම තහවුරු කිරීමක් නොවේ.');
  }
  async function loadSchedule() {
-  try {
-   const response=await fetch('./data/treasury-salary-dates-2027.json',{cache:'no-store'});
-   if(!response.ok)throw new Error('Schedule reference could not be loaded.');
-   const data=await response.json();
-   if(data?.schema!=='salary-pro-treasury-salary-calendar/v1'||data?.year!==2027||!Array.isArray(data.months))throw new Error('Schedule reference format is not valid.');
-   schedule=data;
-  } catch(error) {
-   console.warn('Salary Live Treasury schedule unavailable:',error?.message||error);
-   schedule={year:2027,months:[
+  const loaded={};
+  const years=[2026,2027];
+  for(const year of years) {
+   try {
+    const response=await fetch('./data/treasury-salary-dates-'+year+'.json',{cache:'no-store'});
+    if(!response.ok)throw new Error('HTTP '+response.status);
+    const data=await response.json();
+    if(data?.schema!=='salary-pro-treasury-salary-calendar/v1'||data?.year!==year||!Array.isArray(data.months)||data.months.length!==12)throw new Error('Invalid schedule format');
+    loaded[year]=data;
+   } catch(error) {
+    console.warn('Salary Live Treasury schedule '+year+' unavailable:',error?.message||error);
+   }
+  }
+  schedule=loaded;
+  if(!schedule[2027]) {
+   schedule[2027]={year:2027,months:[
     {month:1,salaryDate:'2027-01-25',salaryAdvanceDate:'2027-01-08'},
     {month:2,salaryDate:'2027-02-25',salaryAdvanceDate:'2027-02-10'},
     {month:3,salaryDate:'2027-03-25',salaryAdvanceDate:'2027-03-09'},
@@ -170,7 +180,7 @@
   }
   if(!schedule)await loadSchedule();
   const notifications=[];
-  schedule.months.forEach(item=>{
+  (schedule?.[2027]?.months||[]).forEach(item=>{
    const salary=new Date(item.salaryDate+'T08:30:00');
    const prior=new Date(salary.getTime()-24*60*60*1000);
    const base=96000000+2027*1000+item.month*10;
@@ -186,7 +196,7 @@
   const plugin=getLocalNotificationPlugin();
   if(plugin?.cancel) {
    const ids=[];
-   schedule?.months?.forEach(item=>{const base=96000000+2027*1000+item.month*10;ids.push({id:base},{id:base+1});});
+   (schedule?.[2027]?.months||[]).forEach(item=>{const base=96000000+2027*1000+item.month*10;ids.push({id:base},{id:base+1});});
    await plugin.cancel({notifications:ids});
   }
   localStorage.removeItem(STORAGE.reminder);
