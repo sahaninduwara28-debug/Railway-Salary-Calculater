@@ -1,0 +1,73 @@
+{
+  "schema": "salary-pro-treasury-salary-calendar/v1",
+  "year": 2026,
+  "category": "Government Servants",
+  "authority": "General Treasury / Treasury Operations Department",
+  "circularDate": "2025-11-11",
+  "sourceUrl": "https://treasury.gov.lk/api/file/097bf12b-6cfe-4d38-8523-eff700372925",
+  "listingUrl": "https://www.treasury.gov.lk/web/treasury-operations-department-circular/section/2025",
+  "status": "REFERENCE_ONLY_RAILWAY_EXECUTION_NOT_INDEPENDENTLY_CONFIRMED",
+  "note": "These are published Government Servants schedule dates. They do not confirm the exact Railway Accounts processing time or the time each employee's individual bank account is credited. Follow any Railway-specific instruction if issued.",
+  "months": [
+    {
+      "month": 1,
+      "salaryDate": "2026-01-23",
+      "salaryAdvanceDate": "2026-01-09"
+    },
+    {
+      "month": 2,
+      "salaryDate": "2026-02-25",
+      "salaryAdvanceDate": "2026-02-10"
+    },
+    {
+      "month": 3,
+      "salaryDate": "2026-03-25",
+      "salaryAdvanceDate": "2026-03-10"
+    },
+    {
+      "month": 4,
+      "salaryDate": "2026-04-09",
+      "salaryAdvanceDate": "2026-04-09"
+    },
+    {
+      "month": 5,
+      "salaryDate": "2026-05-25",
+      "salaryAdvanceDate": "2026-05-08"
+    },
+    {
+      "month": 6,
+      "salaryDate": "2026-06-25",
+      "salaryAdvanceDate": "2026-06-10"
+    },
+    {
+      "month": 7,
+      "salaryDate": "2026-07-24",
+      "salaryAdvanceDate": "2026-07-10"
+    },
+    {
+      "month": 8,
+      "salaryDate": "2026-08-25",
+      "salaryAdvanceDate": "2026-08-10"
+    },
+    {
+      "month": 9,
+      "salaryDate": "2026-09-25",
+      "salaryAdvanceDate": "2026-09-10"
+    },
+    {
+      "month": 10,
+      "salaryDate": "2026-10-23",
+      "salaryAdvanceDate": "2026-10-09"
+    },
+    {
+      "month": 11,
+      "salaryDate": "2026-11-25",
+      "salaryAdvanceDate": "2026-11-10"
+    },
+    {
+      "month": 12,
+      "salaryDate": "2026-12-22",
+      "salaryAdvanceDate": "2026-12-10"
+    }
+  ]
+}

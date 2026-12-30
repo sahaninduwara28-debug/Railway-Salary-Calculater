@@ -67,6 +67,7 @@ on:
       - fix/sally-e5-resumable-download-qa-1087
       - fix/sally-e5-wasm-alias-and-progress-guard
       - feature/sally-auto-offline-assistant-usability
+      - feature/salary-live-tracker-build-1172
 
 jobs:
   build:
@@ -131,28 +132,28 @@ jobs:
       - name: Test local offline ONNX Runtime Web inference
         run: npm run test:offline-onnx-runtime
       - name: Download and verify pinned Sally E5 assets for the offline Android APK
-        if: ${{ github.ref == 'refs/heads/feature/sally-e5-multilingual-embeddings-build-1087' || github.ref == 'refs/heads/fix/sally-e5-resumable-download-qa-1087' || github.ref == 'refs/heads/fix/sally-e5-wasm-alias-and-progress-guard' || github.ref == 'refs/heads/feature/sally-auto-offline-assistant-usability' }}
+        if: ${{ github.ref == 'refs/heads/feature/sally-e5-multilingual-embeddings-build-1087' || github.ref == 'refs/heads/fix/sally-e5-resumable-download-qa-1087' || github.ref == 'refs/heads/fix/sally-e5-wasm-alias-and-progress-guard' || github.ref == 'refs/heads/feature/sally-auto-offline-assistant-usability' || github.ref == 'refs/heads/feature/salary-live-tracker-build-1172' }}
         run: npm run build:sally-e5-assets
       - name: Verify bundled Sally E5 asset sizes and SHA-256 checksums
-        if: ${{ github.ref == 'refs/heads/feature/sally-e5-multilingual-embeddings-build-1087' || github.ref == 'refs/heads/fix/sally-e5-resumable-download-qa-1087' || github.ref == 'refs/heads/fix/sally-e5-wasm-alias-and-progress-guard' || github.ref == 'refs/heads/feature/sally-auto-offline-assistant-usability' }}
+        if: ${{ github.ref == 'refs/heads/feature/sally-e5-multilingual-embeddings-build-1087' || github.ref == 'refs/heads/fix/sally-e5-resumable-download-qa-1087' || github.ref == 'refs/heads/fix/sally-e5-wasm-alias-and-progress-guard' || github.ref == 'refs/heads/feature/sally-auto-offline-assistant-usability' || github.ref == 'refs/heads/feature/salary-live-tracker-build-1172' }}
         run: npm run test:sally-e5-assets
       - name: Build local Sally multilingual E5 runtime bundle
-        if: ${{ github.ref == 'refs/heads/feature/sally-e5-multilingual-embeddings-build-1087' || github.ref == 'refs/heads/fix/sally-e5-resumable-download-qa-1087' || github.ref == 'refs/heads/fix/sally-e5-wasm-alias-and-progress-guard' || github.ref == 'refs/heads/feature/sally-auto-offline-assistant-usability' }}
+        if: ${{ github.ref == 'refs/heads/feature/sally-e5-multilingual-embeddings-build-1087' || github.ref == 'refs/heads/fix/sally-e5-resumable-download-qa-1087' || github.ref == 'refs/heads/fix/sally-e5-wasm-alias-and-progress-guard' || github.ref == 'refs/heads/feature/sally-auto-offline-assistant-usability' || github.ref == 'refs/heads/feature/salary-live-tracker-build-1172' }}
         run: npm run build:sally-e5-runtime
       - name: Test actual Sinhala and English E5 q8 model inference
-        if: ${{ github.ref == 'refs/heads/feature/sally-e5-multilingual-embeddings-build-1087' || github.ref == 'refs/heads/fix/sally-e5-resumable-download-qa-1087' || github.ref == 'refs/heads/fix/sally-e5-wasm-alias-and-progress-guard' || github.ref == 'refs/heads/feature/sally-auto-offline-assistant-usability' }}
+        if: ${{ github.ref == 'refs/heads/feature/sally-e5-multilingual-embeddings-build-1087' || github.ref == 'refs/heads/fix/sally-e5-resumable-download-qa-1087' || github.ref == 'refs/heads/fix/sally-e5-wasm-alias-and-progress-guard' || github.ref == 'refs/heads/feature/sally-auto-offline-assistant-usability' || github.ref == 'refs/heads/feature/salary-live-tracker-build-1172' }}
         run: npm run test:sally-e5-model
       - name: Test Sally E5 download progress and cache diagnostics
-        if: ${{ github.ref == 'refs/heads/feature/sally-e5-multilingual-embeddings-build-1087' || github.ref == 'refs/heads/fix/sally-e5-resumable-download-qa-1087' || github.ref == 'refs/heads/fix/sally-e5-wasm-alias-and-progress-guard' || github.ref == 'refs/heads/feature/sally-auto-offline-assistant-usability' }}
+        if: ${{ github.ref == 'refs/heads/feature/sally-e5-multilingual-embeddings-build-1087' || github.ref == 'refs/heads/fix/sally-e5-resumable-download-qa-1087' || github.ref == 'refs/heads/fix/sally-e5-wasm-alias-and-progress-guard' || github.ref == 'refs/heads/feature/sally-auto-offline-assistant-usability' || github.ref == 'refs/heads/feature/salary-live-tracker-build-1172' }}
         run: node scripts/test-sally-e5-progress-ui.js
       - name: Test Sally E5 resumable download, timeout and integrity checks
-        if: ${{ github.ref == 'refs/heads/feature/sally-e5-multilingual-embeddings-build-1087' || github.ref == 'refs/heads/fix/sally-e5-resumable-download-qa-1087' || github.ref == 'refs/heads/fix/sally-e5-wasm-alias-and-progress-guard' || github.ref == 'refs/heads/feature/sally-auto-offline-assistant-usability' }}
+        if: ${{ github.ref == 'refs/heads/feature/sally-e5-multilingual-embeddings-build-1087' || github.ref == 'refs/heads/fix/sally-e5-resumable-download-qa-1087' || github.ref == 'refs/heads/fix/sally-e5-wasm-alias-and-progress-guard' || github.ref == 'refs/heads/feature/sally-auto-offline-assistant-usability' || github.ref == 'refs/heads/feature/salary-live-tracker-build-1172' }}
         run: npm run test:sally-e5-download
       - name: Test Sally E5 WASM alias, bundled asset loading and late-progress error guard
-        if: ${{ github.ref == 'refs/heads/feature/sally-e5-multilingual-embeddings-build-1087' || github.ref == 'refs/heads/fix/sally-e5-resumable-download-qa-1087' || github.ref == 'refs/heads/fix/sally-e5-wasm-alias-and-progress-guard' || github.ref == 'refs/heads/feature/sally-auto-offline-assistant-usability' }}
+        if: ${{ github.ref == 'refs/heads/feature/sally-e5-multilingual-embeddings-build-1087' || github.ref == 'refs/heads/fix/sally-e5-resumable-download-qa-1087' || github.ref == 'refs/heads/fix/sally-e5-wasm-alias-and-progress-guard' || github.ref == 'refs/heads/feature/sally-auto-offline-assistant-usability' || github.ref == 'refs/heads/feature/salary-live-tracker-build-1172' }}
         run: npm run test:sally-e5-runtime
       - name: Test Sally automatic offline startup and chat fallback usability
-        if: ${{ github.ref == 'refs/heads/feature/sally-e5-multilingual-embeddings-build-1087' || github.ref == 'refs/heads/fix/sally-e5-resumable-download-qa-1087' || github.ref == 'refs/heads/fix/sally-e5-wasm-alias-and-progress-guard' || github.ref == 'refs/heads/feature/sally-auto-offline-assistant-usability' }}
+        if: ${{ github.ref == 'refs/heads/feature/sally-e5-multilingual-embeddings-build-1087' || github.ref == 'refs/heads/fix/sally-e5-resumable-download-qa-1087' || github.ref == 'refs/heads/fix/sally-e5-wasm-alias-and-progress-guard' || github.ref == 'refs/heads/feature/sally-auto-offline-assistant-usability' || github.ref == 'refs/heads/feature/salary-live-tracker-build-1172' }}
         run: npm run test:sally-offline-assistant-ux
       - name: Upload generated ONNX dependency lockfile for repository sync
         if: ${{ github.ref == 'refs/heads/feature/sally-offline-onnx-runtime-build-1087' || github.ref == 'refs/heads/feature/sally-e5-multilingual-embeddings-build-1087' }}
@@ -198,6 +199,10 @@ jobs:
         run: python3 scripts/check-inline-js.py
       - name: Test local offline assets and cache manifest
         run: npm run test:offline-assets
+      - name: Run Salary Live Tracker schedule, privacy and UI regression tests
+        run: npm run test:salary-live-tracker
+      - name: Run Firestore Emulator security rules and atomic salary report tests
+        run: npm run test:firestore-emulator
 
       - name: Run Railway Master Data Phase 1 profile cascade regression tests
         run: node scripts/test-railway-profile-phase1.js
@@ -290,6 +295,8 @@ jobs:
         run: python3 scripts/test-android-scheduled-alerting.py
       - name: Run scheduled default-sound A/B probe regression tests
         run: python3 scripts/test-android-notification-default-sound-probe.py
+      - name: Test opt-in Android bank notification listener privacy and manifest bridge
+        run: python3 scripts/test-android-bank-notifications.py
       - name: Run offline bilingual engine regression tests
         run: npm run test:i18n
       - name: Run V3.6.1 hybrid UI and navigation regression tests
@@ -330,6 +337,9 @@ jobs:
 
       - name: Install read-only Sally Gemini Nano availability bridge
         run: python3 scripts/patch-android-gemini-nano.py
+
+      - name: Install opt-in, privacy-limited bank notification listener bridge
+        run: python3 scripts/patch-android-bank-notifications.py
 
       - name: Install Salary Pro railway notification icon
         run: python3 scripts/prepare-android-notification-icon.py

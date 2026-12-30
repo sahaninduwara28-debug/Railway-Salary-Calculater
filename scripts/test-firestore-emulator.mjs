@@ -13,7 +13,8 @@ import {
   getDoc,
   updateDoc,
   deleteDoc,
-  serverTimestamp
+  serverTimestamp,
+  runTransaction
 } from 'firebase/firestore';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -168,6 +169,81 @@ async function main() {
     await check(collection + ' remains inaccessible to admin clients', 'deny',
       () => getDoc(doc(admin, collection, 'test-record')));
   }
+
+  const salaryReporter = environment.authenticatedContext('salary-reporter').firestore();
+  const salaryReporterTwo = environment.authenticatedContext('salary-reporter-two').firestore();
+  const salaryReportRef = doc(salaryReporter, 'salaryLiveReports', '2026-12', 'members', 'salary-reporter');
+  const salaryStatsRef = doc(salaryReporter, 'salaryLiveStats', '2026-12_BOC');
+  await check('salary community report and aggregate counter must be written atomically', 'allow',
+    () => runTransaction(salaryReporter, async transaction => {
+      const report = await transaction.get(salaryReportRef);
+      const stats = await transaction.get(salaryStatsRef);
+      if (report.exists()) return;
+      transaction.set(salaryReportRef, {
+        uid: 'salary-reporter',
+        monthKey: '2026-12',
+        bankCode: 'BOC',
+        status: 'received',
+        source: 'manual',
+        reportedAt: serverTimestamp(),
+        schemaVersion: 1
+      });
+      transaction.set(salaryStatsRef, {
+        monthKey: '2026-12',
+        bankCode: 'BOC',
+        receivedCount: stats.exists() ? stats.data().receivedCount + 1 : 1,
+        updatedAt: serverTimestamp(),
+        schemaVersion: 1
+      });
+    }));
+  await check('salary report owner can read their private submission', 'allow',
+    () => getDoc(salaryReportRef));
+  await check('another employee cannot read private salary reports', 'deny',
+    () => getDoc(doc(salaryReporterTwo, 'salaryLiveReports', '2026-12', 'members', 'salary-reporter')));
+  await check('signed-in users can read bank/month aggregate counts', 'allow',
+    () => getDoc(doc(salaryReporterTwo, 'salaryLiveStats', '2026-12_BOC')));
+  await check('salary report cannot be submitted without matching aggregate transaction', 'deny',
+    () => setDoc(doc(salaryReporterTwo, 'salaryLiveReports', '2026-12', 'members', 'salary-reporter-two'), {
+      uid: 'salary-reporter-two',
+      monthKey: '2026-12',
+      bankCode: 'PEOPLES',
+      status: 'received',
+      source: 'manual',
+      reportedAt: serverTimestamp(),
+      schemaVersion: 1
+    }));
+  await check('bank aggregate cannot be incremented without matching private report', 'deny',
+    () => setDoc(doc(salaryReporterTwo, 'salaryLiveStats', '2026-12_PEOPLES'), {
+      monthKey: '2026-12',
+      bankCode: 'PEOPLES',
+      receivedCount: 1,
+      updatedAt: serverTimestamp(),
+      schemaVersion: 1
+    }));
+  await check('employee cannot alter an existing salary report', 'deny',
+    () => updateDoc(salaryReportRef, { bankCode: 'PEOPLES' }));
+  await check('employee cannot delete their salary report', 'deny',
+    () => deleteDoc(salaryReportRef));
+  await check('administrator can publish a monthly salary status', 'allow',
+    () => setDoc(doc(admin, 'salaryLiveAdminStatus', '2026-12'), {
+      monthKey: '2026-12',
+      status: 'bank_processing',
+      note: 'Synthetic test status',
+      updatedBy: adminUid,
+      updatedAt: serverTimestamp(),
+      schemaVersion: 1
+    }));
+  await check('signed-in employees can read administrator salary status', 'allow',
+    () => getDoc(doc(salaryReporter, 'salaryLiveAdminStatus', '2026-12')));
+  await check('non-admin cannot publish monthly salary status', 'deny',
+    () => setDoc(doc(salaryReporter, 'salaryLiveAdminStatus', '2027-01'), {
+      monthKey: '2027-01',
+      status: 'completed',
+      note: '',
+      updatedBy: 'salary-reporter',
+      updatedAt: serverTimestamp(),
+      schemaVersion: 1
+    }));
 
   console.log('PASS all ' + passed + ' Firestore Security Rules Emulator checks.');
   assert.ok(passed >= 25, 'Expected the full Firestore rules test suite to run.');

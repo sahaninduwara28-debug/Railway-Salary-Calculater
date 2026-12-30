@@ -120,7 +120,7 @@ pre{background:#071321;border:1px solid var(--line);border-radius:14px;padding:1
  <button class="primary" id="emailLogin">Email මගින් පිවිසෙන්න</button>
  <button id="googleLogin">Google මගින් පිවිසෙන්න</button>
  <div id="loginStatus" class="status"></div>
- <div class="notice">මෙම Dashboard එක Read-only වේ. පරිශීලක දත්ත බැලීම සඳහා ඔවුන්ගේ දැනුවත් කිරීම සහ අවසරය තිබිය යුතුය.</div>
+ <div class="notice">පරිශීලකයන්ගේ පුද්ගලික Cloud දත්ත audit කිරීම වලංගු Consent සහිත වාර්තා සඳහා පමණි; එම දත්ත වෙනස් කිරීම Dashboard එකෙන් කළ නොහැක. Payroll Status publishing යනු වෙනම සීමිත Admin ක්‍රියාවකි.</div>
 </section>
 
 <main id="appPanel" class="hidden">
@@ -159,8 +159,33 @@ pre{background:#071321;border:1px solid var(--line);border-radius:14px;padding:1
   <div class="small muted" id="releaseNotesPreview"></div>
  </section>
 
+ <section class="panel section-gap" id="salaryLiveAdminManager">
+  <div class="headrow"><h2 class="section-title">Railway Salary · Mobile Notification Manager</h2><span class="badge">ADMIN ONLY</span></div>
+  <p class="muted small">Publish a verified monthly payroll status. Salary Pro will send a short FCM notification to Android devices that have installed the salary-status notification update and allowed notifications. No employee name, account number, salary amount or internal note is included in the push message.</p>
+  <div class="grid section-gap">
+   <div><label for="salaryAdminMonth">Payroll month</label><input id="salaryAdminMonth" type="month"></div>
+   <div><label for="salaryAdminStatus">Verified status</label>
+    <select id="salaryAdminStatus">
+     <option value="preparing">Payroll preparation reported</option>
+     <option value="sent_to_bank">Payment instructions reported as sent to bank</option>
+     <option value="bank_processing">Bank processing reported</option>
+     <option value="completed">Payment process marked complete</option>
+     <option value="delayed">Delay reported</option>
+    </select>
+   </div>
+  </div>
+  <label for="salaryAdminNote">Internal source/status note (optional · maximum 240 characters · not sent to mobiles)</label>
+  <input id="salaryAdminNote" maxlength="240" placeholder="e.g. Internal notice checked">
+  <div class="actions">
+   <button id="publishSalaryAdminStatus" class="primary" type="button">Publish status + send mobile notification</button>
+   <button id="refreshSalaryAdminStatus" type="button">↻ Refresh status</button>
+  </div>
+  <div id="salaryAdminCurrentStatus" class="notice" aria-live="polite">Select a month to view its current published status.</div>
+  <p id="salaryAdminStatusMessage" class="status" role="status" aria-live="polite"></p>
+  <p class="muted small">Notification delivery is best-effort. Devices must have granted Android notification permission and be subscribed to the Salary Pro salary-status topic in the updated APK. A successful FCM send means the message was accepted by Firebase, not proof that every device displayed it.</p>
+ </section>
+
  <section class="panel section-gap">
-  <div class="headrow"><h2 class="section-title">Cloud Analytics</h2><span class="badge">LIVE DATA · READ ONLY</span></div> <section class="panel section-gap">
   <div class="headrow"><h2 class="section-title">Cloud Analytics</h2><span class="badge">LIVE DATA · READ ONLY</span></div>
   <div id="syncChart" class="barlist"></div>
  </section>
@@ -221,14 +246,14 @@ pre{background:#071321;border:1px solid var(--line);border-radius:14px;padding:1
    </div>
   </section>
  </div>
- <div class="footer">Salary Pro Ultimate · Admin Dashboard · Read-only · Private Admin Access</div>
+ <div class="footer">Salary Pro Ultimate · Private Admin Dashboard · Consent-controlled user-data audit · Payroll status publishing</div>
 </main>
 </div>
 
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,signOut}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-import{getFirestore,collection,getDocs,collectionGroup,query,where,Timestamp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import{getFirestore,collection,getDocs,collectionGroup,query,where,Timestamp,doc,onSnapshot}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 import{getFunctions,httpsCallable}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-functions.js";
 
 const firebaseConfig={
@@ -240,6 +265,16 @@ const firebaseConfig={
  appId:"1:991198165482:web:60a20d85414c8702679a93"
 };
 const ADMIN_UID="1X8eXTwV5Aa1JX8EzgOYdbF7Gpr2";
+const SALARY_LIVE_STATUS_LABELS={
+ preparing:"Payroll preparation reported",
+ sent_to_bank:"Payment instructions reported as sent to bank",
+ bank_processing:"Bank processing reported",
+ completed:"Payment process marked complete by administrator",
+ delayed:"Delay reported by administrator"
+};
+const SALARY_LIVE_MONTH_PATTERN=/^\d{4}-(0[1-9]|1[0-2])$/;
+let salaryAdminStatusUnsubscribe=null;
+
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),functions=getFunctions(app);
 const $=id=>document.getElementById(id);
 let users=[],selectedUser=null,activeTab="overview";
@@ -324,23 +359,24 @@ function renderStats(){
 async function loadSallyAiAnalytics(){
  const statusEl=$("sallyAiStatus");
  try{
-  const since=new Date(Date.now()-30*86400000);
-  const usageQuery=query(collectionGroup(db,"daily"),where("updatedAt",">=",Timestamp.fromDate(since)));
-  const snap=await getDocs(usageQuery);
-  const rows=snap.docs.map(d=>({...d.data(),__userId:d.ref.parent.parent?.id||""}));
-  const total=rows.reduce((n,x)=>n+number(x.totalRequests),0);
-  const successes=rows.reduce((n,x)=>n+number(x.successCount),0);
-  const errors=rows.reduce((n,x)=>n+number(x.errorCount),0);
-  const latency=rows.reduce((n,x)=>n+number(x.totalLatencyMs),0);
-  const active=new Set(rows.filter(x=>number(x.totalRequests)>0).map(x=>x.__userId).filter(Boolean)).size;
+  const readAnalytics=httpsCallable(functions,"adminReadSallyAiAnalytics");
+  const result=await readAnalytics({});
+  const data=result.data||{};
+  const total=number(data.totalRequests),successes=number(data.successCount),errors=number(data.errorCount);
   $("sallyAiTotal").textContent=total.toLocaleString();
-  $("sallyAiUsers").textContent=active.toLocaleString();
-  $("sallyAiLatency").textContent=successes?Math.round(latency/Math.max(1,successes))+" ms":"—";
+  $("sallyAiUsers").textContent=number(data.activeUsers).toLocaleString();
+  $("sallyAiLatency").textContent=data.averageResponseMs==null?"—":number(data.averageResponseMs)+" ms";
   $("sallyAiErrors").textContent=errors.toLocaleString();
-  const daily=Array.from({length:14},(_,i)=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(13-i));const key=d.toLocaleDateString("en-CA");return{key,label:d.toLocaleDateString(undefined,{month:"short",day:"numeric"}),n:rows.filter(x=>x.dayKey===key).reduce((sum,x)=>sum+number(x.totalRequests),0)}});
+  const sourceDaily=Array.isArray(data.daily)?data.daily:[];
+  const dailyMap=new Map(sourceDaily.map(item=>[String(item.dayKey||""),number(item.requests)]));
+  const daily=Array.from({length:14},(_,i)=>{
+   const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(13-i));
+   const key=d.toLocaleDateString("en-CA");
+   return{key,label:d.toLocaleDateString(undefined,{month:"short",day:"numeric"}),n:dailyMap.get(key)||0};
+  });
   const max=Math.max(1,...daily.map(x=>x.n));
   $("sallyAiChart").innerHTML=daily.map(x=>'<div class="barrow"><span>'+esc(x.label)+'</span><div class="track"><div class="fill" style="width:'+(x.n/max*100)+'%"></div></div><b>'+x.n+'</b></div>').join("");
-  if(statusEl)statusEl.textContent="Last 30 days · "+rows.length+" per-user daily metric documents · No prompts or responses are stored.";
+  if(statusEl)statusEl.textContent="Last 30 days · "+sourceDaily.length+" aggregate daily metric documents · No prompts, responses or employee records are returned.";
  }catch(e){
   console.error("Sally AI analytics load failed:",e);
   if(statusEl)statusEl.textContent="AI analytics unavailable: "+e.message;
@@ -414,6 +450,69 @@ async function loadUsers(){
  }catch(e){console.error(e);status("loadStatus","දත්ත ලබාගැනීමට නොහැකි වුණා: "+e.message,"error")}
  finally{$("refreshBtn").disabled=false}
 }
+
+function salaryAdminMonthKey(date=new Date()){
+ return date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0");
+}
+function salaryAdminStatusMessage(message,type=""){
+ const node=$("salaryAdminStatusMessage");
+ if(!node)return;
+ node.textContent=String(message||"");
+ node.className="status "+type;
+}
+function watchSalaryAdminStatus(){
+ const month=String($("salaryAdminMonth")?.value||"");
+ const panel=$("salaryAdminCurrentStatus");
+ if(!SALARY_LIVE_MONTH_PATTERN.test(month)){
+  if(panel)panel.textContent="Select a valid payroll month.";
+  return;
+ }
+ if(salaryAdminStatusUnsubscribe){salaryAdminStatusUnsubscribe();salaryAdminStatusUnsubscribe=null;}
+ if(panel)panel.textContent="Loading published status…";
+ salaryAdminStatusUnsubscribe=onSnapshot(doc(db,"salaryLiveAdminStatus",month),snapshot=>{
+  if(!snapshot.exists()){
+   panel.textContent="No administrator update has been published for "+month+".";
+   return;
+  }
+  const data=snapshot.data()||{},label=SALARY_LIVE_STATUS_LABELS[data.status];
+  if(!label){panel.textContent="A status record exists, but the status value is not recognised.";return;}
+  const updated=data.updatedAt?.toDate?.()||null,note=String(data.note||"").trim();
+  panel.textContent=label+" · "+month+(note?" · "+note:"")+(updated?" · Updated "+updated.toLocaleString():"");
+  $("salaryAdminStatus").value=data.status;
+  $("salaryAdminNote").value=note;
+ },error=>{
+  console.error("Salary Live status read failed:",error);
+  if(panel)panel.textContent="Could not load published status: "+(error?.code||error?.message||"unknown error");
+ });
+}
+async function publishSalaryAdminStatus(){
+ const user=auth.currentUser;
+ if(!user||user.uid!==ADMIN_UID)throw new Error("Only the authorised Admin account can publish payroll status.");
+ const month=String($("salaryAdminMonth")?.value||"");
+ const statusValue=String($("salaryAdminStatus")?.value||"");
+ const note=String($("salaryAdminNote")?.value||"").trim().slice(0,240);
+ if(!SALARY_LIVE_MONTH_PATTERN.test(month))throw new Error("Choose a valid payroll month.");
+ if(!Object.prototype.hasOwnProperty.call(SALARY_LIVE_STATUS_LABELS,statusValue))throw new Error("Choose a valid payroll status.");
+ const button=$("publishSalaryAdminStatus");
+ if(button)button.disabled=true;
+ salaryAdminStatusMessage("Publishing status and requesting mobile notification…");
+ try{
+  const publish=httpsCallable(functions,"adminPublishSalaryStatus");
+  const result=await publish({monthKey:month,status:statusValue,note});
+  const data=result.data||{};
+  if(!data.statusPublished)throw new Error(data.message||"Salary status was not published.");
+  if(data.notificationSent){
+   salaryAdminStatusMessage("Status published. Firebase accepted the mobile notification request. Devices with permission and the updated APK can receive it.","success");
+  }else{
+   salaryAdminStatusMessage("Status was published, but Firebase could not send the mobile notification ("+(data.notificationError||"send_failed")+"). Check the Functions log and FCM permissions.","error");
+  }
+  watchSalaryAdminStatus();
+  return data;
+ }finally{
+  if(button)button.disabled=false;
+ }
+}
+
 const RELEASES_LATEST_API="https://api.github.com/repos/sahaninduwara28-debug/Railway-Salary-Calculater/releases/latest";
 async function loadAppRelease(){
  const badge=$("releaseBadge"),version=$("releaseVersion"),date=$("releaseDate"),apkStatus=$("releaseApkStatus"),notes=$("releaseNotesPreview");
@@ -458,6 +557,14 @@ $("googleLogin").addEventListener("click",async()=>{
 $("logoutBtn").addEventListener("click",()=>signOut(auth));
 $("refreshBtn").addEventListener("click",loadUsers);
 $("refreshReleaseBtn").addEventListener("click",loadAppRelease);
+$("salaryAdminMonth").value=salaryAdminMonthKey();
+$("salaryAdminMonth").addEventListener("change",watchSalaryAdminStatus);
+$("refreshSalaryAdminStatus").addEventListener("click",watchSalaryAdminStatus);
+$("publishSalaryAdminStatus").addEventListener("click",async()=>{
+ try{await publishSalaryAdminStatus();}
+ catch(error){salaryAdminStatusMessage(error?.message||"Could not publish payroll status.","error");}
+});
+
 $("searchInput").addEventListener("input",renderList);
 $("dateFilter").addEventListener("change",renderList);
 $("consentFilter").addEventListener("change",renderList);
@@ -466,6 +573,7 @@ document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()
 onAuthStateChanged(auth,async user=>{
  if(!user){
   users=[];selectedUser=null;
+  if(salaryAdminStatusUnsubscribe){salaryAdminStatusUnsubscribe();salaryAdminStatusUnsubscribe=null;}
   $("loginPanel").classList.remove("hidden");$("appPanel").classList.add("hidden");$("topActions").classList.add("hidden");
   return;
  }
@@ -477,6 +585,7 @@ onAuthStateChanged(auth,async user=>{
  $("loginPanel").classList.add("hidden");$("appPanel").classList.remove("hidden");$("topActions").classList.remove("hidden");
  $("adminEmail").textContent=user.email||"Admin";
  await loadUsers();
+ watchSalaryAdminStatus();
  loadAppRelease();
 });
 </script>

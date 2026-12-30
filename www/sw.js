@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'salary-pro-v3-6-shell-43-sally-advanced-diagnostics';
+const CACHE_NAME = 'salary-pro-v3-6-shell-48-saved-profile-photo-optional';
 
 const APP_SHELL = [
   './',
@@ -20,12 +20,15 @@ const APP_SHELL = [
   './railway-roadmap-pages.js',
   './railway-roadmap-pages.html',
   './app-navigation.js',
+  './salary-live-tracker.js',
   './railway-holiday-calendar.js',
   './railway-roadmap-engine.js',
   './railway-roadmap-app.js',
   './lab01-duty-roster-engine.js',
   './lab01-duty-roster-app.js',
   './data/railway-holidays-2027.json',
+  './data/treasury-salary-dates-2026.json',
+  './data/treasury-salary-dates-2027.json',
   './data/railway-career-reference-v1.2.3.gz.b64',
   './data/railway-profile-cascade-v1.2.3.json',
   './railway-research-reference.js',

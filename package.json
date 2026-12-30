@@ -23,7 +23,8 @@
     "build:sally-e5-assets": "node scripts/build-sally-e5-assets.mjs",
     "test:sally-e5-assets": "node scripts/test-sally-e5-assets.mjs",
     "test:sally-e5-runtime": "node scripts/test-sally-e5-runtime.js",
-    "test:sally-offline-assistant-ux": "node scripts/test-sally-offline-assistant-ux.js"
+    "test:sally-offline-assistant-ux": "node scripts/test-sally-offline-assistant-ux.js",
+    "test:salary-live-tracker": "node scripts/test-salary-live-tracker.js"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",

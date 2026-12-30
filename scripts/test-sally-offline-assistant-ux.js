@@ -38,7 +38,7 @@ assert.match(html, /Technical details · තාක්ෂණික තොරත�
 assert.match(html, /Advanced diagnostics & experimental AI/);
 assert.ok(html.indexOf('id="sallyGeminiNanoCard"')>html.indexOf('sally-advanced-diagnostics'));
 assert.ok(html.indexOf('id="sallyOnnxRuntimeCard"')>html.indexOf('sally-advanced-diagnostics'));
-assert.match(sw, /salary-pro-v3-6-shell-43-sally-advanced-diagnostics/);
+assert.match(sw, /salary-pro-v3-6-shell-48-saved-profile-photo-optional/);
 assert.match(sw, /salary-pro-e5-runtime-v4\.3\.7-auto-offline-chat/);
 assert.equal(pkg.scripts['test:sally-offline-assistant-ux'], 'node scripts/test-sally-offline-assistant-ux.js');
 console.log('PASS automatic offline preparation on Sally tab entry and foreground/unlock lifecycle.');

@@ -1,0 +1,72 @@
+{
+  "schema": "salary-pro-treasury-salary-calendar/v1",
+  "year": 2027,
+  "category": "Government Servants",
+  "authority": "General Treasury / Treasury Operations Department",
+  "sourceUrl": "https://www.treasury.gov.lk/web/treasury-operations-department-circular/section/2026",
+  "circularDescription": "Scheduled dates for payment of salary advances, salaries and pensions for 2027",
+  "status": "REFERENCE_ONLY_RAILWAY_EXECUTION_NOT_INDEPENDENTLY_CONFIRMED",
+  "note": "These are published Government Servants schedule dates. They do not confirm the exact Railway Accounts processing time or the time each employee's individual bank account is credited. Follow any Railway-specific instruction if issued.",
+  "months": [
+    {
+      "month": 1,
+      "salaryDate": "2027-01-25",
+      "salaryAdvanceDate": "2027-01-08"
+    },
+    {
+      "month": 2,
+      "salaryDate": "2027-02-25",
+      "salaryAdvanceDate": "2027-02-10"
+    },
+    {
+      "month": 3,
+      "salaryDate": "2027-03-25",
+      "salaryAdvanceDate": "2027-03-09"
+    },
+    {
+      "month": 4,
+      "salaryDate": "2027-04-09",
+      "salaryAdvanceDate": "2027-04-09"
+    },
+    {
+      "month": 5,
+      "salaryDate": "2027-05-25",
+      "salaryAdvanceDate": "2027-05-10"
+    },
+    {
+      "month": 6,
+      "salaryDate": "2027-06-25",
+      "salaryAdvanceDate": "2027-06-10"
+    },
+    {
+      "month": 7,
+      "salaryDate": "2027-07-23",
+      "salaryAdvanceDate": "2027-07-09"
+    },
+    {
+      "month": 8,
+      "salaryDate": "2027-08-25",
+      "salaryAdvanceDate": "2027-08-10"
+    },
+    {
+      "month": 9,
+      "salaryDate": "2027-09-24",
+      "salaryAdvanceDate": "2027-09-10"
+    },
+    {
+      "month": 10,
+      "salaryDate": "2027-10-25",
+      "salaryAdvanceDate": "2027-10-08"
+    },
+    {
+      "month": 11,
+      "salaryDate": "2027-11-25",
+      "salaryAdvanceDate": "2027-11-10"
+    },
+    {
+      "month": 12,
+      "salaryDate": "2027-12-23",
+      "salaryAdvanceDate": "2027-12-10"
+    }
+  ]
+}

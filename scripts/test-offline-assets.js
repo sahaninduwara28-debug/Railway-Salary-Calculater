@@ -40,3 +40,7 @@ console.log('PASS local Tailwind CSS is bundled and included in the offline app 
 console.log('PASS unused Chart.js and core Tailwind/Google Fonts CDN requests are removed.');
 console.log('PASS dynamic utility classes are covered by the production CSS.');
 console.log('PASS Service Worker uses app-shell cache-first and navigation fallback strategies.');
+assert.ok(sw.includes("'./salary-live-tracker.js'"), 'Salary Live Tracker JS must be cached in the app shell.');
+assert.ok(sw.includes("'./data/treasury-salary-dates-2026.json'"), 'Treasury 2026 salary schedule must be cached in the app shell.');
+assert.ok(sw.includes("'./data/treasury-salary-dates-2027.json'"), 'Treasury 2027 salary schedule must be cached in the app shell.');
+assert.ok(html.includes('src="./salary-live-tracker.js"'), 'Salary Live Tracker JS must be referenced by the app.');

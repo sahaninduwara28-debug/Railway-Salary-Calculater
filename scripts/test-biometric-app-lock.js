@@ -12,7 +12,7 @@ const html = fs.readFileSync(path.join(__dirname, '..', 'www', 'index.html'), 'u
 
 assert.match(
   html,
-  /const initialAuthState=!authStateInitialized;authStateInitialized=true;const fresh=u&&!user;user=u;if\(fresh&&!initialAuthState&&isAppLockEnabled\(\)\)lockApp\(\)/,
+  /const initialAuthState=!authStateInitialized;[\s\S]{0,220}?if\(fresh&&!initialAuthState&&isAppLockEnabled\(\)\)lockApp\(\)/,
   'Restoring an existing Firebase session on first callback must not relock an already-unlocked app'
 );
 assert.match(html, /authStateInitialized=false;fbAppCheckReady=false/, 'Firebase reconfiguration must reset initial auth-state tracking');

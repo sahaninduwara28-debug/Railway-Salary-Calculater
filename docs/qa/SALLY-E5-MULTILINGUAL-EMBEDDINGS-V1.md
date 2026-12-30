@@ -99,3 +99,12 @@ Synthetic sample passages have been removed from the end-user search. No matchin
 ## Build #1171 — Keep developer tests out of the normal Sally screen
 
 The optional Gemini Nano availability probe and ONNX Runtime smoke-test controls are now grouped inside a collapsed “Advanced diagnostics & experimental AI” section. Normal employees see the Sally chat, automatic offline-ready status and saved-source features without being asked to run developer tests. The tools remain available for support and diagnostics when explicitly expanded. The Service Worker shell cache is rotated to shell-43 to deliver the updated screen.
+
+
+## Build #1192 — Final integrated Android validation
+
+This final candidate is based on the successful Build #1191 Salary Live Tracker branch and retains the Sally automatic E5 startup, locally saved-source semantic retrieval, no-synthetic-demo search, and collapsed Advanced diagnostics UX from the validated Sally work.
+
+Integrated modules retained on this branch include Salary Live Tracker with neutral possible-credit notifications, official Treasury 2026/2027 payment calendar references, Railway Master Data Profile cascade, Salary Scale Finder / Paysheet Audit, OT and Holiday reference advisor, offline paysheet OCR, local ONNX and bundled multilingual E5.
+
+Build #1192 synchronizes the visible Sally shell badge with the active Service Worker shell version (44). The workflow is expected to run the complete existing functional, offline, privacy, security, Android-signing and packaging suites again. A green CI build is not a substitute for physical TECNO KM7 acceptance testing: verify automatic Sally initialization, offline chat/retrieval, existing saved data, and update installation without uninstalling.

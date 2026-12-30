@@ -180,6 +180,159 @@ exports.adminListConsentedUsers = onCall(async (request) => {
   return { users, count: users.length };
 });
 
+const SALARY_STATUS_FCM_TOPIC = 'salary-pro-salary-status';
+const SALARY_STATUS_PUSH_TEXT = {
+  preparing: 'වැටුප් සකස් කිරීමේ කටයුතු ආරම්භ වී ඇති බව වාර්තා කර ඇත.',
+  sent_to_bank: 'වැටුප් ගෙවීමේ උපදෙස් බැංකුවට යවා ඇති බව වාර්තා කර ඇත.',
+  bank_processing: 'බැංකුව මගින් වැටුප් ගෙවීම සැකසෙමින් පවතින බව වාර්තා කර ඇත.',
+  completed: 'වැටුප් ගෙවීම් ක්‍රියාවලිය අවසන් බව පරිපාලක වාර්තා කර ඇත. ඔබගේ ගිණුමේ බැරවීම බැංකු App එකෙන් පරීක්ෂා කරන්න.',
+  delayed: 'වැටුප් ගෙවීමේ ප්‍රමාදයක් ඇති බව වාර්තා කර ඇත.'
+};
+
+exports.adminPublishSalaryStatus = onCall(async (request) => {
+  const adminUid = requireAuth(request);
+  if (adminUid !== ADMIN_UID) {
+    throw new HttpsError('permission-denied', 'Admin access is not permitted.');
+  }
+
+  const monthKey = String(request.data?.monthKey || '').trim();
+  const status = String(request.data?.status || '').trim();
+  const note = String(request.data?.note || '').trim().slice(0, 240);
+  if (!/^[0-9]{4}-(0[1-9]|1[0-2])$/.test(monthKey)) {
+    throw new HttpsError('invalid-argument', 'Choose a valid payroll month.');
+  }
+  if (!Object.prototype.hasOwnProperty.call(SALARY_STATUS_PUSH_TEXT, status)) {
+    throw new HttpsError('invalid-argument', 'Choose a valid payroll status.');
+  }
+
+  const statusRef = db.collection('salaryLiveAdminStatus').doc(monthKey);
+  await statusRef.set({
+    monthKey,
+    status,
+    note,
+    updatedBy: adminUid,
+    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    schemaVersion: 1
+  }, { merge: true });
+
+  const monthLabel = new Intl.DateTimeFormat('en', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC'
+  }).format(new Date(monthKey + '-01T00:00:00Z'));
+
+  try {
+    const messageId = await admin.messaging().send({
+      topic: SALARY_STATUS_FCM_TOPIC,
+      notification: {
+        title: 'Railway Salary Update',
+        body: monthLabel + ': ' + SALARY_STATUS_PUSH_TEXT[status]
+      },
+      data: {
+        type: 'salary_status',
+        monthKey,
+        status
+      },
+      android: {
+        priority: 'high',
+        notification: {
+          channelId: 'salary_pro_salary_status_v1',
+          sound: 'default',
+          tag: 'salary-status-' + monthKey
+        }
+      }
+    });
+
+    await db.collection('adminVaultAudit').add({
+      adminUid,
+      action: 'publish_salary_status_and_send_fcm',
+      monthKey,
+      status,
+      fcmTopic: SALARY_STATUS_FCM_TOPIC,
+      fcmMessageId: messageId,
+      createdAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    return {
+      statusPublished: true,
+      notificationSent: true,
+      notificationTopic: SALARY_STATUS_FCM_TOPIC,
+      messageId
+    };
+  } catch (error) {
+    console.error('Salary status FCM send failed:', error?.code || error?.message || 'unknown');
+    await db.collection('adminVaultAudit').add({
+      adminUid,
+      action: 'publish_salary_status_fcm_failed',
+      monthKey,
+      status,
+      fcmTopic: SALARY_STATUS_FCM_TOPIC,
+      errorCode: String(error?.code || 'fcm-send-failed').slice(0, 120),
+      createdAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+    return {
+      statusPublished: true,
+      notificationSent: false,
+      notificationError: String(error?.code || 'fcm-send-failed').slice(0, 120)
+    };
+  }
+});
+
+exports.adminReadSallyAiAnalytics = onCall(async (request) => {
+  const adminUid = requireAuth(request);
+  if (adminUid !== ADMIN_UID) {
+    throw new HttpsError('permission-denied', 'Admin access is not permitted.');
+  }
+
+  const since = admin.firestore.Timestamp.fromDate(new Date(Date.now() - 30 * 86400000));
+  const snapshot = await db.collectionGroup('daily')
+    .where('updatedAt', '>=', since)
+    .get();
+
+  const activeUsers = new Set();
+  const dailyCounts = new Map();
+  let totalRequests = 0;
+  let successCount = 0;
+  let errorCount = 0;
+  let totalLatencyMs = 0;
+
+  snapshot.docs.forEach((document) => {
+    const data = document.data() || {};
+    const requests = Math.max(0, Number(data.totalRequests || 0));
+    const successes = Math.max(0, Number(data.successCount || 0));
+    const errors = Math.max(0, Number(data.errorCount || 0));
+    const latency = Math.max(0, Number(data.totalLatencyMs || 0));
+    const dayKey = String(data.dayKey || document.id);
+
+    totalRequests += requests;
+    successCount += successes;
+    errorCount += errors;
+    totalLatencyMs += latency;
+
+    if (requests > 0) {
+      const userId = document.ref.parent.parent?.id;
+      if (userId) activeUsers.add(userId);
+    }
+    dailyCounts.set(dayKey, (dailyCounts.get(dayKey) || 0) + requests);
+  });
+
+  await db.collection('adminVaultAudit').add({
+    adminUid,
+    action: 'read_sally_ai_aggregate_analytics',
+    documentCount: snapshot.size,
+    createdAt: admin.firestore.FieldValue.serverTimestamp()
+  });
+
+  return {
+    totalRequests,
+    successCount,
+    errorCount,
+    activeUsers: activeUsers.size,
+    averageResponseMs: successCount ? Math.round(totalLatencyMs / successCount) : null,
+    daily: Array.from(dailyCounts.entries()).map(([dayKey, requests]) => ({ dayKey, requests }))
+  };
+});
+
 exports.startVaultTotpEnrollment = onCall({ secrets: [OTP_PEPPER] }, async (request) => {
   const uid = requireAuth(request);
   await assertVaultRecoveryEnabled(uid);
