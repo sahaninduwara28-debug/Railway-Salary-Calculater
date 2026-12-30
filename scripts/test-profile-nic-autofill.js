@@ -88,7 +88,9 @@ const releaseStart=html.indexOf('function releaseProfileStartupAuthWait(');
 const releaseEnd=html.indexOf('function beginProfileStartupAuthWait()',releaseStart);
 assert.ok(releaseStart>=0&&releaseEnd>releaseStart,'Profile auth release source must exist.');
 assert.match(html.slice(releaseStart,releaseEnd), /startPremiumOnboarding\\(\\);/, 'Deferred onboarding must resume after Firebase auth settles.');
-assert.match(html, /await Promise\\.race\\(\\[\\s*authMod\\.reload\\(u\\),\\s*new Promise\\(resolve=>setTimeout\\(resolve,2200\\)\\)/, 'Google profile photo refresh must have a bounded wait.');
+assert.match(html, /const photoRefresh=authMod\.reload\(u\)\.then\(\(/, 'Google profile photo refresh must start after auth restoration.');
+assert.match(html, /await Promise\.race\(\[\s*photoRefresh,\s*new Promise\(resolve=>setTimeout\(resolve,2200\)\)/, 'Google profile photo refresh must have a bounded startup wait.');
+assert.match(html, /if\(appReady\)adoptGoogle\(\)/, 'A photo arriving after startup must re-evaluate and close the profile gate.');
 assert.match(html, /authStateInitialized&&user\\.photoURL/, 'A delayed Google photo may satisfy the photo requirement after auth is confirmed.');
 
 assert.ok(html.includes("releaseProfileStartupAuthWait(u?'signed-in':'signed-out')"),'Auth callback must release startup gate');
