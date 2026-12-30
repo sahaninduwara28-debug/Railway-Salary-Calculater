@@ -3,6 +3,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const os = require('node:os');
 const { execFileSync } = require('node:child_process');
 
 const root = path.resolve(__dirname, '..');
@@ -14,8 +15,25 @@ const schedule2026 = JSON.parse(fs.readFileSync(path.join(root, 'www/data/treasu
 const serviceWorker = fs.readFileSync(path.join(root, 'www/sw.js'), 'utf8');
 const rules = fs.readFileSync(path.join(root, 'firestore.rules'), 'utf8');
 const nativePatch = fs.readFileSync(path.join(root, 'scripts/patch-android-bank-notifications.py'), 'utf8');
+const adminServiceWorker = fs.readFileSync(path.join(root, 'admin/sw.js'), 'utf8');
+const adminDeployWorkflow = fs.readFileSync(path.join(root, '.github/workflows/deploy-admin-pwa.yml'), 'utf8');
 
 execFileSync(process.execPath, ['--check', path.join(root, 'www/salary-live-tracker.js')], { stdio: 'pipe' });
+const adminModule = adminHtml.match(/<script\s+type="module">([\s\S]*?)<\/script>/i);
+assert.ok(adminModule, 'Admin Dashboard must contain its executable module script.');
+const adminCheckDir = fs.mkdtempSync(path.join(os.tmpdir(), 'salary-pro-admin-inline-'));
+try {
+  const adminCheckFile = path.join(adminCheckDir, 'admin-inline.mjs');
+  fs.writeFileSync(adminCheckFile, adminModule[1], 'utf8');
+  execFileSync(process.execPath, ['--check', adminCheckFile], { stdio: 'pipe' });
+} finally {
+  fs.rmSync(adminCheckDir, { recursive: true, force: true });
+}
+assert.ok(adminHtml.includes('<main id="appPanel" class="hidden">'), 'Admin controls must remain inside the hidden authenticated Admin app.');
+assert.ok(adminHtml.includes('if(user.uid!==ADMIN_UID)'), 'The Admin dashboard must sign out unauthorised accounts.');
+assert.ok(adminServiceWorker.includes('salary-pro-admin-shell-v2-salary-status-manager'), 'Admin PWA cache must be refreshed.');
+assert.ok(adminDeployWorkflow.includes("github.ref == 'refs/heads/feature/salary-live-tracker-build-1172'"), 'Admin PWA deployment must be manually available from the Salary Live branch.');
+
 assert.ok(html.includes('id="salaryLive"'), 'Salary Live page must exist.');
 assert.ok(html.includes("onclick=\"tab('salaryLive')\""), 'Salary Live page must be reachable from More.');
 assert.ok(html.includes('src="./salary-live-tracker.js"'), 'Salary Live module must be loaded.');
