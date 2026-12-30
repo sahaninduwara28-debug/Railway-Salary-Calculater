@@ -17,6 +17,7 @@ const rules = fs.readFileSync(path.join(root, 'firestore.rules'), 'utf8');
 const nativePatch = fs.readFileSync(path.join(root, 'scripts/patch-android-bank-notifications.py'), 'utf8');
 const adminServiceWorker = fs.readFileSync(path.join(root, 'admin/sw.js'), 'utf8');
 const adminDeployWorkflow = fs.readFileSync(path.join(root, '.github/workflows/deploy-admin-pwa.yml'), 'utf8');
+const salaryLiveDeployWorkflow = fs.readFileSync(path.join(root, '.github/workflows/deploy-salary-live-firebase.yml'), 'utf8');
 
 execFileSync(process.execPath, ['--check', path.join(root, 'www/salary-live-tracker.js')], { stdio: 'pipe' });
 const adminModule = adminHtml.match(/<script\s+type="module">([\s\S]*?)<\/script>/i);
@@ -33,6 +34,14 @@ assert.ok(adminHtml.includes('<main id="appPanel" class="hidden">'), 'Admin cont
 assert.ok(adminHtml.includes('if(user.uid!==ADMIN_UID)'), 'The Admin dashboard must sign out unauthorised accounts.');
 assert.ok(adminServiceWorker.includes('salary-pro-admin-shell-v2-salary-status-manager'), 'Admin PWA cache must be refreshed.');
 assert.ok(adminDeployWorkflow.includes("github.ref == 'refs/heads/feature/salary-live-tracker-build-1172'"), 'Admin PWA deployment must be manually available from the Salary Live branch.');
+assert.ok(salaryLiveDeployWorkflow.includes("workflow_dispatch:"), 'Salary Live Firebase deployment must require a manual dispatch.');
+assert.ok(salaryLiveDeployWorkflow.includes("github.ref == 'refs/heads/feature/salary-live-tracker-build-1172'"), 'Salary Live Firebase deployment must be restricted to the verified feature branch.');
+assert.ok(salaryLiveDeployWorkflow.includes("npm run test:firestore-emulator"), 'Firestore rules must pass emulator tests before deployment.');
+assert.ok(salaryLiveDeployWorkflow.includes("firebase deploy --only firestore:rules,hosting:admin"), 'Deployment must be limited to Firestore Rules and Admin Hosting.');
+assert.ok(!salaryLiveDeployWorkflow.includes("--only firestore,functions"), 'Deployment must not publish all Firebase resources.');
+assert.ok(salaryLiveDeployWorkflow.includes("FIREBASE_SERVICE_ACCOUNT"), 'Deployment must use the protected Firebase service account secret.');
+assert.ok(tracker.includes("The Salary Live Firestore rules must be deployed"), 'Permission-denied errors should identify the missing rules deployment.');
+
 
 assert.ok(html.includes('id="salaryLive"'), 'Salary Live page must exist.');
 assert.ok(html.includes("onclick=\"tab('salaryLive')\""), 'Salary Live page must be reachable from More.');
