@@ -17,6 +17,9 @@ assert.match(worker, /async function authenticateAdmin/);
 assert.match(worker, /if \(uid !== ADMIN_UID\) throw new Error\("forbidden"\)/);
 assert.match(worker, /hasVerifiedCloudConsent\(record, uid\)/);
 assert.match(worker, /async function listConsentUsers/);
+assert.match(worker, /const summaryState = state \? \{/);
+assert.match(worker, /entries: state\.entries \?\?/);
+assert.match(worker, /backupAvailable: !!record\.encryptedBackup \|\| !!record\.state/);
 assert.match(worker, /async function readUser\(/);
 assert.match(worker, /async function readUserSummary\(/);
 
