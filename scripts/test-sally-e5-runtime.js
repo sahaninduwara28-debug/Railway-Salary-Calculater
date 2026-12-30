@@ -37,6 +37,7 @@ async function testLateProgressCannotMaskPreparationError(){
   document:{documentElement:{lang:'en'},getElementById(id){return elements[id]||null;}},
   navigator:{storage:{estimate:async()=>({quota:1024*1024*1024,usage:0})}},
   sallyFormatE5Bytes:n=>String(n)+' B',
+  sallySetStatus(){},
   sallyGetE5Runtime:async()=>({prepare(callback){saved=callback;callback({status:'progress_total',progress:12.6});return Promise.reject(new Error('Unsupported device: "wasm".'));}}),
   setInterval:()=>1,clearInterval(){},Date,Math,Number,String,Promise
  };
