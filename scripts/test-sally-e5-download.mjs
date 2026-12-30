@@ -194,9 +194,36 @@ async function testMetadataRangeIsNotWrapped() {
   console.log('PASS metadata Range request preserves its byte range and bypasses Chromium HTTP cache.');
 }
 
+async function testRelativeUrlDiagnostics() {
+  const events = [];
+  const fetch = createResumableFetch({
+    fetchImpl: async () => new Response(payload, {
+      status: 200,
+      headers: { 'content-length': String(payload.length) }
+    }),
+    onEvent: e => events.push(e),
+    maxRetries: 1,
+    requestTimeoutMs: 1000,
+    idleTimeoutMs: 1000,
+    baseDelayMs: 1,
+    maxDelayMs: 2
+  });
+
+  const response = await fetch('/models/Xenova/multilingual-e5-small/onnx/model_quantized.onnx');
+  assert.deepEqual(await asArray(response), payload);
+  const reqEvent = events.find(e => e.status === 'network_request');
+  const resEvent = events.find(e => e.status === 'network_response');
+  assert.equal(reqEvent?.file, 'model_quantized.onnx',
+    'Relative model URLs must report their filename instead of "model asset".');
+  assert.equal(resEvent?.file, 'model_quantized.onnx');
+  assert.notEqual(resEvent?.finalHost, 'unknown');
+  console.log('PASS relative model URLs resolve filename and host cleanly in diagnostics.');
+}
+
 await testTransientHttpRetry();
 await testInterruptedStreamResumesAtExactByte();
 await testIdleStreamResumes();
 await testInvalidRangeIsRejected();
 await testMetadataRangeIsNotWrapped();
+await testRelativeUrlDiagnostics();
 console.log('PASS all Sally E5 resumable-download tests.');

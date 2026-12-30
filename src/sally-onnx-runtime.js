@@ -14,9 +14,10 @@ import * as ort from 'onnxruntime-web/wasm';
   };
   ort.env.wasm.numThreads = 1;
 
-  // Share this already configured WASM-only runtime with Transformers.js.
-  // This prevents a second ONNX Runtime build (and its JSEP/WebGPU loader) from being selected.
-  globalThis[Symbol.for('onnxruntime')] = ort;
+  // Do not register this instance on globalThis[Symbol.for('onnxruntime')]:
+  // Transformers.js 4.3.2 skips populating supportedDevices/defaultDevices when
+  // that symbol is pre-set, causing device='wasm' to throw "Unsupported device".
+  // The E5 bundle instead aliases onnxruntime-web/webgpu to onnxruntime-web/wasm.
 
   async function runSmokeTest() {
     let session = null;

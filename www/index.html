@@ -997,8 +997,7 @@ body.light #paysheet.paysheet-view> .card{
 }
 #syncCenter .sync-account-card>div.space-y-2{min-width:0}
 #syncCenter .sync-account-card .input{
-  min-width:0;width:100%;min-height:44px;border-radius:12px;
-}
+  min-width:0;width:100%;min-height:44px;border-radius:12px;}
 #syncCenter .sync-account-card textarea.input{min-height:110px;line-height:1.45}
 #syncCenter .sync-account-card .rounded-xl.border{
   border-color:var(--v36-edge);border-radius:15px;
@@ -1963,7 +1962,7 @@ body.light #profileGate .profile-gate-step{color:#2565bb}
     <p id="sallyOnnxRuntimeStatus" class="subtle text-xs mt-2" role="status" aria-live="polite">Not tested yet. The first web/PWA test needs to cache the local runtime files; Android APK files are bundled.</p>
    </div>
    <div class="card p-3" id="sallyE5SemanticCard">
-    <div class="flex items-center justify-between gap-2 flex-wrap mb-2"><b class="text-sm">Sally Sinhala / English Semantic Search · E5 Small</b><span class="pill">On-device · Bundled E5 model · SW shell-40</span></div>
+    <div class="flex items-center justify-between gap-2 flex-wrap mb-2"><b class="text-sm">Sally Sinhala / English Semantic Search · E5 Small</b><span class="pill">On-device · Bundled E5 model · SW shell-41</span></div>
     <p class="subtle text-xs mb-2">Android APK includes the pinned E5 model on-device, so no 140 MB first-run download is required. Browser/PWA installs download and cache it on first use. Sally creates embeddings and searches locally; search text is not uploaded.</p>
     <p class="subtle text-xs mb-3">Android APK එක තුළ model files ඇතුළත් බැවින් පළමු වරට 140 MB download කිරීම අවශ්‍ය නැත. Web/PWA version එකේ පළමු වරට පමණක් download වේ. Search එක device එක තුළ ක්‍රියා කරයි.</p>
     <button id="sallyE5PrepareBtn" class="btn w-full" type="button" onclick="sallyPrepareE5Model()">Prepare offline model · included in Android APK</button>
@@ -1997,8 +1996,7 @@ body.light #profileGate .profile-gate-step{color:#2565bb}
   <div class="paysheet-view-panel">
     <div class="paysheet-view-header">
       <div class="paysheet-view-heading">
-        <span class="paysheet-view-kicker">SALARY PRO · SAVED PAYSHEET</span>
-        <h2 id="paysheetViewTitle">Paysheet details</h2>
+        <span class="paysheet-view-kicker">SALARY PRO · SAVED PAYSHEET</span>        <h2 id="paysheetViewTitle">Paysheet details</h2>
         <p id="paysheetViewSubtitle" class="subtle text-xs">Monthly salary record</p>
       </div>
       <button class="paysheet-view-close" type="button" aria-label="Close paysheet details" onclick="document.getElementById('paysheetViewDialog').close()">×</button>
@@ -2997,8 +2995,7 @@ function acceptCloudConsent(){if(!user){alert('Please sign in first. Your consen
 function revokeCloudConsent(){if(!user){alert('Sign in first to manage consent for your account.');return}if(!confirm('Revoke Cloud Sync consent on this device? Future uploads and restores will be blocked. Previously uploaded cloud data will NOT be deleted automatically.'))return;const key=cloudConsentKey();if(key)localStorage.removeItem(key);localStorage.setItem('salaryProAutoSync','0');clearTimeout(cloudTimer);renderCloudConsent();renderSyncSettings();const status=document.getElementById('cloudStatus');if(status)status.textContent='Cloud consent revoked. Local-only mode is active. Previously uploaded cloud data remains in Firebase.'}
 function queueCloudSync(){
  const scheduledUid=user?.uid;
- if(!appReady||!isCloudConsentAccepted(scheduledUid)||localStorage.getItem('salaryProAutoSync')==='0'||!scheduledUid||!db)return;
- clearTimeout(cloudTimer);
+ if(!appReady||!isCloudConsentAccepted(scheduledUid)||localStorage.getItem('salaryProAutoSync')==='0'||!scheduledUid||!db)return; clearTimeout(cloudTimer);
  cloudTimer=setTimeout(async()=>{
   if(!appReady||!user||user.uid!==scheduledUid||!db||cloudSyncBusy)return;
   try{assertCloudSyncAllowed(scheduledUid,true);}catch{return;}
@@ -3997,8 +3994,7 @@ function toggleScreenCaptureProtection(enabled){
   if(actual!==!!enabled)throw new Error('Android did not confirm the requested protection setting.');
   localStorage.setItem(SCREEN_CAPTURE_PROTECTION_KEY,enabled?'1':'0');
   window.SalaryProDiagnostics?.record('info','settings.screen_capture_protection.updated',{enabled:!!enabled});
-  renderScreenCaptureProtectionSettings();
-  return true;
+  renderScreenCaptureProtectionSettings();  return true;
  }catch(error){
   if(toggle)toggle.checked=previous;
   alert('Could not update Screen Capture Protection: '+(error?.message||'Unknown error'));
@@ -4997,8 +4993,7 @@ async function showOtpSetup(method){
   if(method==='authenticator'){
    title.textContent='Authenticator App Setup';
    const session=await multiFactor(user).getSession();pendingTotpSecret=await TotpMultiFactorGenerator.generateSecret(session);
-   const uri=pendingTotpSecret.generateQrCodeUrl(user.email||user.uid,'Salary Pro Ultimate');
-   const canvas=document.createElement('canvas');canvas.width=220;canvas.height=220;qr.appendChild(canvas);
+   const uri=pendingTotpSecret.generateQrCodeUrl(user.email||user.uid,'Salary Pro Ultimate');   const canvas=document.createElement('canvas');canvas.width=220;canvas.height=220;qr.appendChild(canvas);
    if(!window.QRCode)await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc);});
    await window.QRCode.toCanvas(canvas,uri,{width:220,margin:2});
    body.innerHTML='<p>Scan this QR code with Google Authenticator, Microsoft Authenticator or Aegis. Enter the current 6-digit code below to finish enrollment.</p><p class="mt-2 text-xs">Manual setup key:</p><code class="block break-all rounded-xl p-3 mt-1" style="background:var(--panel2)"></code><p class="text-xs mt-2">Keep this key private. Anyone who has it can generate your codes.</p>';
@@ -5997,8 +5992,7 @@ async function scanPaysheet(){
    throw new Error('The selected paysheet image is not ready for OCR. Please choose it again.');
   }
   const worker=await getPaysheetOcrWorker();
-  setPaysheetOcrStatus('Recognizing image on this device…');
-  const preparedImageData=await preprocessPaysheetImageForOcr(imageData);
+  setPaysheetOcrStatus('Recognizing image on this device…');  const preparedImageData=await preprocessPaysheetImageForOcr(imageData);
   const result=await worker.recognize(preparedImageData);
   const text=result?.data?.text||'';
   document.getElementById('paysheetText').value=text;
@@ -6407,6 +6401,8 @@ async function sallyPrepareE5Model(){
  let lastFile='model manifest';
  let latestOverall=0;
  let completedFiles=0;
+ let bundledAssets=false;
+ let preparationSettled=false;
  const format=sallyFormatE5Bytes;
  const buttonOriginal=button?.textContent||'Download / prepare offline model';
  if(button){button.disabled=true;button.setAttribute('aria-busy','true');button.textContent=isSi?'Model එක සූදානම් කරමින්…':'Preparing offline model…';}
@@ -6428,6 +6424,7 @@ async function sallyPrepareE5Model(){
  try{
   const runtime=await sallyGetE5Runtime();
   watchdog=setInterval(()=>{
+   if(preparationSettled)return;
    const idle=Math.floor((Date.now()-lastActivity)/1000);
    if(idle>=35){
     const elapsed=Math.floor((Date.now()-startedAt)/1000);
@@ -6437,6 +6434,7 @@ async function sallyPrepareE5Model(){
    }
   },10000);
   const ready=await runtime.prepare(info=>{
+   if(preparationSettled)return;
    lastActivity=Date.now();
    const file=String(info?.file||info?.files?.[0]?.file||'model files');
    lastFile=file.split('/').pop()||file;
@@ -6543,12 +6541,14 @@ async function sallyPrepareE5Model(){
     show('Model files loaded; initializing the local WASM inference session…','Model ගොනු load වුණා; local WASM inference session එක ආරම්භ කරමින්…');
    }
   });
+  preparationSettled=true;
   setProgress(100,'100% · Model ready','100% · Model එක සූදානම්');
   const elapsed=((Date.now()-startedAt)/1000).toFixed(1);
   show('READY · Multilingual E5 Small is loaded on this device. Local WASM CPU search is ready. Model revision: '+ready.revision.slice(0,7)+' · '+elapsed+' s.','සූදානම් · Multilingual E5 Small device එකට load කළා. Local WASM CPU search සූදානම්. Model revision: '+ready.revision.slice(0,7)+' · '+elapsed+' s.');
   if(searchButton)searchButton.disabled=false;
   if(query)query.disabled=false;
  }catch(error){
+  preparationSettled=true;
   const name=String(error?.name||'Error');
   const detail=String(error?.message||'Model preparation failed.').slice(0,360);
   const quota=name==='QuotaExceededError'||/quota|storage full|disk full/i.test(detail);
@@ -6559,6 +6559,7 @@ async function sallyPrepareE5Model(){
   }
   if(progressText)progressText.textContent=isSi?'Download සම්පූර්ණ වී නැහැ.':'Download incomplete.';
  }finally{
+  preparationSettled=true;
   if(watchdog)clearInterval(watchdog);
   if(button){button.disabled=false;button.removeAttribute('aria-busy');button.textContent=buttonOriginal;}
  }
@@ -6997,8 +6998,7 @@ function sallyGeminiErrorCategory(error){
  const details=[error?.code,error?.message,error?.customData?.httpStatus,error?.customData?.status,error?.status].filter(Boolean).join(' ').slice(0,500);
  // Only explicit HTTP 429 / RESOURCE[-_]EXHAUSTED signals are rate limits.
  if(status===429||/RESOURCE[-_]EXHAUSTED|GEMINI_DEVELOPER_API_OVERLOADED/i.test(details))return 'rate_limited';
- if(/timed?\s*out|timeout|deadline exceeded/i.test(details))return 'timeout';
- if(code==='fetch-error'||code==='network-request-failed'||/network request failed|failed to fetch|networkerror|connection reset|offline|\b-3\b|NETWORK_ERROR/i.test(details))return 'network_error';
+ if(/timed?\s*out|timeout|deadline exceeded/i.test(details))return 'timeout'; if(code==='fetch-error'||code==='network-request-failed'||/network request failed|failed to fetch|networkerror|connection reset|offline|\b-3\b|NETWORK_ERROR/i.test(details))return 'network_error';
  if(status===502||status===503||status===504||/\b50[234]\b|UNAVAILABLE|service unavailable|overloaded/i.test(details))return 'service_unavailable';
  if(status===404||/\b404\b|NOT_FOUND|model.{0,30}(not found|unsupported)/i.test(details))return 'model_or_endpoint_not_found';
  if(status===403||/\b403\b|PERMISSION_DENIED|unauthenticated|app.?check|permission/i.test(details))return 'permission_or_app_check';

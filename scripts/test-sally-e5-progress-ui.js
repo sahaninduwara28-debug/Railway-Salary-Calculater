@@ -19,25 +19,38 @@ assert.ok(runtime.includes('env.useBrowserCache = true'));
 assert.ok(runtime.includes("env.localModelPath = '/models/'"));
 assert.ok(runtime.includes('env.allowRemoteModels = false'));
 assert.ok(runtime.includes('configureModelSource'));
+assert.ok(runtime.includes('env.useWasmCache = false'),
+  'Bundled Android assets must disable WASM caching to avoid Cache API / blob-factory overhead.');
+assert.ok(!runtime.includes("globalThis[Symbol.for('onnxruntime')]"),
+  'E5 runtime must not rely on global Symbol.for(\'onnxruntime\'), which breaks supportedDevices in Transformers.js 4.3.2.');
 assert.ok(runtime.includes("part === 'Xenova' && segments[index + 1] === 'multilingual-e5-small'"),
   'Local APK model URLs must resolve their full relative asset path for expected byte counts.');
 assert.ok(runtime.includes('asset_bundle_verified'));
+assert.ok(runtime.includes("if (!settled && typeof onProgress === 'function')"));
+assert.ok(runtime.includes('settled = true;'));
+assert.ok(html.includes('if(preparationSettled)return;'));
+assert.ok(html.includes('preparationSettled=true;'));
+assert.ok(pkg.scripts['build:sally-e5-runtime'].includes('--alias:onnxruntime-web/webgpu=onnxruntime-web/wasm'));
+const onnxRuntimeSource = fs.readFileSync(path.join(root, 'src', 'sally-onnx-runtime.js'), 'utf8');
+assert.ok(!runtime.includes("globalThis[Symbol.for('onnxruntime')] ="));
+assert.ok(!onnxRuntimeSource.includes("globalThis[Symbol.for('onnxruntime')] ="));
+
 assert.ok(runtime.includes("env.cacheKey = 'salary-pro-sally-e5-cache-v3-bundled-assets'"),
   'The Transformers.js model cache must be rotated to avoid reusing files corrupted by prior partial Range responses.');
 assert.ok(runtime.includes('env.useWasmCache = true'));
 assert.ok(runtime.includes('ModelRegistry.get_pipeline_files'));
 assert.ok(runtime.includes('ModelRegistry.get_file_metadata'));
-assert.ok(serviceWorker.includes("const CACHE_NAME = 'salary-pro-v3-6-shell-40-bundled-e5-model'"),
+assert.ok(serviceWorker.includes("const CACHE_NAME = 'salary-pro-v3-6-shell-41-e5-wasm-alias'"),
   'The Android WebView app-shell cache version must change so the new index.html is installed.');
 
-const E5_RUNTIME_CACHE_NAME = 'salary-pro-e5-runtime-v4.3.5-bundled-assets';
+const E5_RUNTIME_CACHE_NAME = 'salary-pro-e5-runtime-v4.3.6-wasm-alias';
 assert.ok(serviceWorker.includes("const E5_RUNTIME_CACHE_NAME = '" + E5_RUNTIME_CACHE_NAME + "'"),
   'The E5 runtime bundle cache must be versioned whenever its download-recovery code changes.');
 assert.ok(serviceWorker.includes("(key.startsWith('salary-pro-e5-runtime-') && key !== E5_RUNTIME_CACHE_NAME)"),
   'Activation must delete previous E5 runtime bundle caches.');
 assert.ok(serviceWorker.includes("'./index.html'"),
   'The updated index.html must be part of the new service-worker app shell.');
-assert.ok(html.includes('Bundled E5 model · SW shell-40'),
+assert.ok(html.includes('Bundled E5 model · SW shell-41'),
   'The visible E5 panel must identify the refreshed download recovery UI.');
 assert.ok(html.includes('id="sallyE5NetworkStatus"'));
 assert.ok(html.includes('Android APK includes the pinned E5 model on-device'));

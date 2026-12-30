@@ -8,6 +8,7 @@ import { createResumableFetch } from './sally-e5-download.mjs';
   const MODEL_REVISION = '761b726dd34fb83930e26aab4e9ac3899aa1fa78';
   const MODEL_DTYPE = 'q8';
   const EMBEDDING_SIZE = 384;
+  const REQUIRED_PIPELINE_FILES = ['config.json', 'tokenizer.json', 'tokenizer_config.json', 'onnx/model_quantized.onnx'];
   let extractorPromise = null;
   let extractorInstance = null;
   let activeProgressCallback = null;
@@ -17,13 +18,9 @@ import { createResumableFetch } from './sally-e5-download.mjs';
   let bundledManifestPromise = null;
   let bundledManifest = null;
 
-  // Use the WASM-only ONNX Runtime already loaded by Sally's verified runtime
-  // bridge. No WebGPU/JSEP provider is enabled on this experimental path.
-  const sharedOrt = globalThis[Symbol.for('onnxruntime')];
-  if (!sharedOrt || !sharedOrt.InferenceSession || !sharedOrt.env?.wasm) {
-    throw new Error('The shared local ONNX WASM runtime is not ready. Open the ONNX Runtime test once, then retry.');
-  }
-
+  // Transformers.js is bundled with esbuild aliasing onnxruntime-web/webgpu to
+  // onnxruntime-web/wasm so no WebGPU/JSEP loader is included and
+  // supportedDevices/defaultDevices include 'wasm'.
   env.allowRemoteModels = true; // Only the pinned public model files are fetched on explicit user action.
   env.allowLocalModels = true;
   env.localModelPath = '/models/';
@@ -33,10 +30,16 @@ import { createResumableFetch } from './sally-e5-download.mjs';
   // Invalidate any partial/corrupt model files cached by pre-fix Chromium downloads.
   env.cacheKey = 'salary-pro-sally-e5-cache-v3-bundled-assets';
 
+  function safeBaseUrl() {
+    if (typeof document !== 'undefined' && document.baseURI) return document.baseURI;
+    if (typeof globalThis.location !== 'undefined' && globalThis.location.href) return globalThis.location.href;
+    return 'https://localhost/';
+  }
+
   function assetPathFromUrl(input) {
     try {
       const raw = typeof input === 'string' || input instanceof URL ? String(input) : input.url;
-      const segments = new URL(raw, document.baseURI).pathname.split('/').filter(Boolean);
+      const segments = new URL(raw, safeBaseUrl()).pathname.split('/').filter(Boolean);
       const resolveAt = segments.lastIndexOf('resolve');
       const modelAt = segments.findIndex((part, index) => part === 'Xenova' && segments[index + 1] === 'multilingual-e5-small');
       const encodedPath = resolveAt >= 0
@@ -50,19 +53,103 @@ import { createResumableFetch } from './sally-e5-download.mjs';
     }
   }
 
-  env.fetch = createResumableFetch({
+  function isSameOriginBundledAsset(input) {
+    try {
+      const base = safeBaseUrl();
+      const raw = typeof input === 'string' || input instanceof URL ? String(input) : input.url;
+      const target = new URL(raw, base);
+      return target.origin === new URL(base).origin && target.pathname.startsWith(MODEL_ASSET_BASE);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function emitDiagnostic(event) {
+    if (typeof activeProgressCallback === 'function') {
+      try { activeProgressCallback(event); } catch (_) { /* Diagnostics must not interrupt downloads. */ }
+    }
+  }
+
+  function populateExpectedAssetSizes(files) {
+    expectedAssetSizes.clear();
+    for (const item of files) {
+      const key = item.file || item.path;
+      const size = Number(item.size) || 0;
+      if (key && size > 0) expectedAssetSizes.set(key, size);
+    }
+  }
+
+  const resumableFetch = createResumableFetch({
     getExpectedSize(input) {
       return expectedAssetSizes.get(assetPathFromUrl(input)) ?? null;
     },
-    onEvent(event) {
-      if (typeof activeProgressCallback === 'function') {
-        try { activeProgressCallback(event); } catch (_) { /* Diagnostics must not interrupt downloads. */ }
-      }
-    }
+    onEvent: emitDiagnostic
   });
+
+  async function fetchBundledAsset(input, init = {}) {
+    const method = String(init.method || (
+      typeof Request !== 'undefined' && input instanceof Request ? input.method : 'GET'
+    )).toUpperCase();
+    const assetPath = assetPathFromUrl(input);
+    const fileLabel = assetPath.split('/').pop() || 'model asset';
+    const expectedBytes = expectedAssetSizes.get(assetPath) ?? null;
+
+    emitDiagnostic({
+      status: 'network_request',
+      file: fileLabel,
+      attempt: 1,
+      maxAttempts: 1,
+      phase: 'bundled',
+      rangeStart: null,
+      expectedBytes
+    });
+
+    const response = await globalThis.fetch(input, {
+      ...init,
+      method,
+      cache: 'no-store'
+    });
+
+    emitDiagnostic({
+      status: 'network_response',
+      file: fileLabel,
+      attempt: 1,
+      httpStatus: response.status,
+      contentLength: response.headers.get('content-length') || (expectedBytes ? String(expectedBytes) : null),
+      contentEncoding: response.headers.get('content-encoding') || 'identity',
+      acceptRanges: response.headers.get('accept-ranges') || 'local-asset',
+      contentRange: response.headers.get('content-range'),
+      redirected: response.redirected === true,
+      finalHost: (() => { try { return new URL(response.url, safeBaseUrl()).host; } catch (_) { return 'localhost'; } })()
+    });
+
+    // Capacitor WebViewLocalServer omits Content-Length on regular local asset
+    // responses. Supplying the verified manifest size avoids repeated buffer
+    // reallocations without wrapping the body in an eager ReadableStream reader.
+    if (method === 'GET' && response.status === 200 && expectedBytes && !response.headers.get('content-length')) {
+      const headers = new Headers(response.headers);
+      headers.set('content-length', String(expectedBytes));
+      return new Response(response.body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers
+      });
+    }
+    return response;
+  }
+
+  env.fetch = function sallyE5Fetch(input, init = {}) {
+    const method = String(init.method || (
+      typeof Request !== 'undefined' && input instanceof Request ? input.method : 'GET'
+    )).toUpperCase();
+    if (bundledManifest && method === 'GET' && isSameOriginBundledAsset(input)) {
+      return fetchBundledAsset(input, init);
+    }
+    return resumableFetch(input, init);
+  };
   env.backends.onnx.wasm.wasmPaths = {
-    mjs: new URL('./onnx/ort-wasm-simd-threaded.mjs', document.baseURI).href,
-    wasm: new URL('./onnx/ort-wasm-simd-threaded.wasm', document.baseURI).href
+    mjs: new URL('./onnx/ort-wasm-simd-threaded.mjs', safeBaseUrl()).href,
+    wasm: new URL('./onnx/ort-wasm-simd-threaded.wasm', safeBaseUrl()).href
   };
   env.backends.onnx.wasm.numThreads = 1;
 
@@ -97,13 +184,16 @@ import { createResumableFetch } from './sally-e5-download.mjs';
           throw new Error('The bundled Sally E5 asset manifest is invalid or belongs to another model revision.');
         }
         const assets = new Map(manifest.files.map(item => [item.path, item]));
-        const required = ['config.json', 'tokenizer.json', 'tokenizer_config.json', 'onnx/model_quantized.onnx'];
-        const missing = required.filter(file => !assets.has(file) || !(Number(assets.get(file).size) > 0));
+        const missing = REQUIRED_PIPELINE_FILES.filter(file => !assets.has(file) || !(Number(assets.get(file).size) > 0));
         if (missing.length) throw new Error('The Sally E5 APK bundle is incomplete. Missing: ' + missing.join(', '));
         env.localModelPath = '/models/';
         env.allowLocalModels = true;
         env.allowRemoteModels = false;
         env.useBrowserCache = false;
+        // Bundled WASM assets are already served from the APK; skip Cache API
+        // lookups and blob-factory rewriting on Android WebView.
+        env.useWasmCache = false;
+        populateExpectedAssetSizes(manifest.files);
         bundledManifest = manifest;
         return manifest;
       })().catch(error => {
@@ -128,13 +218,15 @@ import { createResumableFetch } from './sally-e5-download.mjs';
 
   async function inspectModelAssets(onProgress, localBundle = null) {
     const options = { revision: MODEL_REVISION, dtype: MODEL_DTYPE, device: 'wasm' };
-    const files = await ModelRegistry.get_pipeline_files('feature-extraction', MODEL_ID, options);
     let metadata;
     if (localBundle) {
+      // Read directly from the verified APK bundle manifest instead of calling
+      // ModelRegistry.get_pipeline_files(), which opens full local GET streams
+      // in Transformers.js 4.3.2 without cancelling their response bodies.
       const bundledFiles = new Map(localBundle.files.map(item => [item.path, item]));
-      const missing = files.filter(file => !bundledFiles.has(file));
+      const missing = REQUIRED_PIPELINE_FILES.filter(file => !bundledFiles.has(file));
       if (missing.length) throw new Error('The bundled E5 APK is missing required pipeline files: ' + missing.join(', '));
-      metadata = files.map(file => ({
+      metadata = REQUIRED_PIPELINE_FILES.map(file => ({
         file,
         exists: true,
         size: Number(bundledFiles.get(file).size) || 0,
@@ -142,6 +234,7 @@ import { createResumableFetch } from './sally-e5-download.mjs';
         bundled: true
       }));
     } else {
+      const files = await ModelRegistry.get_pipeline_files('feature-extraction', MODEL_ID, options);
       metadata = await Promise.all(files.map(async file => {
         try {
           const item = await ModelRegistry.get_file_metadata(MODEL_ID, file, options);
@@ -150,9 +243,8 @@ import { createResumableFetch } from './sally-e5-download.mjs';
           return { file, exists: false, size: 0, fromCache: false, metadataError: String(error?.message || error) };
         }
       }));
+      populateExpectedAssetSizes(metadata);
     }
-    expectedAssetSizes.clear();
-    for (const item of metadata) if (item.size > 0) expectedAssetSizes.set(item.file, item.size);
     const totalBytes = metadata.reduce((sum, item) => sum + item.size, 0);
     const manifest = {
       files: metadata,
@@ -172,6 +264,7 @@ import { createResumableFetch } from './sally-e5-download.mjs';
     if (extractorPromise) return extractorPromise;
 
     extractorPromise = (async () => {
+      let settled = false;
       activeProgressCallback = typeof onProgress === 'function' ? onProgress : null;
       try {
         const localBundle = await configureModelSource(onProgress);
@@ -194,7 +287,7 @@ import { createResumableFetch } from './sally-e5-download.mjs';
           device: 'wasm',
           dtype: MODEL_DTYPE,
           progress_callback: detail => {
-            if (typeof onProgress === 'function') {
+            if (!settled && typeof onProgress === 'function') {
               try { onProgress(detail || {}); } catch (_) { /* UI callbacks must not interrupt model loading. */ }
             }
           }
@@ -206,9 +299,8 @@ import { createResumableFetch } from './sally-e5-download.mjs';
         // Bundled Android assets are read directly from the APK; do not duplicate 140 MB in Cache API.
         // Web/PWA first-use downloads still require complete persistent-cache verification.
         if (localBundle) {
-          const required = ['config.json', 'tokenizer.json', 'tokenizer_config.json', 'onnx/model_quantized.onnx'];
           const bundleFiles = new Set(localBundle.files.map(item => item.path));
-          const missing = required.filter(file => !bundleFiles.has(file));
+          const missing = REQUIRED_PIPELINE_FILES.filter(file => !bundleFiles.has(file));
           if (missing.length) throw new Error('The packaged E5 model is incomplete: ' + missing.join(', '));
           if (typeof onProgress === 'function') {
             try {
@@ -247,6 +339,7 @@ import { createResumableFetch } from './sally-e5-download.mjs';
         extractorInstance = extractor;
         return extractorInstance;
       } finally {
+        settled = true;
         activeProgressCallback = null;
       }
     })().catch(error => {

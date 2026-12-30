@@ -17,9 +17,16 @@ function responseLength(response, fallback) {
   return Number.isFinite(header) && header >= 0 ? header : null;
 }
 
+function safeBaseUrl() {
+  if (typeof document !== 'undefined' && document.baseURI) return document.baseURI;
+  if (typeof globalThis.location !== 'undefined' && globalThis.location.href) return globalThis.location.href;
+  return 'https://localhost/';
+}
+
 function resourceName(input) {
   try {
-    const url = new URL(typeof input === 'string' || input instanceof URL ? String(input) : input.url);
+    const raw = typeof input === 'string' || input instanceof URL ? String(input) : input.url;
+    const url = new URL(raw, safeBaseUrl());
     const name = url.pathname.split('/').filter(Boolean).pop() || url.hostname;
     return decodeURIComponent(name).slice(0, 100);
   } catch (_) {
@@ -147,7 +154,7 @@ export function createResumableFetch({
             acceptRanges: response.headers.get('accept-ranges') || 'not advertised',
             contentRange: response.headers.get('content-range'),
             redirected: response.redirected === true,
-            finalHost: (() => { try { return new URL(response.url).host; } catch (_) { return 'unknown'; } })()
+            finalHost: (() => { try { return new URL(response.url, safeBaseUrl()).host; } catch (_) { return 'unknown'; } })()
           });
 
           if (RETRYABLE_HTTP.has(response.status) && attempt < maxRetries) {
