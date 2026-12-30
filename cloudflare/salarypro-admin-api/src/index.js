@@ -125,10 +125,11 @@ async function authenticateAdmin(request, env) {
   return uid;
 }
 __name(authenticateAdmin, "authenticateAdmin");
-async function serviceAccessToken(env, scopes = FIRESTORE_SCOPE) {
+async function serviceAccessToken(env, scopes = FIRESTORE_SCOPE, secretName = "FIREBASE_SERVICE_ACCOUNT_JSON") {
   let sa;
   try {
-    sa = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON || "");
+    if (!env[secretName]) throw new Error("service_account_secret_missing");
+    sa = JSON.parse(env[secretName]);
   } catch {
     throw new Error("service_account_json_invalid");
   }
@@ -415,7 +416,7 @@ async function putSalaryAdminStatus(env, token, monthKey, status, note, adminUid
 async function sendSalaryStatusFcm(env, monthKey, status) {
   try {
     const scopes = FIRESTORE_SCOPE + " " + FIREBASE_MESSAGING_SCOPE;
-    const token = await serviceAccessToken(env, scopes);
+    const token = await serviceAccessToken(env, scopes, "FIREBASE_FCM_SERVICE_ACCOUNT_JSON");
     const monthLabel = new Intl.DateTimeFormat("en", { month: "long", year: "numeric", timeZone: "UTC" })
       .format(new Date(monthKey + "-01T00:00:00Z"));
     const response = await fetch(
