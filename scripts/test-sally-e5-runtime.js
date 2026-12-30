@@ -47,7 +47,7 @@ async function testLateProgressCannotMaskPreparationError(){
  const status=elements.sallyE5Status.textContent;
  const progress=elements.sallyE5ProgressText.textContent;
  assert.match(status,/NOT READY.*Unsupported device/i);
- assert.equal(progress,'Download incomplete.');
+ assert.equal(progress,'Setup incomplete.');
  saved({status:'progress_total',progress:12.6});
  saved({status:'done',file:'tokenizer.json'});
  assert.equal(elements.sallyE5Status.textContent,status);
