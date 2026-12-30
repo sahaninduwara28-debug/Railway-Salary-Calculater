@@ -11,7 +11,8 @@ This directory contains the maintained source for the existing deployed Worker:
 The live Worker already has these secret bindings. Their values must stay in Cloudflare and must never be committed to Git:
 
 - `FIREBASE_API_KEY`
-- `FIREBASE_SERVICE_ACCOUNT_JSON`
+- `FIREBASE_SERVICE_ACCOUNT_JSON` — existing Admin/Firestore service account; keep unchanged.
+- `FIREBASE_FCM_SERVICE_ACCOUNT_JSON` — dedicated FCM sender service account JSON; add this separately in Cloudflare as an encrypted Secret.
 - `VAULT_RECOVERY_PRIVATE_KEY`
 
 The deployment config keeps existing secrets and plain variables. Do not replace or print secret values.
