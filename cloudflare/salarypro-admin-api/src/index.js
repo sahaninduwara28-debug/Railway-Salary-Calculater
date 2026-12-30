@@ -265,7 +265,15 @@ async function listConsentUsers(env, token, cursor) {
     const uid = doc.name.split("/").pop();
     const record = decodeFields(doc.fields);
     if (!hasVerifiedCloudConsent(record, uid)) continue;
-    const profile = record.state?.mapValue ? decodeValue(record.state).profile || {} : record.state?.profile || {};
+    const state = record.state && typeof record.state === "object" ? record.state : null;
+    const profile = state?.profile && typeof state.profile === "object" ? state.profile : {};
+    const summaryState = state ? {
+      profile: profile,
+      settings: state.settings || {},
+      entries: state.entries ?? state.records ?? state.attendanceEntries ?? state.attendance?.entries ?? state.calendar?.entries ?? [],
+      history: state.history ?? state.salaryHistory ?? state.salarySnapshots ?? [],
+      paysheets: state.paysheets ?? state.payslips ?? state.salarySlips ?? []
+    } : null;
     users.push({
       __uid: uid,
       email: profile.email || record.email || null,
@@ -274,7 +282,8 @@ async function listConsentUsers(env, token, cursor) {
       updatedAt: record.updatedAt || record.lastUpdated || record.lastSync || record.syncedAt || null,
       privacyConsent: record.privacyConsent,
       encryptedBackup: !!record.encryptedBackup,
-      backupAvailable: !!record.encryptedBackup || !!record.state
+      backupAvailable: !!record.encryptedBackup || !!record.state,
+      state: summaryState
     });
   }
   const nextCursor = docs.length === 100 ? docs[docs.length - 1].name.split("/").pop() : null;
