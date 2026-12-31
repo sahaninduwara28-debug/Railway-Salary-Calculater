@@ -29,7 +29,7 @@ assert.match(elements.status.textContent,/detected offline/i);elements.nic.value
 
 const photoStart=html.indexOf('function sanitizeProfilePhoto('),photoEnd=html.indexOf('\nfunction normalizeState(',photoStart);
 assert.ok(photoStart>=0&&photoEnd>photoStart,'Photo persistence helpers not found');
-const photoSandbox={document:{createElement(){return {width:0,height:0,getContext(){return {drawImage(){}}},toDataURL(){return 'data:image/jpeg;base64,'+'A'.repeat(1000)}}}}};
+const photoSandbox={URL,document:{createElement(){return {width:0,height:0,getContext(){return {drawImage(){}}},toDataURL(){return 'data:image/jpeg;base64,'+'A'.repeat(1000)}}}}};
 const photoApi=vm.runInNewContext(html.slice(photoStart,photoEnd)+'\n({sanitizeProfilePhoto,compressProfilePhotoImage,googleProfilePhotoUrl})',photoSandbox);
 const legacyLargePhoto='data:image/jpeg;base64,'+'A'.repeat(250000);
 assert.equal(photoApi.sanitizeProfilePhoto(legacyLargePhoto),legacyLargePhoto,'Photos larger than the previous 200k cap must survive a fresh app load');
