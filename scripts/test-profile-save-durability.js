@@ -77,7 +77,7 @@ function bodyOf(source, start, end) {
   const sanitizePhoto = vm.runInNewContext(sanitizer + '\nsanitizeProfilePhoto;', { URL });
   const trustedGooglePhoto = 'https://lh3.googleusercontent.com/a/example-profile=s96-c';
   assert.equal(sanitizePhoto(trustedGooglePhoto), trustedGooglePhoto, 'Google-hosted HTTPS profile photos must survive cloud backup normalization.');
-  assert.match(sanitizePhoto('data:image/jpeg;base64,local-photo'), /^data:image\\//, 'Manually saved image photos must remain supported.');
+  assert.ok(/^data:image\\//.test(sanitizePhoto('data:image/jpeg;base64,local-photo')), 'Manually saved image photos must remain supported.');
   assert.equal(sanitizePhoto('https://example.test/photo.jpg'), '', 'Untrusted external photo hosts must be rejected.');
   assert.equal(sanitizePhoto('http://lh3.googleusercontent.com/a/example'), '', 'Google profile photos must use HTTPS.');
   assert.equal(sanitizePhoto('https://lh3.googleusercontent.com.evil.test/a/example'), '', 'Lookalike Google domains must be rejected.');

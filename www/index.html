@@ -2936,10 +2936,10 @@ function validDateString(v){if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(
 function validMonthString(v){return typeof v==='string'&&/^\d{4}-(0[1-9]|1[0-2])$/.test(v)}
 function sanitizeProfilePhoto(value){
  if(typeof value!=='string'||value.length>600000)return '';
- if(/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+\\/=]+$/.test(value))return value;
+ if(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(value))return value;
  try{
   const url=new URL(value);
-  const trustedGoogleImage=/^lh[0-9]+\\.googleusercontent\\.com$/i.test(url.hostname);
+  const trustedGoogleImage=/^lh[0-9]+\.googleusercontent\.com$/i.test(url.hostname);
   if(url.protocol==='https:'&&trustedGoogleImage&&!url.username&&!url.password&&!url.port&&url.pathname.length>1)return value;
  }catch(_){}
  return '';
@@ -3458,7 +3458,7 @@ function beginProfileStartupAuthWait(){
  return true;
 }
 function enforceProfile(){const g=document.getElementById('profileGate');if(!g)return;if(profileStartupAuthWait){g.classList.add('hidden');return}if(profileComplete()){g.classList.add('hidden');return}if(premiumOnboardingActive&&premiumOnboardingStep!==6){g.classList.add('hidden');return}if(g.classList.contains('hidden'))fillGate();g.classList.remove('hidden')}
-function fillGate(){const p=state.profile||{};window.SalaryProRailwayProfile?.hydrateFromCurrentState?.('g');const v=(id,x)=>document.getElementById(id).value=x;v('g_name',p.name||(user&&user.displayName)||'');v('g_nic',p.nic||'');v('g_dob',p.dob||'');v('g_gender',p.gender||'');v('g_phone',p.phone||'');v('g_emp',p.employeeId||'');v('g_email',(user&&user.email)||p.email||'');document.getElementById('gErr').textContent='';pendingPhoto=null;const photoStatus=document.getElementById('gPhotoStatus');if(photoStatus){const photoReady=!!(p.photo||(user&&user.photoURL));photoStatus.textContent=photoReady?'Photo ready / ඡායාරූපය සූදානම්':'Required · Add a profile photo to continue.';photoStatus.className=photoReady?'photo-ready':'';}bindProfileNICAutofill('g_nic','g_dob','g_gender','gNicStatus');applyProfileNICAutofill('g_nic','g_dob','g_gender','gNicStatus',false);avatarInto(document.getElementById('gAvatar'),p)}
+function fillGate(){const p=state.profile||{};window.SalaryProRailwayProfile?.hydrateFromCurrentState?.('g');const v=(id,x)=>document.getElementById(id).value=x;v('g_name',p.name||(user&&user.displayName)||'');v('g_nic',p.nic||'');v('g_dob',p.dob||'');v('g_gender',p.gender||'');v('g_phone',p.phone||'');v('g_emp',p.employeeId||'');v('g_email',(user&&user.email)||p.email||'');document.getElementById('gErr').textContent='';pendingPhoto=null;const photoStatus=document.getElementById('gPhotoStatus');if(photoStatus){const photoReady=!!(p.photo||googleProfilePhotoUrl(user));photoStatus.textContent=photoReady?'Photo ready / ඡායාරූපය සූදානම්':'Required · Add a profile photo to continue.';photoStatus.className=photoReady?'photo-ready':'';}bindProfileNICAutofill('g_nic','g_dob','g_gender','gNicStatus');applyProfileNICAutofill('g_nic','g_dob','g_gender','gNicStatus',false);avatarInto(document.getElementById('gAvatar'),p)}
 async function saveGate(){
  if(profileSaveBusy)return;
  const errorEl=document.getElementById('gErr');
