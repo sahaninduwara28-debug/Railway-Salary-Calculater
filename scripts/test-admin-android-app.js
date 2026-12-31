@@ -56,7 +56,7 @@ for (const id of ['salaryLiveAdminManager', 'testSalaryAdminFcm', 'userList', 'r
   assert.ok(admin.includes('id="' + id + '"'), 'Existing Admin feature was lost: ' + id);
 }
 
-assert.ok(worker.includes('const allowed = (env.ADMIN_ALLOWED_ORIGINS || "").split(",")'));
+assert.ok(worker.includes('const allowed = new Set(') && worker.includes('(env.ADMIN_ALLOWED_ORIGINS || "").split(",")'), 'Cloudflare CORS must use an explicit allow-list including the native Admin origin.');
 assert.ok(worker.includes('/admin/fcm-diagnostics'));
 assert.ok(worker.includes('FIREBASE_FCM_SERVICE_ACCOUNT_JSON'));
 
