@@ -126,9 +126,11 @@ async function authenticateAdmin(request, env) {
 }
 __name(authenticateAdmin, "authenticateAdmin");
 async function serviceAccessToken(env, scopes = FIRESTORE_SCOPE, secretName = "FIREBASE_SERVICE_ACCOUNT_JSON") {
+  if (typeof env[secretName] !== "string" || !env[secretName].trim()) {
+    throw new Error("service_account_secret_missing");
+  }
   let sa;
   try {
-    if (!env[secretName]) throw new Error("service_account_secret_missing");
     sa = JSON.parse(env[secretName]);
   } catch {
     throw new Error("service_account_json_invalid");
@@ -463,6 +465,7 @@ async function sendSalaryStatusFcm(env, monthKey, status, validateOnly = false) 
     return {
       sent: false,
       errorCode: oauth ? "service_account_oauth_http_" + oauth[1] :
+        message === "service_account_secret_missing" ? "fcm_service_account_secret_missing" :
         ["service_account_json_invalid", "service_account_config_invalid", "service_account_private_key_invalid"].includes(message)
           ? message : "fcm_send_unavailable"
     };
