@@ -28,3 +28,6 @@ jobs:
 
       - name: Run Admin Worker integration and privacy contract tests
         run: node scripts/test-cloudflare-admin-api.js
+
+      - name: Test Admin FCM validate-only behavior without sending a notification
+        run: npm run test:cloudflare-fcm-validate-only
