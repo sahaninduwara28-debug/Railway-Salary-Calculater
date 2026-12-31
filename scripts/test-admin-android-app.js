@@ -82,7 +82,7 @@ assert.match(admin, /body\.native-admin-shell \.wrap/);
 assert.match(admin, /padding-bottom:calc\(158px/);
 assert.match(admin, /Duplicate Employee ID · verify/);
 assert.match(admin, /release-notes-preview/);
-assert.match(admin, /raw\.replace\(\/\\\\r\\\\n\?/);
+assert.ok(admin.includes(String.raw`.replace(/\r\n?/g,"\n")`), "Release note line breaks must be normalized.");
 assert.match(admin, /body\.light \.notice\{color:#34465b/);
 assert.match(admin, /body\.light \.primary[^\\n]*color:#fff!important/);
 assert.match(admin, /\.kv \.sub\{font-size:12px/);
