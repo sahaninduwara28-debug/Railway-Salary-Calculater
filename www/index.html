@@ -7426,27 +7426,68 @@ function sallyFindSavedKnowledge(query){
  if(!terms.length)return [];
  return sallyKnowledgeRead().map(item=>({item,score:terms.reduce((n,t)=>n+((item.title+' '+item.extract).toLowerCase().includes(t)?1:0),0)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,3).map(x=>x.item)
 }
-function sallyOfflineKnowledgeDocuments(){
- return sallyKnowledgeRead().slice(0,32).map((item,index)=>({
-  id:'saved-'+index,
-  title:String(item.title||'Saved source note'),
-  text:(String(item.title||'')+'\n'+String(item.extract||'').slice(0,1400)).trim(),
-  language:String(item.language||'unknown')
- }));
+function sallyOfflineKnowledgeTokens(value){
+ return String(value||'').normalize('NFKC').toLowerCase()
+  .split(/[^\p{L}\p{N}]+/u).filter(token=>token.length>1);
 }
+function sallyOfflineKnowledgeDocuments(query){
+ const notes=sallyKnowledgeRead().slice(0,32);
+ const terms=sallyOfflineKnowledgeTokens(query);
+ const ranked=notes.map((item,index)=>{
+  const title=String(item.title||'');
+  const extract=String(item.extract||'').replace(/https?:\/\/\S+/gi,' ').replace(/\s+/g,' ').trim();
+  const titleTokens=new Set(sallyOfflineKnowledgeTokens(title));
+  const bodyTokens=new Set(sallyOfflineKnowledgeTokens(extract.slice(0,2200)));
+  let score=0;
+  for(const term of terms){
+   if(titleTokens.has(term))score+=3;
+   else if(bodyTokens.has(term))score+=1;
+  }
+  return {index,item,score,document:{
+   id:'saved-'+index,
+   title,
+   text:(title+'\n'+extract.slice(0,SALLY_E5_MAX_DOCUMENT_CHARS)).trim(),
+   language:String(item.language||'unknown')
+  }};
+ });
+ ranked.sort((a,b)=>b.score-a.score||a.index-b.index);
+ return ranked.slice(0,SALLY_E5_MAX_SAVED_DOCUMENTS).map(item=>item.document);
+}
+function sallyYieldToUi(){
+ return new Promise(resolve=>{
+  if(typeof requestAnimationFrame==='function')requestAnimationFrame(()=>resolve());
+  else setTimeout(resolve,0);
+ });
+}
+const SALLY_E5_MIN_SIMILARITY=0.42;
+const SALLY_E5_MIN_MARGIN=0.025;
 async function sallyFindRelevantOfflineKnowledge(query){
  const notes=sallyKnowledgeRead().slice(0,32);
  if(!notes.length)return [];
- if(notes.length===1)return sallyFindSavedKnowledge(query).map(item=>({item,similarity:null}));
- const documents=sallyOfflineKnowledgeDocuments();
+ if(notes.length===1)return sallyFindSavedKnowledge(query).slice(0,2).map(item=>({item,similarity:null}));
+ const documents=sallyOfflineKnowledgeDocuments(query);
+ if(documents.length<2)return [];
  const runtime=await sallyGetE5Runtime();
  const ready=await sallyPrepareE5Model({automatic:true});
  if(!ready)throw new Error('Offline semantic search is not ready.');
+ await sallyYieldToUi();
  const ranked=await runtime.search(query,documents);
- const byId=new Map(documents.map((doc,index)=>[doc.id,notes[index]]));
- return (ranked.results||[]).slice(0,3)
+ const byId=new Map(notes.map((item,index)=>['saved-'+index,item]));
+ const results=(ranked.results||[]).slice(0,3)
   .map(result=>({item:byId.get(result.id),similarity:Number(result.similarity)}))
-  .filter(result=>result.item&&Number.isFinite(result.similarity)&&result.similarity>=0.25);
+  .filter(result=>result.item&&Number.isFinite(result.similarity))
+  .sort((a,b)=>b.similarity-a.similarity);
+ const top=results[0]?.similarity??0,second=results[1]?.similarity??0,margin=top-second;
+ const confident=top>=SALLY_E5_MIN_SIMILARITY&&(results.length<2||margin>=SALLY_E5_MIN_MARGIN);
+ window.SalaryProDiagnostics?.record('info','sally.offline.search.ranked',{
+  candidateCount:documents.length,topScore:Number(top.toFixed(3)),
+  secondScore:Number(second.toFixed(3)),margin:Number(margin.toFixed(3)),
+  minScore:SALLY_E5_MIN_SIMILARITY,minMargin:SALLY_E5_MIN_MARGIN,confident
+ });
+ if(!confident)return [];
+ return results.filter((result,index)=>index===0||
+  (index===1&&result.similarity>=Math.max(0.39,top-0.08))
+ ).slice(0,2);
 }
 function sallyRenderOfflineKnowledgeMatches(host,matches,languageQuery){
  if(!host)return;
@@ -7481,10 +7522,27 @@ function sallyRenderOfflineKnowledgeMatches(host,matches,languageQuery){
   :'These are retrieved source excerpts, not a generated legal or payroll decision. Check the original document and later amendments.';
  host.appendChild(note);
 }
-async function sallyAnswerOfflineFallback(query,options={}){
- const isSi=sallyIsSinhala(query);
+const OFFLINE_SALLY_SEARCH_TIMEOUT_MS=30000;
+async function sallyFindRelevantOfflineKnowledgeWithTimeout(query){
+ let timeoutId=null;
  try{
-  const matches=await sallyFindRelevantOfflineKnowledge(query);
+  return await Promise.race([
+   sallyFindRelevantOfflineKnowledge(query),
+   new Promise((_,reject)=>{
+    timeoutId=setTimeout(()=>{
+     const error=new Error('Offline knowledge search timed out. Your local records are still available.');
+     error.name='OfflineSearchTimeoutError';
+     reject(error);
+    },OFFLINE_SALLY_SEARCH_TIMEOUT_MS);
+   })
+  ]);
+ }finally{if(timeoutId!==null)clearTimeout(timeoutId);}
+}
+async function sallyAnswerOfflineFallback(query,options={}){
+ const isSi=sallyIsSinhala(query),searchStarted=Date.now();
+ sallySetStatus(isSi?'මෙම උපාංගයේ සුරැකි අදාළ Railway සටහන් සොයමින්…':'Searching relevant Railway notes saved on this device…');
+ try{
+  const matches=await sallyFindRelevantOfflineKnowledgeWithTimeout(query);
   if(matches.length){
    const node=sallyAddMessage('assistant',isSi?'සුරැකි මූලාශ්‍රවලින් සොයාගත් දේ':'What I found in your saved sources');
    const host=document.createElement('div');host.className='mt-2';node?.appendChild(host);
@@ -7492,12 +7550,21 @@ async function sallyAnswerOfflineFallback(query,options={}){
    sallySetStatus(isSi?'Offline Sally · සුරැකි මූලාශ්‍ර භාවිත කළා.':'Offline Sally · searched saved source notes.');
    return true;
   }
- }catch(error){console.warn('Sally offline knowledge search unavailable:',error?.message||error);}
+ }catch(error){
+  const timedOut=error?.name==='OfflineSearchTimeoutError';
+  window.SalaryProDiagnostics?.record(timedOut?'warn':'error','sally.offline.search.failed',{
+   category:timedOut?'timeout':'local_search_error',
+   durationMs:Date.now()-searchStarted,
+   timeoutMs:OFFLINE_SALLY_SEARCH_TIMEOUT_MS,
+   online:navigator.onLine!==false
+  });
+  console.warn('Sally offline knowledge search unavailable:',error?.message||error);
+ }
  const cloudLine=options.cloudUnavailable
   ?(isSi?'Gemini අන්තර්ජාල සේවාව මේ මොහොතේ ලබාගත නොහැකියි. ':'Gemini is currently unavailable. ')
   :'';
- const si=cloudLine+'මෙම උපාංගයේ සුරැකි මූලාශ්‍රවලින් මේ ප්‍රශ්නයට ගැලපෙන සටහනක් හමු වුණේ නැහැ. මට ඔබේ සුරැකි වැටුප්, OT, නිවාඩු සහ පැමිණීම් දත්ත විශ්ලේෂණය කළ හැකියි. නිල නීති සොයන්න internet ඇති විට Railway Rules භාවිත කර සටහන් සුරකින්න.';
- const en=cloudLine+'I could not find a matching note in the sources saved on this device. I can still analyse your saved salary, OT, leave and attendance records. To use official rules offline, save the relevant sources while you are connected to the internet.';
+ const si=cloudLine+'දැනට සුරැකි මූලාශ්‍රයකින් ගැලපෙන සටහනක් ලබාගත නොහැකි වුණා. ඔබේ වැටුප්, පැමිණීම්, OT සහ නිවාඩු පහසුකම් අන්තර්ජාලය නැතිවත් භාවිත කළ හැකියි. සුරැකි දැනුම සෙවීම තව මොහොතකින් නැවත උත්සාහ කරන්න.';
+ const en=cloudLine+'I could not retrieve a matching saved source note right now. Your Salary, Attendance, OT and Leave features remain available offline. You can try the saved-knowledge search again in a moment.';
  sallyReply(query,si,en);
  sallySetStatus(isSi?'Offline Sally · සුරැකි මූලාශ්‍ර ගැලපුණේ නැහැ.':'Offline Sally · no matching saved source note.');
  return false;
