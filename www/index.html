@@ -7508,7 +7508,8 @@ function sallyRenderOfflineKnowledgeMatches(host,matches,languageQuery){
   const type=document.createElement('p');type.className='sally-meta mt-1';
   type.textContent=(item.sourceType==='railway-official'?'Official source extract':'Saved research note')+' · '+(item.language||'unknown')+' · saved locally';
   const excerpt=document.createElement('p');excerpt.className='text-xs mt-2';
-  excerpt.textContent=String(item.extract||'').slice(0,850);
+  const preview=String(item.extract||'').replace(/https?:\\/\\/\\S+/gi,' ').replace(/\\s+/g,' ').trim();
+  excerpt.textContent=preview.slice(0,480)+(preview.length>480?'…':'');
   card.append(title,type,excerpt);
   if(/^https?:\/\//i.test(String(item.url||''))){
    const link=document.createElement('a');link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';
