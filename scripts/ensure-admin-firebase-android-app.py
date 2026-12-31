@@ -162,7 +162,7 @@ def main():
                 return
 
             config_path.write_text(
-                json.dumps(firebase_config, ensure_ascii=False, indent=2) + "\\n",
+                json.dumps(firebase_config, ensure_ascii=False, indent=2) + "\n",
                 encoding="utf-8",
             )
             print("Downloaded the Firebase configuration for the dedicated Admin Android app.")
