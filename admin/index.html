@@ -94,6 +94,35 @@ pre{background:#071321;border:1px solid var(--line);border-radius:14px;padding:1
  .topright{max-width:52%}.topright .badge{max-width:100%;font-size:10px}
  .barrow{grid-template-columns:78px 1fr 35px}
 }
+
+/* Primary Admin app navigation */
+.admin-nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:14px 0 20px;padding:8px;border:1px solid var(--line);border-radius:20px;background:#0b1a2bdd;backdrop-filter:blur(18px);position:sticky;top:8px;z-index:25}
+.admin-nav button{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:52px;padding:8px 5px;font-size:12px;border-color:transparent;background:transparent}
+.admin-nav button.active{background:linear-gradient(120deg,#2464b7,#1f829d);border-color:#5ca7ee;color:#fff;box-shadow:0 6px 20px #256fba33}
+.admin-nav .nav-icon{font-size:18px;line-height:1}
+.admin-view{min-height:55vh}
+.dashboard-welcome{border-color:#35618a}
+.settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.settings-grid .kv{min-width:0}
+.settings-grid .kv label{margin-top:0}
+body[data-admin-theme="light"]{--bg:#eef4fb;--surface:#fff;--surface2:#e8f0fa;--surface3:#f5f8fc;--line:#d3dfed;--text:#15253b;--muted:#61738b;background:linear-gradient(145deg,#edf5ff,#f7faff);color:var(--text)}
+body[data-admin-theme="light"] .panel{background:linear-gradient(145deg,#fff,#f5f9ff);box-shadow:0 8px 25px #213b5b12}
+body[data-admin-theme="light"] .admin-nav{background:#ffffffed;box-shadow:0 8px 24px #203c5a18}
+body[data-admin-theme="light"] .admin-nav button{color:#253e5c}
+body[data-admin-theme="light"] .admin-nav button.active{color:#fff}
+body[data-admin-theme="light"] input,body[data-admin-theme="light"] select{background:#fff;color:#15253b}
+body[data-admin-theme="light"] .user{background:#f5f8fc}
+body[data-admin-theme="light"] .user:hover,body[data-admin-theme="light"] .user.active{background:#e5f0ff}
+body[data-admin-theme="light"] pre{background:#f5f8fc;color:#15253b}
+@media(max-width:650px){
+ .wrap{padding:12px 12px calc(104px + env(safe-area-inset-bottom))}
+ .admin-nav{position:fixed;left:9px;right:9px;bottom:calc(8px + env(safe-area-inset-bottom));top:auto;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;margin:0;padding:6px 4px;border-radius:19px;background:#081321f2;box-shadow:0 10px 32px #0008}
+ .admin-nav button{flex-direction:column;gap:3px;min-height:51px;padding:5px 1px;font-size:9px;border-radius:12px}
+ .admin-nav .nav-icon{font-size:16px}
+ .settings-grid{grid-template-columns:1fr}
+ .admin-view{padding-bottom:8px}
+}
+
 </style>
 </head>
 <body>
@@ -124,6 +153,25 @@ pre{background:#071321;border:1px solid var(--line);border-radius:14px;padding:1
 </section>
 
 <main id="appPanel" class="hidden">
+
+<nav class="admin-nav" id="adminMainNav" role="tablist" aria-label="Admin sections">
+ <button type="button" class="active" data-admin-tab="dashboard" role="tab" aria-selected="true"><span class="nav-icon">⌂</span><span>Overview</span></button>
+ <button type="button" data-admin-tab="users" role="tab" aria-selected="false"><span class="nav-icon">♙</span><span>Users</span></button>
+ <button type="button" data-admin-tab="payroll" role="tab" aria-selected="false"><span class="nav-icon">▣</span><span>Payroll</span></button>
+ <button type="button" data-admin-tab="analytics" role="tab" aria-selected="false"><span class="nav-icon">▥</span><span>Analytics</span></button>
+ <button type="button" data-admin-tab="releases" role="tab" aria-selected="false"><span class="nav-icon">⇧</span><span>Releases</span></button>
+ <button type="button" data-admin-tab="settings" role="tab" aria-selected="false"><span class="nav-icon">⚙</span><span>Settings</span></button>
+</nav>
+<section class="admin-view" id="adminViewDashboard" data-admin-view="dashboard">
+ <div class="panel dashboard-welcome section-gap">
+  <div class="headrow"><div><h2 class="section-title">ආයුබෝවන්, Admin</h2><p class="muted small">Railway Salary Pro · පරිපාලක සාරාංශය</p></div><span class="badge">SECURE ADMIN</span></div>
+  <p class="muted small">පද්ධතියේ ප්‍රධාන තොරතුරු මෙහි බලන්න. වැඩ සඳහා පහළ Navigation Tabs භාවිතා කරන්න.</p>
+  <div class="actions">
+   <button type="button" class="primary" data-admin-shortcut="users">View Users</button>
+   <button type="button" data-admin-shortcut="payroll">Salary Notifications</button>
+   <button type="button" data-admin-shortcut="analytics">Analytics</button>
+  </div>
+ </div>
  <section class="stats">
   <div class="panel stat"><small>Cloud Users</small><strong id="userCount">0</strong><div class="sub">Cloud ගිණුම්</div></div>
   <div class="panel stat"><small>Attendance Records</small><strong id="entryCount">0</strong><div class="sub">පැමිණීමේ වාර්තා</div></div>
@@ -137,73 +185,8 @@ pre{background:#071321;border:1px solid var(--line);border-radius:14px;padding:1
   <div class="panel stat"><small>Salary History</small><strong id="historyCount">0</strong><div class="sub">වැටුප් ඉතිහාස වාර්තා</div></div>
   <div class="panel stat"><small>Last Refreshed</small><strong id="refreshTime" style="font-size:16px">—</strong><div class="sub">Dashboard යාවත්කාලීන කිරීම</div></div>
  </section>
-
- <section class="panel section-gap">
-  <div class="headrow"><h2 class="section-title">App Updates · Release Manager</h2><span class="badge" id="releaseBadge">CHECKING</span></div>
-  <p class="muted small">Public release status for Salary Pro Ultimate. Users see published APK releases in Settings → App Updates.</p>
-  <div class="grid section-gap">
-   <div class="kv"><small>Latest published version</small><b id="releaseVersion">Checking…</b></div>
-   <div class="kv"><small>Release date</small><b id="releaseDate">—</b></div>
-   <div class="kv"><small>APK attachment</small><b id="releaseApkStatus">—</b></div>
-   <div class="kv"><small>Release channel</small><b>GitHub Releases · Public</b></div>
-  </div>
-  <div class="actions release-links">
-   <a class="primary" href="https://github.com/sahaninduwara28-debug/Railway-Salary-Calculater/releases/new" target="_blank" rel="noopener noreferrer">＋ Create New Release</a>
-   <a href="https://github.com/sahaninduwara28-debug/Railway-Salary-Calculater/actions/workflows/android-apk.yml" target="_blank" rel="noopener noreferrer">Build Android APK</a>
-   <button id="refreshReleaseBtn" type="button">↻ Check Release</button>
-  </div>
-  <div class="notice">
-   <strong>Release process:</strong> Run the Android APK workflow on the audit/release branch. Download the Actions artifact ZIP and extract the APK file. Create a GitHub Release with a tag such as <code>v3.5.1</code>, choose the matching source branch, attach the raw <code>.apk</code> file (not the ZIP), add release notes and publish it. The app checks the latest public release automatically from this page. Keep the existing APK signing key unchanged so Android can install updates over the current app.
-  </div>
-  <p id="releaseStatus" class="status" aria-live="polite">Loading latest public release…</p>
-  <div class="small muted" id="releaseNotesPreview"></div>
- </section>
-
- <section class="panel section-gap" id="salaryLiveAdminManager">
-  <div class="headrow"><h2 class="section-title">Railway Salary · Mobile Notification Manager</h2><span class="badge">ADMIN ONLY</span></div>
-  <p class="muted small">Publish a verified monthly payroll status. Salary Pro will send a short FCM notification to Android devices that have installed the salary-status notification update and allowed notifications. No employee name, account number, salary amount or internal note is included in the push message.</p>
-  <div class="grid section-gap">
-   <div><label for="salaryAdminMonth">Payroll month</label><input id="salaryAdminMonth" type="month"></div>
-   <div><label for="salaryAdminStatus">Verified status</label>
-    <select id="salaryAdminStatus">
-     <option value="preparing">Payroll preparation reported</option>
-     <option value="sent_to_bank">Payment instructions reported as sent to bank</option>
-     <option value="bank_processing">Bank processing reported</option>
-     <option value="completed">Payment process marked complete</option>
-     <option value="delayed">Delay reported</option>
-    </select>
-   </div>
-  </div>
-  <label for="salaryAdminNote">Internal source/status note (optional · maximum 240 characters · not sent to mobiles)</label>
-  <input id="salaryAdminNote" maxlength="240" placeholder="e.g. Internal notice checked">
-  <div class="actions">
-   <button id="publishSalaryAdminStatus" class="primary" type="button">Publish status + send mobile notification</button>
-   <button id="refreshSalaryAdminStatus" type="button">↻ Refresh status</button>
-   <button id="testSalaryAdminFcm" type="button">Check FCM permission (no message sent)</button>
-  </div>
-  <div id="salaryAdminCurrentStatus" class="notice" aria-live="polite">Select a month to view its current published status.</div>
-  <p id="salaryAdminStatusMessage" class="status" role="status" aria-live="polite"></p>
-  <p class="muted small">Notification delivery is best-effort. Devices must have granted Android notification permission and be subscribed to the Salary Pro salary-status topic in the updated APK. A successful FCM send means the message was accepted by Firebase, not proof that every device displayed it.</p>
- </section>
-
- <section class="panel section-gap">
-  <div class="headrow"><h2 class="section-title">Cloud Analytics</h2><span class="badge">LIVE DATA · READ ONLY</span></div>
-  <div id="syncChart" class="barlist"></div>
- </section>
-
- <section class="panel section-gap">
-  <div class="headrow"><h2 class="section-title">Sally AI Analytics · සැලි AI සංඛ්‍යාලේඛන</h2><span class="badge">METADATA ONLY · NO PROMPTS</span></div>
-  <p class="muted small">Gemini භාවිත සංඛ්‍යාලේඛන පමණි. ප්‍රශ්න, පිළිතුරු, වැටුප්, OT හෝ පැමිණීමේ දත්ත මෙහි ගබඩා නොවේ. Metrics are client-reported and are not billing records.</p>
-  <div class="stats section-gap">
-   <div class="panel stat"><small>Total Gemini Requests</small><strong id="sallyAiTotal">0</strong><div class="sub">මුළු ඉල්ලීම්</div></div>
-   <div class="panel stat"><small>Active AI Users · 30d</small><strong id="sallyAiUsers">0</strong><div class="sub">දින 30 තුළ භාවිතා කළ අය</div></div>
-   <div class="panel stat"><small>Average Response</small><strong id="sallyAiLatency">—</strong><div class="sub">සාමාන්‍ය ප්‍රතිචාර කාලය</div></div>
-   <div class="panel stat"><small>Failed Requests</small><strong id="sallyAiErrors">0</strong><div class="sub">අසාර්ථක ඉල්ලීම්</div></div>
-  </div>
-  <div class="headrow"><h3 class="section-title">Daily requests · පසුගිය දින 14</h3><button id="refreshSallyAi">↻ Refresh AI</button></div>
-  <div id="sallyAiChart" class="barlist"><div class="empty">AI සංඛ්‍යාලේඛන ලබාගනිමින්…</div></div>
-  <div id="sallyAiStatus" class="status"></div>
- </section>
+</section>
+<section class="admin-view hidden" id="adminViewUsers" data-admin-view="users">
  <div class="layout section-gap">
   <aside class="panel">
    <div class="headrow"><h2 class="section-title">පරිශීලකයන්</h2><button id="refreshBtn">↻ Refresh</button></div>
@@ -247,7 +230,257 @@ pre{background:#071321;border:1px solid var(--line);border-radius:14px;padding:1
    </div>
   </section>
  </div>
- <div class="footer">Salary Pro Ultimate · Private Admin Dashboard · Consent-controlled user-data audit · Payroll status publishing</div>
+ 
+</section>
+<section class="admin-view hidden" id="adminViewPayroll" data-admin-view="payroll">
+ <section class="panel section-gap" id="salaryLiveAdminManager">
+  <div class="headrow"><h2 class="section-title">Railway Salary · Mobile Notification Manager</h2><span class="badge">ADMIN ONLY</span></div>
+  <p class="muted small">Publish a verified monthly payroll status. Salary Pro will send a short FCM notification to Android devices that have installed the salary-status notification update and allowed notifications. No employee name, account number, salary amount or internal note is included in the push message.</p>
+  <div class="grid section-gap">
+   <div><label for="salaryAdminMonth">Payroll month</label><input id="salaryAdminMonth" type="month"></div>
+   <div><label for="salaryAdminStatus">Verified status</label>
+    <select id="salaryAdminStatus">
+     <option value="preparing">Payroll preparation reported</option>
+     <option value="sent_to_bank">Payment instructions reported as sent to bank</option>
+     <option value="bank_processing">Bank processing reported</option>
+     <option value="completed">Payment process marked complete</option>
+     <option value="delayed">Delay reported</option>
+    </select>
+   </div>
+  </div>
+  <label for="salaryAdminNote">Internal source/status note (optional · maximum 240 characters · not sent to mobiles)</label>
+  <input id="salaryAdminNote" maxlength="240" placeholder="e.g. Internal notice checked">
+  <div class="actions">
+   <button id="publishSalaryAdminStatus" class="primary" type="button">Publish status + send mobile notification</button>
+   <button id="refreshSalaryAdminStatus" type="button">↻ Refresh status</button>
+   <button id="testSalaryAdminFcm" type="button">Check FCM permission (no message sent)</button>
+  </div>
+  <div id="salaryAdminCurrentStatus" class="notice" aria-live="polite">Select a month to view its current published status.</div>
+  <p id="salaryAdminStatusMessage" class="status" role="status" aria-live="polite"></p>
+  <p class="muted small">Notification delivery is best-effort. Devices must have granted Android notification permission and be subscribed to the Salary Pro salary-status topic in the updated APK. A successful FCM send means the message was accepted by Firebase, not proof that every device displayed it.</p>
+ </section>
+
+ 
+</section>
+<section class="admin-view hidden" id="adminViewAnalytics" data-admin-view="analytics">
+ <section class="panel section-gap">
+  <div class="headrow"><h2 class="section-title">Cloud Analytics</h2><span class="badge">LIVE DATA · READ ONLY</span></div>
+  <div id="syncChart" class="barlist"></div>
+ </section>
+
+ <section class="panel section-gap">
+  <div class="headrow"><h2 class="section-title">Sally AI Analytics · සැලි AI සංඛ්‍යාලේඛන</h2><span class="badge">METADATA ONLY · NO PROMPTS</span></div>
+  <p class="muted small">Gemini භාවිත සංඛ්‍යාලේඛන පමණි. ප්‍රශ්න, පිළිතුරු, වැටුප්, OT හෝ පැමිණීමේ දත්ත මෙහි ගබඩා නොවේ. Metrics are client-reported and are not billing records.</p>
+  <div class="stats section-gap">
+   <div class="panel stat"><small>Total Gemini Requests</small><strong id="sallyAiTotal">0</strong><div class="sub">මුළු ඉල්ලීම්</div></div>
+   <div class="panel stat"><small>Active AI Users · 30d</small><strong id="sallyAiUsers">0</strong><div class="sub">දින 30 තුළ භාවිතා කළ අය</div></div>
+   <div class="panel stat"><small>Average Response</small><strong id="sallyAiLatency">—</strong><div class="sub">සාමාන්‍ය ප්‍රතිචාර කාලය</div></div>
+   <div class="panel stat"><small>Failed Requests</small><strong id="sallyAiErrors">0</strong><div class="sub">අසාර්ථක ඉල්ලීම්</div></div>
+  </div>
+  <div class="headrow"><h3 class="section-title">Daily requests · පසුගිය දින 14</h3><button id="refreshSallyAi">↻ Refresh AI</button></div>
+  <div id="sallyAiChart" class="barlist"><div class="empty">AI සංඛ්‍යාලේඛන ලබාගනිමින්…</div></div>
+  <div id="sallyAiStatus" class="status"></div>
+ </section>
+ 
+</section>
+<section class="admin-view hidden" id="adminViewReleases" data-admin-view="releases">
+ <section class="panel section-gap">
+  <div class="headrow"><h2 class="section-title">App Updates · Release Manager</h2><span class="badge" id="releaseBadge">CHECKING</span></div>
+  <p class="muted small">Public release status for Salary Pro Ultimate. Users see published APK releases in Settings → App Updates.</p>
+  <div class="grid section-gap">
+   <div class="kv"><small>Latest published version</small><b id="releaseVersion">Checking…</b></div>
+   <div class="kv"><small>Release date</small><b id="releaseDate">—</b></div>
+   <div class="kv"><small>APK attachment</small><b id="releaseApkStatus">—</b></div>
+   <div class="kv"><small>Release channel</small><b>GitHub Releases · Public</b></div>
+  </div>
+  <div class="actions release-links">
+   <a class="primary" href="https://github.com/sahaninduwara28-debug/Railway-Salary-Calculater/releases/new" target="_blank" rel="noopener noreferrer">＋ Create New Release</a>
+   <a href="https://github.com/sahaninduwara28-debug/Railway-Salary-Calculater/actions/workflows/android-apk.yml" target="_blank" rel="noopener noreferrer">Build Android APK</a>
+   <button id="refreshReleaseBtn" type="button">↻ Check Release</button>
+  </div>
+  <div class="notice">
+   <strong>Release process:</strong> Run the Android APK workflow on the audit/release branch. Download the Actions artifact ZIP and extract the APK file. Create a GitHub Release with a tag such as <code>v3.5.1</code>, choose the matching source branch, attach the raw <code>.apk</code> file (not the ZIP), add release notes and publish it. The app checks the latest public release automatically from this page. Keep the existing APK signing key unchanged so Android can install updates over the current app.
+  </div>
+  <p id="releaseStatus" class="status" aria-live="polite">Loading latest public release…</p>
+  <div class="small muted" id="releaseNotesPreview"></div>
+ </section>
+
+ 
+</section>
+<section class="admin-view hidden" id="adminViewSettings" data-admin-view="settings">
+ <section class="panel section-gap">
+  <div class="headrow"><h2 class="section-title">Admin Settings · පරිපාලක සැකසුම්</h2><span class="badge">THIS DEVICE</span></div>
+  <p class="muted small">මෙම සැකසුම් මෙම දුරකථනයේ/බ්‍රවුසරයේ පමණක් සුරැකේ. සේවක වැටුප් හෝ Cloud දත්ත වෙනස් නොකරයි.</p>
+  <div class="settings-grid section-gap">
+   <div class="kv">
+    <label for="adminThemeSelect">Appearance · පෙනුම</label>
+    <select id="adminThemeSelect"><option value="dark">Dark navy</option><option value="light">Light</option></select>
+    <div class="sub">Admin Dashboard theme</div>
+   </div>
+   <div class="kv">
+    <label for="adminAutoRefresh">Auto refresh · ස්වයංක්‍රීය යාවත්කාලීන</label>
+    <select id="adminAutoRefresh"><option value="0">Off</option><option value="1">Every 1 minute</option><option value="5">Every 5 minutes</option></select>
+    <div class="sub">App එක foreground එකේ තිබෙන විට පමණි</div>
+   </div>
+  </div>
+ </section>
+ <section class="panel section-gap">
+  <div class="headrow"><h2 class="section-title">Connection & Security</h2><span class="badge">CLOUDFLARE · FIREBASE</span></div>
+  <div class="settings-grid section-gap">
+   <div class="kv"><small>Admin API</small><b>salarypro-admin-api.workers.dev</b></div>
+   <div class="kv"><small>Firebase Project</small><b>railway-salary-calculato-1fd86</b></div>
+   <div class="kv"><small>Authorised Admin UID</small><b>Restricted · server verified</b></div>
+   <div class="kv"><small>User data access</small><b>Consent-verified · audited</b></div>
+   <div class="kv"><small>Payroll push</small><b>Generic status only · no employee details</b></div>
+   <div class="kv"><small>App environment</small><b id="adminAppEnvironment">Web / PWA</b></div>
+  </div>
+  <div class="actions"><button id="adminApiCheck" class="primary" type="button">Check API connection</button><button id="resetAdminPreferences" type="button">Reset local preferences</button></div>
+  <p id="adminApiCheckStatus" class="status" role="status" aria-live="polite"></p>
+  <div class="notice">Security: Admin UID is checked by the Cloudflare Worker. Employee backups are readable only when the stored cloud-consent record is valid. Reading sensitive backups is audit-logged. Never share Admin passwords, tokens or service-account keys.</div>
+ </section>
+ <section class="panel section-gap">
+  <div class="headrow"><h2 class="section-title">About Salary Pro Admin</h2><span class="badge">ANDROID + WEB</span></div>
+  <div class="settings-grid section-gap">
+   <div class="kv"><small>Admin App Version</small><b>1.0.0</b></div>
+   <div class="kv"><small>Android Package</small><b>lk.salarypro.admin</b></div>
+   <div class="kv"><small>Backend</small><b>Cloudflare Workers + Firebase</b></div>
+   <div class="kv"><small>Data mode</small><b>Online Admin · secure API</b></div>
+  </div>
+  <p class="muted small">Salary Pro Admin is a separate application. It does not replace the employee Salary Pro Ultimate app.</p>
+ </section>
+</section>
+<section class="admin-view" id="adminViewDashboard" data-admin-view="dashboard"><div class="panel dashboard-welcome section-gap"><div class="headrow"><div><h2 class="section-title">ආයුබෝවන්, Admin</h2><p class="muted small">Railway Salary Pro · පරිපාලක සාරාංශය</p></div><span class="badge">SECURE ADMIN</span></div><p class="muted small">පද්ධතියේ ප්‍රධාන තොරතුරු මෙහි බලන්න. වැඩ සඳහා Navigation Tabs භාවිතා කරන්න.</p><div class="actions"><button type="button" class="primary" data-admin-shortcut="users">View Users</button><button type="button" data-admin-shortcut="payroll">Salary Notifications</button><button type="button" data-admin-shortcut="analytics">Analytics</button></div></div><section class="stats">
+  <div class="panel stat"><small>Cloud Users</small><strong id="userCount">0</strong><div class="sub">Cloud ගිණුම්</div></div>
+  <div class="panel stat"><small>Attendance Records</small><strong id="entryCount">0</strong><div class="sub">පැමිණීමේ වාර්තා</div></div>
+  <div class="panel stat"><small>OT Hours</small><strong id="otHours">0</strong><div class="sub">මුළු OT පැය</div></div>
+  <div class="panel stat"><small>Payslips</small><strong id="slipCount">0</strong><div class="sub">වැටුප් පත්‍රිකා</div></div>
+ </section>
+
+ <section class="stats">
+  <div class="panel stat"><small>Latest Sync</small><strong id="latestSync" style="font-size:16px">—</strong><div class="sub">අවසන් Cloud Sync</div></div>
+  <div class="panel stat"><small>Consent Accepted</small><strong id="consentCount">0</strong><div class="sub">අවසර තහවුරු කළ ගිණුම්</div></div>
+  <div class="panel stat"><small>Salary History</small><strong id="historyCount">0</strong><div class="sub">වැටුප් ඉතිහාස වාර්තා</div></div>
+  <div class="panel stat"><small>Last Refreshed</small><strong id="refreshTime" style="font-size:16px">—</strong><div class="sub">Dashboard යාවත්කාලීන කිරීම</div></div>
+ </section></section>
+<section class="admin-view hidden" id="adminViewUsers" data-admin-view="users"><div class="layout section-gap">
+  <aside class="panel">
+   <div class="headrow"><h2 class="section-title">පරිශීලකයන්</h2><button id="refreshBtn">↻ Refresh</button></div>
+   <div class="filters">
+    <input id="searchInput" placeholder="නම / Email / UID / Employee ID">
+    <select id="dateFilter">
+     <option value="all">සියලු දිනයන්</option>
+     <option value="today">අද Sync කළ අය</option>
+     <option value="7">දින 7 තුළ</option>
+     <option value="30">දින 30 තුළ</option>
+     <option value="never">Sync දිනය නොමැති අය</option>
+    </select>
+    <select id="consentFilter">
+     <option value="all">සියලු Consent සහිත පරිශීලකයන්</option>
+     <option value="yes">Consent Accepted</option>
+    </select>
+   </div>
+   <div id="userList" class="userlist"><div class="empty">දත්ත ලබාගනිමින්…</div></div>
+   <div id="loadStatus" class="status"></div>
+   <div class="actions"><button id="exportUsers">Users CSV ↓</button></div>
+  </aside>
+
+  <section class="panel">
+   <div id="detailEmpty" class="empty">විස්තර බැලීමට පරිශීලකයෙකු තෝරන්න.</div>
+   <div id="detail" class="hidden">
+    <div class="headrow">
+     <div><h2 class="section-title" id="detailName"></h2><p class="muted small" id="detailMeta"></p></div>
+     <button id="downloadUser">JSON ↓</button>
+    </div>
+    <div class="tabs">
+     <button data-tab="overview" class="active">සාරාංශය</button>
+     <button data-tab="profile">Profile</button>
+     <button data-tab="records">Attendance / OT</button>
+     <button data-tab="history">Salary History</button>
+     <button data-tab="payslips">Payslips</button>
+     <button data-tab="salary">Salary Settings</button>
+     <button data-tab="consent">Consent</button>
+     <button data-tab="raw">Raw Data</button>
+    </div>
+    <div id="tabContent"></div>
+   </div>
+  </section>
+ </div>
+ </section>
+<section class="admin-view hidden" id="adminViewPayroll" data-admin-view="payroll"><section class="panel section-gap" id="salaryLiveAdminManager">
+  <div class="headrow"><h2 class="section-title">Railway Salary · Mobile Notification Manager</h2><span class="badge">ADMIN ONLY</span></div>
+  <p class="muted small">Publish a verified monthly payroll status. Salary Pro will send a short FCM notification to Android devices that have installed the salary-status notification update and allowed notifications. No employee name, account number, salary amount or internal note is included in the push message.</p>
+  <div class="grid section-gap">
+   <div><label for="salaryAdminMonth">Payroll month</label><input id="salaryAdminMonth" type="month"></div>
+   <div><label for="salaryAdminStatus">Verified status</label>
+    <select id="salaryAdminStatus">
+     <option value="preparing">Payroll preparation reported</option>
+     <option value="sent_to_bank">Payment instructions reported as sent to bank</option>
+     <option value="bank_processing">Bank processing reported</option>
+     <option value="completed">Payment process marked complete</option>
+     <option value="delayed">Delay reported</option>
+    </select>
+   </div>
+  </div>
+  <label for="salaryAdminNote">Internal source/status note (optional · maximum 240 characters · not sent to mobiles)</label>
+  <input id="salaryAdminNote" maxlength="240" placeholder="e.g. Internal notice checked">
+  <div class="actions">
+   <button id="publishSalaryAdminStatus" class="primary" type="button">Publish status + send mobile notification</button>
+   <button id="refreshSalaryAdminStatus" type="button">↻ Refresh status</button>
+   <button id="testSalaryAdminFcm" type="button">Check FCM permission (no message sent)</button>
+  </div>
+  <div id="salaryAdminCurrentStatus" class="notice" aria-live="polite">Select a month to view its current published status.</div>
+  <p id="salaryAdminStatusMessage" class="status" role="status" aria-live="polite"></p>
+  <p class="muted small">Notification delivery is best-effort. Devices must have granted Android notification permission and be subscribed to the Salary Pro salary-status topic in the updated APK. A successful FCM send means the message was accepted by Firebase, not proof that every device displayed it.</p>
+ </section>
+
+ </section>
+<section class="admin-view hidden" id="adminViewAnalytics" data-admin-view="analytics"><section class="panel section-gap">
+  <div class="headrow"><h2 class="section-title">Cloud Analytics</h2><span class="badge">LIVE DATA · READ ONLY</span></div>
+  <div id="syncChart" class="barlist"></div>
+ </section>
+
+ <section class="panel section-gap">
+  <div class="headrow"><h2 class="section-title">Sally AI Analytics · සැලි AI සංඛ්‍යාලේඛන</h2><span class="badge">METADATA ONLY · NO PROMPTS</span></div>
+  <p class="muted small">Gemini භාවිත සංඛ්‍යාලේඛන පමණි. ප්‍රශ්න, පිළිතුරු, වැටුප්, OT හෝ පැමිණීමේ දත්ත මෙහි ගබඩා නොවේ. Metrics are client-reported and are not billing records.</p>
+  <div class="stats section-gap">
+   <div class="panel stat"><small>Total Gemini Requests</small><strong id="sallyAiTotal">0</strong><div class="sub">මුළු ඉල්ලීම්</div></div>
+   <div class="panel stat"><small>Active AI Users · 30d</small><strong id="sallyAiUsers">0</strong><div class="sub">දින 30 තුළ භාවිතා කළ අය</div></div>
+   <div class="panel stat"><small>Average Response</small><strong id="sallyAiLatency">—</strong><div class="sub">සාමාන්‍ය ප්‍රතිචාර කාලය</div></div>
+   <div class="panel stat"><small>Failed Requests</small><strong id="sallyAiErrors">0</strong><div class="sub">අසාර්ථක ඉල්ලීම්</div></div>
+  </div>
+  <div class="headrow"><h3 class="section-title">Daily requests · පසුගිය දින 14</h3><button id="refreshSallyAi">↻ Refresh AI</button></div>
+  <div id="sallyAiChart" class="barlist"><div class="empty">AI සංඛ්‍යාලේඛන ලබාගනිමින්…</div></div>
+  <div id="sallyAiStatus" class="status"></div>
+ </section>
+ </section>
+<section class="admin-view hidden" id="adminViewReleases" data-admin-view="releases"><section class="panel section-gap">
+  <div class="headrow"><h2 class="section-title">App Updates · Release Manager</h2><span class="badge" id="releaseBadge">CHECKING</span></div>
+  <p class="muted small">Public release status for Salary Pro Ultimate. Users see published APK releases in Settings → App Updates.</p>
+  <div class="grid section-gap">
+   <div class="kv"><small>Latest published version</small><b id="releaseVersion">Checking…</b></div>
+   <div class="kv"><small>Release date</small><b id="releaseDate">—</b></div>
+   <div class="kv"><small>APK attachment</small><b id="releaseApkStatus">—</b></div>
+   <div class="kv"><small>Release channel</small><b>GitHub Releases · Public</b></div>
+  </div>
+  <div class="actions release-links">
+   <a class="primary" href="https://github.com/sahaninduwara28-debug/Railway-Salary-Calculater/releases/new" target="_blank" rel="noopener noreferrer">＋ Create New Release</a>
+   <a href="https://github.com/sahaninduwara28-debug/Railway-Salary-Calculater/actions/workflows/android-apk.yml" target="_blank" rel="noopener noreferrer">Build Android APK</a>
+   <button id="refreshReleaseBtn" type="button">↻ Check Release</button>
+  </div>
+  <div class="notice">
+   <strong>Release process:</strong> Run the Android APK workflow on the audit/release branch. Download the Actions artifact ZIP and extract the APK file. Create a GitHub Release with a tag such as <code>v3.5.1</code>, choose the matching source branch, attach the raw <code>.apk</code> file (not the ZIP), add release notes and publish it. The app checks the latest public release automatically from this page. Keep the existing APK signing key unchanged so Android can install updates over the current app.
+  </div>
+  <p id="releaseStatus" class="status" aria-live="polite">Loading latest public release…</p>
+  <div class="small muted" id="releaseNotesPreview"></div>
+ </section>
+
+ </section>
+<section class="admin-view hidden" id="adminViewSettings" data-admin-view="settings">
+ <section class="panel section-gap"><div class="headrow"><h2 class="section-title">Admin Settings · පරිපාලක සැකසුම්</h2><span class="badge">THIS DEVICE</span></div><p class="muted small">මෙම සැකසුම් මෙම දුරකථනයේ/බ්‍රවුසරයේ පමණක් සුරැකේ. සේවක වැටුප් හෝ Cloud දත්ත වෙනස් නොකරයි.</p><div class="settings-grid section-gap"><div class="kv"><label for="adminThemeSelect">Appearance · පෙනුම</label><select id="adminThemeSelect"><option value="dark">Dark navy</option><option value="light">Light</option></select><div class="sub">Admin Dashboard theme</div></div><div class="kv"><label for="adminAutoRefresh">Auto refresh · ස්වයංක්‍රීය යාවත්කාලීන</label><select id="adminAutoRefresh"><option value="0">Off</option><option value="1">Every 1 minute</option><option value="5">Every 5 minutes</option></select><div class="sub">App එක foreground එකේ තිබෙන විට පමණි</div></div></div></section>
+ <section class="panel section-gap"><div class="headrow"><h2 class="section-title">Connection & Security</h2><span class="badge">CLOUDFLARE · FIREBASE</span></div><div class="settings-grid section-gap"><div class="kv"><small>Admin API</small><b>salarypro-admin-api.workers.dev</b></div><div class="kv"><small>Firebase Project</small><b>railway-salary-calculato-1fd86</b></div><div class="kv"><small>Authorised Admin UID</small><b>Restricted · server verified</b></div><div class="kv"><small>User data access</small><b>Consent-verified · audited</b></div><div class="kv"><small>Payroll push</small><b>Generic status only · no employee details</b></div><div class="kv"><small>App environment</small><b id="adminAppEnvironment">Web / PWA</b></div></div><div class="actions"><button id="adminApiCheck" class="primary" type="button">Check API connection</button><button id="resetAdminPreferences" type="button">Reset local preferences</button></div><p id="adminApiCheckStatus" class="status" role="status" aria-live="polite"></p><div class="notice">Security: Admin UID is checked by the Cloudflare Worker. Employee backups are readable only when the stored cloud-consent record is valid. Reading sensitive backups is audit-logged. Never share Admin passwords, tokens or service-account keys.</div></section>
+ <section class="panel section-gap"><div class="headrow"><h2 class="section-title">About Salary Pro Admin</h2><span class="badge">ANDROID + WEB</span></div><div class="settings-grid section-gap"><div class="kv"><small>Admin App Version</small><b>1.0.0</b></div><div class="kv"><small>Android Package</small><b>lk.salarypro.admin</b></div><div class="kv"><small>Backend</small><b>Cloudflare Workers + Firebase</b></div><div class="kv"><small>Data mode</small><b>Online Admin · secure API</b></div></div><p class="muted small">Salary Pro Admin is a separate application. It does not replace the employee Salary Pro Ultimate app.</p></section>
+</section>
+ <div class="footer">Salary Pro Admin · Private administrator app · Consent-controlled user-data audit · Payroll status publishing</div>
 </main>
 </div>
 
