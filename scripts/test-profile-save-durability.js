@@ -21,7 +21,7 @@ function bodyOf(source, start, end) {
 }
 
 (async () => {
-  assert.equal(packageJson.version, '3.6.51');
+  assert.equal(packageJson.version, '3.6.52');
   assert.match(html, /application-version" content="3\.6\.51"/);
   assert.match(html, /V3\.6\.51/);
 
@@ -39,7 +39,7 @@ function bodyOf(source, start, end) {
     setItem(key, value) { map.set(key, String(value)); },
     removeItem(key) { map.delete(key); }
   };
-  const profile = { name:'Sahan Induwara', nic:'200130202939', photo:'https://example.test/photo.jpg',
+  const profile = { name:'Sahan Induwara', nic:'200130202939', photo:'https://lh3.googleusercontent.com/a/example-profile=s96-c',
     railwayDesignationId:'POST-RTMA-ELEC', railwayDesignationName:'Railway Technical Management Assistant (Electrical)' };
   const state = { profile };
   let vaultSaveQueue = Promise.resolve(true);
@@ -73,6 +73,38 @@ function bodyOf(source, start, end) {
   sandbox.vaultSaveQueue = Promise.resolve(false);
   assert.equal(await fn.call(sandbox), false, 'Unconfirmed encrypted vault save must fail');
 
+  const sanitizer = bodyOf(html, 'function sanitizeProfilePhoto(value){', '\\nfunction googleProfilePhotoUrl(account){');
+  const sanitizePhoto = vm.runInNewContext(sanitizer + '\\nsanitizeProfilePhoto;', { URL });
+  const trustedGooglePhoto = 'https://lh3.googleusercontent.com/a/example-profile=s96-c';
+  assert.equal(sanitizePhoto(trustedGooglePhoto), trustedGooglePhoto, 'Google-hosted HTTPS profile photos must survive cloud backup normalization.');
+  assert.match(sanitizePhoto('data:image/jpeg;base64,local-photo'), /^data:image\\//, 'Manually saved image photos must remain supported.');
+  assert.equal(sanitizePhoto('https://example.test/photo.jpg'), '', 'Untrusted external photo hosts must be rejected.');
+  assert.equal(sanitizePhoto('http://lh3.googleusercontent.com/a/example'), '', 'Google profile photos must use HTTPS.');
+  assert.equal(sanitizePhoto('https://lh3.googleusercontent.com.evil.test/a/example'), '', 'Lookalike Google domains must be rejected.');
+
+  const googlePhotoHelper = bodyOf(html, 'function googleProfilePhotoUrl(account){', '\\nfunction adoptGoogleProfilePhoto(){');
+  const googlePhotoSandbox = { URL };
+  vm.createContext(googlePhotoSandbox);
+  const getGooglePhoto = vm.runInContext(sanitizer + googlePhotoHelper + '\\ngoogleProfilePhotoUrl;', googlePhotoSandbox);
+  assert.equal(getGooglePhoto({ photoURL: '', providerData: [{ providerId:'google.com', photoURL:trustedGooglePhoto }] }), trustedGooglePhoto,
+    'Google providerData photoURL must be used when the top-level Firebase photoURL is empty.');
+  assert.equal(getGooglePhoto({ photoURL:'https://example.test/avatar.jpg' }), '',
+    'A non-Google account photo URL must not be adopted as a Google account photo.');
+
+  const adoptHelper = bodyOf(html, 'function adoptGoogleProfilePhoto(){', '\\nfunction compressProfilePhotoImage(image){');
+  const adoptSandbox = {
+    URL, user:{photoURL:trustedGooglePhoto,providerData:[]}, state:{profile:{name:'Employee'}},
+    persist(){return true}
+  };
+  vm.createContext(adoptSandbox);
+  const adoptGooglePhoto = vm.runInContext(sanitizer + googlePhotoHelper + adoptHelper + '\\nadoptGoogleProfilePhoto;', adoptSandbox);
+  assert.equal(adoptGooglePhoto(), true, 'A Google account photo should be adopted and saved when no manual photo exists.');
+  assert.equal(adoptSandbox.state.profile.photo, trustedGooglePhoto);
+  const manualPhoto = 'data:image/jpeg;base64,manual-photo';
+  adoptSandbox.state.profile.photo = manualPhoto;
+  assert.equal(adoptGooglePhoto(), false, 'An existing manually selected photo must not be overwritten.');
+  assert.equal(adoptSandbox.state.profile.photo, manualPhoto);
+
   const loadProfile = bodyOf(html, 'function loadProfile(){', '\nasync function saveProfile()');
   const fillGate = bodyOf(html, 'function fillGate(){', '\nasync function saveGate()');
   assert.match(loadProfile, /hydrateFromCurrentState\?\.\('p'\)/);
@@ -92,7 +124,7 @@ function bodyOf(source, start, end) {
   assert.match(html, /profileStartupAuthOfflineFallback=true/);
   const photoValidation = bodyOf(html, 'function profilePhotoError(p,photoCandidate){', '\nfunction profileError(p)');
   const photoSandbox = {
-    user: { photoURL: 'https://example.test/google-profile.jpg' },
+    user: { photoURL: 'https://lh3.googleusercontent.com/a/example-profile=s96-c' },
     authStateInitialized: false,
     profileStartupAuthOfflineFallback: false
   };
@@ -120,7 +152,7 @@ function bodyOf(source, start, end) {
   console.log('PASS: Railway selectors re-hydrate after vault restore and Profile Gate refresh');
   console.log('PASS: early/unready Railway selector capture cannot blank saved employment details');
   console.log('PASS: Salary Scale Finder supports exact Profile ID/name bridge and auto-loads saved designation');
-  console.log('PASS: app shell cache and V3.6.51 metadata are updated');
+  console.log('PASS: app shell cache and V3.6.52 metadata are updated');
 })().catch(error => {
   console.error(error);
   process.exitCode = 1;

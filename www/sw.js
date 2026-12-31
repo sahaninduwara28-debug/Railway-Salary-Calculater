@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'salary-pro-v3-6-shell-48-saved-profile-photo-optional';
+const CACHE_NAME = 'salary-pro-v3-6-shell-49-google-profile-photo-urls';
 
 const APP_SHELL = [
   './',

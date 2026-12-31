@@ -426,13 +426,16 @@ function number(v){const n=Number(v);return Number.isFinite(n)?n:0}
 function totalOT(u){return entriesOf(u).filter(e=>e.type==="ot").reduce((n,e)=>n+number(e.hours),0)}
 function status(id,msg,type=""){const el=$(id);el.textContent=msg;el.className="status "+type}
 function kv(label,value){return `<div class="kv"><small>${esc(label)}</small><b>${esc(value??"—")}</b></div>`}
-const PROFILE_PHOTO_KEYS=["photo","profilePhoto","photoUrl","photoURL","avatar","image","profileImage"];
+const PROFILE_PHOTO_KEYS=["photo","profilePhoto","photoUrl","photoURL","googlePhotoURL","googlePhotoUrl","providerPhotoURL","avatar","avatarUrl","image","profileImage"];
 function profilePhotoSource(profile){
  const raw=val(profile,PROFILE_PHOTO_KEYS);
  const candidate=typeof raw==="string"?raw.trim():val(obj(raw),["url","src","dataUrl","dataURL","uri"]);
  if(typeof candidate!=="string"||!candidate)return null;
- if(/^data:image\/(?:jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i.test(candidate))return candidate.replace(/\s/g,"");
- if(/^https:\/\/[^\s"'<>]+$/i.test(candidate))return candidate;
+ if(/^data:image\\/(?:jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=\\s]+$/i.test(candidate))return candidate.replace(/\\s/g,"");
+ try{
+  const url=new URL(candidate);
+  if(url.protocol==="https:"&&/^lh[0-9]+\\.googleusercontent\\.com$/i.test(url.hostname)&&!url.username&&!url.password&&!url.port&&url.pathname.length>1)return candidate;
+ }catch(_){}
  return null;
 }
 function objectHTML(o,hiddenKeys=[]){
@@ -444,8 +447,8 @@ function objectHTML(o,hiddenKeys=[]){
 function profileHTML(profile){
  const source=profilePhotoSource(profile);
  const photoCard=source
-  ? `<section class="profile-photo-card"><img class="profile-photo" src="${esc(source)}" alt="Employee profile photograph" loading="lazy" decoding="async" referrerpolicy="no-referrer"><div><strong>Profile Photo · පැතිකඩ ඡායාරූපය</strong><p class="muted small">Employee profile image</p></div></section>`
-  : `<section class="profile-photo-card profile-photo-missing"><span class="profile-photo-placeholder">♙</span><div><strong>Profile Photo · පැතිකඩ ඡායාරූපය</strong><p class="muted small">Photo unavailable / ඡායාරූපය ලබාගත නොහැක</p></div></section>`;
+  ? `<section class="profile-photo-card"><img class="profile-photo" src="${esc(source)}" alt="Employee profile photograph" loading="lazy" decoding="async" referrerpolicy="no-referrer"><div><strong>Google / Profile Photo · Google / පැතිකඩ ඡායාරූපය</strong><p class="muted small">Employee profile image</p></div></section>`
+  : `<section class="profile-photo-card profile-photo-missing"><span class="profile-photo-placeholder">♙</span><div><strong>Google / Profile Photo · Google / පැතිකඩ ඡායාරූපය</strong><p class="muted small">Photo unavailable / ඡායාරූපය ලබාගත නොහැක</p></div></section>`;
  return photoCard+objectHTML(profile,PROFILE_PHOTO_KEYS);
 }
 function tableHTML(items){

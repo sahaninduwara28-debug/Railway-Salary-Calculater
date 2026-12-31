@@ -27,7 +27,7 @@ assert.equal(capacitor.appName, 'Salary Pro Admin');
 assert.equal(capacitor.webDir, 'admin');
 assert.equal(employeeCapacitor.appId, 'lk.salarypro.ultimate', 'Employee Capacitor package must remain unchanged.');
 assert.equal(adminMeta.applicationId, 'lk.salarypro.admin');
-assert.equal(adminMeta.version, '1.0.4');
+assert.equal(adminMeta.version, '1.0.5');
 assert.doesNotMatch(manifestPatch, /FLAG_SECURE|WindowManager\.LayoutParams/, 'Admin screenshots must remain enabled.');
 assert.match(manifestPatch, /android:allowBackup.*false/, 'Disabling screenshot protection must not enable Android backup.');
 assert.equal(capacitor.plugins.FirebaseAuthentication.skipNativeAuth, true, 'Admin uses the Firebase JavaScript Auth SDK after native Google credential sign-in.');
@@ -132,3 +132,7 @@ assert.ok(admin.includes("objectHTML(profile,PROFILE_PHOTO_KEYS)"), "Raw base64 
 assert.ok(admin.includes(".dashboard-welcome{margin-bottom:20px}"), "Dashboard KPI cards need separation from the shortcut panel.");
 assert.ok(admin.includes(".dashboard-welcome .actions button:nth-child(3)"), "Dashboard shortcut buttons need a stable grid layout.");
 assert.ok(admin.includes("වැටුප් සකස් කිරීම සිදුවන බව වාර්තා වේ"), "Payroll status choices must be bilingual.");
+
+assert.ok(admin.includes("googlePhotoURL") && admin.includes("providerPhotoURL"), "Google provider photo fields must be recognised.");
+assert.ok(admin.includes("lh[0-9]+\\\\.googleusercontent\\\\.com"), "Only Google-hosted HTTPS profile photo URLs may be rendered.");
+assert.ok(admin.includes("function profileHTML(profile)"), "Admin must render an explicit employee photo preview.");

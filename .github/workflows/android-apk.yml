@@ -68,6 +68,7 @@ on:
       - fix/sally-e5-wasm-alias-and-progress-guard
       - feature/sally-auto-offline-assistant-usability
       - feature/salary-live-tracker-build-1172
+      - feature/admin-android-tabs-apk-v2
 
 jobs:
   build:
