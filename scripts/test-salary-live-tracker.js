@@ -36,7 +36,7 @@ try {
 }
 assert.ok(adminHtml.includes('<main id="appPanel" class="hidden">'), 'Admin controls must remain inside the hidden authenticated Admin app.');
 assert.ok(adminHtml.includes('if(user.uid!==ADMIN_UID)'), 'The Admin dashboard must sign out unauthorised accounts.');
-assert.ok(adminServiceWorker.includes('salary-pro-admin-shell-v4-fcm-safe-diagnostics'), 'Admin PWA cache must be refreshed.');
+assert.ok(adminServiceWorker.includes('salary-pro-admin-shell-v6-google-profile-photo-preview'), 'Admin PWA cache must be refreshed.');
 assert.ok(adminDeployWorkflow.includes("github.ref == 'refs/heads/feature/salary-live-tracker-build-1172'"), 'Admin PWA deployment must be manually available from the Salary Live branch.');
 assert.ok(salaryLiveDeployWorkflow.includes("workflow_dispatch:"), 'Admin deployment must retain a manual recovery trigger.');
 assert.ok(salaryLiveDeployWorkflow.includes("ref: feature/cloudflare-admin-api-integration"), 'Admin deployment must check out the Cloudflare-backed Admin source branch.');
@@ -80,7 +80,7 @@ assert.ok(appSource.includes("const SALARY_PRO_SALARY_STATUS_TOPIC='salary-pro-s
 assert.ok(appSource.includes("await messaging.subscribeToTopic({topic:SALARY_PRO_SALARY_STATUS_TOPIC})"), 'Android app must subscribe after notification permission is granted.');
 assert.ok(appSource.includes("data.type==='salary_status'"), 'Foreground salary-status push must generate a local notification.');
 assert.ok(appSource.includes("const SALARY_PRO_SALARY_STATUS_CHANNEL_ID='salary_pro_salary_status_v1'"), 'Android app must register the salary status channel.');
-assert.ok(serviceWorker.includes('shell-48-saved-profile-photo-optional'), 'App shell cache must change when notification subscription code changes.');
+assert.ok(serviceWorker.includes('shell-49-google-profile-photo-urls'), 'App shell cache must change when notification subscription code changes.');
 
 
 for (const control of [

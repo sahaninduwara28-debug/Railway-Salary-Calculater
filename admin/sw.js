@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'salary-pro-admin-shell-v5-s14-admin-icon-and-tabs';
+const CACHE_NAME = 'salary-pro-admin-shell-v6-google-profile-photo-preview';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon.webp'];
 
 self.addEventListener('install', event => {

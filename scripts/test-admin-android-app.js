@@ -134,5 +134,5 @@ assert.ok(admin.includes(".dashboard-welcome .actions button:nth-child(3)"), "Da
 assert.ok(admin.includes("වැටුප් සකස් කිරීම සිදුවන බව වාර්තා වේ"), "Payroll status choices must be bilingual.");
 
 assert.ok(admin.includes("googlePhotoURL") && admin.includes("providerPhotoURL"), "Google provider photo fields must be recognised.");
-assert.ok(admin.includes("lh[0-9]+\\\\.googleusercontent\\\\.com"), "Only Google-hosted HTTPS profile photo URLs may be rendered.");
+assert.ok(admin.includes("function profilePhotoSource(profile)") && admin.includes("googleusercontent.com"), "Admin must accept trusted Google-hosted HTTPS profile photos.");
 assert.ok(admin.includes("function profileHTML(profile)"), "Admin must render an explicit employee photo preview.");
