@@ -1,0 +1,14 @@
+{
+  "appId": "lk.salarypro.admin",
+  "appName": "Salary Pro Admin",
+  "webDir": "admin",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "FirebaseAuthentication": {
+      "providers": ["google.com"]
+    }
+  }
+}
