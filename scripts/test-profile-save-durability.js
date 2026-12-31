@@ -22,8 +22,8 @@ function bodyOf(source, start, end) {
 
 (async () => {
   assert.equal(packageJson.version, '3.6.52');
-  assert.match(html, /application-version" content="3\.6\.51"/);
-  assert.match(html, /V3\.6\.51/);
+  assert.match(html, /application-version" content="3\.6\.52"/);
+  assert.match(html, /V3\.6\.52/);
 
   const confirm = bodyOf(html, 'async function persistAndConfirm(){', 'let cloudTimer=');
   assert.match(confirm, /localStorage\.getItem\('salaryProUltimate'\)/);
@@ -39,7 +39,7 @@ function bodyOf(source, start, end) {
     setItem(key, value) { map.set(key, String(value)); },
     removeItem(key) { map.delete(key); }
   };
-  const profile = { name:'Sahan Induwara', nic:'200130202939', photo:'https://lh3.googleusercontent.com/a/example-profile=s96-c',
+  const profile = { name:'Test Employee', nic:'199001234567', photo:'https://lh3.googleusercontent.com/a/example-profile=s96-c',
     railwayDesignationId:'POST-RTMA-ELEC', railwayDesignationName:'Railway Technical Management Assistant (Electrical)' };
   const state = { profile };
   let vaultSaveQueue = Promise.resolve(true);
