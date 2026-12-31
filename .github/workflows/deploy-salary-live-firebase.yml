@@ -1,11 +1,8 @@
 name: Deploy Salary Live Firestore Rules and Admin PWA
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - ".github/workflows/deploy-salary-live-firebase.yml"
+  # Production deployment is deliberately manual-only. A workflow-file push,
+  # merge commit or unrelated main update must never deploy Firebase resources.
   workflow_dispatch:
     inputs:
       confirm_production_deploy:
@@ -23,7 +20,7 @@ concurrency:
 
 jobs:
   validate-and-deploy:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.confirm_production_deploy == true)
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.confirm_production_deploy == true
     runs-on: ubuntu-latest
     steps:
       - name: Checkout the reviewed Salary Live source branch
@@ -39,6 +36,9 @@ jobs:
 
       - name: Install locked project dependencies
         run: npm ci --no-audit --no-fund
+
+      - name: Verify deployment workflow remains manual-only and explicitly confirmed
+        run: npm run test:salary-live-deploy-gate
 
       - name: Verify Salary Live employee/Admin separation
         run: npm run test:salary-live-tracker
