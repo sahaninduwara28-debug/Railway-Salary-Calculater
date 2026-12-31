@@ -2873,7 +2873,7 @@ body.light .paysheet-view-item{background:rgba(35,70,115,.035)}
  if(previous){
   try{const old=JSON.parse(previous);if(old&&old.active===true&&old.sessionId)record('warn','app.previous_session_unclosed',{reason:'Previous session did not receive pagehide cleanup. This is not proof of a crash; force-stop, operating-system process termination or WebView shutdown can also leave this marker active.'});}catch(_){}
  }
- put(SESSION_KEY,JSON.stringify({active:true,sessionId,startedAt:new Date().toISOString()}));
+ put(SESSION_KEY,JSON.stringify({active:true,state:'foregrounded',sessionId,startedAt:new Date().toISOString()}));
  record('info','app.session.started',{platform:window.Capacitor?.getPlatform?.()||'web',appVersion:document.querySelector('meta[name="application-version"]')?.content||'unknown'});
  window.addEventListener('error',event=>{
   const err=event.error||new Error(event.message||'Unhandled JavaScript error');
@@ -2885,6 +2885,13 @@ body.light .paysheet-view-item{background:rgba(35,70,115,.035)}
  });
  window.addEventListener('online',()=>record('info','device.network.online',{result:'online'}));
  window.addEventListener('offline',()=>record('warn','device.network.offline',{result:'offline'}));
+ document.addEventListener('visibilitychange',()=>{
+  const hidden=document.visibilityState==='hidden'||document.hidden===true;
+  const timestamp=new Date().toISOString();
+  put(SESSION_KEY,JSON.stringify(hidden
+   ?{active:false,state:'backgrounded',sessionId,updatedAt:timestamp}
+   :{active:true,state:'foregrounded',sessionId,updatedAt:timestamp}));
+ });
  window.addEventListener('pagehide',()=>put(SESSION_KEY,JSON.stringify({active:false,sessionId,endedAt:new Date().toISOString()})));
  window.SalaryProDiagnostics={record,recordError,getReport,clear,setEnabled,isEnabled:()=>enabled,getEvents:()=>read(),getSessionId:()=>sessionId};
 })();
