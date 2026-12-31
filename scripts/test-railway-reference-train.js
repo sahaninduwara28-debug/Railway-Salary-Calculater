@@ -19,7 +19,8 @@ assert.ok(svgStart>=0&&svgEnd>svgStart,'The inline S14 side-view illustration mu
 const svg=nav.slice(svgStart,svgEnd+6);
 assert.match(svg,/viewBox="0 0 540 58"/);
 assert.equal((svg.match(/href="#s14SideCoach"/g)||[]).length,3,'The consist must contain exactly three passenger coaches.');
-assert.equal((svg.match(/href="#s14SidePowerCar"/g)||[]).length,1,'The front engine must appear once.');
+assert.equal((svg.match(/href="#s14SidePowerCar"/g)||[]).length,2,'The front and mirrored rear power cars must both reuse the same side-view symbol.');
+assert.match(svg,/href="#s14SidePowerCar" x="4" y="0"/,'The front power car must be at the leading end.');
 assert.match(svg,/href="#s14SidePowerCar" transform="translate\(535 0\) scale\(-1 1\)"/,
   'The rear engine must be mirrored to face the opposite direction in a side elevation.');
 assert.match(svg,/<g id="s14SideCoach">/,'The passenger coach symbol definition must be present.');
