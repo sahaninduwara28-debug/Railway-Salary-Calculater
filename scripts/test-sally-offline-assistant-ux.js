@@ -49,6 +49,7 @@ assert.match(html, /sally\.message\.completed/);
 assert.match(html, /sally\.message\.failed/);
 const sendBody=html.match(/async function sallySend\(\)\{[\s\S]*?\n\}/)?.[0]||'';
 assert.match(sendBody,/finally\{sallyBusy=false;if\(send\)send\.disabled=false;\}/);
+assert.doesNotMatch(html, /async async function sallySend\(\)/, 'Sally Send handler must have one async modifier.');
 
 assert.match(html, /Advanced diagnostics & experimental AI/);
 assert.ok(html.indexOf('id="sallyGeminiNanoCard"')>html.indexOf('sally-advanced-diagnostics'));

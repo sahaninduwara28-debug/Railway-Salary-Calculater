@@ -7786,7 +7786,7 @@ async function sallyHandleMessage(q){
  if(sallyCloudAIEnabled()&&navigator.onLine!==false){sallySetStatus('Optional Gemini Cloud AI is thinking…');await sallyAskCloudAI(query);return;}
  await sallyAnswerOfflineFallback(query,{cloudUnavailable:sallyCloudAIEnabled()&&navigator.onLine===false});
 }
-async async function sallySend(){
+async function sallySend(){
  const box=document.getElementById('sallyInput'),send=document.getElementById('sallySendBtn');
  if(!box||sallyBusy)return;
  const q=box.value.trim();if(!q)return;
