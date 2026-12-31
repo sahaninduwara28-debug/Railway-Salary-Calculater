@@ -2885,13 +2885,15 @@ body.light .paysheet-view-item{background:rgba(35,70,115,.035)}
  });
  window.addEventListener('online',()=>record('info','device.network.online',{result:'online'}));
  window.addEventListener('offline',()=>record('warn','device.network.offline',{result:'offline'}));
- document.addEventListener('visibilitychange',()=>{
-  const hidden=document.visibilityState==='hidden'||document.hidden===true;
-  const timestamp=new Date().toISOString();
-  put(SESSION_KEY,JSON.stringify(hidden
-   ?{active:false,state:'backgrounded',sessionId,updatedAt:timestamp}
-   :{active:true,state:'foregrounded',sessionId,updatedAt:timestamp}));
- });
+ if(typeof document.addEventListener==='function'){
+  document.addEventListener('visibilitychange',()=>{
+   const hidden=document.visibilityState==='hidden'||document.hidden===true;
+   const timestamp=new Date().toISOString();
+   put(SESSION_KEY,JSON.stringify(hidden
+    ?{active:false,state:'backgrounded',sessionId,updatedAt:timestamp}
+    :{active:true,state:'foregrounded',sessionId,updatedAt:timestamp}));
+  });
+ }
  if(document?.addEventListener){
   document.addEventListener('visibilitychange',()=>{
    const hidden=document.visibilityState==='hidden'||document.hidden===true;
