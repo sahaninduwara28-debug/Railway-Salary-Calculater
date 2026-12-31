@@ -128,16 +128,41 @@ def main():
                 operation_result(session, added.json())
                 print("Registered the stable Admin APK SHA-1 fingerprint in Firebase.")
 
-            config_response = session.get(
-                f"https://firebase.googleapis.com/v1beta1/projects/{PROJECT_ID}/androidApps/{app_id}/config",
-                timeout=30,
-            )
-            config_response.raise_for_status()
-            config_json = config_response.json()
-            config_contents = base64.b64decode(config_json["configFileContents"])
-            firebase_config = json.loads(config_contents.decode("utf-8"))
+            firebase_config = None
+            registered_sha = set()
+            for attempt in range(10):
+                config_response = session.get(
+                    f"https://firebase.googleapis.com/v1beta1/projects/{PROJECT_ID}/androidApps/{app_id}/config",
+                    timeout=30,
+                )
+                config_response.raise_for_status()
+                config_json = config_response.json()
+                config_contents = base64.b64decode(config_json["configFileContents"])
+                candidate = json.loads(config_contents.decode("utf-8"))
+                candidate_clients = [
+                    item for item in candidate.get("client", [])
+                    if item.get("client_info", {}).get("android_client_info", {}).get("package_name") == PACKAGE
+                ]
+                candidate_oauth = candidate_clients[0].get("oauth_client", []) if len(candidate_clients) == 1 else []
+                registered_sha = {
+                    re.sub(r"[^0-9a-f]", "", item.get("android_info", {}).get("certificate_hash", "").lower())
+                    for item in candidate_oauth
+                    if item.get("client_type") == 1
+                }
+                firebase_config = candidate
+                if SHA1 in registered_sha:
+                    break
+                if attempt < 9:
+                    time.sleep(3)
+
+            if SHA1 not in registered_sha:
+                status(False, "Firebase Android app exists, but its downloaded OAuth config does not yet contain the Admin signing SHA-1.", app_id)
+                print("::warning::Firebase Android app is registered, but Google OAuth is not ready for the Admin signing SHA-1.")
+                print("::warning::The APK will build with the native plugin included and Email/Password login; Google Sign-In needs a refreshed Admin google-services.json.")
+                return
+
             config_path.write_text(
-                json.dumps(firebase_config, ensure_ascii=False, indent=2) + "\n",
+                json.dumps(firebase_config, ensure_ascii=False, indent=2) + "\\n",
                 encoding="utf-8",
             )
             print("Downloaded the Firebase configuration for the dedicated Admin Android app.")
@@ -168,8 +193,11 @@ def main():
         for client in oauth_clients
         if client.get("client_type") == 1
     }
-    if registered_sha and SHA1 not in registered_sha:
-        raise RuntimeError("The Admin google-services.json does not contain the current Admin APK signing SHA-1.")
+    if SHA1 not in registered_sha:
+        status(False, "Admin Firebase Android app config does not contain the current signing SHA-1.", app_id)
+        config_path.unlink(missing_ok=True)
+        print("::warning::The Admin Firebase config does not contain the current APK SHA-1. Google Sign-In remains unavailable; Email/Password login can still be used.")
+        return
 
     ensure_google_services_plugin()
     status(True, "Dedicated Firebase Android app and Admin signing fingerprint are configured.", app_id)
