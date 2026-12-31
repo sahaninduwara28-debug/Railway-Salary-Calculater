@@ -33,6 +33,13 @@ assert.match(styles,/grid-template-columns:minmax\(0,1fr\) 88px/,'The charm must
 assert.match(styles,/flex-wrap:nowrap!important/,'The header controls must remain on one line.');
 assert.match(styles,/text-overflow:ellipsis/,'Long account names must truncate instead of pushing a button to another row.');
 assert.match(styles,/dateTimeCharmGlow/);
+assert.match(styles,/backdrop-filter:blur\(26px\) saturate\(190%\)/,'Liquid glass must use a blurred translucent backdrop.');
+assert.match(styles,/background:[\s\S]*rgba\(10,37,64,\.30\)/,'The glass base must remain translucent, not opaque navy.');
+assert.match(styles,/inset 0 1px 0 rgba\(255,255,255,\.48\)/,'The card must have an inner glass-edge highlight.');
+assert.match(styles,/dateTimeCharmSweep|liquidGlassSweep/,'A soft moving glass reflection must be present.');
+assert.match(styles,/\.date-time-charm:after/,'The moving glass reflection layer must exist.');
+assert.match(styles,/\.date-time-charm:before/,'The refractive highlight layer must exist.');
+assert.match(styles,/prefers-reduced-motion:reduce/,'Glass reflections must respect reduced-motion preferences.');
 assert.match(styles,/@media\(prefers-reduced-motion:reduce\)/);
 assert.match(styles,/body\.light/);
 assert.ok(!/header\.app-topbar #livePanel\s*\{[^}]*display:\s*none/.test(styles),
@@ -56,7 +63,7 @@ assert.match(date.dateTime,/^\d{4}-\d{2}-\d{2}$/,'Date should expose a machine-r
 assert.match(clockSource,/hour12:true/);
 assert.match(clockSource,/second:'2-digit'/,'The live clock formatter must include seconds.');
 assert.match(clockSource,/lang==='si'\?'si-LK':'en-LK'/);
-assert.match(sw,/salary-pro-v3-6-shell-52-compact-date-time-seconds/);
+assert.match(sw,/salary-pro-v3-6-shell-53-liquid-glass-date-time/);
 assert.match(html,/document\.addEventListener\('visibilitychange',[\s\S]*updateLiveClock\(\)/,
   'The clock must refresh when the app returns from the background.');
 assert.match(html,/RAILWAY PAYROLL · MONTHLY OVERVIEW/);
