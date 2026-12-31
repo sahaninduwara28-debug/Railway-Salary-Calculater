@@ -628,6 +628,26 @@ async function loadAppRelease(){
  }finally{if(button)button.disabled=false;}
 }
 
+
+let activeAdminView="dashboard",adminAutoRefreshTimer=null;
+const ADMIN_PREFS_KEY="salaryProAdminPreferencesV1";
+function isNativeAdminShell(){return !!(window.Capacitor&&typeof window.Capacitor.isNativePlatform==="function"&&window.Capacitor.isNativePlatform());}
+function readAdminPreferences(){try{const value=JSON.parse(localStorage.getItem(ADMIN_PREFS_KEY)||"{}");return{theme:value.theme==="light"?"light":"dark",refresh:[0,1,5].includes(Number(value.refresh))?Number(value.refresh):0};}catch{return{theme:"dark",refresh:0};}}
+function saveAdminPreferences(patch){const next={...readAdminPreferences(),...patch};try{localStorage.setItem(ADMIN_PREFS_KEY,JSON.stringify(next));}catch(error){console.warn("Admin preferences unavailable:",error);}return next;}
+function applyAdminTheme(theme,persist=true){const selected=theme==="light"?"light":"dark";document.body.classList.toggle("light",selected==="light");const input=$("adminThemeSelect");if(input)input.value=selected;if(persist)saveAdminPreferences({theme:selected});}
+function stopAdminAutoRefresh(){if(adminAutoRefreshTimer!==null){clearInterval(adminAutoRefreshTimer);adminAutoRefreshTimer=null;}}
+function startAdminAutoRefresh(minutes,persist=true){stopAdminAutoRefresh();const value=[1,5].includes(Number(minutes))?Number(minutes):0;const select=$("adminAutoRefresh");if(select)select.value=String(value);if(persist)saveAdminPreferences({refresh:value});if(!value||!auth.currentUser||auth.currentUser.uid!==ADMIN_UID)return;adminAutoRefreshTimer=setInterval(()=>{if(document.hidden||!auth.currentUser||auth.currentUser.uid!==ADMIN_UID)return;loadUsers();if(activeAdminView==="payroll")watchSalaryAdminStatus();if(activeAdminView==="analytics")loadSallyAiAnalytics();if(activeAdminView==="releases")loadAppRelease();},value*60*1000);}
+function restoreAdminPreferences(){const prefs=readAdminPreferences();applyAdminTheme(prefs.theme,false);const refresh=$("adminAutoRefresh");if(refresh)refresh.value=String(prefs.refresh);}
+function switchAdminView(name){const supported=["dashboard","users","payroll","analytics","releases","settings"];const next=supported.includes(name)?name:"dashboard";activeAdminView=next;document.querySelectorAll("[data-admin-view]").forEach(panel=>{const active=panel.dataset.adminView===next;panel.classList.toggle("hidden",!active);panel.setAttribute("aria-hidden",active?"false":"true");});document.querySelectorAll("[data-admin-tab]").forEach(button=>{const active=button.dataset.adminTab===next;button.classList.toggle("active",active);button.setAttribute("aria-selected",active?"true":"false");});try{sessionStorage.setItem("salaryProAdminActiveView",next);}catch{}if(next==="payroll")watchSalaryAdminStatus();if(next==="analytics")loadSallyAiAnalytics();if(next==="releases")loadAppRelease();window.scrollTo({top:0,behavior:"smooth"});}
+restoreAdminPreferences();
+document.querySelectorAll("[data-admin-tab]").forEach(button=>button.addEventListener("click",()=>switchAdminView(button.dataset.adminTab)));
+document.querySelectorAll("[data-admin-shortcut]").forEach(button=>button.addEventListener("click",()=>switchAdminView(button.dataset.adminShortcut)));
+$("adminThemeSelect").addEventListener("change",()=>applyAdminTheme($("adminThemeSelect").value));
+$("adminAutoRefresh").addEventListener("change",()=>startAdminAutoRefresh($("adminAutoRefresh").value));
+$("resetAdminPreferences").addEventListener("click",()=>{try{localStorage.removeItem(ADMIN_PREFS_KEY);}catch{}stopAdminAutoRefresh();restoreAdminPreferences();$("adminApiCheckStatus").textContent="Local display and auto-refresh preferences have been reset.";$("adminApiCheckStatus").className="status success";});
+$("adminApiCheck").addEventListener("click",async()=>{const button=$("adminApiCheck"),message=$("adminApiCheckStatus");button.disabled=true;message.textContent="Checking the protected Cloudflare Admin API…";message.className="status";try{const result=await adminApi("/admin/salary-status?monthKey="+encodeURIComponent(salaryAdminMonthKey()));message.textContent="Connected. Current-month payroll status: "+(result.exists?"published":"not published")+".";message.className="status success";}catch(error){message.textContent="Connection check failed: "+(error?.message||"unknown error");message.className="status error";}finally{button.disabled=false;}});
+if($("adminAppEnvironment"))$("adminAppEnvironment").textContent=isNativeAdminShell()?"Android APK":"Web / PWA";
+
 $("emailLogin").addEventListener("click",async()=>{
  status("loginStatus","පිවිසෙමින්…");
  try{await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value)}
