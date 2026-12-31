@@ -71,12 +71,12 @@ app_gradle.write_text(gradle_text, encoding="utf-8")
 # The JSON itself is still required to finish Google OAuth for lk.salarypro.admin.
 variable_text = variables.read_text(encoding="utf-8")
 if "rgcfaIncludeGoogle" not in variable_text:
-    ext_open = re.search(r"(?m)^(\\s*ext\\s*\\{)", variable_text)
+    ext_open = re.search(r"(?m)^(\s*ext\s*\{)", variable_text)
     if ext_open:
         insert_at = ext_open.end()
-        variable_text = variable_text[:insert_at] + "\\n    rgcfaIncludeGoogle = true" + variable_text[insert_at:]
+        variable_text = variable_text[:insert_at] + "\n    rgcfaIncludeGoogle = true" + variable_text[insert_at:]
     else:
-        variable_text += "\\n\\next {\\n    rgcfaIncludeGoogle = true\\n}\\n"
+        variable_text += "\n\next {\n    rgcfaIncludeGoogle = true\n}\n"
     variables.write_text(variable_text, encoding="utf-8")
 
 raw_config = os.environ.get("ADMIN_GOOGLE_SERVICES_JSON", "").strip()
