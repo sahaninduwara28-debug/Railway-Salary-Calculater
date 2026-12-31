@@ -143,7 +143,7 @@ test('Duty Roster now defaults date, filters monthly totals and uses protected a
  assert.match(html,/lab01MonthFilter/);
 });
 test('offline app shell and version metadata are advanced consistently',()=>{
- assert.equal(pkg.version,'3.6.52');
+ assert.equal(pkg.version,'3.6.53');
  assert.match(html,/application-version" content="3\.6\.52"/);
  assert.match(sw,/CACHE_NAME\s*=\s*'salary-pro-v3-6-shell-\d+/);
  assert.match(sw,/\.\/tailwind\.css/);
