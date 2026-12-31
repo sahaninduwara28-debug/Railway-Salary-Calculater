@@ -658,21 +658,33 @@ $("googleLogin").addEventListener("click",async()=>{
  status("loginStatus",isNativeAdminShell()?"Native Google sign-in ආරම්භ කරමින්…":"Google පිවිසුම විවෘත කරමින්…");
  try{
   if(isNativeAdminShell()){
+   const capacitor=window.Capacitor;
    const nativeAuth=window.SalaryProAdminFirebaseAuthentication;
+   if(!capacitor?.isPluginAvailable?.("FirebaseAuthentication")){
+    throw new Error("Firebase Authentication native bridge එක මේ APK එකෙන් හඳුනාගත්තේ නැහැ. අලුත් Admin APK එක install කරලා නැවත උත්සාහ කරන්න.");
+   }
    if(!nativeAuth||typeof nativeAuth.signInWithGoogle!=="function"){
-    throw new Error("මෙම Admin APK එකේ native Google Sign-In සකස් කර නැහැ. Admin Firebase Android configuration එක එක් කළ යුතුයි.");
+    throw new Error("Firebase Authentication JavaScript bridge එක load වී නැහැ. Admin APK එක update කරන්න.");
    }
    const nativeResult=await nativeAuth.signInWithGoogle();
    const idToken=nativeResult?.credential?.idToken;
-   if(!idToken)throw new Error("Google credential එකෙන් ID token එක ලැබුණේ නැහැ. Firebase Android app / SHA-1 configuration පරීක්ෂා කරන්න.");
-   const credential=GoogleAuthProvider.credential(idToken,nativeResult.credential?.accessToken||null);
+   if(!idToken){
+    throw new Error("Google ID token එක ලැබුණේ නැහැ. Firebase Console එකේ lk.salarypro.admin Android app, Google provider සහ Admin APK SHA-1 සැකසුම් තහවුරු කරන්න.");
+   }
+   const credential=GoogleAuthProvider.credential(idToken);
    await signInWithCredential(auth,credential);
   }else{
    await signInWithPopup(auth,new GoogleAuthProvider());
   }
  }catch(error){
   console.error("Admin Google sign-in failed:",error);
-  status("loginStatus",error?.message||"Google පිවිසුම අසාර්ථකයි.","error");
+  const message=String(error?.message||"");
+  const helpful= /not implemented|unimplemented|plugin.*not/i.test(message)
+   ? "Native Firebase Authentication bridge එක WebView වෙත ලබාදී නැහැ. Admin APK එක update කරන්න. Screenshot ආරක්ෂණය අක්‍රිය කර ඇත."
+   : /firebaseapp|no firebase app|default app|google-services|client.?id|credential/i.test(message)
+    ? "Google Sign-In සඳහා Firebase Console එකේ lk.salarypro.admin Android app එක register කර SHA-1 එක සමඟ අලුත් google-services.json ලබාදිය යුතුයි. Email/password පිවිසුම භාවිත කළ හැක."
+    : message||"Google පිවිසුම අසාර්ථකයි.";
+  status("loginStatus",helpful,"error");
  }
 });
 $("logoutBtn").addEventListener("click",()=>signOut(auth));
@@ -718,12 +730,40 @@ onAuthStateChanged(auth,async user=>{
 });
 </script>
 <script>
-if ("serviceWorker" in navigator && location.protocol === "https:") {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js", { scope: "./" })
-      .catch(error => console.error("Admin PWA service worker registration failed:", error));
-  });
-}
+(() => {
+  const nativeCapacitor = !!(
+    window.Capacitor &&
+    typeof window.Capacitor.isNativePlatform === "function" &&
+    window.Capacitor.isNativePlatform()
+  );
+  if (nativeCapacitor) {
+    // Capacitor Android injects the native bridge/plugin headers into the WebView.
+    // A service worker can intercept those injected bridge resources and make
+    // native plugins report "not implemented". Remove the old PWA worker on-device.
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.getRegistrations()
+        .then(async registrations => {
+          if (!registrations.length) return;
+          await Promise.all(registrations.map(registration => registration.unregister()));
+          try {
+            const key = "salaryProAdminNativeServiceWorkerRemovedV1";
+            if (!sessionStorage.getItem(key)) {
+              sessionStorage.setItem(key, "1");
+              window.location.reload();
+            }
+          } catch {}
+        })
+        .catch(error => console.warn("Admin native service-worker cleanup:", error));
+    }
+    return;
+  }
+  if ("serviceWorker" in navigator && location.protocol === "https:") {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js", { scope: "./" })
+        .catch(error => console.error("Admin PWA service worker registration failed:", error));
+    });
+  }
+})();
 </script>
 </body>
 </html>
