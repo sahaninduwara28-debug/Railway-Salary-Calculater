@@ -27,7 +27,7 @@ assert.equal(capacitor.appName, 'Salary Pro Admin');
 assert.equal(capacitor.webDir, 'admin');
 assert.equal(employeeCapacitor.appId, 'lk.salarypro.ultimate', 'Employee Capacitor package must remain unchanged.');
 assert.equal(adminMeta.applicationId, 'lk.salarypro.admin');
-assert.equal(adminMeta.version, '1.0.1');
+assert.equal(adminMeta.version, '1.0.2');
 assert.doesNotMatch(manifestPatch, /FLAG_SECURE|WindowManager\.LayoutParams/, 'Admin screenshots must remain enabled.');
 assert.match(manifestPatch, /android:allowBackup.*false/, 'Disabling screenshot protection must not enable Android backup.');
 assert.equal(capacitor.plugins.FirebaseAuthentication.skipNativeAuth, true, 'Admin uses the Firebase JavaScript Auth SDK after native Google credential sign-in.');
