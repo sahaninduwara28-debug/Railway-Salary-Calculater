@@ -73,8 +73,8 @@ function bodyOf(source, start, end) {
   sandbox.vaultSaveQueue = Promise.resolve(false);
   assert.equal(await fn.call(sandbox), false, 'Unconfirmed encrypted vault save must fail');
 
-  const sanitizer = bodyOf(html, 'function sanitizeProfilePhoto(value){', '\\nfunction googleProfilePhotoUrl(account){');
-  const sanitizePhoto = vm.runInNewContext(sanitizer + '\\nsanitizeProfilePhoto;', { URL });
+  const sanitizer = bodyOf(html, 'function sanitizeProfilePhoto(value){', '\nfunction googleProfilePhotoUrl(account){');
+  const sanitizePhoto = vm.runInNewContext(sanitizer + '\nsanitizeProfilePhoto;', { URL });
   const trustedGooglePhoto = 'https://lh3.googleusercontent.com/a/example-profile=s96-c';
   assert.equal(sanitizePhoto(trustedGooglePhoto), trustedGooglePhoto, 'Google-hosted HTTPS profile photos must survive cloud backup normalization.');
   assert.match(sanitizePhoto('data:image/jpeg;base64,local-photo'), /^data:image\\//, 'Manually saved image photos must remain supported.');
@@ -82,22 +82,22 @@ function bodyOf(source, start, end) {
   assert.equal(sanitizePhoto('http://lh3.googleusercontent.com/a/example'), '', 'Google profile photos must use HTTPS.');
   assert.equal(sanitizePhoto('https://lh3.googleusercontent.com.evil.test/a/example'), '', 'Lookalike Google domains must be rejected.');
 
-  const googlePhotoHelper = bodyOf(html, 'function googleProfilePhotoUrl(account){', '\\nfunction adoptGoogleProfilePhoto(){');
+  const googlePhotoHelper = bodyOf(html, 'function googleProfilePhotoUrl(account){', '\nfunction adoptGoogleProfilePhoto(){');
   const googlePhotoSandbox = { URL };
   vm.createContext(googlePhotoSandbox);
-  const getGooglePhoto = vm.runInContext(sanitizer + googlePhotoHelper + '\\ngoogleProfilePhotoUrl;', googlePhotoSandbox);
+  const getGooglePhoto = vm.runInContext(sanitizer + googlePhotoHelper + '\ngoogleProfilePhotoUrl;', googlePhotoSandbox);
   assert.equal(getGooglePhoto({ photoURL: '', providerData: [{ providerId:'google.com', photoURL:trustedGooglePhoto }] }), trustedGooglePhoto,
     'Google providerData photoURL must be used when the top-level Firebase photoURL is empty.');
   assert.equal(getGooglePhoto({ photoURL:'https://example.test/avatar.jpg' }), '',
     'A non-Google account photo URL must not be adopted as a Google account photo.');
 
-  const adoptHelper = bodyOf(html, 'function adoptGoogleProfilePhoto(){', '\\nfunction compressProfilePhotoImage(image){');
+  const adoptHelper = bodyOf(html, 'function adoptGoogleProfilePhoto(){', '\nfunction compressProfilePhotoImage(image){');
   const adoptSandbox = {
     URL, user:{photoURL:trustedGooglePhoto,providerData:[]}, state:{profile:{name:'Employee'}},
     persist(){return true}
   };
   vm.createContext(adoptSandbox);
-  const adoptGooglePhoto = vm.runInContext(sanitizer + googlePhotoHelper + adoptHelper + '\\nadoptGoogleProfilePhoto;', adoptSandbox);
+  const adoptGooglePhoto = vm.runInContext(sanitizer + googlePhotoHelper + adoptHelper + '\nadoptGoogleProfilePhoto;', adoptSandbox);
   assert.equal(adoptGooglePhoto(), true, 'A Google account photo should be adopted and saved when no manual photo exists.');
   assert.equal(adoptSandbox.state.profile.photo, trustedGooglePhoto);
   const manualPhoto = 'data:image/jpeg;base64,manual-photo';

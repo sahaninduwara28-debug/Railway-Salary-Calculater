@@ -431,10 +431,10 @@ function profilePhotoSource(profile){
  const raw=val(profile,PROFILE_PHOTO_KEYS);
  const candidate=typeof raw==="string"?raw.trim():val(obj(raw),["url","src","dataUrl","dataURL","uri"]);
  if(typeof candidate!=="string"||!candidate)return null;
- if(/^data:image\\/(?:jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=\\s]+$/i.test(candidate))return candidate.replace(/\\s/g,"");
+ if(/^data:image\/(?:jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i.test(candidate))return candidate.replace(/\s/g,"");
  try{
   const url=new URL(candidate);
-  if(url.protocol==="https:"&&/^lh[0-9]+\\.googleusercontent\\.com$/i.test(url.hostname)&&!url.username&&!url.password&&!url.port&&url.pathname.length>1)return candidate;
+  if(url.protocol==="https:"&&/^lh[0-9]+\.googleusercontent\.com$/i.test(url.hostname)&&!url.username&&!url.password&&!url.port&&url.pathname.length>1)return candidate;
  }catch(_){}
  return null;
 }
