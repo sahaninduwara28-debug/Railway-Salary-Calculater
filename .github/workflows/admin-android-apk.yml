@@ -12,6 +12,7 @@ on:
       - "scripts/prepare-admin-android-*.py"
       - "scripts/patch-admin-android-manifest.py"
       - "scripts/check-admin-google-services.py"
+      - "scripts/ensure-admin-firebase-android-app.py"
       - "scripts/test-admin-android-app.js"
       - "package.json"
       - "package-lock.json"
@@ -52,7 +53,8 @@ jobs:
             scripts/prepare-admin-android-icons.py \
             scripts/prepare-admin-android-firebase.py \
             scripts/patch-admin-android-manifest.py \
-            scripts/check-admin-google-services.py
+            scripts/check-admin-google-services.py \
+            scripts/ensure-admin-firebase-android-app.py
           node --check scripts/test-admin-android-app.js
 
       - name: Bundle native Admin Firebase Authentication bridge
@@ -142,6 +144,15 @@ jobs:
         with:
           path: ~/.android/salary-pro-admin-debug.keystore
           key: salary-pro-admin-debug-keystore-v1
+
+      - name: Register the dedicated Admin Firebase Android app and signing SHA-1
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          ADMIN_DEBUG_SHA1: ${{ env.ADMIN_DEBUG_SHA1 }}
+        run: |
+          python3 -m pip install --user google-auth requests
+          python3 scripts/ensure-admin-firebase-android-app.py
+          npx cap copy android
 
       - name: Verify Admin Firebase OAuth package and signing fingerprint
         env:
