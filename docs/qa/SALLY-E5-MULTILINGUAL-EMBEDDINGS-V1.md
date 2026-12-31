@@ -108,3 +108,85 @@ This final candidate is based on the successful Build #1191 Salary Live Tracker 
 Integrated modules retained on this branch include Salary Live Tracker with neutral possible-credit notifications, official Treasury 2026/2027 payment calendar references, Railway Master Data Profile cascade, Salary Scale Finder / Paysheet Audit, OT and Holiday reference advisor, offline paysheet OCR, local ONNX and bundled multilingual E5.
 
 Build #1192 synchronizes the visible Sally shell badge with the active Service Worker shell version (44). The workflow is expected to run the complete existing functional, offline, privacy, security, Android-signing and packaging suites again. A green CI build is not a substitute for physical TECNO KM7 acceptance testing: verify automatic Sally initialization, offline chat/retrieval, existing saved data, and update installation without uninstalling.
+
+
+## Offline-data chat hang guard — Build #1247 candidate
+
+The Airplane Mode recording shows that the UI remained responsive and accepted
+typed input. It ends with "Whats your name" still in the input box and the Send
+button not pressed, so it does not establish that a submitted message hung.
+
+The source review nevertheless found a risk: an unrecognised offline message
+can enter local E5 saved-source retrieval and keep the chat busy if its
+inference promise never settles. This candidate:
+- answers identity and small-talk questions locally without E5 or Cloud AI;
+- caps saved-source retrieval at 30 seconds and reports a technical timeout
+  without saving the user's prompt;
+- records online/offline state and message start/completion/failure metadata;
+- keeps the Send control re-enabled in the existing `finally` block; and
+- preserves local salary, attendance, OT and leave handlers and Cloud
+  consent/App Check protections.
+
+Device acceptance is required after Build #1247: enable Airplane Mode, tap Send
+for both "What's your name?" and a Sinhala question, verify a response or
+timeout fallback, then submit a second message to confirm the chat is unlocked.
+
+
+## Offline Sally wrong intent and UI load correction — Build #1251 candidate
+
+The TECNO KM7 Airplane Mode video shows the submitted message \`Hi whats your name\`.
+The previous exact-match identity regex missed the leading greeting and
+unpunctuated \`whats\`, so the request incorrectly ran E5 saved-source retrieval
+and returned an unrelated Sri Lanka transport-source list.
+
+Corrections:
+- Normalize leading greetings, punctuation and spacing before local intent matching.
+- Route identity, greeting and small-talk responses locally before E5/Cloud paths.
+- Limit each E5 search to eight saved source candidates, each capped at 700 characters.
+- Cache document embeddings for up to three unchanged saved-source sets; repeat queries embed only the new query.
+- Apply minimum similarity and top-result separation guards before displaying a saved source.
+- Display at most two short, URL-cleaned source previews.
+- Yield to the UI before inference and record query-free ranking diagnostics.
+
+The UX regression test executes the exact local intent matcher against the
+video's English phrase and Sinhala/English variants. Physical TECNO KM7
+Airplane Mode testing remains mandatory before calling the freeze resolved.
+
+
+## Build #1253 candidate — Worker-based offline inference and lifecycle diagnostics
+
+The TECNO KM7 diagnostic after Build #1252 recorded the correct local identity
+answer in 38 ms, but an offline E5 semantic search took 12.075 seconds. The
+previous implementation ran Transformers.js/ONNX in the page context, so WASM
+inference could contend with the Android WebView UI thread.
+
+Changes:
+- Move Transformers.js and ONNX inference into a same-origin background Worker.
+- Keep a small Promise-based request facade on the WebView main thread.
+- Serialize Worker operations so consecutive sends cannot overlap ONNX batches.
+- Add bounded preparation/search timeouts and terminate a stuck Worker.
+- Warm up the q8 WASM session during automatic model preparation with a fixed,
+  non-user system query, moving cold session setup away from the first question.
+- Preserve the 8-passage limit and in-worker document-embedding cache.
+- Cache the Worker script under the versioned E5 runtime cache and rotate the
+  shell cache to install the new architecture.
+- Record worker preparation/inference times, ranking confidence, candidate
+  count, cache reuse and main-thread long tasks without logging prompts or
+  private payroll data.
+- Record WebView background/foreground lifecycle transitions. Unconfirmed
+  session endings are informational, not crash warnings.
+- Treat offline network state as informational in this offline-first app.
+
+TECNO KM7 device acceptance remains mandatory:
+1. Open Sally while online and allow automatic Worker preparation to finish.
+2. Enable Airplane Mode.
+3. Send `Hi whats your name` and confirm an immediate local answer.
+4. Search a saved Railway source while scrolling and navigating other tabs.
+5. Repeat the same search; diagnostics should show
+   `reusedDocumentEmbeddings=true`.
+6. Inspect `sally.e5.worker.ready`, `sally.offline.search.ranked` (score,
+   margin and inference time), and `sally.ui.long_task`.
+7. A Worker timeout must release Send and allow another message.
+
+CI protocol tests do not replace physical-device UI and Sinhala/English
+retrieval tests.

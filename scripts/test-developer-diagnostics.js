@@ -30,6 +30,7 @@ const source = html.slice(moduleStart, moduleEnd);
 
 const store = new Map();
 const listeners = {};
+const documentListeners = {};
 const localStorage = {
   getItem: key => store.has(key) ? store.get(key) : null,
   setItem: (key, value) => store.set(key, String(value)),
@@ -43,6 +44,8 @@ const window = {
 };
 const document = {
   documentElement: { lang: 'en' },
+  visibilityState: 'visible',
+  addEventListener: (name, callback) => { (documentListeners[name] ||= []).push(callback); },
   querySelector: () => ({ content: '3.5.0' })
 };
 const navigator = { onLine: true, userAgent: 'SalaryPro-Test/1.0' };
@@ -54,14 +57,16 @@ vm.runInNewContext(source, {
 
 const api = window.SalaryProDiagnostics;
 assert(api, 'Diagnostics API must be installed');
-api.record('warn', 'app.previous_session_unclosed', { reason: 'Previous session did not record a clean page shutdown.' });
+api.record('info', 'app.previous_session_unconfirmed_end', { reason: 'The previous Android WebView did not record a final lifecycle event; this is not proof of a crash.' });
 api.record('error', 'calendar.connection.failed', {
   operation: 'connect', stage: 'native-calendar-authorization', native: true,
   bridgeAvailable: true, firebaseAuthPluginAvailable: true
 });
 let namingReport = api.getReport();
-assert(namingReport.events.some(event => event.event === 'app.previous_session_unclosed'),
-  'Fixed event identifiers must not be removed by long-value privacy redaction');
+assert(namingReport.events.some(event => event.event === 'app.previous_session_unconfirmed_end'),
+  'An unconfirmed Android WebView session end must be recorded.');
+assert.equal(namingReport.events.find(event=>event.event==='app.previous_session_unconfirmed_end').level,'info',
+  'An unconfirmed session end is informational, not a crash warning.');
 const stagedFailure = namingReport.events.find(event => event.event === 'calendar.connection.failed');
 assert.equal(stagedFailure.details.stage, 'native-calendar-authorization',
   'Safe diagnostic stage metadata must be preserved');
@@ -78,6 +83,18 @@ assert.equal(historyImport.details.skippedEvents, 23, 'Historical import skipped
 
 
 api.record('info', 'test.feature.succeeded', { operation: 'test', result: 'ok', count: 1 });
+api.record('info', 'sally.offline.search.ranked', {
+  candidateCount: 8, topScore: 0.71, secondScore: 0.58, margin: 0.13,
+  minScore: 0.42, minMargin: 0.025, inferenceMs: 12075, warmupMs: 640,
+  worker: true, reusedDocumentEmbeddings: true
+});
+const rankingEvent = api.getReport().events.find(event => event.event === 'sally.offline.search.ranked');
+assert.equal(rankingEvent.details.candidateCount, 8);
+assert.equal(rankingEvent.details.topScore, 0.71);
+assert.equal(rankingEvent.details.margin, 0.13);
+assert.equal(rankingEvent.details.inferenceMs, 12075);
+assert.equal(rankingEvent.details.worker, true);
+assert.equal(rankingEvent.details.reusedDocumentEmbeddings, true);
 api.recordError('test.feature.failed', new Error('password=hunter2 email=user@example.com Rs. 45000 account 123456789012 token=abcdefghijklmnopqrstuvwxyz1234567890'));
 let report = api.getReport();
 assert.equal(report.schema, 'salary-pro-diagnostics/v1');
@@ -114,10 +131,23 @@ assert(report.events.some(event => event.event === 'runtime.javascript_error'));
 assert(report.events.some(event => event.event === 'runtime.unhandled_rejection'));
 assert(!JSON.stringify(report).includes('?secret=remove'), 'URL query parameters must be removed');
 
-// A clean pagehide marks the session as closed, avoiding false crash reports.
+// Android background/foreground transitions update the marker even when
+// pagehide is not dispatched during ordinary WebView backgrounding.
+document.visibilityState='hidden';
+documentListeners.visibilitychange[0]();
+let session = JSON.parse(localStorage.getItem('salaryProDiagnosticsSessionV1'));
+assert.equal(session.active, false);
+assert.equal(session.state, 'backgrounded');
+document.visibilityState='visible';
+documentListeners.visibilitychange[0]();
+session = JSON.parse(localStorage.getItem('salaryProDiagnosticsSessionV1'));
+assert.equal(session.active, true);
+assert.equal(session.state, 'foregrounded');
 listeners.pagehide[0]();
-const session = JSON.parse(localStorage.getItem('salaryProDiagnosticsSessionV1'));
+session = JSON.parse(localStorage.getItem('salaryProDiagnosticsSessionV1'));
 assert.equal(session.active, false, 'Clean pagehide must mark the session as closed');
+assert.ok(api.getReport().events.some(event=>event.event==='app.session.backgrounded'));
+assert.ok(api.getReport().events.some(event=>event.event==='app.session.foregrounded'));
 
 for (const requiredEvent of [
   'calendar.connection.failed',

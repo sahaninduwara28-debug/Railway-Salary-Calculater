@@ -80,7 +80,7 @@ assert.ok(appSource.includes("const SALARY_PRO_SALARY_STATUS_TOPIC='salary-pro-s
 assert.ok(appSource.includes("await messaging.subscribeToTopic({topic:SALARY_PRO_SALARY_STATUS_TOPIC})"), 'Android app must subscribe after notification permission is granted.');
 assert.ok(appSource.includes("data.type==='salary_status'"), 'Foreground salary-status push must generate a local notification.');
 assert.ok(appSource.includes("const SALARY_PRO_SALARY_STATUS_CHANNEL_ID='salary_pro_salary_status_v1'"), 'Android app must register the salary status channel.');
-assert.ok(serviceWorker.includes('shell-49-google-profile-photo-urls'), 'App shell cache must change when notification subscription code changes.');
+assert.ok(serviceWorker.includes('shell-50-sally-e5-worker-google-profile-photo-urls'), 'App shell cache must change when notification subscription code changes.');
 
 
 for (const control of [
@@ -121,7 +121,7 @@ assert.ok(tracker.includes("not an official payroll count"), 'Community values m
 assert.ok(serviceWorker.includes("'./salary-live-tracker.js'"), 'Salary Live module must be cached in the offline shell.');
 assert.ok(serviceWorker.includes("'./data/treasury-salary-dates-2026.json'"), 'Treasury 2026 schedule must be cached in the offline shell.');
 assert.ok(serviceWorker.includes("'./data/treasury-salary-dates-2027.json'"), 'Treasury 2027 schedule must be cached in the offline shell.');
-assert.ok(serviceWorker.includes('shell-49-google-profile-photo-urls'), 'App shell cache version must be advanced.');
+assert.ok(serviceWorker.includes('shell-50-sally-e5-worker-google-profile-photo-urls'), 'App shell cache version must be advanced.');
 
 assert.ok(rules.includes('validSalaryLiveReportCreate'), 'Owner-only salary reports must have strict validation.');
 assert.ok(rules.includes('validSalaryLiveStatsWrite'), 'Public aggregate updates must be transaction-bound.');
