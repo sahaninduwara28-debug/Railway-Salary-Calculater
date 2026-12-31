@@ -2896,7 +2896,7 @@ body.light .paysheet-view-item{background:rgba(35,70,115,.035)}
  });
  window.addEventListener('online',()=>record('info','device.network.online',{result:'online'}));
  window.addEventListener('offline',()=>record('info','device.network.offline',{result:'offline'}));
- document.addEventListener('visibilitychange',()=>{
+ document.addEventListener?.('visibilitychange',()=>{
   const visible=document.visibilityState!=='hidden';
   writeSessionMarker(visible,visible?'foregrounded':'backgrounded');
   record('info',visible?'app.session.foregrounded':'app.session.backgrounded',{result:visible?'visible':'hidden'});
