@@ -2880,7 +2880,7 @@ body.light .paysheet-view-item{background:rgba(35,70,115,.035)}
   try{
    const old=JSON.parse(previous);
    if(old&&old.active===true&&old.sessionId)record('info','app.previous_session_unconfirmed_end',{
-    reason:'The previous WebView session did not record a final hidden/pagehide event. Android may terminate or recreate a WebView without pagehide cleanup; this is not proof of a crash.'
+    reason:'The previous WebView session did not record a final hidden/pagehide event. Android may terminate or recreate a WebView without pagehide cleanup. This is not proof of a crash.'
    });
   }catch(_){}
  }
