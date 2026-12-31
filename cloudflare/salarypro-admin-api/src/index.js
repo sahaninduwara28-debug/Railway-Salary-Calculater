@@ -14,8 +14,13 @@ function json(data, status = 200, headers = {}) {
 __name(json, "json");
 function corsHeaders(request, env) {
   const origin = request.headers.get("Origin") || "";
-  const allowed = (env.ADMIN_ALLOWED_ORIGINS || "").split(",").map((x) => x.trim()).filter(Boolean);
-  if (!origin || !allowed.includes(origin)) return {};
+  // Capacitor Android uses https://localhost for the isolated Admin WebView.
+  // The Admin UID check still protects every API route; do not use a wildcard origin.
+  const allowed = new Set(
+    (env.ADMIN_ALLOWED_ORIGINS || "").split(",").map((x) => x.trim()).filter(Boolean)
+  );
+  allowed.add("https://localhost");
+  if (!origin || !allowed.has(origin)) return {};
   return {
     "access-control-allow-origin": origin,
     "access-control-allow-methods": "GET, POST, OPTIONS",
