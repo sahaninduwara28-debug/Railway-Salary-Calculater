@@ -7,7 +7,8 @@ const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'www', 'index.html'), 'utf8');
-const runtime = fs.readFileSync(path.join(root, 'src', 'sally-e5-runtime.js'), 'utf8');
+const runtime = fs.readFileSync(path.join(root, 'src', 'sally-e5-engine.js'), 'utf8');
+const facade = fs.readFileSync(path.join(root, 'src', 'sally-e5-runtime.js'), 'utf8');
 const serviceWorker = fs.readFileSync(path.join(root, 'www', 'sw.js'), 'utf8');
 const downloadHelper = fs.readFileSync(path.join(root, 'src', 'sally-e5-download.mjs'), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
@@ -31,6 +32,8 @@ assert.ok(runtime.includes('settled = true;'));
 assert.ok(html.includes('if(preparationSettled)return;'));
 assert.ok(html.includes('preparationSettled=true;'));
 assert.ok(pkg.scripts['build:sally-e5-runtime'].includes('--alias:onnxruntime-web/webgpu=onnxruntime-web/wasm'));
+assert.ok(pkg.scripts['build:sally-e5-runtime'].includes('src/sally-e5-worker.js'));
+assert.ok(facade.includes('new Worker(url.href'));
 const onnxRuntimeSource = fs.readFileSync(path.join(root, 'src', 'sally-onnx-runtime.js'), 'utf8');
 assert.ok(!runtime.includes("globalThis[Symbol.for('onnxruntime')] ="));
 assert.ok(!onnxRuntimeSource.includes("globalThis[Symbol.for('onnxruntime')] ="));
@@ -40,17 +43,17 @@ assert.ok(runtime.includes("env.cacheKey = 'salary-pro-sally-e5-cache-v3-bundled
 assert.ok(runtime.includes('env.useWasmCache = true'));
 assert.ok(runtime.includes('ModelRegistry.get_pipeline_files'));
 assert.ok(runtime.includes('ModelRegistry.get_file_metadata'));
-assert.ok(serviceWorker.includes("const CACHE_NAME = 'salary-pro-v3-6-shell-48-saved-profile-photo-optional'"),
+assert.ok(serviceWorker.includes("const CACHE_NAME = 'salary-pro-v3-6-shell-49-sally-e5-worker-offload'"),
   'The Android WebView app-shell cache version must change so the new index.html is installed.');
 
-const E5_RUNTIME_CACHE_NAME = 'salary-pro-e5-runtime-v4.3.7-auto-offline-chat';
+const E5_RUNTIME_CACHE_NAME = 'salary-pro-e5-runtime-v4.3.8-worker-offload';
 assert.ok(serviceWorker.includes("const E5_RUNTIME_CACHE_NAME = '" + E5_RUNTIME_CACHE_NAME + "'"),
   'The E5 runtime bundle cache must be versioned whenever its download-recovery code changes.');
 assert.ok(serviceWorker.includes("(key.startsWith('salary-pro-e5-runtime-') && key !== E5_RUNTIME_CACHE_NAME)"),
   'Activation must delete previous E5 runtime bundle caches.');
 assert.ok(serviceWorker.includes("'./index.html'"),
   'The updated index.html must be part of the new service-worker app shell.');
-assert.ok(html.includes('Auto-ready offline assistant · SW shell-44'),
+assert.ok(html.includes('Auto-ready offline assistant · SW shell-49'),
   'The visible E5 panel must identify the refreshed download recovery UI.');
 assert.ok(html.includes('id="sallyE5NetworkStatus"'));
 assert.ok(html.includes('Android APK includes the pinned E5 model on-device'));
@@ -175,7 +178,16 @@ async function testE5RuntimeCacheInvalidation() {
   assert.deepEqual(openedCaches, [E5_RUNTIME_CACHE_NAME],
     'The E5 runtime must be stored under the new cache version.');
 
-  console.log('PASS Service Worker removes stale E5 runtime caches and serves the runtime through the new cache.');
+  let workerResponsePromise;
+  handlers.fetch({
+    request: { method: 'GET', url: 'https://salary-pro.test/sally-e5-worker.js', mode: 'cors' },
+    respondWith: promise => { workerResponsePromise = promise; }
+  });
+  assert.ok(workerResponsePromise, 'The E5 Worker script must also use the versioned runtime cache.');
+  const workerResponse = await workerResponsePromise;
+  assert.equal(workerResponse.status, 200);
+  assert.deepEqual(openedCaches, [E5_RUNTIME_CACHE_NAME, E5_RUNTIME_CACHE_NAME]);
+  console.log('PASS Service Worker removes stale E5 runtime caches and caches the Worker bundle.');
 }
 
 testE5RuntimeCacheInvalidation().catch(error => {

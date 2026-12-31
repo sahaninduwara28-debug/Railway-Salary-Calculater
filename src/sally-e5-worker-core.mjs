@@ -21,6 +21,6 @@ export function installSallyE5Worker(scope, model) {
  }
  scope.addEventListener('message',event=>{
   const request=event?.data;if(!request||typeof request!=='object')return;
-  const run=()=>execute(request);queue=queue.then(run,run);
+  const run=()=>execute(request);queue=queue.then(run,run);return queue;
  });
 }

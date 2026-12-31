@@ -154,6 +154,11 @@ jobs:
       - name: Test Sally E5 WASM alias, bundled asset loading and late-progress error guard
         if: ${{ github.ref == 'refs/heads/feature/sally-e5-multilingual-embeddings-build-1087' || github.ref == 'refs/heads/fix/sally-e5-resumable-download-qa-1087' || github.ref == 'refs/heads/fix/sally-e5-wasm-alias-and-progress-guard' || github.ref == 'refs/heads/feature/sally-auto-offline-assistant-usability' || github.ref == 'refs/heads/feature/salary-live-tracker-build-1172' || github.ref == 'refs/heads/fix/employee-salary-live-confirmation-flow-2026-12-31' }}
         run: npm run test:sally-e5-runtime
+
+      - name: Test Sally E5 Worker protocol and serial request queue
+        if: ${{ github.ref == 'refs/heads/feature/sally-e5-multilingual-embeddings-build-1087' || github.ref == 'refs/heads/fix/sally-e5-resumable-download-qa-1087' || github.ref == 'refs/heads/fix/sally-e5-wasm-alias-and-progress-guard' || github.ref == 'refs/heads/feature/sally-auto-offline-assistant-usability' || github.ref == 'refs/heads/feature/salary-live-tracker-build-1172' || github.ref == 'refs/heads/fix/employee-salary-live-confirmation-flow-2026-12-31' }}
+        run: npm run test:sally-e5-worker
+
       - name: Test Sally automatic offline startup and chat fallback usability
         if: ${{ github.ref == 'refs/heads/feature/sally-e5-multilingual-embeddings-build-1087' || github.ref == 'refs/heads/fix/sally-e5-resumable-download-qa-1087' || github.ref == 'refs/heads/fix/sally-e5-wasm-alias-and-progress-guard' || github.ref == 'refs/heads/feature/sally-auto-offline-assistant-usability' || github.ref == 'refs/heads/feature/salary-live-tracker-build-1172' || github.ref == 'refs/heads/fix/employee-salary-live-confirmation-flow-2026-12-31' }}
         run: npm run test:sally-offline-assistant-ux

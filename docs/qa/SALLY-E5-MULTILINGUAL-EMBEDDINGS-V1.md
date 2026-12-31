@@ -151,3 +151,42 @@ Corrections:
 The UX regression test executes the exact local intent matcher against the
 video's English phrase and Sinhala/English variants. Physical TECNO KM7
 Airplane Mode testing remains mandatory before calling the freeze resolved.
+
+
+## Build #1253 candidate — Worker-based offline inference and lifecycle diagnostics
+
+The TECNO KM7 diagnostic after Build #1252 recorded the correct local identity
+answer in 38 ms, but an offline E5 semantic search took 12.075 seconds. The
+previous implementation ran Transformers.js/ONNX in the page context, so WASM
+inference could contend with the Android WebView UI thread.
+
+Changes:
+- Move Transformers.js and ONNX inference into a same-origin background Worker.
+- Keep a small Promise-based request facade on the WebView main thread.
+- Serialize Worker operations so consecutive sends cannot overlap ONNX batches.
+- Add bounded preparation/search timeouts and terminate a stuck Worker.
+- Warm up the q8 WASM session during automatic model preparation with a fixed,
+  non-user system query, moving cold session setup away from the first question.
+- Preserve the 8-passage limit and in-worker document-embedding cache.
+- Cache the Worker script under the versioned E5 runtime cache and rotate the
+  shell cache to install the new architecture.
+- Record worker preparation/inference times, ranking confidence, candidate
+  count, cache reuse and main-thread long tasks without logging prompts or
+  private payroll data.
+- Record WebView background/foreground lifecycle transitions. Unconfirmed
+  session endings are informational, not crash warnings.
+- Treat offline network state as informational in this offline-first app.
+
+TECNO KM7 device acceptance remains mandatory:
+1. Open Sally while online and allow automatic Worker preparation to finish.
+2. Enable Airplane Mode.
+3. Send `Hi whats your name` and confirm an immediate local answer.
+4. Search a saved Railway source while scrolling and navigating other tabs.
+5. Repeat the same search; diagnostics should show
+   `reusedDocumentEmbeddings=true`.
+6. Inspect `sally.e5.worker.ready`, `sally.offline.search.ranked` (score,
+   margin and inference time), and `sally.ui.long_task`.
+7. A Worker timeout must release Send and allow another message.
+
+CI protocol tests do not replace physical-device UI and Sinhala/English
+retrieval tests.
