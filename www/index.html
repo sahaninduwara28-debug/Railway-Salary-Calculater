@@ -2831,11 +2831,11 @@ body.light .paysheet-view-item{background:rgba(35,70,115,.035)}
   if(!enabled||writing)return null;
   const item={ts:new Date().toISOString(),id:sessionId,seq:Date.now(),level:['info','warn','error'].includes(level)?level:'info',event:String(event||'app.unknown').trim().replace(/[^a-zA-Z0-9_.:/-]/g,'_').slice(0,100)||'app.unknown',details:{}};
   if(details&&typeof details==='object'&&!Array.isArray(details)){
-   const allowed=['phase','operation','result','code','type','count','durationMs','encrypted','entryType','errorName','errorMessage','stack','source','statusCode','reason','platform','appVersion','stage','native','bridgeAvailable','firebaseAuthPluginAvailable','monthCount','eventsFound','supportedEvents','entries','newEntries','updatedEntries','removedStale','skippedEvents','model','primaryModel','fallbackModel','category','primaryCategory','fallbackCategory','errorCode','retryable','fallbackAvailable','willFallback','timeoutMs','online','ready','firstTokenLatencyMs','primaryFirstTokenLatencyMs','fallbackFirstTokenLatencyMs','primaryDurationMs','fallbackDurationMs','totalDurationMs','elapsedMs','appCheckDurationMs','usedFallback','partialResponse'];
+   const allowed=['phase','operation','result','code','type','count','durationMs','encrypted','entryType','errorName','errorMessage','stack','source','statusCode','reason','platform','appVersion','stage','native','bridgeAvailable','firebaseAuthPluginAvailable','monthCount','eventsFound','supportedEvents','entries','newEntries','updatedEntries','removedStale','skippedEvents','model','primaryModel','fallbackModel','category','primaryCategory','fallbackCategory','errorCode','retryable','fallbackAvailable','willFallback','timeoutMs','online','ready','firstTokenLatencyMs','primaryFirstTokenLatencyMs','fallbackFirstTokenLatencyMs','primaryDurationMs','fallbackDurationMs','totalDurationMs','elapsedMs','appCheckDurationMs','usedFallback','partialResponse','candidateCount','topScore','secondScore','margin','minScore','minMargin','warmupMs','initializationMs','inferenceMs','worker','reusedDocumentEmbeddings','cacheHit'];
    allowed.forEach(key=>{
     if(details[key]===undefined||details[key]===null)return;
-    if(['count','durationMs','statusCode','monthCount','eventsFound','supportedEvents','entries','newEntries','updatedEntries','removedStale','skippedEvents','timeoutMs','firstTokenLatencyMs','primaryFirstTokenLatencyMs','fallbackFirstTokenLatencyMs','primaryDurationMs','fallbackDurationMs','totalDurationMs','elapsedMs','appCheckDurationMs'].includes(key))item.details[key]=Number(details[key])||0;
-    else if(['encrypted','native','bridgeAvailable','firebaseAuthPluginAvailable','retryable','fallbackAvailable','willFallback','online','ready','usedFallback','partialResponse'].includes(key))item.details[key]=!!details[key];
+    if(['count','durationMs','statusCode','monthCount','eventsFound','supportedEvents','entries','newEntries','updatedEntries','removedStale','skippedEvents','timeoutMs','firstTokenLatencyMs','primaryFirstTokenLatencyMs','fallbackFirstTokenLatencyMs','primaryDurationMs','fallbackDurationMs','totalDurationMs','elapsedMs','appCheckDurationMs','candidateCount','topScore','secondScore','margin','minScore','minMargin','warmupMs','initializationMs','inferenceMs'].includes(key))item.details[key]=Number(details[key])||0;
+    else if(['encrypted','native','bridgeAvailable','firebaseAuthPluginAvailable','retryable','fallbackAvailable','willFallback','online','ready','usedFallback','partialResponse','worker','reusedDocumentEmbeddings','cacheHit'].includes(key))item.details[key]=!!details[key];
     else if(key==='stage')item.details[key]=String(details[key]).trim().replace(/[^a-zA-Z0-9_.:/-]/g,'_').slice(0,80);
     else item.details[key]=safeText(details[key],key==='stack'?1800:MAX_TEXT);
    });
@@ -2869,11 +2869,22 @@ body.light .paysheet-view-item{background:rgba(35,70,115,.035)}
  function clear(){remove(LOG_KEY);record('info','diagnostics.logs.cleared',{result:'cleared'});return true}
  enabled=get(ENABLE_KEY)!=='0';
  sessionId=window.crypto?.randomUUID?.()||('session-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9));
+ const sessionStartedAt=new Date().toISOString();
+ function writeSessionMarker(active,state){
+  const marker={active:!!active,sessionId,startedAt:sessionStartedAt,updatedAt:new Date().toISOString(),state:String(state||'active'),visibility:document.visibilityState||'unknown'};
+  if(!active)marker.endedAt=marker.updatedAt;
+  put(SESSION_KEY,JSON.stringify(marker));
+ }
  const previous=get(SESSION_KEY);
  if(previous){
-  try{const old=JSON.parse(previous);if(old&&old.active===true&&old.sessionId)record('warn','app.previous_session_unclosed',{reason:'Previous session did not receive pagehide cleanup. This is not proof of a crash; force-stop, operating-system process termination or WebView shutdown can also leave this marker active.'});}catch(_){}
+  try{
+   const old=JSON.parse(previous);
+   if(old&&old.active===true&&old.sessionId)record('info','app.previous_session_unconfirmed_end',{
+    reason:'The previous WebView session did not record a final hidden/pagehide event. Android may terminate or recreate a WebView without pagehide cleanup; this is not proof of a crash.'
+   });
+  }catch(_){}
  }
- put(SESSION_KEY,JSON.stringify({active:true,sessionId,startedAt:new Date().toISOString()}));
+ writeSessionMarker(document.visibilityState!=='hidden','startup');
  record('info','app.session.started',{platform:window.Capacitor?.getPlatform?.()||'web',appVersion:document.querySelector('meta[name="application-version"]')?.content||'unknown'});
  window.addEventListener('error',event=>{
   const err=event.error||new Error(event.message||'Unhandled JavaScript error');
@@ -2884,8 +2895,14 @@ body.light .paysheet-view-item{background:rgba(35,70,115,.035)}
   recordError('runtime.unhandled_rejection',reason);
  });
  window.addEventListener('online',()=>record('info','device.network.online',{result:'online'}));
- window.addEventListener('offline',()=>record('warn','device.network.offline',{result:'offline'}));
- window.addEventListener('pagehide',()=>put(SESSION_KEY,JSON.stringify({active:false,sessionId,endedAt:new Date().toISOString()})));
+ window.addEventListener('offline',()=>record('info','device.network.offline',{result:'offline'}));
+ document.addEventListener('visibilitychange',()=>{
+  const visible=document.visibilityState!=='hidden';
+  writeSessionMarker(visible,visible?'foregrounded':'backgrounded');
+  record('info',visible?'app.session.foregrounded':'app.session.backgrounded',{result:visible?'visible':'hidden'});
+ });
+ window.addEventListener('pagehide',()=>writeSessionMarker(false,'pagehide'));
+ window.addEventListener('pageshow',()=>writeSessionMarker(true,'pageshow'));
  window.SalaryProDiagnostics={record,recordError,getReport,clear,setEnabled,isEnabled:()=>enabled,getEvents:()=>read(),getSessionId:()=>sessionId};
 })();
 
