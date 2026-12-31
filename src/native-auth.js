@@ -15,6 +15,6 @@ window.SalaryProCamera = Camera;
 import { LocalNotifications } from '@capacitor/local-notifications';
 window.SalaryProLocalNotifications = LocalNotifications;
 
-// Native Google account picker with server authorization-code support for Calendar.
-import { GoogleAuth } from '@shardev/capacitor-google-auth';
-window.SalaryProGoogleAuth = GoogleAuth;
+// Native Google Calendar permission authorization through Android AuthorizationClient.
+import { registerPlugin } from '@capacitor/core';
+window.SalaryProCalendarAuth = registerPlugin('SalaryProCalendarAuth');
