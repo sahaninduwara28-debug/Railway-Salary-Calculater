@@ -66,8 +66,19 @@ android {
 """
 app_gradle.write_text(gradle_text, encoding="utf-8")
 
-# Native Google sign-in is enabled only when the distinct Admin Android app config
-# has been registered and supplied as an Actions secret. Never reuse the Employee JSON.
+# Add the optional Google Credential Manager dependencies to the native plugin build
+# regardless of whether the Firebase Console JSON has been supplied yet.
+# The JSON itself is still required to finish Google OAuth for lk.salarypro.admin.
+variable_text = variables.read_text(encoding="utf-8")
+if "rgcfaIncludeGoogle" not in variable_text:
+    ext_open = re.search(r"(?m)^(\\s*ext\\s*\\{)", variable_text)
+    if ext_open:
+        insert_at = ext_open.end()
+        variable_text = variable_text[:insert_at] + "\\n    rgcfaIncludeGoogle = true" + variable_text[insert_at:]
+    else:
+        variable_text += "\\n\\next {\\n    rgcfaIncludeGoogle = true\\n}\\n"
+    variables.write_text(variable_text, encoding="utf-8")
+
 raw_config = os.environ.get("ADMIN_GOOGLE_SERVICES_JSON", "").strip()
 if raw_config:
     try:
@@ -108,22 +119,13 @@ if raw_config:
         gradle_text += "\napply plugin: 'com.google.gms.google-services'\n"
         app_gradle.write_text(gradle_text, encoding="utf-8")
 
-    variable_text = variables.read_text(encoding="utf-8")
-    if "rgcfaIncludeGoogle" not in variable_text:
-        variable_text += (
-            "\n\next {\n"
-            "    rgcfaIncludeGoogle = true\n"
-            "    androidxCredentialsVersion = '1.3.0'\n"
-            "}\n"
-        )
-        variables.write_text(variable_text, encoding="utf-8")
-    print("Admin Google services configuration found: native Google Sign-In build enabled.")
+    print("Admin Firebase Android app config found: native Google Sign-In OAuth is configured.")
 else:
     (APP / "google-services.json").unlink(missing_ok=True)
     print(
-        "::warning::ADMIN_GOOGLE_SERVICES_JSON is not set. The Admin APK will still build "
-        "with Firebase Email/Password login. Native Google Sign-In requires a separately "
-        "registered Firebase Android app for lk.salarypro.admin and its signing SHA-1."
+        "::warning::ADMIN_GOOGLE_SERVICES_JSON is not set. The native Google SDK is included, "
+        "but Google login still requires a separate Firebase Android app for lk.salarypro.admin, "
+        "its signing SHA-1, and the matching google-services.json. Email/Password remains available."
     )
 
 print(
