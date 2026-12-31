@@ -22,8 +22,8 @@ assert.equal((svg.match(/href="#s14SideCoach"/g)||[]).length,3,'The consist must
 assert.equal((svg.match(/href="#s14SidePowerCar"/g)||[]).length,1,'The front engine must appear once.');
 assert.match(svg,/href="#s14SidePowerCar" transform="translate\(535 0\) scale\(-1 1\)"/,
   'The rear engine must be mirrored to face the opposite direction in a side elevation.');
-assert.match(svg,/class="s14SideCoach"/);
-assert.match(svg,/class="s14PowerBlue"/);
+assert.match(svg,/<g id="s14SideCoach">/,'The passenger coach symbol definition must be present.');
+assert.match(svg,/<linearGradient id="s14PowerBlue"/,'The blue power-car paint gradient must be present.');
 assert.match(svg,/class="railway-train-consist"/);
 assert.match(svg,/preserveAspectRatio="xMidYMid meet"/);
 
