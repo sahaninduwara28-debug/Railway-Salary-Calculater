@@ -13,7 +13,7 @@ const source=html.slice(start,end);
 const storage=new Map();const listeners={};
 const localStorage={getItem:key=>storage.has(key)?storage.get(key):null,setItem:(key,value)=>storage.set(key,String(value)),removeItem:key=>storage.delete(key)};
 const window={localStorage,crypto:{randomUUID:()=> 'sally-performance-test-session'},Capacitor:{getPlatform:()=> 'android'},addEventListener:(name,callback)=>{(listeners[name] ||= []).push(callback);}};
-const document={documentElement:{lang:'en'},querySelector:()=>({content:'3.6.40'})};
+const document={documentElement:{lang:'en'},visibilityState:'visible',addEventListener:()=>{},querySelector:()=>({content:'3.6.40'})};
 const navigator={onLine:true,userAgent:'SalaryPro-Performance-Test/1.0'};
 vm.runInNewContext(source,{window,localStorage,document,navigator,Date,Math,JSON,String,Number,Array,Object,Error,Uint8Array,console});
 const api=window.SalaryProDiagnostics;assert.ok(api,'Diagnostics API must be installed');
