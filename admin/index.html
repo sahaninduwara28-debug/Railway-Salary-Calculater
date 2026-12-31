@@ -680,6 +680,7 @@ document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()
 
 onAuthStateChanged(auth,async user=>{
  if(!user){
+  stopAdminAutoRefresh();
   users=[];selectedUser=null;
   if(salaryAdminStatusUnsubscribe){salaryAdminStatusUnsubscribe();salaryAdminStatusUnsubscribe=null;}
   $("loginPanel").classList.remove("hidden");$("appPanel").classList.add("hidden");$("topActions").classList.add("hidden");
@@ -695,6 +696,8 @@ onAuthStateChanged(auth,async user=>{
  await loadUsers();
  watchSalaryAdminStatus();
  loadAppRelease();
+  startAdminAutoRefresh(readAdminPreferences().refresh,false);
+  switchAdminView(activeAdminView);
 });
 </script>
 <script>
