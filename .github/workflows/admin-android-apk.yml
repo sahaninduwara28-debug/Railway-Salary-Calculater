@@ -71,12 +71,36 @@ jobs:
           console.log('Admin appId:', employee.appId, '| webDir:', employee.webDir);
           NODE
 
-      - name: Add Android platform and sync Admin web assets
+      - name: Add the dedicated Admin Android platform
         run: |
           if [ ! -d android ]; then
             npx cap add android
           fi
+
+      - name: Prepare the Admin Google provider before native plugin sync
+        env:
+          ADMIN_GOOGLE_SERVICES_JSON: ${{ secrets.ADMIN_GOOGLE_SERVICES_JSON }}
+        run: python3 scripts/prepare-admin-android-firebase.py
+
+      - name: Update and sync Capacitor native plugins
+        run: |
+          npx cap update android
           npx cap sync android
+
+      - name: Verify Firebase Authentication is registered in the native bridge
+        shell: bash
+        run: |
+          set -euo pipefail
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const plugins = JSON.parse(fs.readFileSync('android/app/src/main/assets/capacitor.plugins.json', 'utf8'));
+          const auth = plugins.find(item => item.pkg === '@capacitor-firebase/authentication');
+          if (!auth || auth.classpath !== 'io.capawesome.capacitorjs.plugins.firebase.authentication.FirebaseAuthenticationPlugin') {
+            throw new Error('FirebaseAuthentication native Android plugin was not registered by Capacitor sync.');
+          }
+          console.log('Registered native plugin:', auth.pkg, '=>', auth.classpath);
+          NODE
+          grep -q 'rgcfaIncludeGoogle = true' android/variables.gradle
 
       - name: Restore the separate Admin debug signing key
         uses: actions/cache/restore@v6
@@ -119,11 +143,6 @@ jobs:
           path: ~/.android/salary-pro-admin-debug.keystore
           key: salary-pro-admin-debug-keystore-v1
 
-      - name: Prepare optional dedicated Admin Firebase Android configuration
-        env:
-          ADMIN_GOOGLE_SERVICES_JSON: ${{ secrets.ADMIN_GOOGLE_SERVICES_JSON }}
-        run: python3 scripts/prepare-admin-android-firebase.py
-
       - name: Verify Admin Firebase OAuth package and signing fingerprint
         env:
           ADMIN_DEBUG_SHA1: ${{ env.ADMIN_DEBUG_SHA1 }}
@@ -134,7 +153,7 @@ jobs:
           python3 -m pip install --user Pillow
           python3 scripts/prepare-admin-android-icons.py
 
-      - name: Patch the Admin Android manifest and screen privacy
+      - name: Patch the Admin Android manifest (screenshots allowed)
         run: python3 scripts/patch-admin-android-manifest.py
 
       - name: Verify generated Android package identity
@@ -143,7 +162,10 @@ jobs:
           set -euo pipefail
           APP_GRADLE=android/app/build.gradle
           grep -q 'applicationId "lk.salarypro.admin"' "$APP_GRADLE" || grep -q "applicationId 'lk.salarypro.admin'" "$APP_GRADLE"
-          grep -q 'FLAG_SECURE' android/app/src/main/java/*/*/*/MainActivity.java
+          if grep -R -n 'FLAG_SECURE\|WindowManager.LayoutParams' android/app/src/main/java; then
+            echo "ERROR: Admin APK must allow screenshots and screen recording."
+            exit 1
+          fi
           grep -q 'android:allowBackup="false"' android/app/src/main/AndroidManifest.xml
           grep -q 'android:icon="@mipmap/ic_launcher"' android/app/src/main/AndroidManifest.xml
           test -s admin/icon.webp
