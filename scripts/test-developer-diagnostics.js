@@ -89,6 +89,8 @@ api.record('info', 'sally.offline.search.ranked', {
   worker: true, reusedDocumentEmbeddings: true
 });
 const rankingEvent = api.getReport().events.find(event => event.event === 'sally.offline.search.ranked');
+console.log('Diagnostic ranked event safe payload:', JSON.stringify(rankingEvent));
+assert.ok(rankingEvent, 'Ranked semantic-search diagnostics event must be retained.');
 assert.equal(rankingEvent.details.candidateCount, 8);
 assert.equal(rankingEvent.details.topScore, 0.71);
 assert.equal(rankingEvent.details.margin, 0.13);
