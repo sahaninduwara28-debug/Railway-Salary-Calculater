@@ -45,7 +45,7 @@ require('node:vm').runInNewContext(html.slice(intentStart,intentEnd)+';globalThi
 for(const phrase of ['Hi whats your name',"hi, what's your name?",'Hello, who are you?','What is your name?','ඔයාගේ නම මොකක්ද?','ඔබ කවුද?']){
  assert.equal(intentSandbox.match(phrase),'identity','Identity query must stay local: '+phrase);
 }
-for(const phrase of ['Hi','Hello!','ආයුබෝවන්'])assert.equal(intentSandbox.match(phrase),'greeting');
+for(const phrase of ['Hi','Hello!','hello there','ආයුබෝවන්','හෙලෝ!'])assert.equal(intentSandbox.match(phrase),'greeting');
 for(const phrase of ['How are you?','hi how are you'])assert.equal(intentSandbox.match(phrase),'small_talk');
 assert.equal(intentSandbox.match('How do I apply for annual leave?'),'');
 const handleStart=html.indexOf('async function sallyHandleMessage(q){');

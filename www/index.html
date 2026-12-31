@@ -7755,6 +7755,10 @@ function sallyNormalizeLocalIntent(query){
   .replace(/\s+/g,' ').trim();
 }
 function sallyLocalConversationIntent(query){
+ const raw=String(query||'').normalize('NFKC').toLowerCase()
+  .replace(/[’‘]/g,"'").replace(/[?!.,;:()[\]{}]/g,' ')
+  .replace(/\s+/g,' ').trim();
+ if(/^(?:hi|hello|hey|hi there|hello there|good morning|good afternoon|good evening|ආයුබෝවන්|හෙලෝ|හලෝ)$/i.test(raw))return 'greeting';
  const text=sallyNormalizeLocalIntent(query);
  if(/^(?:what(?:'s|s| is) your name|who are you(?: sally)?|who is sally|what is sally|ඔයාගේ නම මොකක්ද|ඔබේ නම මොකක්ද|ඔබ කවුද|ඔයා කවුද|සැලි කවුද|සැලිගේ නම මොකක්ද)$/i.test(text))return 'identity';
  if(/^(?:how are you|how are you doing|ඔයාට කොහොමද|ඔබට කොහොමද)$/i.test(text))return 'small_talk';
