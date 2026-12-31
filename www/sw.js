@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'salary-pro-v3-6-shell-48-saved-profile-photo-optional';
+const CACHE_NAME = 'salary-pro-v3-6-shell-49-sally-e5-worker-offload';
 
 const APP_SHELL = [
   './',
@@ -59,8 +59,11 @@ const APP_SHELL_PATHS = new Set(
   APP_SHELL.map(path => new URL(path, self.location.href).pathname)
 );
 
-const E5_RUNTIME_CACHE_NAME = 'salary-pro-e5-runtime-v4.3.7-auto-offline-chat';
-const E5_RUNTIME_PATH = new URL('./sally-e5-runtime.js', self.location.href).pathname;
+const E5_RUNTIME_CACHE_NAME = 'salary-pro-e5-runtime-v4.3.8-worker-offload';
+const E5_RUNTIME_PATHS = new Set([
+  new URL('./sally-e5-runtime.js', self.location.href).pathname,
+  new URL('./sally-e5-worker.js', self.location.href).pathname
+]);
 
 const OCR_CACHE_NAME = 'salary-pro-ocr-v1-tesseract-5.1.1';
 const OCR_ASSETS = [
@@ -127,7 +130,7 @@ self.addEventListener('fetch', event => {
 
   // The larger Transformers.js feature-extraction bundle is fetched on first use
   // and cached separately. Android APKs include the pinned model files locally.
-  if (url.pathname === E5_RUNTIME_PATH) {
+  if (E5_RUNTIME_PATHS.has(url.pathname)) {
     event.respondWith((async () => {
       const cache = await caches.open(E5_RUNTIME_CACHE_NAME);
       const cached = await cache.match(request);
