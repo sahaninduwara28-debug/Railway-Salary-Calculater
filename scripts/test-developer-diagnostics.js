@@ -148,8 +148,10 @@ assert.equal(session.state, 'foregrounded');
 listeners.pagehide[0]();
 session = JSON.parse(localStorage.getItem('salaryProDiagnosticsSessionV1'));
 assert.equal(session.active, false, 'Clean pagehide must mark the session as closed');
-assert.ok(api.getReport().events.some(event=>event.event==='app.session.backgrounded'));
-assert.ok(api.getReport().events.some(event=>event.event==='app.session.foregrounded'));
+const sessionEvents=api.getReport().events.filter(event=>event.event.startsWith('app.session.'));
+console.log('Diagnostics session lifecycle events:', JSON.stringify(sessionEvents));
+assert.ok(sessionEvents.some(event=>event.event==='app.session.backgrounded'), 'Expected backgrounded event. Found: '+sessionEvents.map(event=>event.event).join(','));
+assert.ok(sessionEvents.some(event=>event.event==='app.session.foregrounded'), 'Expected foregrounded event. Found: '+sessionEvents.map(event=>event.event).join(','));
 
 for (const requiredEvent of [
   'calendar.connection.failed',
