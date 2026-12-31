@@ -208,6 +208,8 @@ jobs:
         run: npm run test:offline-assets
       - name: Run Salary Live Tracker schedule, privacy and UI regression tests
         run: npm run test:salary-live-tracker
+      - name: Run dashboard date/time charm layout, locale and accessibility tests
+        run: npm run test:dashboard-date-time-card
       - name: Run Firestore Emulator security rules and atomic salary report tests
         run: npm run test:firestore-emulator
 

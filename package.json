@@ -25,7 +25,8 @@
     "test:sally-e5-runtime": "node scripts/test-sally-e5-runtime.js",
     "test:sally-offline-assistant-ux": "node scripts/test-sally-offline-assistant-ux.js",
     "test:salary-live-tracker": "node scripts/test-salary-live-tracker.js",
-    "test:sally-e5-worker": "node scripts/test-sally-e5-worker.mjs"
+    "test:sally-e5-worker": "node scripts/test-sally-e5-worker.mjs",
+    "test:dashboard-date-time-card": "node scripts/test-dashboard-date-time-card.js"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",
