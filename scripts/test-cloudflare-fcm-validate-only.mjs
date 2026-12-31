@@ -1,9 +1,9 @@
-'use strict';
+import assert from 'node:assert/strict';
+import { generateKeyPairSync, sign } from 'node:crypto';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const assert = require('node:assert/strict');
-const { generateKeyPairSync, sign } = require('node:crypto');
-const path = require('node:path');
-const { pathToFileURL } = require('node:url');
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const PROJECT_ID = 'railway-salary-calculato-1fd86';
 const ADMIN_UID = '1X8eXTwV5Aa1JX8EzgOYdbF7Gpr2';
