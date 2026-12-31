@@ -691,7 +691,11 @@ $("googleLogin").addEventListener("click",async()=>{
    if(!nativeAuth||typeof nativeAuth.signInWithGoogle!=="function"){
     throw new Error("Firebase Authentication JavaScript bridge එක load වී නැහැ. Admin APK එක update කරන්න.");
    }
-   const nativeResult=await nativeAuth.signInWithGoogle();
+   const authConfigResponse=await fetch("./google-auth-config-status.json",{cache:"no-store"});
+   if(!authConfigResponse.ok)throw new Error("Firebase Android Google Sign-In සැකසුම Admin APK එකට තවම එක් කර නැහැ. Email/password පිවිසුම භාවිත කරන්න.");
+   const authConfig=await authConfigResponse.json();
+   if(authConfig.googleSignInConfigured!==true)throw new Error("Firebase Android app සහ Admin APK SHA-1 Google Sign-In සඳහා සූදානම් නැහැ. Admin Firebase config එක සකස් කළ පසු නව APK එකක් install කරන්න.");
+   const nativeResult=await nativeAuth.signInWithGoogle({skipNativeAuth:true});
    const idToken=nativeResult?.credential?.idToken;
    if(!idToken){
     throw new Error("Google ID token එක ලැබුණේ නැහැ. Firebase Console එකේ lk.salarypro.admin Android app, Google provider සහ Admin APK SHA-1 සැකසුම් තහවුරු කරන්න.");
