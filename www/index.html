@@ -7877,16 +7877,36 @@ async function sallyHandleMessage(q){
  if(sallyCloudAIEnabled()&&navigator.onLine!==false){sallySetStatus('Optional Gemini Cloud AI is thinking…');await sallyAskCloudAI(query);return;}
  await sallyAnswerOfflineFallback(query,{cloudUnavailable:sallyCloudAIEnabled()&&navigator.onLine===false});
 }
+if(!window.__salaryProSallyNetworkStatusBound){
+ window.__salaryProSallyNetworkStatusBound=true;
+ window.addEventListener('offline',()=>{
+  window.SalaryProDiagnostics?.record('info','sally.network.offline',{route:'local_features'});
+  if(!sallyBusy)sallySetStatus(sallyIsSinhala('')?'Internet සම්බන්ධතාව නැහැ. Sally දැන් මෙම උපාංගයේ සුරැකි දත්ත සහ දේශීය දැනුම භාවිත කරයි.':'No internet connection. Sally is using data and knowledge saved on this device.');
+ });
+ window.addEventListener('online',()=>{
+  window.SalaryProDiagnostics?.record('info','sally.network.online',{route:'cloud_optional'});
+  if(!sallyBusy)sallySetStatus(sallyIsSinhala('')?'Internet නැවත සම්බන්ධයි. Cloud AI විකල්පයක් ලෙස භාවිත කළ හැකියි.':'Internet is back. Cloud AI is available as an optional feature.');
+ });
+}
 async function sallySend(){
  const box=document.getElementById('sallyInput'),send=document.getElementById('sallySendBtn');
  if(!box||sallyBusy)return;
  const q=box.value.trim();if(!q)return;
  if(q.length>1000){sallySetStatus('Message is too long.');return}
+ const startedAt=Date.now(),online=navigator.onLine!==false;
  sallyBusy=true;sallyRequestId++;if(send)send.disabled=true;
- box.value='';box.style.height='48px';sallyAddMessage('user',q);sallySetStatus(sallyIsSinhala(q)?'සැලි පිළිතුර සකස් කරමින්…':'Sally is preparing your response…');
- try{await sallyHandleMessage(q)}
- catch(e){console.error('Sally assistant error:',e);sallyReply(q,'සමාවෙන්න, මේ ප්‍රශ්නය සැකසීමේදී ගැටලුවක් ඇති වුණා. නැවත කෙටියෙන් අහන්න.','Sorry, I ran into a problem processing that. Please try again.')}
- finally{sallyBusy=false;if(send)send.disabled=false;}
+ box.value='';box.style.height='48px';sallyAddMessage('user',q);
+ sallySetStatus(sallyIsSinhala(q)?'සැලි පිළිතුර සකස් කරමින්…':'Sally is preparing your response…');
+ window.SalaryProDiagnostics?.record('info','sally.message.started',{route:online?'online_or_local':'offline_local',characterCount:q.length});
+ try{
+  await sallyYieldToUi();
+  await sallyHandleMessage(q);
+  window.SalaryProDiagnostics?.record('info','sally.message.completed',{route:online?'online_or_local':'offline_local',durationMs:Date.now()-startedAt});
+ }catch(e){
+  window.SalaryProDiagnostics?.recordError('sally.message.failed',e,{route:online?'online_or_local':'offline_local',durationMs:Date.now()-startedAt});
+  console.error('Sally assistant error:',e);
+  sallyReply(q,'සමාවෙන්න, මේ ප්‍රශ්නය සැකසීමේදී ගැටලුවක් ඇති වුණා. නැවත කෙටියෙන් අහන්න.','Sorry, I ran into a problem processing that. Please try again.');
+ }finally{sallyBusy=false;if(send)send.disabled=false;}
 }
 function sallyQuick(q){if(sallyBusy)return;const input=document.getElementById('sallyInput');if(input)input.value=q;sallySend()}
 async function sallyStartMic(){
