@@ -27,7 +27,7 @@ assert.equal(capacitor.appName, 'Salary Pro Admin');
 assert.equal(capacitor.webDir, 'admin');
 assert.equal(employeeCapacitor.appId, 'lk.salarypro.ultimate', 'Employee Capacitor package must remain unchanged.');
 assert.equal(adminMeta.applicationId, 'lk.salarypro.admin');
-assert.equal(adminMeta.version, '1.0.2');
+assert.equal(adminMeta.version, '1.0.3');
 assert.doesNotMatch(manifestPatch, /FLAG_SECURE|WindowManager\.LayoutParams/, 'Admin screenshots must remain enabled.');
 assert.match(manifestPatch, /android:allowBackup.*false/, 'Disabling screenshot protection must not enable Android backup.');
 assert.equal(capacitor.plugins.FirebaseAuthentication.skipNativeAuth, true, 'Admin uses the Firebase JavaScript Auth SDK after native Google credential sign-in.');
@@ -76,6 +76,18 @@ assert.match(admin, /id="adminApiCheck"/);
 assert.match(admin, /id="resetAdminPreferences"/);
 assert.match(admin, /src="\.\/native-auth\.js"/);
 assert.doesNotMatch(admin, /httpsCallable|getFunctions|getFirestore|firebase-functions|firebase-firestore/);
+
+assert.match(admin, /viewport-fit=cover/);
+assert.match(admin, /body\.native-admin-shell \.wrap/);
+assert.match(admin, /padding-bottom:calc\(158px/);
+assert.match(admin, /Duplicate Employee ID · verify/);
+assert.match(admin, /release-notes-preview/);
+assert.match(admin, /raw\.replace\(\/\\\\r\\\\n\?/);
+assert.match(admin, /body\.light \.notice\{color:#34465b/);
+assert.match(admin, /body\.light \.primary[^\\n]*color:#fff!important/);
+assert.match(admin, /\.kv \.sub\{font-size:12px/);
+assert.match(admin, /<option value="sent_to_bank">Sent to bank \(reported\)<\/option>/);
+
 for (const id of ['salaryLiveAdminManager', 'testSalaryAdminFcm', 'userList', 'releaseBadge', 'sallyAiTotal', 'syncChart']) {
   assert.ok(admin.includes('id="' + id + '"'), 'Existing Admin feature was lost: ' + id);
 }

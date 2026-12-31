@@ -3,7 +3,7 @@
 <html lang="si">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#081321">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
@@ -123,6 +123,44 @@ body.light .topbar,body.light .panel,body.light .admin-nav{background:linear-gra
 @media(max-width:650px){.wrap{padding:12px 12px calc(102px + env(safe-area-inset-bottom))}.topbar{align-items:center;padding:11px 12px}.brand-icon{width:46px;height:46px;border-radius:14px}.brand h1{font-size:16px}.panel{padding:14px;border-radius:22px}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stat{min-height:98px;padding:13px}.stat strong{font-size:24px}.grid{grid-template-columns:1fr}.settings-grid{grid-template-columns:1fr}.topright{max-width:55%}.topright .badge{max-width:100%;font-size:9px;padding:6px 8px}.topright button{padding:8px 10px;min-height:39px;font-size:12px}.admin-nav{position:fixed;left:9px;right:9px;bottom:calc(7px + env(safe-area-inset-bottom));top:auto;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;margin:0;padding:6px 4px;border-radius:21px;background:rgba(5,16,29,.93);box-shadow:0 12px 34px rgba(0,0,0,.55);z-index:100}.admin-nav button{flex-direction:column;gap:3px;min-height:51px;padding:5px 1px;font-size:9px;border-radius:14px}.admin-nav .nav-icon{font-size:16px}.admin-view{padding-bottom:7px}.barrow{grid-template-columns:75px 1fr 34px}.login{margin:5vh auto}}
 @media(min-width:651px){.admin-nav{max-width:860px}}
 
+
+/* UI polish pass based on real handset recording (v1.0.3). */
+@media(max-width:650px){
+ body.native-admin-shell .wrap{padding-top:calc(36px + env(safe-area-inset-top,0px))}
+ .wrap{padding-bottom:calc(164px + env(safe-area-inset-bottom,0px))}
+ .topbar{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:9px;min-width:0}
+ .brand{min-width:0;width:100%}
+ .brand>div{min-width:0;overflow-wrap:anywhere}
+ .brand h1{white-space:normal;line-height:1.16}
+ .brand p{line-height:1.35}
+ .topright{width:100%;max-width:none;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px}
+ .topright .badge{flex:1 1 auto;min-width:0;max-width:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .topright button{flex:0 0 auto}
+ .admin-view{padding-bottom:calc(158px + env(safe-area-inset-bottom,0px));scroll-margin-bottom:150px}
+ .admin-nav{bottom:calc(7px + env(safe-area-inset-bottom,0px))}
+ .settings-grid .kv .sub{font-size:12px;line-height:1.45;color:var(--muted);margin-top:6px;overflow-wrap:anywhere}
+ .release-notes-preview{white-space:pre-line;overflow-wrap:anywhere;max-height:190px;overflow:auto;padding:12px;border:1px solid var(--line);border-radius:14px;margin-top:12px;line-height:1.55}
+}
+.kv .sub{font-size:12px;line-height:1.45;color:var(--muted);margin-top:6px}
+.badge-warning{color:#ffcf79;border-color:rgba(255,180,70,.35);background:rgba(210,132,32,.12);font-size:10px;padding:4px 8px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid rgba(100,168,255,.8);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+body.light .notice{color:#34465b;background:rgba(239,245,252,.96);border-color:#d2dfed}
+body.light .badge{color:#23627b;background:#edf5fc;border-color:#cbdceb}
+body.light .badge-warning{color:#8a4b08;background:#fff3dc;border-color:#f0d19e}
+body.light .success{color:#087a50}
+body.light .error{color:#b42335}
+body.light .status:not(.success):not(.error){color:#42556d}
+body.light .primary,body.light .btn.primary,body.light .release-links a.primary{color:#fff!important}
+body.light .admin-nav button.active{color:#fff!important}
+body.light .dashboard-welcome{background:linear-gradient(135deg,#e7f0ff,#e5f7f5);border-color:#c8daef}
+body.light .stat{background:linear-gradient(145deg,#fff,#f0f5fc)!important;border-color:#d8e3ef}
+body.light .user:hover,body.light .user.active{background:#e8f2ff}
+body.light .tabs button.active{color:#fff}
+select{min-width:0;max-width:100%;text-overflow:ellipsis}
+#salaryAdminStatus{font-size:14px}
+@media(max-width:650px){.actions button,.release-links>*{max-width:100%}.release-links>*{flex:1 1 170px}}
+
 </style>
 </head>
 <body>
@@ -230,10 +268,10 @@ body.light .topbar,body.light .panel,body.light .admin-nav{background:linear-gra
    <div><label for="salaryAdminMonth">Payroll month</label><input id="salaryAdminMonth" type="month"></div>
    <div><label for="salaryAdminStatus">Verified status</label>
     <select id="salaryAdminStatus">
-     <option value="preparing">Payroll preparation reported</option>
-     <option value="sent_to_bank">Payment instructions reported as sent to bank</option>
-     <option value="bank_processing">Bank processing reported</option>
-     <option value="completed">Payment process marked complete</option>
+     <option value="preparing">Preparation reported</option>
+     <option value="sent_to_bank">Sent to bank (reported)</option>
+     <option value="bank_processing">Bank processing</option>
+     <option value="completed">Process marked complete</option>
      <option value="delayed">Delay reported</option>
     </select>
    </div>
@@ -288,7 +326,7 @@ body.light .topbar,body.light .panel,body.light .admin-nav{background:linear-gra
    <strong>Release process:</strong> Run the Android APK workflow on the audit/release branch. Download the Actions artifact ZIP and extract the APK file. Create a GitHub Release with a tag such as <code>v3.5.1</code>, choose the matching source branch, attach the raw <code>.apk</code> file (not the ZIP), add release notes and publish it. The app checks the latest public release automatically from this page. Keep the existing APK signing key unchanged so Android can install updates over the current app.
   </div>
   <p id="releaseStatus" class="status" aria-live="polite">Loading latest public release…</p>
-  <div class="small muted" id="releaseNotesPreview"></div>
+  <div class="small muted release-notes-preview" id="releaseNotesPreview"></div>
  </section>
 
  </section>
@@ -396,11 +434,21 @@ function filtered(){
 }
 function renderList(){
  const list=filtered();
- $("userList").innerHTML=list.length?list.map(u=>`
+ const employeeIdCounts=new Map();
+ users.forEach(user=>{
+  const id=String(employeeOf(user)||"").trim();
+  if(id&&id!=="—")employeeIdCounts.set(id,(employeeIdCounts.get(id)||0)+1);
+ });
+ $("userList").innerHTML=list.length?list.map(u=>{
+  const employeeId=String(employeeOf(u)||"—").trim();
+  const duplicateId=employeeId!=="—"&&(employeeIdCounts.get(employeeId)||0)>1;
+  return `
  <div class="user ${selectedUser?.__uid===u.__uid?"active":""}" data-uid="${esc(u.__uid)}">
  <strong>${esc(nameOf(u))}</strong><small>${esc(emailOf(u))}</small><br>
- <small>ID: ${esc(employeeOf(u))} · Sync: ${esc(dateText(syncOf(u)))}</small><br>
- <small>${consentYes(u)?"● Consent Accepted":"● Consent unverified"}</small></div>`).join(""):'<div class="empty">පරිශීලකයන් හමු නොවීය.</div>';
+ <small>ID: ${esc(employeeId)} · Sync: ${esc(dateText(syncOf(u)))}</small><br>
+ ${duplicateId?'<span class="badge badge-warning">Duplicate Employee ID · verify</span><br>':""}
+ <small>${consentYes(u)?"● Consent Accepted":"● Consent unverified"}</small></div>`;
+ }).join(""):'<div class="empty">පරිශීලකයන් හමු නොවීය.</div>';
  document.querySelectorAll(".user").forEach(el=>el.addEventListener("click",()=>selectUser(el.dataset.uid)));
 }
 function renderStats(){
@@ -620,7 +668,19 @@ async function loadAppRelease(){
   if(version)version.textContent=tag;
   if(date)date.textContent=release.published_at?new Date(release.published_at).toLocaleString():"—";
   if(apkStatus)apkStatus.textContent=apk?"APK attached":"APK missing";
-  if(notes)notes.textContent=String(release.body||"No release notes provided.").slice(0,1200);
+  if(notes){
+   const raw=String(release.body||"No release notes provided.");
+   notes.textContent=raw
+    .replace(/\\r\\n?/g,"\\n")
+    .replace(/^\\s{0,3}#{1,6}\\s+/gm,"")
+    .replace(/^\\s*[-*+]\\s+/gm,"• ")
+    .replace(/\\*\\*(.*?)\\*\\*/g,"$1")
+    .replace(/\\*(.*?)\\*/g,"$1")
+    .replace(/`([^`]+)`/g,"$1")
+    .replace(/\\[([^\\]]+)\\]\\((https?:\\/\\/[^)]+)\\)/g,"$1 ($2)")
+    .replace(/!\\[[^\\]]*\\]\\([^)]+\\)/g,"")
+    .slice(0,1200);
+  }
   if(badge)badge.textContent=apk?"PUBLISHED":"APK MISSING";
   status("releaseStatus",apk?"Latest release is public and includes an APK.":"A release exists, but no .apk asset is attached.");
  }catch(error){
@@ -647,6 +707,7 @@ $("adminThemeSelect").addEventListener("change",()=>applyAdminTheme($("adminThem
 $("adminAutoRefresh").addEventListener("change",()=>startAdminAutoRefresh($("adminAutoRefresh").value));
 $("resetAdminPreferences").addEventListener("click",()=>{try{localStorage.removeItem(ADMIN_PREFS_KEY);}catch{}stopAdminAutoRefresh();restoreAdminPreferences();$("adminApiCheckStatus").textContent="Local display and auto-refresh preferences have been reset.";$("adminApiCheckStatus").className="status success";});
 $("adminApiCheck").addEventListener("click",async()=>{const button=$("adminApiCheck"),message=$("adminApiCheckStatus");button.disabled=true;message.textContent="Checking the protected Cloudflare Admin API…";message.className="status";try{const result=await adminApi("/admin/salary-status?monthKey="+encodeURIComponent(salaryAdminMonthKey()));message.textContent="Connected. Current-month payroll status: "+(result.exists?"published":"not published")+".";message.className="status success";}catch(error){message.textContent="Connection check failed: "+(error?.message||"unknown error");message.className="status error";}finally{button.disabled=false;}});
+document.body.classList.toggle("native-admin-shell",isNativeAdminShell());
 if($("adminAppEnvironment"))$("adminAppEnvironment").textContent=isNativeAdminShell()?"Android APK":"Web / PWA";
 async function refreshAdminNativeAuthStatus(){
  const label=$("adminNativeAuthStatus");
