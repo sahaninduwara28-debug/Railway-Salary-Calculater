@@ -108,6 +108,26 @@ for (const item of schedule.months) {
   assert.match(item.salaryAdvanceDate, /^2027-\d{2}-\d{2}$/);
 }
 
+// Employee-only salary confirmation safeguards.
+assert.match(tracker, /function monthKeyFromTimestamp\(timestamp\)/,
+  'A bank candidate must derive its salary month from the notification timestamp.');
+assert.match(tracker, /const candidateMonth=monthKeyFromTimestamp\(candidate\.postedAt\)/,
+  'Candidate confirmation must use the notification month.');
+assert.match(tracker, /saveLocalStatus\('received',candidateMonth\)/,
+  'Candidate confirmation must save the derived month locally.');
+assert.match(tracker, /reportCommunity\('bank_notification',candidate\.bankCode,candidateMonth\)/,
+  'Community reporting must use the same candidate month.');
+assert.match(tracker, /function saveLocalStatus\(status, monthKey=selectedMonth\(\)\)/);
+assert.match(tracker, /if\(shareCommunity&&!bank\)/,
+  'Bank selection is required only for community sharing.');
+assert.match(tracker, /alreadyExists:true,monthKey,bankCode/,
+  'Duplicate community reports must be idempotent.');
+assert.match(tracker, /saved on this device, but community sharing failed/,
+  'Local save success must not be hidden by Cloud share failure.');
+assert.match(tracker, /Salary month:/,
+  'Candidate cards must show their derived salary month.');
+assert.match(tracker, /Community sharing is off/,
+  'Opt-out feedback must confirm local-only tracking remains usable.');
 assert.ok(tracker.includes("salaryLiveAdminStatus"), 'Admin update listener must exist.');
 assert.ok(tracker.includes("salaryLiveStats"), 'Optional aggregate statistics must exist.');
 assert.ok(tracker.includes("salaryLiveReports"), 'Private user report path must exist.');
