@@ -1,0 +1,186 @@
+name: Build Salary Pro Admin Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/admin-android-tabs-apk-v2
+    paths:
+      - "admin/**"
+      - "capacitor.admin.config.json"
+      - "src/admin-native-auth.js"
+      - "scripts/prepare-admin-android-*.py"
+      - "scripts/patch-admin-android-manifest.py"
+      - "scripts/check-admin-google-services.py"
+      - "scripts/test-admin-android-app.js"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/admin-android-apk.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-admin:
+    runs-on: ubuntu-latest
+    env:
+      ADMIN_APPLICATION_ID: lk.salarypro.admin
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Validate the Admin tabs, icon and Employee app separation
+        run: npm run test:admin-android
+
+      - name: Validate Admin build scripts
+        run: |
+          python3 -m py_compile \
+            scripts/prepare-admin-android-icons.py \
+            scripts/prepare-admin-android-firebase.py \
+            scripts/patch-admin-android-manifest.py \
+            scripts/check-admin-google-services.py
+          node --check scripts/test-admin-android-app.js
+
+      - name: Bundle native Admin Firebase Authentication bridge
+        run: npm run build:admin-native-auth
+
+      - name: Select the dedicated Admin Capacitor configuration
+        run: |
+          cp capacitor.admin.config.json capacitor.config.json
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const cfg = JSON.parse(fs.readFileSync('capacitor.config.json', 'utf8'));
+          if (cfg.appId !== 'lk.salarypro.admin' || cfg.webDir !== 'admin') {
+            throw new Error('Refusing to build: Capacitor config is not the dedicated Admin app.');
+          }
+          const employee = JSON.parse(fs.readFileSync('capacitor.config.json', 'utf8'));
+          console.log('Admin appId:', employee.appId, '| webDir:', employee.webDir);
+          NODE
+
+      - name: Add Android platform and sync Admin web assets
+        run: |
+          if [ ! -d android ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Restore the separate Admin debug signing key
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.android/salary-pro-admin-debug.keystore
+          key: salary-pro-admin-debug-keystore-v1
+
+      - name: Ensure the stable Admin debug signing key
+        shell: bash
+        run: |
+          set -euo pipefail
+          KEYSTORE="$HOME/.android/salary-pro-admin-debug.keystore"
+          mkdir -p "$HOME/.android"
+          if [ ! -s "$KEYSTORE" ]; then
+            echo "Creating the one-time Admin-only CI debug signing key."
+            keytool -genkeypair -v \
+              -keystore "$KEYSTORE" \
+              -storepass android \
+              -alias salaryproadmin \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Salary Pro Admin,O=Salary Pro,C=LK"
+          else
+            echo "Restored the existing Admin-only signing key."
+          fi
+          chmod 600 "$KEYSTORE"
+          KEY_SHA1="$(keytool -list -v -keystore "$KEYSTORE" -alias salaryproadmin -storepass android 2>/dev/null | awk -F': ' '/SHA1:/{print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          if [ -z "$KEY_SHA1" ]; then
+            echo "ERROR: Could not read the Admin debug keystore SHA-1."
+            exit 1
+          fi
+          echo "Admin APK signing SHA-1: $KEY_SHA1"
+          echo "ADMIN_DEBUG_SHA1=$KEY_SHA1" >> "$GITHUB_ENV"
+
+      - name: Save the separate Admin debug signing key
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.android/salary-pro-admin-debug.keystore
+          key: salary-pro-admin-debug-keystore-v1
+
+      - name: Prepare optional dedicated Admin Firebase Android configuration
+        env:
+          ADMIN_GOOGLE_SERVICES_JSON: ${{ secrets.ADMIN_GOOGLE_SERVICES_JSON }}
+        run: python3 scripts/prepare-admin-android-firebase.py
+
+      - name: Verify Admin Firebase OAuth package and signing fingerprint
+        env:
+          ADMIN_DEBUG_SHA1: ${{ env.ADMIN_DEBUG_SHA1 }}
+        run: python3 scripts/check-admin-google-services.py
+
+      - name: Generate the S14 Salary Pro Admin launcher icon
+        run: |
+          python3 -m pip install --user Pillow
+          python3 scripts/prepare-admin-android-icons.py
+
+      - name: Patch the Admin Android manifest and screen privacy
+        run: python3 scripts/patch-admin-android-manifest.py
+
+      - name: Verify generated Android package identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP_GRADLE=android/app/build.gradle
+          grep -q 'applicationId "lk.salarypro.admin"' "$APP_GRADLE" || grep -q "applicationId 'lk.salarypro.admin'" "$APP_GRADLE"
+          grep -q 'FLAG_SECURE' android/app/src/main/java/*/*/*/MainActivity.java
+          grep -q 'android:allowBackup="false"' android/app/src/main/AndroidManifest.xml
+          grep -q 'android:icon="@mipmap/ic_launcher"' android/app/src/main/AndroidManifest.xml
+          test -s admin/icon.webp
+          test -s android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          test -s android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+
+      - name: Build the dedicated Admin APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Verify Admin APK package and signing fingerprint
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          AAPT=$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)
+          BADGING="$("$AAPT" dump badging "$APK")"
+          printf '%s\n' "$BADGING" | head -n 3
+          printf '%s\n' "$BADGING" | grep -q "package: name='lk.salarypro.admin'"
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)
+          CERT_INFO="$("$APKSIGNER" verify --print-certs "$APK")"
+          printf '%s\n' "$CERT_INFO"
+          APK_SHA1="$(printf '%s\n' "$CERT_INFO" | awk -F': ' '/certificate SHA-1 digest:/{print $3}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          KEY_SHA1="$(keytool -list -v -keystore "$HOME/.android/salary-pro-admin-debug.keystore" -alias salaryproadmin -storepass android 2>/dev/null | awk -F': ' '/SHA1:/{print $2}' | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')"
+          if [ -z "$APK_SHA1" ] || [ "$APK_SHA1" != "$KEY_SHA1" ]; then
+            echo "ERROR: Admin APK signing fingerprint does not match the stable Admin key."
+            exit 1
+          fi
+          echo "Verified: separate Admin package and stable Admin signing fingerprint."
+
+      - name: Upload Salary Pro Admin APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: Salary-Pro-Admin-Android-APK-v1.0.0
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
