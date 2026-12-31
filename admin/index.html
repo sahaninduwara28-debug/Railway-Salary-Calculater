@@ -301,9 +301,10 @@ body.light .topbar,body.light .panel,body.light .admin-nav{background:linear-gra
 </main>
 </div>
 
+<script src="./native-auth.js"></script>
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,signOut}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,signInWithCredential,signOut}from"https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 
 const firebaseConfig={
  apiKey:"AIzaSyBSH3lIizj6C-nvhabq_vnZ_ZvcunOvhbc",
@@ -654,9 +655,25 @@ $("emailLogin").addEventListener("click",async()=>{
  catch(e){status("loginStatus",e.message,"error")}
 });
 $("googleLogin").addEventListener("click",async()=>{
- status("loginStatus","Google පිවිසුම විවෘත කරමින්…");
- try{await signInWithPopup(auth,new GoogleAuthProvider())}
- catch(e){status("loginStatus",e.message,"error")}
+ status("loginStatus",isNativeAdminShell()?"Native Google sign-in ආරම්භ කරමින්…":"Google පිවිසුම විවෘත කරමින්…");
+ try{
+  if(isNativeAdminShell()){
+   const nativeAuth=window.SalaryProAdminFirebaseAuthentication;
+   if(!nativeAuth||typeof nativeAuth.signInWithGoogle!=="function"){
+    throw new Error("මෙම Admin APK එකේ native Google Sign-In සකස් කර නැහැ. Admin Firebase Android configuration එක එක් කළ යුතුයි.");
+   }
+   const nativeResult=await nativeAuth.signInWithGoogle();
+   const idToken=nativeResult?.credential?.idToken;
+   if(!idToken)throw new Error("Google credential එකෙන් ID token එක ලැබුණේ නැහැ. Firebase Android app / SHA-1 configuration පරීක්ෂා කරන්න.");
+   const credential=GoogleAuthProvider.credential(idToken,nativeResult.credential?.accessToken||null);
+   await signInWithCredential(auth,credential);
+  }else{
+   await signInWithPopup(auth,new GoogleAuthProvider());
+  }
+ }catch(error){
+  console.error("Admin Google sign-in failed:",error);
+  status("loginStatus",error?.message||"Google පිවිසුම අසාර්ථකයි.","error");
+ }
 });
 $("logoutBtn").addEventListener("click",()=>signOut(auth));
 $("refreshBtn").addEventListener("click",loadUsers);
