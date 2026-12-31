@@ -84,7 +84,7 @@ assert.match(admin, /Duplicate Employee ID · verify/);
 assert.match(admin, /release-notes-preview/);
 assert.ok(admin.includes(String.raw`.replace(/\r\n?/g,"\n")`), "Release note line breaks must be normalized.");
 assert.match(admin, /body\.light \.notice\{color:#34465b/);
-assert.match(admin, /body\.light \.primary[^\\n]*color:#fff!important/);
+assert.ok(admin.includes("body.light .primary,body.light .btn.primary,body.light .release-links a.primary{color:#fff!important}"), "Primary actions must retain high-contrast white text in Light mode.");
 assert.match(admin, /\.kv \.sub\{font-size:12px/);
 assert.match(admin, /<option value="sent_to_bank">Sent to bank \(reported\)<\/option>/);
 
