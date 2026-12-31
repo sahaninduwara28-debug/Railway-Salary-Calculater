@@ -56,7 +56,7 @@ async function main() {
     FIREBASE_FCM_SERVICE_ACCOUNT_JSON: makeServiceAccount(fcmKeys.privateKey, 'fcm-sender-test@example.invalid')
   };
 
-  const calls = { jwks: 0, oauthScopes: [], fcm: [], firestoreAudit: [] };
+  const calls = { jwks: 0, oauthClaims: [], fcm: [], firestoreAudit: [] };
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (input, init = {}) => {
     const url = typeof input === 'string' ? input : input.url;
@@ -72,9 +72,14 @@ async function main() {
 
     if (url === 'https://oauth2.googleapis.com/token' && method === 'POST') {
       const form = new URLSearchParams(init.body);
-      const scope = form.get('scope') || '';
-      calls.oauthScopes.push(scope);
-      const token = scope.includes('firebase.messaging') ? 'mock-fcm-access-token' : 'mock-firestore-access-token';
+      const assertion = String(form.get('assertion') || '');
+      const assertionParts = assertion.split('.');
+      assert.equal(assertionParts.length, 3, 'OAuth exchange must contain a signed service-account assertion.');
+      const claims = JSON.parse(Buffer.from(assertionParts[1], 'base64url').toString('utf8'));
+      calls.oauthClaims.push({ issuer: claims.iss, scope: claims.scope });
+      const isFcm = claims.iss === 'fcm-sender-test@example.invalid'
+        && String(claims.scope || '').includes('firebase.messaging');
+      const token = isFcm ? 'mock-fcm-access-token' : 'mock-firestore-access-token';
       return new Response(JSON.stringify({ access_token: token, token_type: 'Bearer', expires_in: 3600 }), {
         status: 200,
         headers: { 'content-type': 'application/json' }
@@ -128,6 +133,14 @@ async function main() {
     assert.equal(calls.fcm.length, 1, 'Exactly one FCM validate-only request should be made.');
     assert.equal(calls.fcm[0].authorization, 'Bearer mock-fcm-access-token',
       'The FCM request must use the dedicated FCM service-account credential.');
+    assert.ok(calls.oauthClaims.some(claim =>
+      claim.issuer === 'fcm-sender-test@example.invalid'
+      && String(claim.scope || '').includes('firebase.messaging')
+    ), 'The FCM OAuth assertion must be signed by the dedicated FCM service account.');
+    assert.ok(calls.oauthClaims.some(claim =>
+      claim.issuer === 'firestore-admin-test@example.invalid'
+      && String(claim.scope || '').includes('datastore')
+    ), 'Firestore audit must keep using the existing Firestore service account.');
     assert.equal(calls.fcm[0].body.validate_only, true,
       'The Firebase request must set validate_only=true.');
     assert.equal(calls.fcm[0].body.message.topic, TOPIC);
