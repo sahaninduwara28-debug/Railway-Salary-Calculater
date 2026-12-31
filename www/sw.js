@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'salary-pro-v3-6-shell-51-date-time-charm';
+const CACHE_NAME = 'salary-pro-v3-6-shell-52-compact-date-time-seconds';
 
 const APP_SHELL = [
   './',

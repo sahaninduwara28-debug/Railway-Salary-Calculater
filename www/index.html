@@ -1778,82 +1778,52 @@ body.light #profileGate .profile-gate-step{color:#2565bb}
 @media(prefers-reduced-motion:reduce){#sally .sally-msg{animation:none!important}#sally .sally-streaming.sally-thinking:after{animation:none!important}}
 
 </style><style id="dateTimeCharmStyles">
-header.app-topbar{
-  display:grid!important;
-  grid-template-columns:minmax(0,1fr) clamp(136px,16vw,164px);
-  grid-template-areas:"brand clock" "actions clock";
-  align-items:stretch;
-  gap:9px 12px;
-}
+header.app-topbar{display:grid!important;grid-template-columns:minmax(0,1fr) clamp(132px,15vw,154px);grid-template-areas:"brand clock" "actions clock";align-items:stretch;gap:8px 10px}
 header.app-topbar>div:first-child{grid-area:brand;min-width:0;align-self:center}
 header.app-topbar>div:first-child>div:last-child{min-width:0}
-header.app-topbar>div:nth-child(2){
-  grid-area:actions;min-width:0;display:flex;align-items:center;justify-content:flex-start;
-  flex-wrap:wrap;gap:7px;align-self:center;
-}
-header.app-topbar #livePanel.date-time-charm{
-  grid-area:clock;display:flex;min-width:0;min-height:112px;align-self:stretch;
-  flex-direction:column;align-items:center;justify-content:center;gap:7px;
-  position:relative;isolation:isolate;overflow:hidden;padding:11px 8px;
-  border:1px solid rgba(65,177,255,.68);border-radius:21px;
-  background:
-    radial-gradient(circle at 100% 0%,rgba(38,154,255,.25),transparent 42%),
-    linear-gradient(145deg,rgba(4,30,57,.94),rgba(9,25,45,.94));
-  box-shadow:0 0 0 1px rgba(54,153,255,.08),0 8px 26px rgba(0,0,0,.20),0 0 20px rgba(24,155,255,.12);
-  -webkit-backdrop-filter:blur(18px) saturate(150%);
-  backdrop-filter:blur(18px) saturate(150%);
-  animation:dateTimeCharmGlow 5.2s ease-in-out infinite;
-}
-header.app-topbar #livePanel.date-time-charm:before{
-  content:"";position:absolute;z-index:-1;right:-35px;top:-48px;width:112px;height:112px;
-  border-radius:50%;background:rgba(38,132,255,.15);filter:blur(2px);
-}
-header.app-topbar #livePanel .date-time-clock-icon{display:grid;place-items:center;width:28px;height:28px;color:#20d9f2;flex:none}
-header.app-topbar #livePanel .date-time-clock-icon svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 6px rgba(32,217,242,.42))}
-#liveClock.date-time-clock{
-  display:block;color:#f4f8ff;font-size:clamp(20px,2.25vw,27px);font-weight:850;
-  line-height:1.08;letter-spacing:-.045em;font-variant-numeric:tabular-nums;
-  white-space:nowrap;text-align:center;
-}
-.date-time-date-row{display:flex;align-items:center;justify-content:center;gap:6px;max-width:100%;min-width:0;color:#5ce6f2}
-.date-time-date-row svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#liveDate.date-time-date{display:block;min-width:0;color:#68e9f3;font-size:clamp(8px,.92vw,10px);font-weight:750;line-height:1.25;text-align:center;white-space:normal;font-variant-numeric:tabular-nums}
-@keyframes dateTimeCharmGlow{
-  0%,100%{box-shadow:0 0 0 1px rgba(54,153,255,.08),0 8px 26px rgba(0,0,0,.20),0 0 15px rgba(24,155,255,.10);border-color:rgba(65,177,255,.58)}
-  50%{box-shadow:0 0 0 1px rgba(54,153,255,.13),0 8px 28px rgba(0,0,0,.20),0 0 23px rgba(24,190,255,.20);border-color:rgba(65,205,255,.82)}
-}
-body.light header.app-topbar #livePanel.date-time-charm{
-  background:radial-gradient(circle at 100% 0%,rgba(38,154,255,.15),transparent 42%),linear-gradient(145deg,rgba(237,247,255,.98),rgba(224,239,253,.98));
-  border-color:rgba(42,135,224,.44);box-shadow:0 8px 24px rgba(45,92,145,.12),0 0 15px rgba(24,155,255,.08);
-}
+header.app-topbar>div:nth-child(2){grid-area:actions;min-width:0;display:flex;align-items:center;justify-content:flex-start;flex-wrap:nowrap!important;gap:6px;align-self:center}
+header.app-topbar>div:nth-child(2)>.btn{flex:0 0 auto;min-width:0}
+header.app-topbar #authBtn{flex:0 1 auto;max-width:clamp(104px,17vw,145px);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+header.app-topbar #livePanel.date-time-charm{grid-area:clock;display:flex;min-width:0;min-height:104px;align-self:stretch;flex-direction:column;align-items:center;justify-content:center;gap:6px;position:relative;isolation:isolate;overflow:hidden;padding:8px 7px;border:1px solid rgba(65,177,255,.68);border-radius:19px;background:radial-gradient(circle at 100% 0%,rgba(38,154,255,.25),transparent 42%),linear-gradient(145deg,rgba(4,30,57,.94),rgba(9,25,45,.94));box-shadow:0 0 0 1px rgba(54,153,255,.08),0 7px 20px rgba(0,0,0,.18),0 0 16px rgba(24,155,255,.10);-webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%);animation:dateTimeCharmGlow 5.2s ease-in-out infinite}
+header.app-topbar #livePanel.date-time-charm:before{content:"";position:absolute;z-index:-1;right:-35px;top:-48px;width:100px;height:100px;border-radius:50%;background:rgba(38,132,255,.15);filter:blur(2px)}
+header.app-topbar #livePanel .date-time-clock-icon{display:grid;place-items:center;width:23px;height:23px;color:#20d9f2;flex:none}
+header.app-topbar #livePanel .date-time-clock-icon svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 5px rgba(32,217,242,.38))}
+#liveClock.date-time-clock{display:block;color:#f4f8ff;font-size:clamp(18px,2vw,23px);font-weight:850;line-height:1.08;letter-spacing:-.055em;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:center}
+.date-time-date-row{display:flex;align-items:center;justify-content:center;gap:5px;max-width:100%;min-width:0;color:#5ce6f2}
+.date-time-date-row svg{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#liveDate.date-time-date{display:block;min-width:0;color:#68e9f3;font-size:clamp(8px,.86vw,9.5px);font-weight:750;line-height:1.2;text-align:center;white-space:normal;font-variant-numeric:tabular-nums}
+@keyframes dateTimeCharmGlow{0%,100%{box-shadow:0 0 0 1px rgba(54,153,255,.08),0 7px 20px rgba(0,0,0,.18),0 0 12px rgba(24,155,255,.09);border-color:rgba(65,177,255,.55)}50%{box-shadow:0 0 0 1px rgba(54,153,255,.13),0 7px 22px rgba(0,0,0,.18),0 0 19px rgba(24,190,255,.17);border-color:rgba(65,205,255,.78)}}
+body.light header.app-topbar #livePanel.date-time-charm{background:radial-gradient(circle at 100% 0%,rgba(38,154,255,.15),transparent 42%),linear-gradient(145deg,rgba(237,247,255,.98),rgba(224,239,253,.98));border-color:rgba(42,135,224,.44);box-shadow:0 7px 20px rgba(45,92,145,.11),0 0 12px rgba(24,155,255,.07)}
 body.light #liveClock.date-time-clock{color:#152b47}
 body.light #liveDate.date-time-date{color:#087f9e}
 @media(max-width:760px){
-  header.app-topbar{
-    grid-template-columns:minmax(0,1fr) clamp(112px,31vw,132px);
-    gap:8px 9px;padding:10px 11px;
-  }
-  header.app-topbar>div:first-child{gap:8px}
-  header.app-topbar>div:first-child h1{font-size:15px;line-height:1.15;white-space:nowrap}
-  header.app-topbar>div:first-child p{font-size:9px;line-height:1.3}
-  header.app-topbar>div:nth-child(2){gap:5px}
-  header.app-topbar #homeProfile{display:none!important}
-  header.app-topbar .btn{min-height:34px;padding:5px 8px;font-size:9.5px}
-  header.app-topbar #livePanel.date-time-charm{min-height:108px;padding:9px 5px;border-radius:19px;gap:7px}
-  header.app-topbar #livePanel .date-time-clock-icon,
-  header.app-topbar #livePanel .date-time-clock-icon svg{width:25px;height:25px}
-  #liveClock.date-time-clock{font-size:clamp(18px,5.6vw,23px)}
-  #liveDate.date-time-date{font-size:8.5px}
+header.app-topbar{grid-template-columns:minmax(0,1fr) 96px;gap:7px 8px;padding:10px 11px}
+header.app-topbar>div:first-child{gap:8px}
+header.app-topbar>div:first-child h1{font-size:15px;line-height:1.15;white-space:nowrap}
+header.app-topbar>div:first-child p{font-size:9px;line-height:1.3}
+header.app-topbar>div:nth-child(2){gap:5px;flex-wrap:nowrap!important}
+header.app-topbar .btn{min-height:33px;padding:4px 7px;font-size:9px;white-space:nowrap}
+header.app-topbar #authBtn{max-width:clamp(92px,29vw,116px);font-size:8.7px}
+header.app-topbar #livePanel.date-time-charm{min-height:94px;padding:7px 4px;border-radius:17px;gap:5px}
+header.app-topbar #livePanel .date-time-clock-icon,header.app-topbar #livePanel .date-time-clock-icon svg{width:21px;height:21px}
+#liveClock.date-time-clock{font-size:clamp(13px,3.8vw,15px);letter-spacing:-.06em}
+.date-time-date-row{gap:3px}
+.date-time-date-row svg{width:12px;height:12px}
+#liveDate.date-time-date{font-size:7.6px;letter-spacing:-.025em}
 }
 @media(max-width:380px){
-  header.app-topbar{grid-template-columns:minmax(0,1fr) 106px;gap:7px;padding:9px}
-  header.app-topbar>div:first-child .w-11{width:37px;height:37px;flex:none}
-  header.app-topbar>div:first-child h1{font-size:13.5px;letter-spacing:-.05em}
-  header.app-topbar>div:first-child p{font-size:8px}
-  header.app-topbar #livePanel.date-time-charm{min-height:102px;padding:7px 4px}
-  #liveClock.date-time-clock{font-size:18px}
-  #liveDate.date-time-date{font-size:8px}
-  header.app-topbar .btn{min-height:32px;padding:4px 7px;font-size:9px}
+header.app-topbar{grid-template-columns:minmax(0,1fr) 88px;gap:6px;padding:9px}
+header.app-topbar>div:first-child .w-11{width:37px;height:37px;flex:none}
+header.app-topbar>div:first-child h1{font-size:13.5px;letter-spacing:-.05em}
+header.app-topbar>div:first-child p{font-size:8px}
+header.app-topbar>div:nth-child(2){gap:4px}
+header.app-topbar .btn{min-height:31px;padding:4px 6px;font-size:8.5px}
+header.app-topbar #authBtn{max-width:clamp(88px,29vw,102px);font-size:8px}
+header.app-topbar #livePanel.date-time-charm{min-height:88px;padding:6px 3px;gap:4px}
+header.app-topbar #livePanel .date-time-clock-icon,header.app-topbar #livePanel .date-time-clock-icon svg{width:19px;height:19px}
+#liveClock.date-time-clock{font-size:12.5px;letter-spacing:-.065em}
+.date-time-date-row svg{width:11px;height:11px}
+#liveDate.date-time-date{font-size:7.2px}
 }
 @media(prefers-reduced-motion:reduce){header.app-topbar #livePanel.date-time-charm{animation:none}}
 </style>
@@ -2055,7 +2025,7 @@ body.light #liveDate.date-time-date{color:#087f9e}
     </div>
    </details>
    <div class="card p-3" id="sallyE5SemanticCard">
-    <div class="flex items-center justify-between gap-2 flex-wrap mb-2"><b class="text-sm">Sally Sinhala / English Semantic Search · E5 Small</b><span class="pill">On-device · Auto-ready offline assistant · SW shell-51</span></div>
+    <div class="flex items-center justify-between gap-2 flex-wrap mb-2"><b class="text-sm">Sally Sinhala / English Semantic Search · E5 Small</b><span class="pill">On-device · Auto-ready offline assistant · SW shell-52</span></div>
     <p class="subtle text-xs mb-2">Android APK includes the pinned E5 model on-device, so no 140 MB first-run download is required. Browser/PWA installs download and cache it on first use. Sally creates embeddings and searches locally; search text is not uploaded.</p>
     <p class="subtle text-xs mb-3">Android APK එක තුළ model files ඇතුළත් බැවින් පළමු වරට 140 MB download කිරීම අවශ්‍ය නැත. Web/PWA version එකේ පළමු වරට පමණක් download වේ. Search එක device එක තුළ ක්‍රියා කරයි.</p>
     <button id="sallyE5PrepareBtn" class="btn w-full hidden" type="button" onclick="sallyPrepareE5Model()">Retry offline setup · නැවත උත්සාහ කරන්න</button>
@@ -6419,7 +6389,7 @@ function updateLiveClock(){
  const now=new Date(),clock=document.getElementById('liveClock'),date=document.getElementById('liveDate');
  if(!clock||!date)return;
  const locale=window.SalaryProI18n?.locale?.()||(lang==='si'?'si-LK':'en-LK');
- clock.textContent=new Intl.DateTimeFormat(locale,{hour:'2-digit',minute:'2-digit',hour12:true}).format(now);
+ clock.textContent=new Intl.DateTimeFormat(locale,{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true}).format(now);
  date.textContent=new Intl.DateTimeFormat(locale,{weekday:'short',day:'2-digit',month:'short',year:'numeric'}).format(now);
  clock.dateTime=now.toISOString();
  date.dateTime=now.toISOString().slice(0,10);

@@ -29,6 +29,9 @@ const styles=html.slice(styleStart,styleEnd);
 assert.match(styles,/grid-template-areas:"brand clock" "actions clock"/);
 assert.match(styles,/@media\(max-width:760px\)/);
 assert.match(styles,/@media\(max-width:380px\)/);
+assert.match(styles,/grid-template-columns:minmax\(0,1fr\) 88px/,'The charm must remain compact on narrow phones.');
+assert.match(styles,/flex-wrap:nowrap!important/,'The header controls must remain on one line.');
+assert.match(styles,/text-overflow:ellipsis/,'Long account names must truncate instead of pushing a button to another row.');
 assert.match(styles,/dateTimeCharmGlow/);
 assert.match(styles,/@media\(prefers-reduced-motion:reduce\)/);
 assert.match(styles,/body\.light/);
@@ -46,20 +49,21 @@ const context={
   document:{getElementById(id){return id==='liveClock'?clock:id==='liveDate'?date:null;}}
 };
 vm.runInNewContext(clockSource+'\nupdateLiveClock();',context);
-assert.match(clock.textContent,/\d{1,2}:\d{2}\s*(AM|PM)/i,'Clock should show hours and minutes, without seconds.');
+assert.match(clock.textContent,/\d{1,2}:\d{2}:\d{2}\s*(AM|PM)/i,'Clock must show hours, minutes and seconds.');
 assert.ok(date.textContent&&/\d{4}/.test(date.textContent),'Date should include a year.');
 assert.match(clock.dateTime,/^\d{4}-\d{2}-\d{2}T/,'Clock should expose a machine-readable timestamp.');
 assert.match(date.dateTime,/^\d{4}-\d{2}-\d{2}$/,'Date should expose a machine-readable local date.');
 assert.match(clockSource,/hour12:true/);
-assert.doesNotMatch(clockSource,/second:'2-digit'/);
+assert.match(clockSource,/second:'2-digit'/,'The live clock formatter must include seconds.');
 assert.match(clockSource,/lang==='si'\?'si-LK':'en-LK'/);
-assert.match(sw,/salary-pro-v3-6-shell-51-date-time-charm/);
+assert.match(sw,/salary-pro-v3-6-shell-52-compact-date-time-seconds/);
 assert.match(html,/document\.addEventListener\('visibilitychange',[\s\S]*updateLiveClock\(\)/,
   'The clock must refresh when the app returns from the background.');
 assert.match(html,/RAILWAY PAYROLL · MONTHLY OVERVIEW/);
 assert.match(html,/dashboard-summary-grid/);
 assert.match(html,/mainBottomNav/);
 
-console.log('PASS compact date/time charm is placed beside the app header without replacing payroll UI.');
+console.log('PASS compact clock charm and one-line header action controls.');
+console.log('PASS live local clock displays seconds in the active app language.');
 console.log('PASS live local time and date update in the active app language and use accessible time elements.');
 console.log('PASS responsive narrow-phone layout, theme styling and reduced-motion accessibility are covered.');
