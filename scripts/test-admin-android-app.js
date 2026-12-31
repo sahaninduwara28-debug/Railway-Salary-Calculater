@@ -14,6 +14,10 @@ const adminManifest = JSON.parse(read('admin/manifest.webmanifest'));
 const capacitor = JSON.parse(read('capacitor.admin.config.json'));
 const employeeCapacitor = JSON.parse(read('capacitor.config.json'));
 const adminMeta = JSON.parse(read('admin/app-meta.json'));
+const manifestPatch = read('scripts/patch-admin-android-manifest.py');
+const firebaseBuildPrep = read('scripts/prepare-admin-android-firebase.py');
+const adminWorkflow = read('.github/workflows/admin-android-apk.yml');
+
 const lock = JSON.parse(read('package-lock.json'));
 const icon = fs.readFileSync(path.join(root, 'admin/icon.webp'));
 
@@ -23,6 +27,13 @@ assert.equal(capacitor.webDir, 'admin');
 assert.equal(employeeCapacitor.appId, 'lk.salarypro.ultimate', 'Employee Capacitor package must remain unchanged.');
 assert.equal(adminMeta.applicationId, 'lk.salarypro.admin');
 assert.equal(adminMeta.version, '1.0.0');
+assert.doesNotMatch(manifestPatch, /FLAG_SECURE|WindowManager\.LayoutParams/, 'Admin screenshots must remain enabled.');
+assert.match(manifestPatch, /android:allowBackup.*false/, 'Disabling screenshot protection must not enable Android backup.');
+assert.match(firebaseBuildPrep, /rgcfaIncludeGoogle = true/, 'Native Google Sign-In SDK must be enabled in Android Gradle.');
+assert.ok(adminWorkflow.indexOf('Prepare the Admin Google provider before native plugin sync') < adminWorkflow.indexOf('npx cap update android'));
+assert.match(adminWorkflow, /capacitor\.plugins\.json/);
+assert.match(adminWorkflow, /screenshots allowed/);
+
 
 assert.equal(icon.toString('ascii', 0, 4), 'RIFF');
 assert.equal(icon.toString('ascii', 8, 12), 'WEBP');
@@ -46,6 +57,11 @@ assert.match(admin, /adminApi\("\/admin\/users/);
 assert.match(admin, /adminApi\("\/admin\/ai-analytics/);
 assert.match(admin, /signInWithCredential\(auth,credential\)/);
 assert.match(admin, /SalaryProAdminFirebaseAuthentication/);
+assert.match(admin, /isPluginAvailable\?\.\("FirebaseAuthentication"\)/, 'Native Google login must check Android bridge registration before using the plugin.');
+assert.match(admin, /if \(nativeCapacitor\)/, 'Native Admin WebView must not run the PWA service worker.');
+assert.match(admin, /getRegistrations\(\)/, 'Existing PWA service-worker registrations must be removed in the native Admin APK.');
+assert.match(admin, /salaryProAdminNativeServiceWorkerRemovedV1/, 'Native service-worker cleanup must avoid a reload loop.');
+
 assert.match(admin, /id="adminThemeSelect"/);
 assert.match(admin, /id="adminAutoRefresh"/);
 assert.match(admin, /id="adminApiCheck"/);
