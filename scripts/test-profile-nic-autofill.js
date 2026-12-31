@@ -102,7 +102,7 @@ assert.match(html.slice(releaseStart,releaseEnd), /startPremiumOnboarding\(\);/,
 assert.match(html, /const photoRefresh=authMod\.reload\(u\)\.then\(\(/, 'Google profile photo refresh must start after auth restoration.');
 assert.match(html, /await Promise\.race\(\[\s*photoRefresh,\s*new Promise\(resolve=>setTimeout\(resolve,2200\)\)/, 'Google profile photo refresh must have a bounded startup wait.');
 assert.match(html, /if\(appReady\)adoptGoogle\(\)/, 'A photo arriving after startup must re-evaluate and close the profile gate.');
-assert.match(html, /authStateInitialized&&user\.photoURL/, 'A delayed Google photo may satisfy the photo requirement after auth is confirmed.');
+assert.match(html, /authStateInitialized&&googleProfilePhotoUrl\(user\)/, 'A delayed Google photo may satisfy the photo requirement after auth is confirmed.');
 
 assert.ok(html.includes("releaseProfileStartupAuthWait(u?'signed-in':'signed-out')"),'Auth callback must release startup gate');
 assert.ok(html.includes('auth-timeout-offline-fallback'),'Timeout must preserve offline fallback');
