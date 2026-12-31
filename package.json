@@ -25,7 +25,9 @@
     "test:sally-e5-runtime": "node scripts/test-sally-e5-runtime.js",
     "test:sally-offline-assistant-ux": "node scripts/test-sally-offline-assistant-ux.js",
     "test:salary-live-tracker": "node scripts/test-salary-live-tracker.js",
-    "test:cloudflare-admin-api": "node scripts/test-cloudflare-admin-api.js"
+    "test:cloudflare-admin-api": "node scripts/test-cloudflare-admin-api.js",
+    "build:admin-native-auth": "esbuild src/admin-native-auth.js --bundle --format=iife --platform=browser --target=es2020 --outfile=admin/native-auth.js",
+    "test:admin-android": "node scripts/test-admin-android-app.js"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",
