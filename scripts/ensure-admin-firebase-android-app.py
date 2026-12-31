@@ -14,7 +14,7 @@ import re
 import sys
 import time
 
-import google.auth
+from google.oauth2 import service_account
 from google.auth.transport.requests import AuthorizedSession
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -89,7 +89,7 @@ def main():
             return
         try:
             service_account_info = json.loads(raw_service_account)
-            credentials, _ = google.auth.load_credentials_from_info(
+            credentials = service_account.Credentials.from_service_account_info(
                 service_account_info,
                 scopes=["https://www.googleapis.com/auth/cloud-platform"],
             )
