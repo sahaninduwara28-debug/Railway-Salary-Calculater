@@ -130,3 +130,24 @@ inference promise never settles. This candidate:
 Device acceptance is required after Build #1247: enable Airplane Mode, tap Send
 for both "What's your name?" and a Sinhala question, verify a response or
 timeout fallback, then submit a second message to confirm the chat is unlocked.
+
+
+## Offline Sally wrong intent and UI load correction — Build #1251 candidate
+
+The TECNO KM7 Airplane Mode video shows the submitted message \`Hi whats your name\`.
+The previous exact-match identity regex missed the leading greeting and
+unpunctuated \`whats\`, so the request incorrectly ran E5 saved-source retrieval
+and returned an unrelated Sri Lanka transport-source list.
+
+Corrections:
+- Normalize leading greetings, punctuation and spacing before local intent matching.
+- Route identity, greeting and small-talk responses locally before E5/Cloud paths.
+- Limit each E5 search to eight saved source candidates, each capped at 700 characters.
+- Cache document embeddings for up to three unchanged saved-source sets; repeat queries embed only the new query.
+- Apply minimum similarity and top-result separation guards before displaying a saved source.
+- Display at most two short, URL-cleaned source previews.
+- Yield to the UI before inference and record query-free ranking diagnostics.
+
+The UX regression test executes the exact local intent matcher against the
+video's English phrase and Sinhala/English variants. Physical TECNO KM7
+Airplane Mode testing remains mandatory before calling the freeze resolved.

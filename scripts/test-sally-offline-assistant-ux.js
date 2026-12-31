@@ -36,6 +36,30 @@ assert.match(html, /On Android, Offline Sally starts automatically/);
 assert.match(html, /sallyE5PrepareBtn" class="btn w-full hidden/);
 assert.match(html, /Technical details · තාක්ෂණික තොරතුරු/);
 assert.match(html, /what(?:'s| is) your name|who are you/);
+// Execute the local intent matcher against the video wording and language variants.
+const intentStart=html.indexOf('function sallyNormalizeLocalIntent(query){');
+const intentEnd=html.indexOf('async function sallyHandleMessage(q){',intentStart);
+assert.ok(intentStart>=0&&intentEnd>intentStart);
+const intentSandbox={};
+require('node:vm').runInNewContext(html.slice(intentStart,intentEnd)+';globalThis.match=sallyLocalConversationIntent;',intentSandbox);
+for(const phrase of ['Hi whats your name',"hi, what's your name?",'Hello, who are you?','What is your name?','ඔයාගේ නම මොකක්ද?','ඔබ කවුද?']){
+ assert.equal(intentSandbox.match(phrase),'identity','Identity query must stay local: '+phrase);
+}
+for(const phrase of ['Hi','Hello!','ආයුබෝවන්'])assert.equal(intentSandbox.match(phrase),'greeting');
+for(const phrase of ['How are you?','hi how are you'])assert.equal(intentSandbox.match(phrase),'small_talk');
+assert.equal(intentSandbox.match('How do I apply for annual leave?'),'');
+const handleStart=html.indexOf('async function sallyHandleMessage(q){');
+const handleEnd=html.indexOf('async function sallySend(){',handleStart);
+const handleBody=html.slice(handleStart,handleEnd);
+assert.ok(handleBody.indexOf('sallyLocalConversationIntent(query)')<handleBody.indexOf('sallyAnswerOfflineFallback(query'),
+ 'Local intents must be routed before E5 fallback.');
+assert.match(html,/SALLY_E5_MAX_SAVED_DOCUMENTS=8/);
+assert.match(html,/SALLY_E5_MAX_DOCUMENT_CHARS=700/);
+assert.match(html,/SALLY_E5_MIN_SIMILARITY=0\.42/);
+assert.match(html,/SALLY_E5_MIN_MARGIN=0\.025/);
+assert.match(html,/sally\.offline\.search\.ranked/);
+assert.match(html,/preview\.slice\(0,480\)/);
+
 assert.match(html, /sally\.offline\.local_faq\.answered/);
 assert.match(html, /OFFLINE_SALLY_SEARCH_TIMEOUT_MS=30000/);
 assert.match(html, /sallyFindRelevantOfflineKnowledgeWithTimeout/);

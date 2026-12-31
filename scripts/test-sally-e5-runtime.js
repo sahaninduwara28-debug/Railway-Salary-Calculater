@@ -13,6 +13,12 @@ assert.match(pkg.scripts['build:sally-e5-runtime'], /--alias:onnxruntime-web\/we
 assert.doesNotMatch(runtime, /globalThis\[Symbol\.for\(['"]onnxruntime['"]\)\]\s*=/);
 assert.doesNotMatch(onnxRuntime, /globalThis\[Symbol\.for\(['"]onnxruntime['"]\)\]\s*=/);
 assert.match(runtime, /device:\s*['"]wasm['"]/);
+assert.match(runtime,/MAX_SEARCH_DOCUMENTS = 8/);
+assert.match(runtime,/documentEmbeddingCache/);
+assert.match(runtime,/reusedDocumentEmbeddings/);
+assert.match(runtime,/MAX_DOCUMENT_EMBEDDING_CACHE_ENTRIES = 3/);
+assert.match(runtime,/Offline semantic search accepts between 2 and /);
+
 assert.match(runtime, /env\.backends\.onnx\.wasm\.wasmPaths\s*=/);
 assert.match(runtime, /progress_callback:\s*detail\s*=>\s*\{[\s\S]{0,160}!\s*settled\s*&&\s*typeof onProgress\s*===\s*['"]function['"]/);
 assert.match(runtime, /finally\s*\{\s*settled\s*=\s*true;/);

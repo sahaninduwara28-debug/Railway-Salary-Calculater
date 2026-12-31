@@ -7404,27 +7404,70 @@ function sallyFindSavedKnowledge(query){
  if(!terms.length)return [];
  return sallyKnowledgeRead().map(item=>({item,score:terms.reduce((n,t)=>n+((item.title+' '+item.extract).toLowerCase().includes(t)?1:0),0)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,3).map(x=>x.item)
 }
-function sallyOfflineKnowledgeDocuments(){
- return sallyKnowledgeRead().slice(0,32).map((item,index)=>({
-  id:'saved-'+index,
-  title:String(item.title||'Saved source note'),
-  text:(String(item.title||'')+'\n'+String(item.extract||'').slice(0,1400)).trim(),
-  language:String(item.language||'unknown')
- }));
+const SALLY_E5_MAX_SAVED_DOCUMENTS=8;
+const SALLY_E5_MAX_DOCUMENT_CHARS=700;
+function sallyOfflineKnowledgeTokens(value){
+ return String(value||'').normalize('NFKC').toLowerCase()
+  .split(/[^\p{L}\p{N}]+/u).filter(token=>token.length>1);
 }
+function sallyOfflineKnowledgeDocuments(query){
+ const notes=sallyKnowledgeRead().slice(0,32);
+ const terms=sallyOfflineKnowledgeTokens(query);
+ const ranked=notes.map((item,index)=>{
+  const title=String(item.title||'');
+  const extract=String(item.extract||'').replace(/https?:\/\/\S+/gi,' ').replace(/\s+/g,' ').trim();
+  const titleTokens=new Set(sallyOfflineKnowledgeTokens(title));
+  const bodyTokens=new Set(sallyOfflineKnowledgeTokens(extract.slice(0,2200)));
+  let score=0;
+  for(const term of terms){
+   if(titleTokens.has(term))score+=3;
+   else if(bodyTokens.has(term))score+=1;
+  }
+  return {index,item,score,document:{
+   id:'saved-'+index,
+   title,
+   text:(title+'\n'+extract.slice(0,SALLY_E5_MAX_DOCUMENT_CHARS)).trim(),
+   language:String(item.language||'unknown')
+  }};
+ });
+ ranked.sort((a,b)=>b.score-a.score||a.index-b.index);
+ return ranked.slice(0,SALLY_E5_MAX_SAVED_DOCUMENTS).map(item=>item.document);
+}
+function sallyYieldToUi(){
+ return new Promise(resolve=>{
+  if(typeof requestAnimationFrame==='function')requestAnimationFrame(()=>resolve());
+  else setTimeout(resolve,0);
+ });
+}
+const SALLY_E5_MIN_SIMILARITY=0.42;
+const SALLY_E5_MIN_MARGIN=0.025;
 async function sallyFindRelevantOfflineKnowledge(query){
  const notes=sallyKnowledgeRead().slice(0,32);
  if(!notes.length)return [];
- if(notes.length===1)return sallyFindSavedKnowledge(query).map(item=>({item,similarity:null}));
- const documents=sallyOfflineKnowledgeDocuments();
+ if(notes.length===1)return sallyFindSavedKnowledge(query).slice(0,2).map(item=>({item,similarity:null}));
+ const documents=sallyOfflineKnowledgeDocuments(query);
+ if(documents.length<2)return [];
  const runtime=await sallyGetE5Runtime();
  const ready=await sallyPrepareE5Model({automatic:true});
  if(!ready)throw new Error('Offline semantic search is not ready.');
+ await sallyYieldToUi();
  const ranked=await runtime.search(query,documents);
- const byId=new Map(documents.map((doc,index)=>[doc.id,notes[index]]));
- return (ranked.results||[]).slice(0,3)
+ const byId=new Map(notes.map((item,index)=>['saved-'+index,item]));
+ const results=(ranked.results||[]).slice(0,3)
   .map(result=>({item:byId.get(result.id),similarity:Number(result.similarity)}))
-  .filter(result=>result.item&&Number.isFinite(result.similarity)&&result.similarity>=0.25);
+  .filter(result=>result.item&&Number.isFinite(result.similarity))
+  .sort((a,b)=>b.similarity-a.similarity);
+ const top=results[0]?.similarity??0,second=results[1]?.similarity??0,margin=top-second;
+ const confident=top>=SALLY_E5_MIN_SIMILARITY&&(results.length<2||margin>=SALLY_E5_MIN_MARGIN);
+ window.SalaryProDiagnostics?.record('info','sally.offline.search.ranked',{
+  candidateCount:documents.length,topScore:Number(top.toFixed(3)),
+  secondScore:Number(second.toFixed(3)),margin:Number(margin.toFixed(3)),
+  minScore:SALLY_E5_MIN_SIMILARITY,minMargin:SALLY_E5_MIN_MARGIN,confident
+ });
+ if(!confident)return [];
+ return results.filter((result,index)=>index===0||
+  (index===1&&result.similarity>=Math.max(0.39,top-0.08))
+ ).slice(0,2);
 }
 function sallyRenderOfflineKnowledgeMatches(host,matches,languageQuery){
  if(!host)return;
@@ -7443,7 +7486,11 @@ function sallyRenderOfflineKnowledgeMatches(host,matches,languageQuery){
   const type=document.createElement('p');type.className='sally-meta mt-1';
   type.textContent=(item.sourceType==='railway-official'?'Official source extract':'Saved research note')+' · '+(item.language||'unknown')+' · saved locally';
   const excerpt=document.createElement('p');excerpt.className='text-xs mt-2';
-  excerpt.textContent=String(item.extract||'').slice(0,850);
+  const preview=String(item.extract||'').replace(/https?:\/\/\S+/gi,' ')
+   .replace(/!\[([^\]]*)\]\([^)]*\)/g,'$1')
+   .replace(/\[([^\]]+)\]\([^)]*\)/g,'$1')
+   .replace(/\s+/g,' ').trim();
+  excerpt.textContent=preview.slice(0,480)+(preview.length>480?'…':'');
   card.append(title,type,excerpt);
   if(/^https?:\/\//i.test(String(item.url||''))){
    const link=document.createElement('a');link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';
@@ -7477,6 +7524,7 @@ async function sallyFindRelevantOfflineKnowledgeWithTimeout(query){
 }
 async function sallyAnswerOfflineFallback(query,options={}){
  const isSi=sallyIsSinhala(query),searchStarted=Date.now();
+ sallySetStatus(isSi?'මෙම උපාංගයේ සුරැකි අදාළ Railway සටහන් සොයමින්…':'Searching relevant Railway notes saved on this device…');
  try{
   const matches=await sallyFindRelevantOfflineKnowledgeWithTimeout(query);
   if(matches.length){
@@ -7699,18 +7747,38 @@ function sallyDailySummary(q){
  const en='Today summary · '+today+'\n'+(rows.length?todaySummary:'No records have been saved for today.')+'\n\nEstimated net salary this month: '+money(c.net)+'\nOT: '+c.ot.toFixed(1)+' hours · '+money(c.otPay)+'\nCasual leave remaining: '+c.casualRemaining.toFixed(1)+' days\nMedical leave remaining: '+c.medicalRemaining.toFixed(1)+' days\n\nBased only on records currently saved in this app.';
  sallyReply(q,si,en);
 }
+function sallyNormalizeLocalIntent(query){
+ return String(query||'').normalize('NFKC').toLowerCase()
+  .replace(/[’‘]/g,"'")
+  .replace(/[?!.,;:()[\]{}]/g,' ')
+  .replace(/^(?:(?:hi|hello|hey|good morning|good afternoon|good evening|dear sally|ආයුබෝවන්|හෙලෝ|හලෝ)[,\s]+)+/i,'')
+  .replace(/\s+/g,' ').trim();
+}
+function sallyLocalConversationIntent(query){
+ const text=sallyNormalizeLocalIntent(query);
+ if(/^(?:what(?:'s|s| is) your name|who are you(?: sally)?|who is sally|what is sally|ඔයාගේ නම මොකක්ද|ඔබේ නම මොකක්ද|ඔබ කවුද|ඔයා කවුද|සැලි කවුද|සැලිගේ නම මොකක්ද)$/i.test(text))return 'identity';
+ if(/^(?:how are you|how are you doing|ඔයාට කොහොමද|ඔබට කොහොමද)$/i.test(text))return 'small_talk';
+ if(/^(?:hi|hello|hey|good morning|good afternoon|good evening|ආයුබෝවන්|හෙලෝ|හලෝ)$/i.test(text))return 'greeting';
+ return '';
+}
 async function sallyHandleMessage(q){
  const query=String(q||'').trim();if(!query)return;
- if(/^(?:what(?:'s| is) your name|who are you|ඔයාගේ නම මොකක්ද|ඔබේ නම මොකක්ද|ඔබ කවුද|සැලි කවුද)\??$/i.test(query)){
+ const localIntent=sallyLocalConversationIntent(query);
+ if(localIntent==='identity'){
   sallyReply(query,
    'මම සැලි — Salary Pro හි ඇතුළත් සහායකයා. අන්තර්ජාලය නැති විටත් ඔබේ මෙම උපාංගයේ සුරැකි Salary, Attendance, OT සහ Leave records විශ්ලේෂණය කරන්නත්, කලින් සුරැකි Railway දැනුම් සටහන් සොයන්නත් මට පුළුවන්. Cloud AI අවශ්‍ය නොවේ.',
    'I am Sally, the assistant built into Salary Pro. Offline, I can analyse salary, attendance, OT and leave records saved on this device and search Railway knowledge notes saved here. This answer does not need Cloud AI.');
   window.SalaryProDiagnostics?.record('info','sally.offline.local_faq.answered',{intent:'identity',online:navigator.onLine!==false});
   return;
  }
- if(/^(?:how are you|ඔයාට කොහොමද|ඔබට කොහොමද)\??$/i.test(query)){
+ if(localIntent==='small_talk'){
   sallyReply(query,'මම හොඳින් සූදානම්! 😊 ඔබේ Salary Pro records මෙහිම සුරැකී තිබේ නම් අන්තර්ජාලය නැතිවත් ඒවා ගැන උදව් කරන්නම්.','I am ready to help! I can still work with the Salary Pro records saved on this device while offline.');
   window.SalaryProDiagnostics?.record('info','sally.offline.local_faq.answered',{intent:'small_talk',online:navigator.onLine!==false});
+  return;
+ }
+ if(localIntent==='greeting'){
+  sallyReply(query,'ආයුබෝවන්! මම සැලි. ඔබේ වැටුප්, OT, නිවාඩු සහ පැමිණීම් ගැන මට අහන්න.','Hello! I am Sally. Ask me about your salary, OT, leave or attendance.');
+  window.SalaryProDiagnostics?.record('info','sally.offline.local_faq.answered',{intent:'greeting',online:navigator.onLine!==false});
   return;
  }
  if(/daily summary|today summary|අද.*(සාරාංශ|summary)|අද දවස/i.test(query)){sallyDailySummary(query);return;}
@@ -7797,6 +7865,7 @@ async function sallySend(){
  sallySetStatus(sallyIsSinhala(q)?'සැලි පිළිතුර සකස් කරමින්…':'Sally is preparing your response…');
  window.SalaryProDiagnostics?.record('info','sally.message.started',{route:online?'online_or_local':'offline_local',characterCount:q.length});
  try{
+  await sallyYieldToUi();
   await sallyHandleMessage(q);
   window.SalaryProDiagnostics?.record('info','sally.message.completed',{route:online?'online_or_local':'offline_local',durationMs:Date.now()-startedAt});
  }catch(e){

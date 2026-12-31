@@ -8,7 +8,10 @@ import { createResumableFetch } from './sally-e5-download.mjs';
   const MODEL_REVISION = '761b726dd34fb83930e26aab4e9ac3899aa1fa78';
   const MODEL_DTYPE = 'q8';
   const EMBEDDING_SIZE = 384;
+  const MAX_SEARCH_DOCUMENTS = 8;
   const REQUIRED_PIPELINE_FILES = ['config.json', 'tokenizer.json', 'tokenizer_config.json', 'onnx/model_quantized.onnx'];
+  const documentEmbeddingCache = new Map();
+  const MAX_DOCUMENT_EMBEDDING_CACHE_ENTRIES = 3;
   let extractorPromise = null;
   let extractorInstance = null;
   let activeProgressCallback = null;
@@ -365,24 +368,47 @@ import { createResumableFetch } from './sally-e5-download.mjs';
     return vector;
   }
 
+  function documentEmbeddingKey(documents) {
+    return documents.map(item => [
+      String(item.id || ''),
+      String(item.title || ''),
+      String(item.language || ''),
+      String(item.text || '')
+    ].join('\u0000')).join('\u0001');
+  }
+
   async function search(query, documents, onProgress) {
     const cleanQuery = String(query || '').trim();
     if (!cleanQuery) throw new Error('Enter a Sinhala or English search query.');
-    if (!Array.isArray(documents) || documents.length < 2 || documents.length > 32) {
-      throw new Error('The local demo needs between 2 and 32 passages.');
+    if (!Array.isArray(documents) || documents.length < 2 || documents.length > MAX_SEARCH_DOCUMENTS) {
+      throw new Error('Offline semantic search accepts between 2 and ' + MAX_SEARCH_DOCUMENTS + ' saved passages.');
     }
     const extractor = await ensureModel(onProgress);
+    const cacheKey = documentEmbeddingKey(documents);
+    let documentVectors = documentEmbeddingCache.get(cacheKey);
+    const reusedDocumentEmbeddings = !!documentVectors;
+    let queryVector;
 
-    // E5 uses explicit query:/passage: prefixes, including for non-English text.
-    const inputs = [
-      'query: ' + cleanQuery,
-      ...documents.map(item => 'passage: ' + String(item.text || '').trim())
-    ];
-    const embeddings = await extractor(inputs, { pooling: 'mean', normalize: true });
-    const queryVector = vectorFromTensor(embeddings, 0, inputs.length);
+    if (documentVectors) {
+      // Reuse saved-source embeddings. Repeat searches embed only the new query.
+      const queryOutput = await extractor(['query: ' + cleanQuery], { pooling: 'mean', normalize: true });
+      queryVector = vectorFromTensor(queryOutput, 0, 1);
+    } else {
+      const inputs = [
+        'query: ' + cleanQuery,
+        ...documents.map(item => 'passage: ' + String(item.text || '').trim())
+      ];
+      const embeddings = await extractor(inputs, { pooling: 'mean', normalize: true });
+      queryVector = vectorFromTensor(embeddings, 0, inputs.length);
+      documentVectors = documents.map((_, index) => vectorFromTensor(embeddings, index + 1, inputs.length));
+      documentEmbeddingCache.set(cacheKey, documentVectors);
+      while (documentEmbeddingCache.size > MAX_DOCUMENT_EMBEDDING_CACHE_ENTRIES) {
+        documentEmbeddingCache.delete(documentEmbeddingCache.keys().next().value);
+      }
+    }
 
     const results = documents.map((document, index) => {
-      const passageVector = vectorFromTensor(embeddings, index + 1, inputs.length);
+      const passageVector = documentVectors[index];
       let similarity = 0;
       for (let i = 0; i < EMBEDDING_SIZE; i++) {
         similarity += queryVector[i] * passageVector[i];
@@ -401,6 +427,7 @@ import { createResumableFetch } from './sally-e5-download.mjs';
       revision: MODEL_REVISION,
       dimension: EMBEDDING_SIZE,
       provider: 'wasm',
+      reusedDocumentEmbeddings,
       resultCount: results.length,
       results
     };
