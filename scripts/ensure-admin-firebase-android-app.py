@@ -125,6 +125,7 @@ def main():
             if SHA1 not in known:
                 added = session.post(sha_url, json={"shaHash": SHA1}, timeout=30)
                 added.raise_for_status()
+                operation_result(session, added.json())
                 print("Registered the stable Admin APK SHA-1 fingerprint in Firebase.")
 
             config_response = session.get(
