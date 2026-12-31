@@ -86,7 +86,7 @@ assert.ok(admin.includes(String.raw`.replace(/\r\n?/g,"\n")`), "Release note lin
 assert.match(admin, /body\.light \.notice\{color:#34465b/);
 assert.ok(admin.includes("body.light .primary,body.light .btn.primary,body.light .release-links a.primary{color:#fff!important}"), "Primary actions must retain high-contrast white text in Light mode.");
 assert.match(admin, /\.kv \.sub\{font-size:12px/);
-assert.match(admin, /<option value="sent_to_bank">Sent to bank \(reported\)<\/option>/);
+assert.ok(admin.includes('<option value="sent_to_bank">Sent to bank (reported) / ගෙවීම් උපදෙස් බැංකුවට යොමු කළ බව වාර්තා වේ</option>'), "Payroll status selector must show English and Sinhala.");
 
 for (const id of ['salaryLiveAdminManager', 'testSalaryAdminFcm', 'userList', 'releaseBadge', 'sallyAiTotal', 'syncChart']) {
   assert.ok(admin.includes('id="' + id + '"'), 'Existing Admin feature was lost: ' + id);
