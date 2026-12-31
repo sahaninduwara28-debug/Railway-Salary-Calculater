@@ -1,6 +1,6 @@
 'use strict';
-const CACHE_NAME = 'salary-pro-admin-shell-v4-fcm-safe-diagnostics';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
+const CACHE_NAME = 'salary-pro-admin-shell-v5-s14-admin-icon-and-tabs';
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon.webp'];
 
 self.addEventListener('install', event => {
   event.waitUntil(
