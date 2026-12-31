@@ -7763,8 +7763,44 @@ function sallyDailySummary(q){
  const en='Today summary · '+today+'\n'+(rows.length?todaySummary:'No records have been saved for today.')+'\n\nEstimated net salary this month: '+money(c.net)+'\nOT: '+c.ot.toFixed(1)+' hours · '+money(c.otPay)+'\nCasual leave remaining: '+c.casualRemaining.toFixed(1)+' days\nMedical leave remaining: '+c.medicalRemaining.toFixed(1)+' days\n\nBased only on records currently saved in this app.';
  sallyReply(q,si,en);
 }
+function sallyNormalizeLocalIntent(query){
+ return String(query||'').normalize('NFKC').toLowerCase()
+  .replace(/[’‘]/g,"'")
+  .replace(/[?!.,;:()[\]{}]/g,' ')
+  .replace(/^(?:(?:hi|hello|hey|good morning|good afternoon|good evening|dear sally|ආයුබෝවන්|හෙලෝ|හලෝ)[,\s]+)+/i,'')
+  .replace(/\s+/g,' ').trim();
+}
+function sallyLocalConversationIntent(query){
+ const raw=String(query||'').normalize('NFKC').toLowerCase()
+  .replace(/[’‘]/g,"'").replace(/[?!.,;:()[\]{}]/g,' ')
+  .replace(/\s+/g,' ').trim();
+ if(/^(?:hi|hello|hey|hi there|hello there|good morning|good afternoon|good evening|ආයුබෝවන්|හෙලෝ|හලෝ)$/i.test(raw))return 'greeting';
+ const text=sallyNormalizeLocalIntent(query);
+ if(/^(?:what(?:'s|s| is) your name|who are you(?: sally)?|who is sally|what is sally|ඔයාගේ නම මොකක්ද|ඔබේ නම මොකක්ද|ඔබ කවුද|ඔයා කවුද|සැලි කවුද|සැලිගේ නම මොකක්ද)$/i.test(text))return 'identity';
+ if(/^(?:how are you|how are you doing|ඔයාට කොහොමද|ඔබට කොහොමද)$/i.test(text))return 'small_talk';
+ if(/^(?:hi|hello|hey|good morning|good afternoon|good evening|ආයුබෝවන්|හෙලෝ|හලෝ)$/i.test(text))return 'greeting';
+ return '';
+}
 async function sallyHandleMessage(q){
  const query=String(q||'').trim();if(!query)return;
+ const localIntent=sallyLocalConversationIntent(query);
+ if(localIntent==='identity'){
+  sallyReply(query,
+   'මම සැලි — Salary Pro හි ඇතුළත් සහායකයා. අන්තර්ජාලය නැති විටත් ඔබේ මෙම උපාංගයේ සුරැකි Salary, Attendance, OT සහ Leave records විශ්ලේෂණය කරන්නත්, කලින් සුරැකි Railway දැනුම් සටහන් සොයන්නත් මට පුළුවන්. Cloud AI අවශ්‍ය නොවේ.',
+   'I am Sally, the assistant built into Salary Pro. Offline, I can analyse salary, attendance, OT and leave records saved on this device and search Railway knowledge notes saved here. This answer does not need Cloud AI.');
+  window.SalaryProDiagnostics?.record('info','sally.offline.local_faq.answered',{intent:'identity',online:navigator.onLine!==false});
+  return;
+ }
+ if(localIntent==='small_talk'){
+  sallyReply(query,'මම හොඳින් සූදානම්! 😊 ඔබේ Salary Pro records මෙහිම සුරැකී තිබේ නම් අන්තර්ජාලය නැතිවත් ඒවා ගැන උදව් කරන්නම්.','I am ready to help! I can still work with the Salary Pro records saved on this device while offline.');
+  window.SalaryProDiagnostics?.record('info','sally.offline.local_faq.answered',{intent:'small_talk',online:navigator.onLine!==false});
+  return;
+ }
+ if(localIntent==='greeting'){
+  sallyReply(query,'ආයුබෝවන්! මම සැලි. ඔබේ වැටුප්, OT, නිවාඩු සහ පැමිණීම් ගැන මට අහන්න.','Hello! I am Sally. Ask me about your salary, OT, leave or attendance.');
+  window.SalaryProDiagnostics?.record('info','sally.offline.local_faq.answered',{intent:'greeting',online:navigator.onLine!==false});
+  return;
+ }
  if(/daily summary|today summary|අද.*(සාරාංශ|summary)|අද දවස/i.test(query)){sallyDailySummary(query);return;}
  if(sallyPendingAction&&/cancel|අවලංගු|එපා/i.test(query)){sallyPendingAction=null;document.querySelectorAll('#sallyChatLog .sally-action-card').forEach(x=>x.remove());sallyReply(query,'හරි, pending ක්‍රියාව අවලංගු කළා.','Okay, the pending action has been cancelled.');return;}
  if(sallyAwaitingOTDate){
