@@ -340,7 +340,7 @@ for (const relative of [
 }
 assert.ok(sw.includes('OCR_CACHE_NAME'), 'Service Worker must use a separate on-demand OCR cache.');
 assert.ok(sw.includes('OCR_ASSET_PATHS.has(url.pathname)'), 'Service Worker must cache OCR assets on demand.');
-assert.ok(sw.includes('salary-pro-v3-6-shell-53-liquid-glass-date-time'), 'Service Worker cache version must be advanced.');
+assert.ok(sw.includes('salary-pro-v3-6-shell-54-s14-dual-engine-reference-train'), 'Service Worker cache version must be advanced.');
 assert.ok(sw.includes('sally-e5-worker.js'), 'E5 Worker is included in the versioned runtime cache route.');
 
 console.log('PASS: Tesseract.js, Worker, LSTM core variants and English model are bundled locally.');

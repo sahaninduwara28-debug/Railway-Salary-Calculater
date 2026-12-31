@@ -1875,6 +1875,45 @@ body.light #liveDate.date-time-date{color:#087f9e;text-shadow:none}
 }
 @media(prefers-reduced-motion:reduce){header.app-topbar #livePanel.date-time-charm,header.app-topbar #livePanel.date-time-charm:after{animation:none}}
 </style>
+<style id="railwayReferenceTrainStyles">
+#mainBottomNav .railway-train-dock{
+  grid-column:1/-1;display:grid;grid-template-columns:max-content minmax(0,1fr);
+  align-items:center;gap:8px;min-width:0;min-height:34px;
+  padding:1px 5px 3px;overflow:hidden;pointer-events:none;
+}
+#mainBottomNav .railway-train-label{
+  display:block;white-space:nowrap;color:var(--muted);font-size:clamp(8px,2.25vw,10px);
+  font-weight:800;letter-spacing:-.015em;line-height:1.15;
+}
+#mainBottomNav .railway-train-svg{
+  display:block;width:100%;height:34px;min-width:0;overflow:visible;
+  filter:drop-shadow(0 2px 4px rgba(38,183,238,.17));
+}
+#mainBottomNav .railway-train-consist{
+  transform-box:fill-box;transform-origin:center;
+  animation:railwayTrainGlide 5.5s ease-in-out infinite alternate;
+}
+#mainBottomNav .railway-train-svg .train-wheel{
+  transform-box:fill-box;transform-origin:center;
+  animation:railwayWheelSpin 2.4s linear infinite;
+}
+#mainBottomNav .railway-train-track-glow{
+  stroke-dasharray:22 12;animation:railwayTrackPulse 2.6s linear infinite;
+}
+@keyframes railwayTrainGlide{from{transform:translateX(-1.5px)}to{transform:translateX(1.5px)}}
+@keyframes railwayWheelSpin{to{transform:rotate(360deg)}}
+@keyframes railwayTrackPulse{to{stroke-dashoffset:-68}}
+body.light #mainBottomNav .railway-train-label{color:#4d6885}
+@media(max-width:380px){
+  #mainBottomNav .railway-train-dock{grid-template-columns:max-content minmax(0,1fr);gap:5px;padding-left:2px;padding-right:2px;min-height:29px}
+  #mainBottomNav .railway-train-label{font-size:7.5px;letter-spacing:-.035em}
+  #mainBottomNav .railway-train-svg{height:27px}
+}
+@media(prefers-reduced-motion:reduce){
+  #mainBottomNav .railway-train-consist,#mainBottomNav .railway-train-svg .train-wheel,
+  #mainBottomNav .railway-train-track-glow{animation:none}
+}
+</style>
 </head><body>
 <script src="./paysheet-ocr-parser.js"></script>
 <div id="appBootGate" role="status" aria-live="polite" style="position:fixed;inset:0;z-index:45;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse at 10% 0%,rgba(65,130,245,.22),transparent 40%),linear-gradient(145deg,#07101e,#101a2b);color:#edf4ff;font-family:Inter,'Noto Sans Sinhala',sans-serif">
@@ -2774,6 +2813,64 @@ body.light .paysheet-view-item{background:rgba(35,70,115,.035)}
   <button type="button" class="navbtn bottom-nav-item" data-tab="more" aria-label="More tools and settings" data-i18n-aria-label="navigation.ariaMore" onclick="tab('more',this)">
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span data-i18n="navigation.more">More</span>
   </button>
+  <div id="railwayReferenceTrain" class="railway-train-dock" role="img" aria-label="Sri Lanka Railways S14 side view: front engine, three coaches, rear engine facing the opposite direction">
+    <span class="railway-train-label">Railway Reference</span>
+    <svg class="railway-train-svg" viewBox="0 0 540 58" role="img" aria-labelledby="railwayTrainTitle railwayTrainDescription" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+      <title id="railwayTrainTitle">S14 train, side elevation</title>
+      <desc id="railwayTrainDescription">Two blue and white power cars facing opposite directions with exactly three passenger coaches between them. Both engines and all coaches are shown from the side.</desc>
+      <defs>
+        <linearGradient id="s14PowerBlue" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8f6ff"/><stop offset=".28" stop-color="#4ba4e8"/><stop offset="1" stop-color="#1260a2"/></linearGradient>
+        <linearGradient id="s14CoachWhite" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#eaf4fb"/><stop offset="1" stop-color="#a9c5da"/></linearGradient>
+        <linearGradient id="s14Window" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#153c5d"/><stop offset="1" stop-color="#071d32"/></linearGradient>
+        <linearGradient id="s14Stripe" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0a4d87"/><stop offset=".5" stop-color="#2da1ef"/><stop offset="1" stop-color="#0b4c89"/></linearGradient>
+        <linearGradient id="s14RailGlow" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2bd6ee" stop-opacity=".1"/><stop offset=".5" stop-color="#72eaff" stop-opacity=".95"/><stop offset="1" stop-color="#2bd6ee" stop-opacity=".1"/></linearGradient>
+        <g id="s14SidePowerCar">
+          <path d="M5 34 9 20Q12 12 24 9H83Q94 9 99 18V39H5Z" fill="url(#s14PowerBlue)" stroke="#d9f2ff" stroke-width="1.1"/>
+          <path d="M6 31 10 21 15 17 16 30Z" fill="#f04455"/>
+          <path d="M17 14 25 11H43V26H15Z" fill="url(#s14Window)" stroke="#c9e9fa" stroke-width=".8"/>
+          <path d="M25 12H39V24H21Z" fill="#8ccee9" opacity=".62"/>
+          <path d="M46 13H54V25H46Z" fill="url(#s14Window)" stroke="#c9e9fa" stroke-width=".65"/>
+          <path d="M59 13H88Q94 14 96 21V27H59Z" fill="#1974b9" opacity=".76"/>
+          <path d="M62 16h3m3 0h3m3 0h3m3 0h3m3 0h3" stroke="#b6e3fa" stroke-width=".8" opacity=".65"/>
+          <path d="M7 31H98V36H7Z" fill="#f4f8fc"/>
+          <path d="M11 35H96V39H11Z" fill="url(#s14Stripe)"/>
+          <path d="M15 27h10m3 0h4" stroke="#d8efff" stroke-width="1" opacity=".7"/>
+          <path d="M93 18v5" stroke="#fff4d5" stroke-width="2" stroke-linecap="round"/>
+          <path d="M18 39v4m69-4v4" stroke="#dbe9f3" stroke-width="2"/>
+          <path d="M9 43H96" stroke="#263e52" stroke-width="3"/>
+          <g class="train-wheel"><circle cx="24" cy="44" r="5.3" fill="#152b3c" stroke="#9ab4c8" stroke-width="1.4"/><circle cx="24" cy="44" r="1.6" fill="#a4bacb"/></g>
+          <g class="train-wheel"><circle cx="79" cy="44" r="5.3" fill="#152b3c" stroke="#9ab4c8" stroke-width="1.4"/><circle cx="79" cy="44" r="1.6" fill="#a4bacb"/></g>
+          <path d="M2 39H7m92 0h4" stroke="#d1e6f4" stroke-width="2.2" stroke-linecap="round"/>
+        </g>
+        <g id="s14SideCoach">
+          <path d="M3 17Q5 12 12 12H94Q101 12 104 18V39H3Z" fill="url(#s14CoachWhite)" stroke="#f1f8ff" stroke-width="1"/>
+          <path d="M4 29H103V34H4Z" fill="url(#s14Stripe)"/>
+          <path d="M5 35H103V39H5Z" fill="#d8e7f1"/>
+          <path d="M8 16H17V27H8Zm13 0h10v11H21Zm14 0h10v11H35Zm14 0h10v11H49Zm14 0h10v11H63Zm14 0h10v11H77Zm14 0h7v11H91Z" fill="url(#s14Window)" stroke="#8faec2" stroke-width=".65"/>
+          <path d="M4 19V36m98-17v17" stroke="#d84b58" stroke-width="1.5"/>
+          <path d="M2 39H105" stroke="#344a5a" stroke-width="3"/>
+          <path d="M20 39v4m68-4v4" stroke="#263e52" stroke-width="2"/>
+          <g class="train-wheel"><circle cx="23" cy="44" r="5" fill="#152b3c" stroke="#a6bdcf" stroke-width="1.3"/><circle cx="23" cy="44" r="1.5" fill="#a6bdcf"/></g>
+          <g class="train-wheel"><circle cx="84" cy="44" r="5" fill="#152b3c" stroke="#a6bdcf" stroke-width="1.3"/><circle cx="84" cy="44" r="1.5" fill="#a6bdcf"/></g>
+          <path d="M0 38h4m100 0h4" stroke="#d4e5f1" stroke-width="1.8"/>
+        </g>
+      </defs>
+      <g class="railway-train-consist">
+        <path d="M4 51H536" stroke="#8eaec7" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>
+        <path class="railway-train-track-glow" d="M4 53H536" stroke="url(#s14RailGlow)" stroke-width="2.7" stroke-linecap="round"/>
+        <path d="M16 55H524" stroke="#8ba9c0" stroke-width=".8" stroke-dasharray="7 5" opacity=".55"/>
+        <use href="#s14SidePowerCar" x="4" y="0"/>
+        <path d="M102 36h8m-3-2 3 2-3 2" stroke="#b7d6e8" stroke-width="1.7" fill="none"/>
+        <use href="#s14SideCoach" x="109" y="0"/>
+        <path d="M213 36h5" stroke="#b7d6e8" stroke-width="1.7"/>
+        <use href="#s14SideCoach" x="217" y="0"/>
+        <path d="M321 36h5" stroke="#b7d6e8" stroke-width="1.7"/>
+        <use href="#s14SideCoach" x="325" y="0"/>
+        <path d="M429 36h5" stroke="#b7d6e8" stroke-width="1.7"/>
+        <use href="#s14SidePowerCar" transform="translate(535 0) scale(-1 1)"/>
+      </g>
+    </svg>
+  </div>
 </nav>
 </div>
 <dialog id="deleteAccountDialog" class="w-full"><form class="dialog-content space-y-3" onsubmit="event.preventDefault();confirmDeleteAccount()">
