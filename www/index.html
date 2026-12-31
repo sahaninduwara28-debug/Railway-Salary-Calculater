@@ -1965,7 +1965,7 @@ body.light #profileGate .profile-gate-step{color:#2565bb}
     </div>
    </details>
    <div class="card p-3" id="sallyE5SemanticCard">
-    <div class="flex items-center justify-between gap-2 flex-wrap mb-2"><b class="text-sm">Sally Sinhala / English Semantic Search · E5 Small</b><span class="pill">On-device · Auto-ready offline assistant · SW shell-49</span></div>
+    <div class="flex items-center justify-between gap-2 flex-wrap mb-2"><b class="text-sm">Sally Sinhala / English Semantic Search · E5 Small</b><span class="pill">On-device · Auto-ready offline assistant · SW shell-50</span></div>
     <p class="subtle text-xs mb-2">Android APK includes the pinned E5 model on-device, so no 140 MB first-run download is required. Browser/PWA installs download and cache it on first use. Sally creates embeddings and searches locally; search text is not uploaded.</p>
     <p class="subtle text-xs mb-3">Android APK එක තුළ model files ඇතුළත් බැවින් පළමු වරට 140 MB download කිරීම අවශ්‍ය නැත. Web/PWA version එකේ පළමු වරට පමණක් download වේ. Search එක device එක තුළ ක්‍රියා කරයි.</p>
     <button id="sallyE5PrepareBtn" class="btn w-full hidden" type="button" onclick="sallyPrepareE5Model()">Retry offline setup · නැවත උත්සාහ කරන්න</button>
@@ -2953,7 +2953,29 @@ function validDateString(v){if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(
 function validMonthString(v){return typeof v==='string'&&/^\d{4}-(0[1-9]|1[0-2])$/.test(v)}
 function sanitizeProfilePhoto(value){
  if(typeof value!=='string'||value.length>600000)return '';
- return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(value)?value:'';
+ if(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(value))return value;
+ try{
+  const url=new URL(value);
+  const trustedGoogleImage=/^lh[0-9]+\.googleusercontent\.com$/i.test(url.hostname);
+  if(url.protocol==='https:'&&trustedGoogleImage&&!url.username&&!url.password&&!url.port&&url.pathname.length>1)return value;
+ }catch(_){}
+ return '';
+}
+function googleProfilePhotoUrl(account){
+ if(!account)return '';
+ const providerPhotos=Array.isArray(account.providerData)
+  ?account.providerData.filter(provider=>provider&&provider.providerId==='google.com').map(provider=>provider.photoURL)
+  :[];
+ return [account.photoURL,...providerPhotos].map(sanitizeProfilePhoto).find(Boolean)||'';
+}
+function adoptGoogleProfilePhoto(){
+ if(!user)return false;
+ const photo=googleProfilePhotoUrl(user);
+ if(!photo||sanitizeProfilePhoto(state.profile&&state.profile.photo))return false;
+ const previous=state.profile;
+ state.profile={...(previous||{}),photo};
+ if(!persist()){state.profile=previous;return false;}
+ return true;
 }
 function compressProfilePhotoImage(image){
  const sourceWidth=Number(image&& (image.naturalWidth||image.width))||0;
@@ -3409,12 +3431,12 @@ function applyProfileNICAutofill(nicId,dobId,genderId,statusId,overwrite){
 }
 function bindProfileNICAutofill(nicId,dobId,genderId,statusId){const nic=document.getElementById(nicId);if(!nic||nic.dataset.profileNicAutofillBound==='1')return;nic.dataset.profileNicAutofillBound='1';nic.addEventListener('input',()=>applyProfileNICAutofill(nicId,dobId,genderId,statusId,true));nic.addEventListener('change',()=>applyProfileNICAutofill(nicId,dobId,genderId,statusId,true));}
 function profileDobGenderError(p){const dob=String(p.dob||''),gender=String(p.gender||'');if(!dob||!gender)return 'Date of birth and Gender are required. / උපන් දිනය සහ ස්ත්‍රී පුරුෂභාවය අනිවාර්යයි.';if(!isValidProfileDateOnly(dob))return 'වලංගු උපන් දිනයක් තෝරන්න.';if(dob>new Date().toISOString().slice(0,10))return 'අනාගත උපන් දිනයක් පිළිගත නොහැකියි.';if(!['Male','Female'].includes(gender))return 'Gender අගය වලංගු නැහැ.';return '';}
-function profilePhotoError(p,photoCandidate){const confirmedGooglePhoto=typeof user!=='undefined'&&user&&authStateInitialized&&user.photoURL;const photo=String(photoCandidate||(p&&p.photo)||confirmedGooglePhoto||'');return photo?'':'Profile photo is required. / පැතිකඩ ඡායාරූපයක් එක් කරන්න.';}
+function profilePhotoError(p,photoCandidate){const confirmedGooglePhoto=typeof user!=='undefined'&&user&&authStateInitialized&&googleProfilePhotoUrl(user);const photo=String(photoCandidate||(p&&p.photo)||confirmedGooglePhoto||'');return photo?'':'Profile photo is required. / පැතිකඩ ඡායාරූපයක් එක් කරන්න.';}
 function profileError(p){const n=(p.name||'').trim(),nic=(p.nic||'').trim().toUpperCase(),ph=(p.phone||'').replace(/[\s-]/g,''),id=(p.employeeId||'').trim();if(n.length<2)return 'Enter your full name';if(!/^(\d{9}[VQX]|\d{12})$/.test(nic))return 'Enter a valid NIC number (9 digits + V/Q/X, or 12 digits)';if(!/^(0\d{9}|\+94\d{9})$/.test(ph))return 'Enter a valid phone number (07XXXXXXXX)';if(!id)return 'Enter your employee ID';return ''}
 // A previously saved, valid employee profile must remain usable while its Google avatar is unavailable. The photo is still required by saveGate() for a first-time profile; it must not repeatedly block an already completed profile at startup.
 const profileComplete=()=>{const p=state.profile||{};return !profileError(p)&&!profileDobGenderError(p)};
 let pendingPhoto=null,profileSaveBusy=false;
-function avatarInto(el,p){if(!el)return;const src=(p&&p.photo)||(user&&user.photoURL)||'';if(src){const im=document.createElement('img');im.alt='';im.className='w-full h-full object-cover';im.referrerPolicy='no-referrer';im.src=src;el.replaceChildren(im)}else el.textContent=(p&&p.name&&p.name.trim())?p.name.trim().charAt(0).toUpperCase():'👤'}
+function avatarInto(el,p){if(!el)return;const src=(p&&p.photo)||googleProfilePhotoUrl(user)||'';if(src){const im=document.createElement('img');im.alt='';im.className='w-full h-full object-cover';im.referrerPolicy='no-referrer';im.src=src;el.replaceChildren(im)}else el.textContent=(p&&p.name&&p.name.trim())?p.name.trim().charAt(0).toUpperCase():'👤'}
 function renderHomeChip(){const b=document.getElementById('homeProfile');if(!b)return;const p=state.profile||{};b.style.display=profileComplete()?'inline-flex':'none';avatarInto(document.getElementById('hpAv'),p);document.getElementById('hpName').textContent=(p.name||'').trim().split(/\s+/)[0]||'';document.getElementById('hpId').textContent=p.employeeId?'ID '+p.employeeId:''}
 function shouldWaitForProfileAuth(configText,authReady){
  if(authReady||!configText)return false;
@@ -3453,7 +3475,7 @@ function beginProfileStartupAuthWait(){
  return true;
 }
 function enforceProfile(){const g=document.getElementById('profileGate');if(!g)return;if(profileStartupAuthWait){g.classList.add('hidden');return}if(profileComplete()){g.classList.add('hidden');return}if(premiumOnboardingActive&&premiumOnboardingStep!==6){g.classList.add('hidden');return}if(g.classList.contains('hidden'))fillGate();g.classList.remove('hidden')}
-function fillGate(){const p=state.profile||{};window.SalaryProRailwayProfile?.hydrateFromCurrentState?.('g');const v=(id,x)=>document.getElementById(id).value=x;v('g_name',p.name||(user&&user.displayName)||'');v('g_nic',p.nic||'');v('g_dob',p.dob||'');v('g_gender',p.gender||'');v('g_phone',p.phone||'');v('g_emp',p.employeeId||'');v('g_email',(user&&user.email)||p.email||'');document.getElementById('gErr').textContent='';pendingPhoto=null;const photoStatus=document.getElementById('gPhotoStatus');if(photoStatus){const photoReady=!!(p.photo||(user&&user.photoURL));photoStatus.textContent=photoReady?'Photo ready / ඡායාරූපය සූදානම්':'Required · Add a profile photo to continue.';photoStatus.className=photoReady?'photo-ready':'';}bindProfileNICAutofill('g_nic','g_dob','g_gender','gNicStatus');applyProfileNICAutofill('g_nic','g_dob','g_gender','gNicStatus',false);avatarInto(document.getElementById('gAvatar'),p)}
+function fillGate(){const p=state.profile||{};window.SalaryProRailwayProfile?.hydrateFromCurrentState?.('g');const v=(id,x)=>document.getElementById(id).value=x;v('g_name',p.name||(user&&user.displayName)||'');v('g_nic',p.nic||'');v('g_dob',p.dob||'');v('g_gender',p.gender||'');v('g_phone',p.phone||'');v('g_emp',p.employeeId||'');v('g_email',(user&&user.email)||p.email||'');document.getElementById('gErr').textContent='';pendingPhoto=null;const photoStatus=document.getElementById('gPhotoStatus');if(photoStatus){const photoReady=!!(p.photo||googleProfilePhotoUrl(user));photoStatus.textContent=photoReady?'Photo ready / ඡායාරූපය සූදානම්':'Required · Add a profile photo to continue.';photoStatus.className=photoReady?'photo-ready':'';}bindProfileNICAutofill('g_nic','g_dob','g_gender','gNicStatus');applyProfileNICAutofill('g_nic','g_dob','g_gender','gNicStatus',false);avatarInto(document.getElementById('gAvatar'),p)}
 async function saveGate(){
  if(profileSaveBusy)return;
  const errorEl=document.getElementById('gErr');
@@ -3462,7 +3484,7 @@ async function saveGate(){
  const rawNic=document.getElementById('g_nic')?.value||'';
  const p={...(state.profile||{}),...((window.SalaryProRailwayProfile&&window.SalaryProRailwayProfile.capture('g'))||{}),name:g('g_name'),nic:rawNic.toUpperCase(),dob:g('g_dob'),gender:g('g_gender'),phone:g('g_phone'),employeeId:g('g_emp'),email:(user&&user.email)||g('g_email')};
  if(pendingPhoto)p.photo=pendingPhoto;
- if(!p.photo&&user&&user.photoURL)p.photo=user.photoURL;
+ if(!p.photo&&user)p.photo=googleProfilePhotoUrl(user);
  const err=profilePhotoError(p,pendingPhoto)||(/\s/.test(rawNic)?'NIC අංකයේ හිස්තැන් තිබිය නොහැකියි.':(profileError(p)||profileDobGenderError(p)));
  if(err){if(errorEl)errorEl.textContent=err;return}
  const previous=state.profile;
@@ -3492,7 +3514,7 @@ async function saveGate(){
   if(saveButton){saveButton.disabled=false;saveButton.textContent=lang==='si'?'සුරකින්න සහ ඉදිරියට යන්න':'Save and continue'}
  }
 }
-function adoptGoogle(){if(!user)return;const g=document.getElementById('profileGate');if(g&&!g.classList.contains('hidden')){const n=document.getElementById('g_name');if(!n.value.trim())n.value=user.displayName||'';document.getElementById('g_email').value=user.email||'';if(!pendingPhoto)avatarInto(document.getElementById('gAvatar'),state.profile||{});const status=document.getElementById('gPhotoStatus');if(status){const photoReady=!!(pendingPhoto||(state.profile&&state.profile.photo)||user.photoURL);status.textContent=photoReady?'Photo ready / ඡායාරූපය සූදානම්':'Required · Add a profile photo to continue.';status.className=photoReady?'photo-ready':''}}if(user.email&&state.profile&&profileComplete()&&state.profile.email!==user.email){const prev=state.profile;state.profile={...prev,email:user.email};if(!persist())state.profile=prev}loadProfile();renderHomeChip();enforceProfile()}
+function adoptGoogle(){if(!user)return;adoptGoogleProfilePhoto();const g=document.getElementById('profileGate');if(g&&!g.classList.contains('hidden')){const n=document.getElementById('g_name');if(!n.value.trim())n.value=user.displayName||'';document.getElementById('g_email').value=user.email||'';if(!pendingPhoto)avatarInto(document.getElementById('gAvatar'),state.profile||{});const status=document.getElementById('gPhotoStatus');if(status){const photoReady=!!(pendingPhoto||(state.profile&&state.profile.photo)||googleProfilePhotoUrl(user));status.textContent=photoReady?'Photo ready / ඡායාරූපය සූදානම්':'Required · Add a profile photo to continue.';status.className=photoReady?'photo-ready':''}}if(user.email&&state.profile&&profileComplete()&&state.profile.email!==user.email){const prev=state.profile;state.profile={...prev,email:user.email};if(!persist())state.profile=prev}loadProfile();renderHomeChip();enforceProfile()}
 function handlePhoto(ev){
  const f=ev.target.files?.[0];ev.target.value='';if(!f)return;
  if(!/^image\//.test(f.type))return alert('Please choose an image file');
@@ -3526,7 +3548,7 @@ async function saveProfile(){
  let p={...(state.profile||{})};
  ['name','nic','dob','gender','phone','employeeId','workplace','designation','address'].forEach(k=>p[k]=document.getElementById('p_'+k).value.trim());
  p.nic=p.nic.toUpperCase();p.email=(user&&user.email)||(state.profile&&state.profile.email)||'';Object.assign(p,(window.SalaryProRailwayProfile&&window.SalaryProRailwayProfile.capture('p'))||{});
- if(!p.photo&&user&&user.photoURL)p.photo=user.photoURL;
+ if(!p.photo&&user)p.photo=googleProfilePhotoUrl(user);
  const err=profilePhotoError(p)||profileError(p)||profileDobGenderError(p);if(err)return alert(err);
  const previous=state.profile;profileSaveBusy=true;state.profile=p;
  try{
@@ -4614,7 +4636,7 @@ async function loadFirebase(){
    if(fresh&&!initialAuthState&&isAppLockEnabled())lockApp();
    // Firebase can restore the account before its Google profile photo metadata.
    // Refresh once, with a short bound, before deciding whether the profile gate is required.
-   if(u&&!state.profile?.photo&&!u.photoURL&&typeof authMod.reload==='function'){
+   if(u&&!state.profile?.photo&&!googleProfilePhotoUrl(u)&&typeof authMod.reload==='function'){
     const photoRefresh=authMod.reload(u).then(()=>{
      if(auth?.currentUser?.uid!==u.uid)return;
      user=auth.currentUser;

@@ -39,7 +39,7 @@ function bodyOf(source, start, end) {
     setItem(key, value) { map.set(key, String(value)); },
     removeItem(key) { map.delete(key); }
   };
-  const profile = { name:'Sahan Induwara', nic:'200130202939', photo:'https://example.test/photo.jpg',
+  const profile = { name:'Test Employee', nic:'199001234567', photo:'https://lh3.googleusercontent.com/a/example-profile=s96-c',
     railwayDesignationId:'POST-RTMA-ELEC', railwayDesignationName:'Railway Technical Management Assistant (Electrical)' };
   const state = { profile };
   let vaultSaveQueue = Promise.resolve(true);
@@ -73,6 +73,29 @@ function bodyOf(source, start, end) {
   sandbox.vaultSaveQueue = Promise.resolve(false);
   assert.equal(await fn.call(sandbox), false, 'Unconfirmed encrypted vault save must fail');
 
+  const sanitizer = bodyOf(html, 'function sanitizeProfilePhoto(value){', '\nfunction googleProfilePhotoUrl(account){');
+  const googlePhotoHelper = bodyOf(html, 'function googleProfilePhotoUrl(account){', '\nfunction adoptGoogleProfilePhoto(){');
+  const adoptHelper = bodyOf(html, 'function adoptGoogleProfilePhoto(){', '\nfunction compressProfilePhotoImage(image){');
+  const trustedGooglePhoto='https://lh3.googleusercontent.com/a/example-profile=s96-c';
+  const sanitizePhoto=vm.runInNewContext(sanitizer+'\nsanitizeProfilePhoto;',{URL});
+  assert.equal(sanitizePhoto(trustedGooglePhoto),trustedGooglePhoto);
+  assert.equal(sanitizePhoto('https://example.test/photo.jpg'),'');
+  assert.equal(sanitizePhoto('http://lh3.googleusercontent.com/a/example'),'');
+  assert.equal(sanitizePhoto('https://lh3.googleusercontent.com.evil.test/a/example'),'');
+  const googleSandbox={URL};vm.createContext(googleSandbox);
+  const getGooglePhoto=vm.runInNewContext(sanitizer+googlePhotoHelper+'\ngoogleProfilePhotoUrl;',googleSandbox);
+  assert.equal(getGooglePhoto({photoURL:'',providerData:[{providerId:'google.com',photoURL:trustedGooglePhoto}]}),trustedGooglePhoto);
+  assert.equal(getGooglePhoto({photoURL:'https://example.test/avatar.jpg'}),'');
+  const adoptSandbox={URL,user:{photoURL:trustedGooglePhoto,providerData:[]},state:{profile:{name:'Test Employee'}},persist(){return true;}};
+  vm.createContext(adoptSandbox);
+  const adoptPhoto=vm.runInNewContext(sanitizer+googlePhotoHelper+adoptHelper+'\nadoptGoogleProfilePhoto;',adoptSandbox);
+  assert.equal(adoptPhoto(),true);
+  assert.equal(adoptSandbox.state.profile.photo,trustedGooglePhoto);
+  const manualPhoto='data:image/jpeg;base64,bWFudWFsLXBob3Rv';
+  adoptSandbox.state.profile.photo=manualPhoto;
+  assert.equal(adoptPhoto(),false,'An existing user-selected photo must not be overwritten.');
+  assert.equal(adoptSandbox.state.profile.photo,manualPhoto);
+
   const loadProfile = bodyOf(html, 'function loadProfile(){', '\nasync function saveProfile()');
   const fillGate = bodyOf(html, 'function fillGate(){', '\nasync function saveGate()');
   assert.match(loadProfile, /hydrateFromCurrentState\?\.\('p'\)/);
@@ -81,9 +104,11 @@ function bodyOf(source, start, end) {
   const saveGate = bodyOf(html, 'async function saveGate(){', '\nfunction adoptGoogle()');
   assert.match(saveProfile, /await persistAndConfirm\(\)/);
   assert.match(saveGate, /await persistAndConfirm\(\)/);
-  assert.match(saveProfile, /if\(!p\.photo&&user&&user\.photoURL\)p\.photo=user\.photoURL/);
-  assert.match(saveGate, /if\(!p\.photo&&user&&user\.photoURL\)p\.photo=user\.photoURL/);
-  assert.match(html, /authStateInitialized&&user\.photoURL/, 'A confirmed late Google photo may complete the saved profile gate.');
+  assert.match(saveProfile, /if\(!p\.photo&&user\)p\.photo=googleProfilePhotoUrl\(user\)/);
+  assert.match(saveGate, /if\(!p\.photo&&user\)p\.photo=googleProfilePhotoUrl\(user\)/);
+  assert.match(html, /authStateInitialized&&googleProfilePhotoUrl\(user\)/);
+  assert.match(html, /adoptGoogleProfilePhoto\(\)/);
+  assert.match(html, /!googleProfilePhotoUrl\(u\)&&typeof authMod\.reload/);
   assert.match(html, /authMod\.reload\(u\)/, 'Firebase should refresh delayed Google profile metadata.');
 
   // A Google photo may satisfy the required-photo rule before startup falls back.
@@ -91,13 +116,9 @@ function bodyOf(source, start, end) {
   // dismiss it without an explicit Save; an already saved local photo remains valid.
   assert.match(html, /profileStartupAuthOfflineFallback=true/);
   const photoValidation = bodyOf(html, 'function profilePhotoError(p,photoCandidate){', '\nfunction profileError(p)');
-  const photoSandbox = {
-    user: { photoURL: 'https://example.test/google-profile.jpg' },
-    authStateInitialized: false,
-    profileStartupAuthOfflineFallback: false
-  };
+  const photoSandbox={URL,user:{photoURL:trustedGooglePhoto,providerData:[]},authStateInitialized:false,profileStartupAuthOfflineFallback:false};
   vm.createContext(photoSandbox);
-  const validatePhoto = vm.runInContext(photoValidation + '\nprofilePhotoError;', photoSandbox);
+  const validatePhoto=vm.runInContext(sanitizer+googlePhotoHelper+photoValidation+'\nprofilePhotoError;',photoSandbox);
   assert.match(validatePhoto({}), /Profile photo is required/, 'Unconfirmed Google photo must not bypass Firebase auth restoration');
   photoSandbox.profileStartupAuthOfflineFallback = true;
   photoSandbox.authStateInitialized = true;
