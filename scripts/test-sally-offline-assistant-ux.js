@@ -25,7 +25,7 @@ assert.match(html, /sallyKnowledgeRead\(\)\.slice\(0,32\)/);
 assert.match(html, /function sallyRenderOfflineKnowledgeMatches/);
 assert.match(html, /Open original source/);
 assert.match(html, /These are retrieved source excerpts, not a generated legal or payroll decision/);
-assert.match(html, /I could not find a matching note in the sources saved on this device/);
+assert.match(html, /I could not retrieve a matching saved source note right now/);
 const retrieval = html.match(/async function sallyFindRelevantOfflineKnowledge\(query\)\{[\s\S]*?\n\}/)?.[0] || '';
 assert.ok(retrieval);
 assert.doesNotMatch(retrieval, /state\.entries|state\.history|state\.profile/,
