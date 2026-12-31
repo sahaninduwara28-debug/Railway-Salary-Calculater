@@ -97,50 +97,7 @@ gradle_text = (
 )
 gradle.write_text(gradle_text, encoding="utf-8")
 
-# Hide app previews and prevent screenshots/recording of employee data in Admin.
-java_files = list((APP / "src" / "main" / "java").rglob("MainActivity.java"))
-if not java_files:
-    kotlin_files = list((APP / "src" / "main" / "java").rglob("MainActivity.kt"))
-    if kotlin_files:
-        raise SystemExit("ERROR: Kotlin MainActivity needs the corresponding Kotlin secure-window patch.")
-    raise SystemExit("ERROR: MainActivity.java was not generated.")
-
-activity = java_files[0]
-source = activity.read_text(encoding="utf-8")
-secure_line = (
-    "        getWindow().setFlags("
-    "WindowManager.LayoutParams.FLAG_SECURE, "
-    "WindowManager.LayoutParams.FLAG_SECURE);"
-)
-if "WindowManager.LayoutParams.FLAG_SECURE" not in source:
-    if "import android.os.Bundle;" not in source:
-        source = source.replace("package ", "package ", 1)
-        newline = source.find("\n")
-        source = source[:newline + 1] + "\nimport android.os.Bundle;\nimport android.view.WindowManager;\n" + source[newline + 1:]
-    else:
-        if "import android.view.WindowManager;" not in source:
-            source = source.replace("import android.os.Bundle;", "import android.os.Bundle;\nimport android.view.WindowManager;")
-    if "void onCreate(Bundle savedInstanceState)" in source:
-        source = source.replace(
-            "super.onCreate(savedInstanceState);",
-            "super.onCreate(savedInstanceState);\n" + secure_line,
-            1,
-        )
-    else:
-        position = source.rfind("}")
-        if position < 0:
-            raise SystemExit("ERROR: Cannot patch MainActivity.java safely.")
-        method = (
-            "\n    @Override\n"
-            "    public void onCreate(Bundle savedInstanceState) {\n"
-            "        super.onCreate(savedInstanceState);\n"
-            + secure_line
-            + "\n    }\n"
-        )
-        source = source[:position] + method + source[position:]
-    activity.write_text(source, encoding="utf-8")
-
 print(
     f"Configured {META['applicationId']} version {version} "
-    f"(versionCode {version_code}), backup disabled, screenshots blocked."
+    f"(versionCode {version_code}), backup disabled, screenshots enabled."
 )
