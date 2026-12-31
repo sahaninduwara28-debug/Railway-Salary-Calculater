@@ -27,7 +27,7 @@ assert.equal(capacitor.appName, 'Salary Pro Admin');
 assert.equal(capacitor.webDir, 'admin');
 assert.equal(employeeCapacitor.appId, 'lk.salarypro.ultimate', 'Employee Capacitor package must remain unchanged.');
 assert.equal(adminMeta.applicationId, 'lk.salarypro.admin');
-assert.equal(adminMeta.version, '1.0.3');
+assert.equal(adminMeta.version, '1.0.4');
 assert.doesNotMatch(manifestPatch, /FLAG_SECURE|WindowManager\.LayoutParams/, 'Admin screenshots must remain enabled.');
 assert.match(manifestPatch, /android:allowBackup.*false/, 'Disabling screenshot protection must not enable Android backup.');
 assert.equal(capacitor.plugins.FirebaseAuthentication.skipNativeAuth, true, 'Admin uses the Firebase JavaScript Auth SDK after native Google credential sign-in.');
@@ -124,3 +124,11 @@ console.log('PASS: Employee app package and Capacitor config remain unchanged.')
 console.log('PASS: Admin remains connected to the protected Cloudflare Worker APIs.');
 console.log('PASS: Existing User, Payroll, FCM, AI Analytics and Release features remain in the Admin UI.');
 console.log('PASS: Admin inline module JavaScript syntax is valid.');
+
+assert.ok(admin.includes("function profilePhotoSource(profile)"), "Employee photo source resolver must exist.");
+assert.ok(admin.includes("data:image\\/"), "Employee profile renderer must accept data image URLs.");
+assert.ok(admin.includes("function profileHTML(profile)"), "Employee profile must have an image preview.");
+assert.ok(admin.includes("objectHTML(profile,PROFILE_PHOTO_KEYS)"), "Raw base64 photos must be omitted from regular profile cards.");
+assert.ok(admin.includes(".dashboard-welcome{margin-bottom:20px}"), "Dashboard KPI cards need separation from the shortcut panel.");
+assert.ok(admin.includes(".dashboard-welcome .actions button:nth-child(3)"), "Dashboard shortcut buttons need a stable grid layout.");
+assert.ok(admin.includes("වැටුප් සකස් කිරීම සිදුවන බව වාර්තා වේ"), "Payroll status choices must be bilingual.");

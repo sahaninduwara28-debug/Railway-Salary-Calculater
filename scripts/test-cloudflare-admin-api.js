@@ -37,6 +37,10 @@ assert.match(worker, /secretName = "FIREBASE_SERVICE_ACCOUNT_JSON"/, 'Firestore 
 assert.match(worker, /serviceAccessToken\(env, scopes, "FIREBASE_FCM_SERVICE_ACCOUNT_JSON"\)/, 'FCM must use its separate dedicated service-account secret.');
 assert.match(worker, /fcm_service_account_secret_missing/, 'A missing dedicated FCM secret must return a clear diagnostic instead of silently using the Firestore account.');
 assert.match(worker, /salary-pro-salary-status/);
+assert.ok(worker.includes("Railway Salary Update | දුම්රිය වැටුප් යාවත්කාලීන කිරීම"), "The FCM notification title must be bilingual.");
+assert.ok(worker.includes("Payment instructions sent to the bank (reported). | ගෙවීම් උපදෙස් බැංකුවට යොමු කළ බව වාර්තා වේ."), "The sent-to-bank status body must include English and Sinhala.");
+assert.ok(worker.includes("SALARY_MONTHS_SI"), "The FCM body must include the month in Sinhala and English.");
+assert.ok(worker.includes("englishMonth + \" \" + yearLabel + \" / \" + yearLabel + \" \" + sinhalaMonth"), "The month label must show both languages.");
 assert.match(worker, /async function validateSalaryStatusFcm/);
 assert.match(worker, /validate_only: true/);
 assert.match(worker, /\/admin\/fcm-diagnostics/);

@@ -161,6 +161,25 @@ select{min-width:0;max-width:100%;text-overflow:ellipsis}
 #salaryAdminStatus{font-size:14px}
 @media(max-width:650px){.actions button,.release-links>*{max-width:100%}.release-links>*{flex:1 1 170px}}
 
+/* Dashboard separation and profile photo rendering (v1.0.4). */
+.dashboard-welcome{margin-bottom:20px}
+.dashboard-welcome .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:stretch}
+.dashboard-welcome .actions button{width:100%;min-width:0;white-space:normal;line-height:1.25}
+.dashboard-welcome .actions button:nth-child(3){grid-column:1 / -1;justify-self:start;width:auto;min-width:160px}
+.profile-photo-card{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:15px;margin:14px 0 18px;border:1px solid rgba(120,170,230,.24);border-radius:20px;background:linear-gradient(135deg,rgba(68,125,197,.14),rgba(66,190,180,.06))}
+.profile-photo{display:block;width:116px;height:116px;flex:0 0 116px;object-fit:cover;object-position:center;border-radius:20px;border:1px solid rgba(255,255,255,.24);background:rgba(8,20,35,.7);box-shadow:0 8px 25px rgba(0,0,0,.22)}
+.profile-photo-placeholder{width:116px;height:116px;flex:0 0 116px;display:grid;place-items:center;border-radius:20px;background:rgba(90,130,180,.18);font-size:48px;color:var(--muted)}
+.profile-photo-card>div{min-width:0;flex:1 1 160px}
+.profile-photo-card p{margin:6px 0 0}
+body.light .profile-photo-card{background:linear-gradient(135deg,#eaf2ff,#e9f8f5);border-color:#d1e0ee}
+body.light .profile-photo{border-color:#d2deeb;background:#f4f7fc}
+@media(max-width:650px){
+ .dashboard-welcome{margin-bottom:20px}
+ .dashboard-welcome .actions{grid-template-columns:minmax(0,1fr);gap:9px}
+ .dashboard-welcome .actions button,.dashboard-welcome .actions button:nth-child(3){grid-column:auto;width:100%;justify-self:stretch;min-height:48px}
+ .profile-photo-card{gap:13px;padding:13px}
+ .profile-photo,.profile-photo-placeholder{width:96px;height:96px;flex-basis:96px}
+}
 </style>
 </head>
 <body>
@@ -268,11 +287,11 @@ select{min-width:0;max-width:100%;text-overflow:ellipsis}
    <div><label for="salaryAdminMonth">Payroll month</label><input id="salaryAdminMonth" type="month"></div>
    <div><label for="salaryAdminStatus">Verified status</label>
     <select id="salaryAdminStatus">
-     <option value="preparing">Preparation reported</option>
-     <option value="sent_to_bank">Sent to bank (reported)</option>
-     <option value="bank_processing">Bank processing</option>
-     <option value="completed">Process marked complete</option>
-     <option value="delayed">Delay reported</option>
+     <option value="preparing">Preparation reported / වැටුප් සකස් කිරීම සිදුවන බව වාර්තා වේ</option>
+     <option value="sent_to_bank">Sent to bank (reported) / ගෙවීම් උපදෙස් බැංකුවට යොමු කළ බව වාර්තා වේ</option>
+     <option value="bank_processing">Bank processing / බැංකු සැකසීම සිදුවෙමින් පවතී</option>
+     <option value="completed">Process marked complete / ගෙවීම් ක්‍රියාවලිය අවසන් බව වාර්තා වේ</option>
+     <option value="delayed">Delay reported / වැටුප් ගෙවීම ප්‍රමාද බව වාර්තා වේ</option>
     </select>
    </div>
   </div>
@@ -333,7 +352,7 @@ select{min-width:0;max-width:100%;text-overflow:ellipsis}
  <section class="admin-view hidden" id="adminViewSettings" data-admin-view="settings">
   <section class="panel section-gap"><div class="headrow"><h2 class="section-title">Admin Settings · පරිපාලක සැකසුම්</h2><span class="badge">THIS DEVICE</span></div><p class="muted small">මෙම සැකසුම් මෙම දුරකථනයේ හෝ බ්‍රවුසරයේ පමණක් සුරැකේ. සේවක වැටුප් හෝ Cloud දත්ත වෙනස් නොකරයි.</p><div class="settings-grid section-gap"><div class="kv"><label for="adminThemeSelect">Appearance · පෙනුම</label><select id="adminThemeSelect"><option value="dark">Dark navy / Glass</option><option value="light">Light</option></select><div class="sub">Admin App theme</div></div><div class="kv"><label for="adminAutoRefresh">Auto refresh · ස්වයංක්‍රීය යාවත්කාලීන</label><select id="adminAutoRefresh"><option value="0">Off</option><option value="1">Every 1 minute</option><option value="5">Every 5 minutes</option></select><div class="sub">App එක foreground එකේ තිබෙන විට පමණි</div></div></div></section>
   <section class="panel section-gap"><div class="headrow"><h2 class="section-title">Connection & Security</h2><span class="badge">CLOUDFLARE · FIREBASE</span></div><div class="settings-grid section-gap"><div class="kv"><small>Admin API</small><b>salarypro-admin-api.workers.dev</b></div><div class="kv"><small>Firebase Project</small><b>railway-salary-calculato-1fd86</b></div><div class="kv"><small>Authorised Admin UID</small><b>Restricted · server verified</b></div><div class="kv"><small>User data access</small><b>Consent-verified · audited</b></div><div class="kv"><small>Payroll push</small><b>Generic status only · no employee details</b></div><div class="kv"><small>App environment</small><b id="adminAppEnvironment">Web / PWA</b></div><div class="kv"><small>Native Google Sign-In</small><b id="adminNativeAuthStatus">Checking…</b></div><div class="kv"><small>Screenshot protection</small><b>Allowed · FLAG_SECURE disabled</b></div></div><div class="actions"><button id="adminApiCheck" class="primary" type="button">Check API connection</button><button id="resetAdminPreferences" type="button">Reset local preferences</button></div><p id="adminApiCheckStatus" class="status" role="status" aria-live="polite"></p><div class="notice">Security: Admin UID is checked by the Cloudflare Worker. Employee backups are readable only when the stored cloud-consent record is valid. Sensitive backup reads are audit-logged. Never share Admin passwords, tokens or service-account keys.</div></section>
-  <section class="panel section-gap"><div class="headrow"><h2 class="section-title">About Salary Pro Admin</h2><span class="badge">ANDROID + WEB</span></div><div class="settings-grid section-gap"><div class="kv"><small>Admin App Version</small><b>1.0.2</b></div><div class="kv"><small>Android Package</small><b>lk.salarypro.admin</b></div><div class="kv"><small>Backend</small><b>Cloudflare Workers + Firebase</b></div><div class="kv"><small>Data mode</small><b>Online Admin · secure API</b></div></div><p class="muted small">Salary Pro Admin is a separate application. It does not replace the employee Salary Pro Ultimate app.</p></section>
+  <section class="panel section-gap"><div class="headrow"><h2 class="section-title">About Salary Pro Admin</h2><span class="badge">ANDROID + WEB</span></div><div class="settings-grid section-gap"><div class="kv"><small>Admin App Version</small><b>1.0.4</b></div><div class="kv"><small>Android Package</small><b>lk.salarypro.admin</b></div><div class="kv"><small>Backend</small><b>Cloudflare Workers + Firebase</b></div><div class="kv"><small>Data mode</small><b>Online Admin · secure API</b></div></div><p class="muted small">Salary Pro Admin is a separate application. It does not replace the employee Salary Pro Ultimate app.</p></section>
  </section>
  <div class="footer">Salary Pro Admin · Private administrator app · Consent-controlled user-data audit · Payroll status publishing</div>
 </main>
@@ -407,10 +426,27 @@ function number(v){const n=Number(v);return Number.isFinite(n)?n:0}
 function totalOT(u){return entriesOf(u).filter(e=>e.type==="ot").reduce((n,e)=>n+number(e.hours),0)}
 function status(id,msg,type=""){const el=$(id);el.textContent=msg;el.className="status "+type}
 function kv(label,value){return `<div class="kv"><small>${esc(label)}</small><b>${esc(value??"—")}</b></div>`}
-function objectHTML(o){
- const entries=Object.entries(obj(o));
+const PROFILE_PHOTO_KEYS=["photo","profilePhoto","photoUrl","photoURL","avatar","image","profileImage"];
+function profilePhotoSource(profile){
+ const raw=val(profile,PROFILE_PHOTO_KEYS);
+ const candidate=typeof raw==="string"?raw.trim():val(obj(raw),["url","src","dataUrl","dataURL","uri"]);
+ if(typeof candidate!=="string"||!candidate)return null;
+ if(/^data:image\/(?:jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i.test(candidate))return candidate.replace(/\s/g,"");
+ if(/^https:\/\/[^\s"'<>]+$/i.test(candidate))return candidate;
+ return null;
+}
+function objectHTML(o,hiddenKeys=[]){
+ const hidden=new Set(hiddenKeys.map(key=>String(key).toLowerCase()));
+ const entries=Object.entries(obj(o)).filter(([key])=>!hidden.has(key.toLowerCase()));
  if(!entries.length)return'<div class="empty">දත්ත නොමැත</div>';
  return `<div class="grid">${entries.map(([k,v])=>kv(k,typeof v==="object"?JSON.stringify(v):v)).join("")}</div>`;
+}
+function profileHTML(profile){
+ const source=profilePhotoSource(profile);
+ const photoCard=source
+  ? `<section class="profile-photo-card"><img class="profile-photo" src="${esc(source)}" alt="Employee profile photograph" loading="lazy" decoding="async" referrerpolicy="no-referrer"><div><strong>Profile Photo · පැතිකඩ ඡායාරූපය</strong><p class="muted small">Employee profile image</p></div></section>`
+  : `<section class="profile-photo-card profile-photo-missing"><span class="profile-photo-placeholder">♙</span><div><strong>Profile Photo · පැතිකඩ ඡායාරූපය</strong><p class="muted small">Photo unavailable / ඡායාරූපය ලබාගත නොහැක</p></div></section>`;
+ return photoCard+objectHTML(profile,PROFILE_PHOTO_KEYS);
 }
 function tableHTML(items){
  if(!items.length)return'<div class="empty">මෙම කොටසේ දත්ත හමු නොවීය.</div>';
@@ -517,7 +553,7 @@ function renderDetails(){
 }
 function tabHTML(){
  const u=selectedUser,s=stateOf(u),p=profileOf(u),entries=entriesOf(u),hist=historyOf(u),slips=slipsOf(u),settings=settingsOf(u);
- if(activeTab==="profile")return`<h3>Profile Data</h3>${objectHTML(p)}`;
+ if(activeTab==="profile")return`<h3>Profile Data · පැතිකඩ තොරතුරු</h3>${profileHTML(p)}`;
  if(activeTab==="records")return`<h3>Attendance / OT (${entries.length})</h3><div class="grid">${kv("මුළු OT පැය",totalOT(u))}${kv("මුළු Records",entries.length)}</div>${tableHTML(entries)}`;
  if(activeTab==="history")return`<h3>Salary History (${hist.length})</h3>${tableHTML(hist)}`;
  if(activeTab==="payslips")return`<h3>Payslips (${slips.length})</h3>${tableHTML(slips)}`;
@@ -533,7 +569,7 @@ function tabHTML(){
  ${kv("Attendance Records",entries.length)}${kv("OT Hours",totalOT(u))}
  ${kv("Payslips",slips.length)}${kv("Salary History",hist.length)}
  ${kv("Last Sync",dateText(syncOf(u)))}${kv("Cloud Consent",consentYes(u)?"Accepted":"Not verified")}
- </div><h3 class="section-gap">Profile Preview</h3>${objectHTML(p)}`;
+ </div><h3 class="section-gap">Profile Preview · පැතිකඩ පෙරදසුන</h3>${profileHTML(p)}`;
 }
 function download(name,content,type){
  const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement("a");

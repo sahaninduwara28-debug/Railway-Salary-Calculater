@@ -47,6 +47,11 @@ jobs:
       - name: Validate the Admin tabs, icon and Employee app separation
         run: npm run test:admin-android
 
+      - name: Validate bilingual payroll notification contract and Admin privacy
+        run: |
+          node --check cloudflare/salarypro-admin-api/src/index.js
+          node scripts/test-cloudflare-admin-api.js
+
       - name: Validate Admin build scripts
         run: |
           python3 -m py_compile \
@@ -213,7 +218,7 @@ jobs:
       - name: Upload Salary Pro Admin APK
         uses: actions/upload-artifact@v7
         with:
-          name: Salary-Pro-Admin-Android-APK-v1.0.3
+          name: Salary-Pro-Admin-Android-APK-v1.0.4
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14

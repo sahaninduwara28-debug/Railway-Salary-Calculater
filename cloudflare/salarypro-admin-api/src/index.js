@@ -382,12 +382,16 @@ var FIREBASE_MESSAGING_SCOPE = "https://www.googleapis.com/auth/firebase.messagi
 var SALARY_STATUS_FCM_TOPIC = "salary-pro-salary-status";
 var SALARY_STATUS_FCM_CHANNEL = "salary_pro_salary_status_v1";
 var SALARY_STATUS_LABELS = {
-  preparing: "Payroll preparation has been reported.",
-  sent_to_bank: "Payment instructions have reportedly been sent to the bank.",
-  bank_processing: "The bank is reportedly processing the salary payment.",
-  completed: "The payroll payment process has been marked complete. Check your bank account for the actual credit.",
-  delayed: "A salary payment delay has been reported."
+  preparing: "Payroll preparation reported. | වැටුප් සකස් කිරීම සිදුවන බව වාර්තා වේ.",
+  sent_to_bank: "Payment instructions sent to the bank (reported). | ගෙවීම් උපදෙස් බැංකුවට යොමු කළ බව වාර්තා වේ.",
+  bank_processing: "Bank processing reported. | බැංකු සැකසීම සිදුවෙමින් පවතින බව වාර්තා වේ.",
+  completed: "Payment process marked complete; check your bank account. | ගෙවීම් ක්‍රියාවලිය අවසන් බව දන්වා ඇත; ඔබගේ බැංකු ගිණුම පරීක්ෂා කරන්න.",
+  delayed: "Salary payment delay reported. | වැටුප් ගෙවීම ප්‍රමාද බව වාර්තා වේ."
 };
+var SALARY_MONTHS_SI = [
+  "ජනවාරි", "පෙබරවාරි", "මාර්තු", "අප්‍රේල්", "මැයි", "ජූනි",
+  "ජූලි", "අගෝස්තු", "සැප්තැම්බර්", "ඔක්තෝබර්", "නොවැම්බර්", "දෙසැම්බර්"
+];
 function isValidSalaryMonth(monthKey) {
   return typeof monthKey === "string" && /^[0-9]{4}-(0[1-9]|1[0-2])$/.test(monthKey);
 }
@@ -424,8 +428,12 @@ async function sendSalaryStatusFcm(env, monthKey, status, validateOnly = false) 
   try {
     const scopes = FIRESTORE_SCOPE + " " + FIREBASE_MESSAGING_SCOPE;
     const token = await serviceAccessToken(env, scopes, "FIREBASE_FCM_SERVICE_ACCOUNT_JSON");
-    const monthLabel = new Intl.DateTimeFormat("en", { month: "long", year: "numeric", timeZone: "UTC" })
-      .format(new Date(monthKey + "-01T00:00:00Z"));
+    const monthDate = new Date(monthKey + "-01T00:00:00Z");
+    const yearLabel = monthKey.slice(0, 4);
+    const monthNumber = Number(monthKey.slice(5, 7));
+    const englishMonth = new Intl.DateTimeFormat("en", { month: "long", timeZone: "UTC" }).format(monthDate);
+    const sinhalaMonth = SALARY_MONTHS_SI[monthNumber - 1];
+    const monthLabel = englishMonth + " " + yearLabel + " / " + yearLabel + " " + sinhalaMonth;
     const response = await fetch(
       "https://fcm.googleapis.com/v1/projects/" + encodeURIComponent(env.FIREBASE_PROJECT_ID) + "/messages:send",
       {
@@ -436,7 +444,7 @@ async function sendSalaryStatusFcm(env, monthKey, status, validateOnly = false) 
           message: {
             topic: SALARY_STATUS_FCM_TOPIC,
             notification: {
-              title: "Railway Salary Update",
+              title: "Railway Salary Update | දුම්රිය වැටුප් යාවත්කාලීන කිරීම",
               body: monthLabel + ": " + SALARY_STATUS_LABELS[status]
             },
             data: { type: "salary_status", monthKey, status },
