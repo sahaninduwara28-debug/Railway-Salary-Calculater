@@ -108,3 +108,25 @@ This final candidate is based on the successful Build #1191 Salary Live Tracker 
 Integrated modules retained on this branch include Salary Live Tracker with neutral possible-credit notifications, official Treasury 2026/2027 payment calendar references, Railway Master Data Profile cascade, Salary Scale Finder / Paysheet Audit, OT and Holiday reference advisor, offline paysheet OCR, local ONNX and bundled multilingual E5.
 
 Build #1192 synchronizes the visible Sally shell badge with the active Service Worker shell version (44). The workflow is expected to run the complete existing functional, offline, privacy, security, Android-signing and packaging suites again. A green CI build is not a substitute for physical TECNO KM7 acceptance testing: verify automatic Sally initialization, offline chat/retrieval, existing saved data, and update installation without uninstalling.
+
+
+## Offline-data chat hang guard — Build #1247 candidate
+
+The Airplane Mode recording shows that the UI remained responsive and accepted
+typed input. It ends with "Whats your name" still in the input box and the Send
+button not pressed, so it does not establish that a submitted message hung.
+
+The source review nevertheless found a risk: an unrecognised offline message
+can enter local E5 saved-source retrieval and keep the chat busy if its
+inference promise never settles. This candidate:
+- answers identity and small-talk questions locally without E5 or Cloud AI;
+- caps saved-source retrieval at 30 seconds and reports a technical timeout
+  without saving the user's prompt;
+- records online/offline state and message start/completion/failure metadata;
+- keeps the Send control re-enabled in the existing `finally` block; and
+- preserves local salary, attendance, OT and leave handlers and Cloud
+  consent/App Check protections.
+
+Device acceptance is required after Build #1247: enable Airplane Mode, tap Send
+for both "What's your name?" and a Sinhala question, verify a response or
+timeout fallback, then submit a second message to confirm the chat is unlocked.
