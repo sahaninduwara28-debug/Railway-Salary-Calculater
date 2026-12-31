@@ -122,14 +122,16 @@ function bodyOf(source, start, end) {
   // Once the profile gate appears after an auth timeout, a late photo must not
   // dismiss it without an explicit Save; an already saved local photo remains valid.
   assert.match(html, /profileStartupAuthOfflineFallback=true/);
+  const photoHelpers = bodyOf(html, 'function sanitizeProfilePhoto(value){', '\nfunction adoptGoogleProfilePhoto(){');
   const photoValidation = bodyOf(html, 'function profilePhotoError(p,photoCandidate){', '\nfunction profileError(p)');
   const photoSandbox = {
+    URL,
     user: { photoURL: 'https://lh3.googleusercontent.com/a/example-profile=s96-c' },
     authStateInitialized: false,
     profileStartupAuthOfflineFallback: false
   };
   vm.createContext(photoSandbox);
-  const validatePhoto = vm.runInContext(photoValidation + '\nprofilePhotoError;', photoSandbox);
+  const validatePhoto = vm.runInContext(photoHelpers + '\n' + photoValidation + '\nprofilePhotoError;', photoSandbox);
   assert.match(validatePhoto({}), /Profile photo is required/, 'Unconfirmed Google photo must not bypass Firebase auth restoration');
   photoSandbox.profileStartupAuthOfflineFallback = true;
   photoSandbox.authStateInitialized = true;
