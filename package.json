@@ -25,7 +25,8 @@
     "test:sally-e5-runtime": "node scripts/test-sally-e5-runtime.js",
     "test:sally-offline-assistant-ux": "node scripts/test-sally-offline-assistant-ux.js",
     "test:salary-live-tracker": "node scripts/test-salary-live-tracker.js",
-    "test:cloudflare-admin-api": "node scripts/test-cloudflare-admin-api.js"
+    "test:cloudflare-admin-api": "node scripts/test-cloudflare-admin-api.js",
+    "test:cloudflare-fcm-validate-only": "node scripts/test-cloudflare-fcm-validate-only.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",
