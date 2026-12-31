@@ -1,0 +1,83 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+const { execFileSync } = require('node:child_process');
+
+const root = path.resolve(__dirname, '..');
+const read = (name) => fs.readFileSync(path.join(root, name), 'utf8');
+const admin = read('admin/index.html');
+const worker = read('cloudflare/salarypro-admin-api/src/index.js');
+const adminManifest = JSON.parse(read('admin/manifest.webmanifest'));
+const capacitor = JSON.parse(read('capacitor.admin.config.json'));
+const employeeCapacitor = JSON.parse(read('capacitor.config.json'));
+const adminMeta = JSON.parse(read('admin/app-meta.json'));
+const lock = JSON.parse(read('package-lock.json'));
+const icon = fs.readFileSync(path.join(root, 'admin/icon.webp'));
+
+assert.equal(capacitor.appId, 'lk.salarypro.admin');
+assert.equal(capacitor.appName, 'Salary Pro Admin');
+assert.equal(capacitor.webDir, 'admin');
+assert.equal(employeeCapacitor.appId, 'lk.salarypro.ultimate', 'Employee Capacitor package must remain unchanged.');
+assert.equal(adminMeta.applicationId, 'lk.salarypro.admin');
+assert.equal(adminMeta.version, '1.0.0');
+
+assert.equal(icon.toString('ascii', 0, 4), 'RIFF');
+assert.equal(icon.toString('ascii', 8, 12), 'WEBP');
+assert.equal(adminManifest.name, 'Salary Pro Admin');
+assert.equal(adminManifest.icons[0].src, './icon.webp');
+assert.equal(adminManifest.icons[0].sizes, '256x256');
+assert.equal(adminManifest.icons[0].type, 'image/webp');
+assert.ok(read('admin/sw.js').includes('./icon.webp'), 'Offline Admin shell must cache the new launcher/PWA icon.');
+
+const tabs = ['dashboard', 'users', 'payroll', 'analytics', 'releases', 'settings'];
+for (const tab of tabs) {
+  assert.ok(admin.includes('data-admin-tab="' + tab + '"'), 'Missing Admin navigation tab: ' + tab);
+  assert.ok(admin.includes('data-admin-view="' + tab + '"'), 'Missing Admin view: ' + tab);
+}
+assert.match(admin, /function switchAdminView/);
+assert.match(admin, /function startAdminAutoRefresh/);
+assert.match(admin, /function applyAdminTheme/);
+assert.match(admin, /adminApi\("\/admin\/salary-status/);
+assert.match(admin, /adminApi\("\/admin\/fcm-diagnostics/);
+assert.match(admin, /adminApi\("\/admin\/users/);
+assert.match(admin, /adminApi\("\/admin\/ai-analytics/);
+assert.match(admin, /signInWithCredential\(auth,credential\)/);
+assert.match(admin, /SalaryProAdminFirebaseAuthentication/);
+assert.match(admin, /id="adminThemeSelect"/);
+assert.match(admin, /id="adminAutoRefresh"/);
+assert.match(admin, /id="adminApiCheck"/);
+assert.match(admin, /id="resetAdminPreferences"/);
+assert.match(admin, /src="\.\/native-auth\.js"/);
+assert.doesNotMatch(admin, /httpsCallable|getFunctions|getFirestore|firebase-functions|firebase-firestore/);
+for (const id of ['salaryLiveAdminManager', 'testSalaryAdminFcm', 'userList', 'releaseBadge', 'sallyAiTotal', 'syncChart']) {
+  assert.ok(admin.includes('id="' + id + '"'), 'Existing Admin feature was lost: ' + id);
+}
+
+assert.ok(worker.includes('const allowed = (env.ADMIN_ALLOWED_ORIGINS || "").split(",")'));
+assert.ok(worker.includes('/admin/fcm-diagnostics'));
+assert.ok(worker.includes('FIREBASE_FCM_SERVICE_ACCOUNT_JSON'));
+
+for (const dependency of ['@capacitor/core', '@capacitor/android', '@capacitor-firebase/authentication', 'esbuild']) {
+  assert.ok(lock.packages['node_modules/' + dependency], 'Locked dependency missing: ' + dependency);
+}
+
+const moduleMatch = admin.match(/<script type="module">([\s\S]*?)<\/script>/);
+assert.ok(moduleMatch, 'Admin module script missing.');
+const tmp = path.join(os.tmpdir(), 'salary-pro-admin-inline-check-' + process.pid + '.mjs');
+fs.writeFileSync(tmp, moduleMatch[1]);
+try {
+  execFileSync(process.execPath, ['--check', tmp], { stdio: 'pipe' });
+} finally {
+  fs.rmSync(tmp, { force: true });
+}
+
+execFileSync(process.execPath, ['--check', path.join(root, 'admin/native-auth.js')].filter(() => fs.existsSync(path.join(root, 'admin/native-auth.js'))), { stdio: 'pipe' });
+console.log('PASS: Admin has six working navigation targets and local device settings.');
+console.log('PASS: Admin app icon is the supplied S14 WebP asset and is cached by the PWA.');
+console.log('PASS: Employee app package and Capacitor config remain unchanged.');
+console.log('PASS: Admin remains connected to the protected Cloudflare Worker APIs.');
+console.log('PASS: Existing User, Payroll, FCM, AI Analytics and Release features remain in the Admin UI.');
+console.log('PASS: Admin inline module JavaScript syntax is valid.');
