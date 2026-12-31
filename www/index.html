@@ -7426,6 +7426,8 @@ function sallyFindSavedKnowledge(query){
  if(!terms.length)return [];
  return sallyKnowledgeRead().map(item=>({item,score:terms.reduce((n,t)=>n+((item.title+' '+item.extract).toLowerCase().includes(t)?1:0),0)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,3).map(x=>x.item)
 }
+const SALLY_E5_MAX_SAVED_DOCUMENTS=8;
+const SALLY_E5_MAX_DOCUMENT_CHARS=700;
 function sallyOfflineKnowledgeTokens(value){
  return String(value||'').normalize('NFKC').toLowerCase()
   .split(/[^\p{L}\p{N}]+/u).filter(token=>token.length>1);
