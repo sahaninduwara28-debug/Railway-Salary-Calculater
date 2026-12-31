@@ -74,7 +74,14 @@ try {
   fs.rmSync(tmp, { force: true });
 }
 
-execFileSync(process.execPath, ['--check', path.join(root, 'admin/native-auth.js')].filter(() => fs.existsSync(path.join(root, 'admin/native-auth.js'))), { stdio: 'pipe' });
+const nativeSource = read('src/admin-native-auth.js');
+const nativeTmp = path.join(os.tmpdir(), 'salary-pro-admin-native-auth-' + process.pid + '.mjs');
+fs.writeFileSync(nativeTmp, nativeSource);
+try {
+  execFileSync(process.execPath, ['--check', nativeTmp], { stdio: 'pipe' });
+} finally {
+  fs.rmSync(nativeTmp, { force: true });
+}
 console.log('PASS: Admin has six working navigation targets and local device settings.');
 console.log('PASS: Admin app icon is the supplied S14 WebP asset and is cached by the PWA.');
 console.log('PASS: Employee app package and Capacitor config remain unchanged.');
