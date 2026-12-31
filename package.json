@@ -1,8 +1,8 @@
 {
   "name": "salary-pro-ultimate",
-  "version": "3.6.52",
+  "version": "3.6.53",
   "private": true,
-  "description": "Salary Pro Ultimate V3.6.52 - offline-first salary, attendance, payroll and reliable opt-in Sally official-source auto-learning",
+  "description": "Salary Pro Ultimate V3.6.53 - offline-first salary, attendance, payroll and reliable opt-in Sally official-source auto-learning",
   "scripts": {
     "cap:sync": "cap sync",
     "android": "cap open android",
@@ -17,7 +17,7 @@
     "test:offline-ocr-assets": "node scripts/test-offline-ocr-assets.js",
     "build:offline-onnx-assets": "node scripts/build-offline-onnx-assets.js && esbuild src/sally-onnx-runtime.js --bundle --format=iife --platform=browser --target=es2020 --outfile=www/sally-onnx-runtime.js",
     "test:offline-onnx-runtime": "node scripts/test-offline-onnx-runtime.js",
-    "build:sally-e5-runtime": "esbuild src/sally-e5-runtime.js --bundle --format=iife --platform=browser --target=es2022 --alias:onnxruntime-web/webgpu=onnxruntime-web/wasm --outfile=www/sally-e5-runtime.js",
+    "build:sally-e5-runtime": "esbuild src/sally-e5-runtime.js --bundle --format=iife --platform=browser --target=es2022 --outfile=www/sally-e5-runtime.js && esbuild src/sally-e5-worker.js --bundle --format=iife --platform=browser --target=es2022 --alias:onnxruntime-web/webgpu=onnxruntime-web/wasm --outfile=www/sally-e5-worker.js",
     "test:sally-e5-model": "node scripts/test-sally-e5-model.js",
     "test:sally-e5-download": "node scripts/test-sally-e5-download.mjs",
     "build:sally-e5-assets": "node scripts/build-sally-e5-assets.mjs",
@@ -27,7 +27,8 @@
     "test:salary-live-tracker": "node scripts/test-salary-live-tracker.js",
     "test:cloudflare-admin-api": "node scripts/test-cloudflare-admin-api.js",
     "build:admin-native-auth": "esbuild src/admin-native-auth.js --bundle --format=iife --platform=browser --target=es2020 --outfile=admin/native-auth.js",
-    "test:admin-android": "node scripts/test-admin-android-app.js"
+    "test:admin-android": "node scripts/test-admin-android-app.js",
+    "test:sally-e5-worker": "node scripts/test-sally-e5-worker.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",
