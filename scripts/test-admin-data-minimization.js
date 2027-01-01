@@ -23,7 +23,7 @@ assert.doesNotMatch(list,/entries:\s*entries\s*,|paysheets:\s*paysheets\s*,|hist
 assert.ok(list.includes("action: 'list_consented_users_metadata'"),'Directory listing must leave an explicit audit record');
 
 const selectStart=admin.indexOf('async function selectUser(uid){');
-const selectEnd=admin.indexOf('\\nfunction renderDetails(){',selectStart);
+const selectEnd=admin.indexOf('\nfunction renderDetails(){',selectStart);
 assert.ok(selectStart>=0&&selectEnd>selectStart,'Admin user selection handler must exist');
 const select=admin.slice(selectStart,selectEnd);
 assert.ok(select.includes('adminReadUserData'),'Full data must be fetched through the consent-checking callable');
