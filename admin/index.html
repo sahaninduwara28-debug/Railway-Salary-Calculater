@@ -289,9 +289,9 @@ function settingsOf(u){return obj(stateOf(u).settings)}
 function entriesOf(u){return arr(stateOf(u).entries)}
 function historyOf(u){return arr(stateOf(u).history)}
 function slipsOf(u){return arr(stateOf(u).paysheets)}
-function nameOf(u){return val(profileOf(u),["name","fullName","displayName"])||"නම සඳහන් නැත"}
+function nameOf(u){return val(profileOf(u),["name","fullName","displayName"])||u.profileSummary?.name||"නම සඳහන් නැත"}
 function emailOf(u){return val(profileOf(u),["email"])||u.email||"—"}
-function employeeOf(u){return val(profileOf(u),["employeeId"])||"—"}
+function employeeOf(u){return val(profileOf(u),["employeeId"])||u.profileSummary?.employeeId||"—"}
 function consentOf(u){return obj(u.privacyConsent)}
 function consentYes(u){return consentOf(u).accepted===true&&consentOf(u).version==="salarypro-cloud-consent-v1"&&consentOf(u).userUid===u.__uid}
 function dateOf(v){
@@ -302,7 +302,7 @@ function dateOf(v){
 function syncOf(u){return u.updatedAt||u.lastUpdated||u.lastSync||u.syncedAt||null}
 function dateText(v){const d=dateOf(v);return d?d.toLocaleString():"—"}
 function number(v){const n=Number(v);return Number.isFinite(n)?n:0}
-function totalOT(u){return entriesOf(u).filter(e=>e.type==="ot").reduce((n,e)=>n+number(e.hours),0)}
+function totalOT(u){const entries=entriesOf(u);return entries.length?entries.filter(e=>e.type==="ot").reduce((n,e)=>n+number(e.hours),0):number(u.summary?.otHours)}
 function status(id,msg,type=""){const el=$(id);el.textContent=msg;el.className="status "+type}
 function kv(label,value){return `<div class="kv"><small>${esc(label)}</small><b>${esc(value??"—")}</b></div>`}
 function objectHTML(o){
@@ -341,10 +341,10 @@ function renderList(){
 }
 function renderStats(){
  $("userCount").textContent=users.length;
- $("entryCount").textContent=users.reduce((n,u)=>n+entriesOf(u).length,0);
+ $("entryCount").textContent=users.reduce((n,u)=>n+number(u.summary?.entries??entriesOf(u).length),0);
  $("otHours").textContent=users.reduce((n,u)=>n+totalOT(u),0).toFixed(1);
- $("slipCount").textContent=users.reduce((n,u)=>n+slipsOf(u).length,0);
- $("historyCount").textContent=users.reduce((n,u)=>n+historyOf(u).length,0);
+ $("slipCount").textContent=users.reduce((n,u)=>n+number(u.summary?.paysheets??slipsOf(u).length),0);
+ $("historyCount").textContent=users.reduce((n,u)=>n+number(u.summary?.history??historyOf(u).length),0);
  $("consentCount").textContent=users.filter(consentYes).length;
  const ds=users.map(u=>dateOf(syncOf(u))).filter(Boolean).sort((a,b)=>b-a);
  $("latestSync").textContent=ds[0]?ds[0].toLocaleDateString():"—";
@@ -386,14 +386,25 @@ $("refreshSallyAi")?.addEventListener("click",loadSallyAiAnalytics);
 
 async function selectUser(uid){
  selectedUser=users.find(u=>u.__uid===uid)||null;activeTab="overview";renderList();renderDetails();
- if(!selectedUser?.encryptedBackup)return;
- status("loadStatus","Encrypted backup එක ආරක්ෂිත callable function එකෙන් විවෘත කරමින්…");
+ if(!selectedUser||selectedUser._detailsLoaded||selectedUser._loading)return;
+ const target=selectedUser;
+ target._loading=true;
+ status("loadStatus","තෝරාගත් පරිශීලකයාගේ consent-approved දත්ත ආරක්ෂිතව ලබාගනිමින්…");
  try{
   const readUser=httpsCallable(functions,"adminReadUserData");
-  const result=await readUser({uid:selectedUser.__uid});
-  if(selectedUser&&selectedUser.__uid===uid){selectedUser._decryptedState=result.data.state;renderDetails();}
-  status("loadStatus","Encrypted backup එක audit log සමඟ සාර්ථකව විවෘත කළා.","success");
- }catch(e){console.error(e);status("loadStatus","Encrypted backup විවෘත කළ නොහැක: "+e.message,"error");}
+  const result=await readUser({uid});
+  if(selectedUser&&selectedUser.__uid===uid){
+   selectedUser._decryptedState=result.data.state||{};
+   selectedUser._detailsLoaded=true;
+   selectedUser._loading=false;
+   selectedUser.encrypted=!!result.data.encrypted;
+   renderDetails();
+  }
+  status("loadStatus",result.data.encrypted?"Encrypted backup එක audit log සමඟ විවෘත කළා.":"තෝරාගත් consent-approved record එක audit log සමඟ ලබාගත්තා.","success");
+ }catch(e){
+  target._loading=false;
+  console.error(e);status("loadStatus","තෝරාගත් පරිශීලකයාගේ දත්ත ලබාගත නොහැක: "+e.message,"error");
+ }
 }
 function renderDetails(){
  if(!selectedUser){$("detail").classList.add("hidden");$("detailEmpty").classList.remove("hidden");return}
@@ -443,7 +454,11 @@ async function loadUsers(){
   const listConsentedUsers=httpsCallable(functions,"adminListConsentedUsers");
   const result=await listConsentedUsers({});
   users=Array.isArray(result.data?.users)?result.data.users:[];
-  if(selectedUser)selectedUser=users.find(u=>u.__uid===selectedUser.__uid)||null;
+  if(selectedUser){
+  const previous=selectedUser,refreshed=users.find(u=>u.__uid===previous.__uid)||null;
+  if(refreshed&&previous._detailsLoaded){refreshed._decryptedState=previous._decryptedState;refreshed._detailsLoaded=true;}
+  selectedUser=refreshed;
+ }
   renderStats();renderList();renderDetails();
   await loadSallyAiAnalytics();
   status("loadStatus",users.length+" දෙනෙකුගේ වලංගු Cloud Consent සහිත දත්ත පමණක් ලබාගත්තා.","success");
