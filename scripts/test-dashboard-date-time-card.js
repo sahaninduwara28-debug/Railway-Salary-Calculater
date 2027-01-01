@@ -63,7 +63,7 @@ assert.match(date.dateTime,/^\d{4}-\d{2}-\d{2}$/,'Date should expose a machine-r
 assert.match(clockSource,/hour12:true/);
 assert.match(clockSource,/second:'2-digit'/,'The live clock formatter must include seconds.');
 assert.match(clockSource,/lang==='si'\?'si-LK':'en-LK'/);
-assert.match(sw,/salary-pro-v3-6-shell-59-s14-baseline-aligned/);
+assert.match(sw,/salary-pro-v3-6-shell-60-s14-final-baseline-nudge/);
 assert.match(html,/document\.addEventListener\('visibilitychange',[\s\S]*updateLiveClock\(\)/,
   'The clock must refresh when the app returns from the background.');
 assert.match(html,/RAILWAY PAYROLL · MONTHLY OVERVIEW/);

@@ -84,7 +84,7 @@ assert.doesNotMatch(html, /async async function sallySend\(\)/, 'Sally Send hand
 assert.match(html, /Advanced diagnostics & experimental AI/);
 assert.ok(html.indexOf('id="sallyGeminiNanoCard"')>html.indexOf('sally-advanced-diagnostics'));
 assert.ok(html.indexOf('id="sallyOnnxRuntimeCard"')>html.indexOf('sally-advanced-diagnostics'));
-assert.match(sw, /salary-pro-v3-6-shell-59-s14-baseline-aligned/);
+assert.match(sw, /salary-pro-v3-6-shell-60-s14-final-baseline-nudge/);
 assert.match(sw, /salary-pro-e5-runtime-v4\.3\.8-worker-offload/);
 assert.equal(pkg.scripts['test:sally-offline-assistant-ux'], 'node scripts/test-sally-offline-assistant-ux.js');
 console.log('PASS automatic offline preparation on Sally tab entry and foreground/unlock lifecycle.');

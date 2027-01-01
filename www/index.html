@@ -1877,10 +1877,10 @@ body.light #liveDate.date-time-date{color:#087f9e;text-shadow:none}
 </style>
 <style id="railwayReferenceTrainStyles">
 /* Full-height S14 reference crop includes body skirt, bogies, wheels and track. */
-#mainBottomNav .railway-train-dock{position:absolute;z-index:3;right:13px;bottom:12px;width:clamp(180px,64%,270px);height:42px;min-width:0;display:flex;align-items:center;justify-content:center;overflow:visible;pointer-events:none}
+#mainBottomNav .railway-train-dock{position:absolute;z-index:3;right:13px;bottom:8px;width:clamp(180px,64%,270px);height:42px;min-width:0;display:flex;align-items:center;justify-content:center;overflow:visible;pointer-events:none}
 #mainBottomNav .railway-train-reference-image{display:block;width:100%;height:auto;max-height:42px;object-fit:contain;image-rendering:auto;user-select:none;-webkit-user-drag:none;filter:drop-shadow(0 2px 4px rgba(15,57,83,.28)) drop-shadow(0 0 4px rgba(54,191,231,.12));animation:railwayTrainGlide 5.5s ease-in-out infinite alternate}
 @keyframes railwayTrainGlide{from{transform:translateX(-1px)}to{transform:translateX(1px)}}
-@media(max-width:380px){#mainBottomNav .railway-train-dock{right:9px;bottom:11px;width:58%;height:36px}#mainBottomNav .railway-train-reference-image{max-height:36px}}
+@media(max-width:380px){#mainBottomNav .railway-train-dock{right:9px;bottom:7px;width:58%;height:36px}#mainBottomNav .railway-train-reference-image{max-height:36px}}
 @media(prefers-reduced-motion:reduce){#mainBottomNav .railway-train-reference-image{animation:none}}
 </style>
 </head><body>
@@ -2081,7 +2081,7 @@ body.light #liveDate.date-time-date{color:#087f9e;text-shadow:none}
     </div>
    </details>
    <div class="card p-3" id="sallyE5SemanticCard">
-    <div class="flex items-center justify-between gap-2 flex-wrap mb-2"><b class="text-sm">Sally Sinhala / English Semantic Search · E5 Small</b><span class="pill">On-device · Auto-ready offline assistant · SW shell-59</span></div>
+    <div class="flex items-center justify-between gap-2 flex-wrap mb-2"><b class="text-sm">Sally Sinhala / English Semantic Search · E5 Small</b><span class="pill">On-device · Auto-ready offline assistant · SW shell-60</span></div>
     <p class="subtle text-xs mb-2">Android APK includes the pinned E5 model on-device, so no 140 MB first-run download is required. Browser/PWA installs download and cache it on first use. Sally creates embeddings and searches locally; search text is not uploaded.</p>
     <p class="subtle text-xs mb-3">Android APK එක තුළ model files ඇතුළත් බැවින් පළමු වරට 140 MB download කිරීම අවශ්‍ය නැත. Web/PWA version එකේ පළමු වරට පමණක් download වේ. Search එක device එක තුළ ක්‍රියා කරයි.</p>
     <button id="sallyE5PrepareBtn" class="btn w-full hidden" type="button" onclick="sallyPrepareE5Model()">Retry offline setup · නැවත උත්සාහ කරන්න</button>

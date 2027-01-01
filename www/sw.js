@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'salary-pro-v3-6-shell-59-s14-baseline-aligned';
+const CACHE_NAME = 'salary-pro-v3-6-shell-60-s14-final-baseline-nudge';
 
 const APP_SHELL = [
   './',
