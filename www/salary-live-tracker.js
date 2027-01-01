@@ -48,6 +48,12 @@
  function monthKeyFromDate(date) {
   return date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0');
  }
+ function monthKeyFromTimestamp(timestamp) {
+  const value=Number(timestamp);
+  if(!Number.isFinite(value)||value<=0)return '';
+  const date=new Date(value);
+  return Number.isNaN(date.getTime())?'':monthKeyFromDate(date);
+ }
  function selectedMonth() {
   const field=$('salaryLiveMonth');
   const value=field?.value || localStorage.getItem(STORAGE.lastMonth) || monthKeyFromDate(new Date());
@@ -130,9 +136,10 @@
  function readLocalStatus() {
   try{return JSON.parse(localStorage.getItem(STORAGE.localStatus)||'{}')}catch(_){return {}}
  }
- function saveLocalStatus(status) {
+ function saveLocalStatus(status, monthKey=selectedMonth()) {
+  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(monthKey))throw new Error(tr('Choose a valid salary month.','වලංගු වැටුප් මාසයක් තෝරන්න.'));
   const all=readLocalStatus();
-  all[selectedMonth()]={status,updatedAt:new Date().toISOString()};
+  all[monthKey]={status,updatedAt:new Date().toISOString()};
   localStorage.setItem(STORAGE.localStatus,JSON.stringify(all));
   renderLocalStatus();
  }
@@ -227,28 +234,46 @@
  function renderCandidates(candidates) {
   const host=$('salaryLiveCandidates');
   if(!host)return;
-  const list=Array.isArray(candidates)?candidates:[];
+  const list=(Array.isArray(candidates)?candidates:[]).filter(item=>
+   item&&typeof item.id==='string'&&item.id.length>0&&
+   BANKS.some(bank=>bank.code===item.bankCode)&&
+   !!monthKeyFromTimestamp(item.postedAt)
+  );
   if(!list.length){host.innerHTML='<p class="subtle text-xs">'+tr('No supported-bank credit notification candidates are waiting.','සහාය දක්වන බැංකු වලින් තවම credit notification යෝජනා ලැබී නැහැ.')+'</p>';return;}
   host.innerHTML=list.map(item=>{
-   const bank=BANKS.find(value=>value.code===item.bankCode)?.name||item.bankCode||tr('Unknown bank','නොදන්නා බැංකුව');
-   const at=new Date(Number(item.postedAt||0));
-   const time=Number.isNaN(at.getTime())?'':at.toLocaleString(isSinhala()?'si-LK':'en-GB');
-   return '<div class="rounded-xl p-3 mb-2" style="background:var(--panel2);border:1px solid var(--line)"><b>'+escapeHtml(bank)+'</b><p class="subtle text-xs mt-1">'+escapeHtml(time)+' · '+(item.salaryHint?tr('Salary-related wording detected; still needs your confirmation.','වැටුප් සම්බන්ධ වචන හඳුනාගෙන ඇත; ඔබගේ තහවුරු කිරීම තවම අවශ්‍යයි.'):tr('Possible credit notification; it may be unrelated to salary.','මුදල් බැරවීමේ Notification එකක් විය හැකියි; එය වැටුපට අදාළ නොවිය හැකියි.'))+'</p><button class="btn primary mt-2" type="button" data-salary-live-candidate="'+escapeHtml(item.id)+'">'+tr('Confirm this was my salary','මෙය මගේ වැටුප බව තහවුරු කරන්න')+'</button></div>';
+   const bank=BANKS.find(value=>value.code===item.bankCode)?.name||item.bankCode;
+   const at=new Date(Number(item.postedAt));
+   const monthKey=monthKeyFromTimestamp(item.postedAt);
+   const monthLabel=new Intl.DateTimeFormat(isSinhala()?'si-LK':'en-GB',{month:'long',year:'numeric'}).format(at);
+   const time=at.toLocaleString(isSinhala()?'si-LK':'en-GB');
+   return '<div class="rounded-xl p-3 mb-2" style="background:var(--panel2);border:1px solid var(--line)"><b>'+escapeHtml(bank)+'</b><p class="subtle text-xs mt-1">'+escapeHtml(time)+' · '+tr('Salary month: ','වැටුප් මාසය: ')+escapeHtml(monthLabel)+' · '+(item.salaryHint?tr('Salary-related wording detected; still needs your confirmation.','වැටුප් සම්බන්ධ වචන හඳුනාගෙන ඇත; ඔබගේ තහවුරු කිරීම තවම අවශ්‍යයි.'):tr('Possible credit notification; it may be unrelated to salary.','මුදල් බැරවීමේ Notification එකක් විය හැකියි; එය වැටුපට අදාළ නොවිය හැකියි.'))+'</p><button class="btn primary mt-2" type="button" data-salary-live-candidate="'+escapeHtml(item.id)+'">'+tr('Confirm salary for ','වැටුප ලැබුණේ ')+escapeHtml(monthKey)+' · '+tr('Confirm','තහවුරු කරන්න')+'</button></div>';
   }).join('');
   host.querySelectorAll('[data-salary-live-candidate]').forEach(button=>button.addEventListener('click',async()=>{
    const candidate=list.find(item=>item.id===button.getAttribute('data-salary-live-candidate'));
    if(!candidate)return;
+   const candidateMonth=monthKeyFromTimestamp(candidate.postedAt);
+   if(!candidateMonth){setStatus(tr('The notification date is unavailable. Please mark the salary month manually.','Notification දිනය ලබාගත නොහැකියි. කරුණාකර වැටුප් මාසය තෝරා අතින් සටහන් කරන්න.'),true);return;}
+   const monthField=$('salaryLiveMonth');
+   if(monthField)monthField.value=candidateMonth;
+   localStorage.setItem(STORAGE.lastMonth,candidateMonth);
+   renderSchedule();
+   renderLocalStatus();
    const bank=$('salaryLiveBank');
-   if(bank)bank.value=candidate.bankCode||'';
-   saveLocalStatus('received');
+   if(bank)bank.value=candidate.bankCode;
+   saveLocalStatus('received',candidateMonth);
    const nativePlugin=getNativePlugin();
    try{await nativePlugin?.clearCandidate?.({id:candidate.id});}catch(error){console.warn('Could not clear confirmed local bank candidate:',error);}
+   let communityResult=null;
+   let communityError=null;
    if(localStorage.getItem(STORAGE.consent)==='1'){
-    try{await reportCommunity('bank_notification',candidate.bankCode||'');}catch(error){setStatus(error?.message||'Community report was not submitted.',true);}
+    try{communityResult=await reportCommunity('bank_notification',candidate.bankCode,candidateMonth);}
+    catch(error){communityError=error;}
    }
    await getCandidates();
-   if(localStorage.getItem(STORAGE.consent)==='1')setStatus(tr('You confirmed this notification as salary received and shared the anonymous bank/month count.','ඔබ මෙම Notification එක වැටුප බව තහවුරු කර නම/ගිණුම් විස්තර නොමැති බැංකු/මාස ගණන බෙදාගත්තා.'));
-   else setStatus(tr('You confirmed this notification as salary received on this device only.','ඔබ මෙම Notification එක වැටුප ලැබුණු බව මෙම උපාංගයේ පමණක් තහවුරු කළා.'));
+   if(communityError)setStatus(tr('Salary for ','වැටුප සඳහා ')+candidateMonth+tr(' was saved on this device, but community sharing failed: ',' සඳහා වැටුප මෙම උපාංගයේ සුරැකි නමුත් community sharing අසාර්ථකයි: ')+(communityError?.message||''),true);
+   else if(communityResult?.alreadyExists)setStatus(tr('Salary for '+candidateMonth+' was saved locally. A community confirmation for this month was already shared.',''+candidateMonth+' සඳහා වැටුප උපාංගයේ සුරැකුවා. මෙම මාසයට Community තහවුරු කිරීමක් දැනටමත් බෙදාගෙන ඇත.'));
+   else if(communityResult?.shared)setStatus(tr('You confirmed salary for '+candidateMonth+' and shared the voluntary bank/month count.','ඔබ '+candidateMonth+' සඳහා වැටුප ලැබුණු බව තහවුරු කර ස්වේච්ඡා බැංකු/මාස ගණන බෙදාගත්තා.'));
+   else setStatus(tr('You confirmed salary for '+candidateMonth+' on this device only.','ඔබ '+candidateMonth+' සඳහා වැටුප ලැබුණු බව මෙම උපාංගයේ පමණක් තහවුරු කළා.'));
   }));
  }
  async function getCandidates() {
@@ -271,11 +296,12 @@
   await updateNotificationAccess();
   await getCandidates();
  }
- async function reportCommunity(source, forcedBank) {
+ async function reportCommunity(source, forcedBank, forcedMonth) {
   if(localStorage.getItem(STORAGE.consent)!=='1')throw new Error(tr('Turn on the separate community-sharing consent first.','වෙනම Community Sharing අවසරය පළමුව සක්‍රිය කරන්න.'));
   const bankCode=forcedBank || $('salaryLiveBank')?.value || '';
   if(!BANKS.some(item=>item.code===bankCode))throw new Error(tr('Select the bank that received your salary.','ඔබගේ වැටුප ලැබුණු බැංකුව තෝරන්න.'));
-  const monthKey=selectedMonth();
+  const monthKey=forcedMonth||selectedMonth();
+  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(monthKey))throw new Error(tr('Choose a valid salary month.','වලංගු වැටුප් මාසයක් තෝරන්න.'));
   const {db,mod,user}=await ensureFirebase();
   const reportRef=mod.doc(db,'salaryLiveReports',monthKey,'members',user.uid);
   const statId=monthKey+'_'+bankCode;
@@ -294,9 +320,12 @@
     monthKey,bankCode,receivedCount:count+1,updatedAt:mod.serverTimestamp(),schemaVersion:1
    });
   });
-  if(alreadyExists)throw new Error(tr('A community confirmation has already been shared for this account and month.','මෙම ගිණුම සහ මාසය සඳහා Community තහවුරු කිරීමක් දැනටමත් යවා ඇත.'));
+  if(alreadyExists) {
+   await refreshCommunityStats();
+   return {shared:false,alreadyExists:true,monthKey,bankCode};
+  }
   await refreshCommunityStats();
-  return true;
+  return {shared:true,alreadyExists:false,monthKey,bankCode};
  }
  async function refreshCommunityStats() {
   const host=$('salaryLiveCommunityStats');
@@ -366,15 +395,24 @@
      if(!confirm(tr('Share only this month, bank code and a received confirmation? No name, account number, amount or bank notification text will be shared.','මෙම මාසය, බැංකු කේතය සහ වැටුප ලැබුණු බවට තහවුරු කිරීම පමණක් බෙදාගන්නද? නම, ගිණුම් අංකය, මුදල හෝ බැංකු Notification පෙළ බෙදාගන්නේ නැහැ.')))consent.checked=false;
     }
     localStorage.setItem(STORAGE.consent,consent.checked?'1':'0');
+    if(!consent.checked)setStatus(tr('Community sharing is off. Your local salary status still works; previously shared aggregate counts remain.','Community sharing අක්‍රියයි. උපාංගයේ වැටුප් තත්ත්වය දිගටම ක්‍රියා කරයි; පෙර බෙදාගත් සමූහ ගණන් පවතිනු ඇත.'));
+    else setStatus(tr('Community sharing is enabled for future salary confirmations only.','ඉදිරි වැටුප් තහවුරු කිරීම් සඳහා පමණක් Community sharing සක්‍රිය කළා.'));
    });
   }
   $('salaryLiveConfirm')?.addEventListener('click',async()=>{
+   const shareCommunity=!!consent?.checked&&localStorage.getItem(STORAGE.consent)==='1';
    const bank=$('salaryLiveBank')?.value||'';
-   if(!bank){setStatus(tr('Select your bank first.','පළමුව ඔබගේ බැංකුව තෝරන්න.'),true);return;}
+   if(shareCommunity&&!bank){setStatus(tr('Select your bank to share the optional community count. Your local confirmation does not require a bank selection.','විකල්ප Community ගණන බෙදාගැනීමට බැංකුව තෝරන්න. උපාංගයේ පමණක් තහවුරු කිරීමට බැංකුවක් තෝරාගැනීම අවශ්‍ය නැහැ.'),true);return;}
    saveLocalStatus('received');
-   if(consent?.checked) {
-    try{await reportCommunity('manual',bank);setStatus(tr('Your confirmation was saved on this device and shared as an anonymous bank/month aggregate.','ඔබගේ තහවුරු කිරීම උපාංගයේ සුරැකි අතර නම හෝ ගිණුම් විස්තර නොමැති බැංකු/මාස සමූහ ගණනක් ලෙස බෙදාගත්තා.'));}
-    catch(error){setStatus(error?.message||'Could not share confirmation.',true);}
+   if(shareCommunity) {
+    try{
+     const result=await reportCommunity('manual',bank);
+     setStatus(result?.alreadyExists
+      ?tr('Your salary status is saved locally. A community confirmation for this month was already shared.','ඔබගේ වැටුප් තත්ත්වය උපාංගයේ සුරැකුවා. මෙම මාසයට Community තහවුරු කිරීමක් දැනටමත් බෙදාගෙන ඇත.')
+      :tr('Your confirmation was saved on this device and shared as a voluntary bank/month count.','ඔබගේ තහවුරු කිරීම උපාංගයේ සුරැකි අතර ස්වේච්ඡා බැංකු/මාස ගණනක් ලෙස බෙදාගත්තා.'));
+    }catch(error){
+     setStatus(tr('Your salary status is saved on this device, but community sharing failed: ','ඔබගේ වැටුප් තත්ත්වය උපාංගයේ සුරැකුණා. නමුත් Community බෙදාගැනීම අසාර්ථකයි: ')+(error?.message||''),true);
+    }
    } else setStatus(tr('Your salary status was saved on this device only.','ඔබගේ වැටුප් තත්ත්වය මෙම උපාංගයේ පමණක් සුරැකුවා.'));
   });
   $('salaryLiveNotYet')?.addEventListener('click',()=>{saveLocalStatus('not_received');setStatus(tr('Marked as not received on this device only.','තවම ලැබී නැති බව මෙම උපාංගයේ පමණක් සටහන් කළා.'));});

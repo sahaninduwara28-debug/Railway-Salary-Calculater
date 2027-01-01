@@ -29,12 +29,24 @@ assert.match(elements.status.textContent,/detected offline/i);elements.nic.value
 
 const photoStart=html.indexOf('function sanitizeProfilePhoto('),photoEnd=html.indexOf('\nfunction normalizeState(',photoStart);
 assert.ok(photoStart>=0&&photoEnd>photoStart,'Photo persistence helpers not found');
-const photoSandbox={document:{createElement(){return {width:0,height:0,getContext(){return {drawImage(){}}},toDataURL(){return 'data:image/jpeg;base64,'+'A'.repeat(1000)}}}}};
-const photoApi=vm.runInNewContext(html.slice(photoStart,photoEnd)+'\n({sanitizeProfilePhoto,compressProfilePhotoImage})',photoSandbox);
+const photoSandbox={URL,document:{createElement(){return {width:0,height:0,getContext(){return {drawImage(){}}},toDataURL(){return 'data:image/jpeg;base64,'+'A'.repeat(1000)}}}}};
+const photoApi=vm.runInNewContext(html.slice(photoStart,photoEnd)+'\n({sanitizeProfilePhoto,compressProfilePhotoImage,googleProfilePhotoUrl})',photoSandbox);
 const legacyLargePhoto='data:image/jpeg;base64,'+'A'.repeat(250000);
 assert.equal(photoApi.sanitizeProfilePhoto(legacyLargePhoto),legacyLargePhoto,'Photos larger than the previous 200k cap must survive a fresh app load');
 assert.equal(photoApi.sanitizeProfilePhoto('data:image/jpeg;base64,'+'A'.repeat(650000)),'','Reject unreasonable oversized profile data');
-assert.equal(photoApi.sanitizeProfilePhoto('https://example.invalid/avatar.jpg'),'','Only locally stored image data URLs are accepted');
+assert.equal(photoApi.sanitizeProfilePhoto('https://example.invalid/avatar.jpg'),'','Untrusted external photo URLs must be rejected');
+const trustedGooglePhoto='https://lh3.googleusercontent.com/a/example-profile=s96-c';
+assert.equal(photoApi.sanitizeProfilePhoto(trustedGooglePhoto),trustedGooglePhoto);
+assert.equal(photoApi.sanitizeProfilePhoto('http://lh3.googleusercontent.com/a/example'),'');
+assert.equal(photoApi.sanitizeProfilePhoto('https://lh3.googleusercontent.com.evil.test/a/example'),'');
+assert.equal(photoApi.googleProfilePhotoUrl({photoURL:'',providerData:[{providerId:'google.com',photoURL:trustedGooglePhoto}]}),trustedGooglePhoto);
+assert.equal(photoApi.googleProfilePhotoUrl({photoURL:'https://example.invalid/avatar.jpg'}),'');
+const adoptSandbox={URL,user:{photoURL:trustedGooglePhoto,providerData:[]},state:{profile:{name:'Test Employee'}},persist(){return true;}};
+const adoptApi=vm.runInNewContext(html.slice(photoStart,photoEnd)+'\nadoptGoogleProfilePhoto;',adoptSandbox);
+assert.equal(adoptApi(),true);
+assert.equal(adoptSandbox.state.profile.photo,trustedGooglePhoto);
+adoptSandbox.state.profile.photo='data:image/jpeg;base64,bWFudWFsLXBob3Rv';
+assert.equal(adoptApi(),false);
 const compressed=photoApi.compressProfilePhotoImage({width:1000,height:800});
 assert.ok(compressed&&compressed.length<=180000,'Newly selected photos must be safely compressed before save');
 assert.ok(html.includes('n.profile.photo=sanitizeProfilePhoto(n.profile.photo)'));
@@ -102,7 +114,7 @@ assert.match(html.slice(releaseStart,releaseEnd), /startPremiumOnboarding\(\);/,
 assert.match(html, /const photoRefresh=authMod\.reload\(u\)\.then\(\(/, 'Google profile photo refresh must start after auth restoration.');
 assert.match(html, /await Promise\.race\(\[\s*photoRefresh,\s*new Promise\(resolve=>setTimeout\(resolve,2200\)\)/, 'Google profile photo refresh must have a bounded startup wait.');
 assert.match(html, /if\(appReady\)adoptGoogle\(\)/, 'A photo arriving after startup must re-evaluate and close the profile gate.');
-assert.match(html, /authStateInitialized&&user\.photoURL/, 'A delayed Google photo may satisfy the photo requirement after auth is confirmed.');
+assert.match(html, /authStateInitialized&&googleProfilePhotoUrl\(user\)/, 'A delayed validated Google photo may satisfy the photo requirement after auth is confirmed.');
 
 assert.ok(html.includes("releaseProfileStartupAuthWait(u?'signed-in':'signed-out')"),'Auth callback must release startup gate');
 assert.ok(html.includes('auth-timeout-offline-fallback'),'Timeout must preserve offline fallback');
