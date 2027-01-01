@@ -238,11 +238,11 @@ test('Dashboard OT payout forecast counts each source month once, not once per O
   };
   vm.createContext(context);
   vm.runInContext(payoutMonthSource + '\n' + payoutForecastSource, context);
-  const result = context.pendingOTPayoutForecast('2027-01');
+  const result = context.pendingOTPayoutForecast('2027-01', { otPay: 400 });
   close(result.amount, 1000, 'unique-month OT payout forecast');
   assert.deepEqual(Array.from(result.months), ['2027-01', '2027-02']);
   assert.equal(result.nextMonth, '2027-01');
-  assert.deepEqual(calls.sort(), ['2027-01', '2027-02'], 'each source month must be calculated once');
+  assert.deepEqual(calls, ['2027-02'], 'current month must reuse the dashboard result and each other source month be calculated once');
 });
 
 test('Dashboard OT payout forecast excludes paid months and payouts before the selected month', () => {
