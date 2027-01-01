@@ -165,13 +165,43 @@ exports.adminListConsentedUsers = onCall(async (request) => {
   if (adminUid !== ADMIN_UID) throw new HttpsError('permission-denied', 'Admin access is not permitted.');
 
   const snapshot = await db.collection('users').get();
+  // Return a small directory record only. Salary, attendance, paysheet,
+  // settings, profile details and encrypted backup payloads are fetched only
+  // after the administrator explicitly selects one consented user.
   const users = snapshot.docs
-    .filter((doc) => hasValidCloudConsent(doc.data(), doc.id))
-    .map((doc) => ({ ...doc.data(), __uid: doc.id }));
+    .filter((document) => hasValidCloudConsent(document.data(), document.id))
+    .map((document) => {
+      const record = document.data() || {};
+      const state = record.state && typeof record.state === 'object' ? record.state : {};
+      const profile = state.profile && typeof state.profile === 'object' ? state.profile : {};
+      const entries = Array.isArray(state.entries) ? state.entries : [];
+      const paysheets = Array.isArray(state.paysheets) ? state.paysheets : [];
+      const history = Array.isArray(state.history) ? state.history : [];
+      const otHours = entries.reduce((total, entry) => (
+        entry && entry.type === 'ot' ? total + Math.max(0, Number(entry.hours) || 0) : total
+      ), 0);
+      return {
+        __uid: document.id,
+        email: typeof record.email === 'string' ? record.email.slice(0, 254) : null,
+        updatedAt: record.updatedAt || null,
+        privacyConsent: record.privacyConsent,
+        encrypted: !!record.encryptedBackup,
+        profileSummary: {
+          name: typeof profile.name === 'string' ? profile.name.slice(0, 100) : '',
+          employeeId: typeof profile.employeeId === 'string' ? profile.employeeId.slice(0, 80) : ''
+        },
+        summary: {
+          entries: entries.length,
+          otHours,
+          paysheets: paysheets.length,
+          history: history.length
+        }
+      };
+    });
 
   await db.collection('adminVaultAudit').add({
     adminUid,
-    action: 'list_consented_users',
+    action: 'list_consented_users_metadata',
     resultCount: users.length,
     scannedCount: snapshot.size,
     createdAt: admin.firestore.FieldValue.serverTimestamp()

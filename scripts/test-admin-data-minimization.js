@@ -1,0 +1,36 @@
+#!/usr/bin/env node
+'use strict';
+const fs=require('node:fs');
+const path=require('node:path');
+const assert=require('node:assert/strict');
+
+const root=path.join(__dirname,'..');
+const functions=fs.readFileSync(path.join(root,'functions','index.js'),'utf8');
+const admin=fs.readFileSync(path.join(root,'admin','index.html'),'utf8');
+
+const start=functions.indexOf('exports.adminListConsentedUsers = onCall(async (request) => {');
+const end=functions.indexOf('const SALARY_STATUS_FCM_TOPIC',start);
+assert.ok(start>=0&&end>start,'adminListConsentedUsers must exist');
+const list=functions.slice(start,end);
+
+assert.ok(list.includes('hasValidCloudConsent(document.data(), document.id)'),'Only users with matching consent may enter the directory');
+assert.ok(list.includes('profileSummary:'),'Directory may include only the small profile summary required by the UI');
+assert.ok(list.includes('summary:'),'Directory must expose aggregate counts rather than raw record arrays');
+assert.ok(list.includes('encrypted: !!record.encryptedBackup'),'Directory may expose whether a backup is encrypted');
+assert.doesNotMatch(list,/\.\.\.document\.data\(\)/,'Directory must not spread the complete Firestore document');
+assert.doesNotMatch(list,/encryptedBackup:\s*record\.encryptedBackup/,'Directory must never return encrypted backup payloads');
+assert.doesNotMatch(list,/entries:\s*entries\s*,|paysheets:\s*paysheets\s*,|history:\s*history\s*,/,'Directory must not return raw attendance, paysheet or history arrays');
+assert.ok(list.includes("action: 'list_consented_users_metadata'"),'Directory listing must leave an explicit audit record');
+
+const selectStart=admin.indexOf('async function selectUser(uid){');
+const selectEnd=admin.indexOf('\nfunction renderDetails(){',selectStart);
+assert.ok(selectStart>=0&&selectEnd>selectStart,'Admin user selection handler must exist');
+const select=admin.slice(selectStart,selectEnd);
+assert.ok(select.includes('adminReadUserData'),'Full data must be fetched through the consent-checking callable');
+assert.ok(select.includes('selectedUser._decryptedState=result.data.state||{}'),'Full data is kept only on the explicitly selected user');
+assert.ok(select.includes('if(!selectedUser||selectedUser._detailsLoaded||selectedUser._loading)return;'),'Repeated selection must not trigger duplicate reads');
+assert.ok(admin.includes('u.profileSummary?.name'),'Directory UI must use the limited name summary');
+assert.ok(admin.includes('u.summary?.entries'),'Dashboard stats must use aggregate counts before a record is opened');
+
+process.stdout.write('PASS Admin directory returns minimal consented-user metadata only\\n');
+process.stdout.write('PASS Full user data is fetched only after explicit selection through the audited callable\\n');

@@ -23,6 +23,9 @@ const calculationSource = extractBetween('function annualLeaveUsage(m)', 'functi
 const snapshotSource = extractBetween('async function saveMonth(){', 'function payoutMonthFor(m)');
 const calendarTypeSource = extractBetween('const CAL_KW=', 'async function importCalendar(');
 const sallyPrivacySource = extractBetween('function sallyCloudQuestionIsPrivate(question){', 'async function recordSallyGeminiUsage');
+const payoutForecastSource = extractBetween('function pendingOTPayoutForecast(currentMonth=month(),currentCalculation=null){', 'function renderSmartInsights(c=calc()){');
+const payoutMonthSource = extractBetween('function payoutMonthFor(m){', 'function renderOTLedger(currentCalc=null){');
+
 
 function makeCalculator(entries, settings) {
   const context = {
@@ -216,6 +219,59 @@ test('Sally privacy filter blocks personal payroll, attendance and secrets but a
     'Explain how a three-phase transformer works',
     'How can I improve my spoken English?',
   ]) assert.equal(c.sallyCloudQuestionIsPrivate(q), false, 'general query allowed: ' + q);
+});
+
+
+test('Dashboard OT payout forecast counts each source month once, not once per OT entry', () => {
+  const entries = [
+    { date: '2027-01-02', type: 'ot', hours: 2 },
+    { date: '2027-01-04', type: 'ot', hours: 3 },
+    { date: '2027-01-07', type: 'ot', hours: 1 },
+    { date: '2027-02-02', type: 'ot', hours: 4 },
+  ];
+  const calls = [];
+  const context = {
+    state: { entries, otLedger: {}, settings: { otDelay: 0 } },
+    month: () => '2027-01',
+    validMonthString: value => /^\d{4}-(0[1-9]|1[0-2])$/.test(value),
+    calc: month => { calls.push(month); return { otPay: month === '2027-01' ? 400 : 600 }; },
+  };
+  vm.createContext(context);
+  vm.runInContext(payoutMonthSource + '\n' + payoutForecastSource, context);
+  const result = context.pendingOTPayoutForecast('2027-01', { otPay: 400 });
+  close(result.amount, 1000, 'unique-month OT payout forecast');
+  assert.deepEqual(Array.from(result.months), ['2027-01', '2027-02']);
+  assert.equal(result.nextMonth, '2027-01');
+  assert.deepEqual(calls, ['2027-02'], 'current month must reuse the dashboard result and each other source month be calculated once');
+});
+
+test('Dashboard OT payout forecast excludes paid months and payouts before the selected month', () => {
+  const entries = [
+    { date: '2026-10-03', type: 'ot', hours: 1 },
+    { date: '2026-11-03', type: 'ot', hours: 1 },
+    { date: '2026-12-03', type: 'ot', hours: 1 },
+    { date: '2026-12-04', type: 'ot', hours: 2 },
+  ];
+  const calls = [];
+  const context = {
+    state: { entries, otLedger: { '2026-11': { paid: true } }, settings: { otDelay: 2 } },
+    month: () => '2027-01',
+    validMonthString: value => /^\d{4}-(0[1-9]|1[0-2])$/.test(value),
+    calc: month => { calls.push(month); return { otPay: month === '2026-12' ? 750 : 250 }; },
+  };
+  vm.createContext(context);
+  vm.runInContext(payoutMonthSource + '\n' + payoutForecastSource, context);
+  const result = context.pendingOTPayoutForecast('2027-01');
+  close(result.amount, 750, 'only future unpaid OT payout amount');
+  assert.deepEqual(Array.from(result.months), ['2027-02']);
+  assert.deepEqual(calls, ['2026-12']);
+});
+
+test('Dashboard shares the current salary calculation with its dependent panels', () => {
+  assert.ok(html.includes('function render(){const currentCalculation=calc();renderCore(currentCalculation);renderSmartInsights(currentCalculation)'));
+  assert.ok(html.includes('function renderCore(c=calc())'));
+  assert.ok(html.includes('function renderSmartInsights(c=calc())'));
+  assert.ok(html.includes('renderChart(c);renderOTLedger(c);renderAnnualLeaveSummary(month(),c)'));
 });
 
 process.stdout.write('\n' + passed + ' salary and Calendar regression tests passed.\n');
