@@ -233,11 +233,11 @@ test('Dashboard OT payout forecast counts each source month once, not once per O
   const context = {
     state: { entries, otLedger: {}, settings: { otDelay: 0 } },
     month: () => '2027-01',
-    validMonthString: value => /^\\d{4}-(0[1-9]|1[0-2])$/.test(value),
+    validMonthString: value => /^\d{4}-(0[1-9]|1[0-2])$/.test(value),
     calc: month => { calls.push(month); return { otPay: month === '2027-01' ? 400 : 600 }; },
   };
   vm.createContext(context);
-  vm.runInContext(payoutMonthSource + '\\n' + payoutForecastSource, context);
+  vm.runInContext(payoutMonthSource + '\n' + payoutForecastSource, context);
   const result = context.pendingOTPayoutForecast('2027-01');
   close(result.amount, 1000, 'unique-month OT payout forecast');
   assert.deepEqual(Array.from(result.months), ['2027-01', '2027-02']);
@@ -256,11 +256,11 @@ test('Dashboard OT payout forecast excludes paid months and payouts before the s
   const context = {
     state: { entries, otLedger: { '2026-11': { paid: true } }, settings: { otDelay: 2 } },
     month: () => '2027-01',
-    validMonthString: value => /^\\d{4}-(0[1-9]|1[0-2])$/.test(value),
+    validMonthString: value => /^\d{4}-(0[1-9]|1[0-2])$/.test(value),
     calc: month => { calls.push(month); return { otPay: month === '2026-12' ? 750 : 250 }; },
   };
   vm.createContext(context);
-  vm.runInContext(payoutMonthSource + '\\n' + payoutForecastSource, context);
+  vm.runInContext(payoutMonthSource + '\n' + payoutForecastSource, context);
   const result = context.pendingOTPayoutForecast('2027-01');
   close(result.amount, 750, 'only future unpaid OT payout amount');
   assert.deepEqual(Array.from(result.months), ['2027-02']);
