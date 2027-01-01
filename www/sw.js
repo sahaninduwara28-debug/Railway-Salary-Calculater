@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'salary-pro-v3-6-shell-55-s14-correct-livery-inline-dock';
+const CACHE_NAME = 'salary-pro-v3-6-shell-56-approved-s14-reference-artwork';
 
 const APP_SHELL = [
   './',
