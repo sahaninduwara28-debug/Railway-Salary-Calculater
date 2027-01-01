@@ -53,7 +53,7 @@ assert.ok(serviceWorker.includes("(key.startsWith('salary-pro-e5-runtime-') && k
   'Activation must delete previous E5 runtime bundle caches.');
 assert.ok(serviceWorker.includes("'./index.html'"),
   'The updated index.html must be part of the new service-worker app shell.');
-assert.ok(html.includes('Auto-ready offline assistant · SW shell-57'),
+assert.ok(html.includes('Auto-ready offline assistant · SW shell-58'),
   'The visible E5 panel must identify the refreshed download recovery UI.');
 assert.ok(html.includes('id="sallyE5NetworkStatus"'));
 assert.ok(html.includes('Android APK includes the pinned E5 model on-device'));
