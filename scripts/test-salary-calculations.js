@@ -268,10 +268,10 @@ test('Dashboard OT payout forecast excludes paid months and payouts before the s
 });
 
 test('Dashboard shares the current salary calculation with its dependent panels', () => {
-  assert.match(html, /function render\\(\\)\\{const currentCalculation=calc\\(\\);renderCore\\(currentCalculation\\);renderSmartInsights\\(currentCalculation\\)/);
-  assert.match(html, /function renderCore\\(c=calc\\(\\)\\)/);
-  assert.match(html, /function renderSmartInsights\\(c=calc\\(\\)\\)/);
-  assert.match(html, /renderChart\\(c\\);renderOTLedger\\(c\\);renderAnnualLeaveSummary\\(month\\(\\),c\\)/);
+  assert.ok(html.includes('function render(){const currentCalculation=calc();renderCore(currentCalculation);renderSmartInsights(currentCalculation)'));
+  assert.ok(html.includes('function renderCore(c=calc())'));
+  assert.ok(html.includes('function renderSmartInsights(c=calc())'));
+  assert.ok(html.includes('renderChart(c);renderOTLedger(c);renderAnnualLeaveSummary(month(),c)'));
 });
 
 process.stdout.write('\n' + passed + ' salary and Calendar regression tests passed.\n');
