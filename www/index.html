@@ -3298,7 +3298,7 @@ function calc(m=month()){
  return {med,cas,half,short,duty,ot,bata,leave,leaveCutDays,shortPenaltyDays,casualLeaveCut,medicalLeaveCut,shortLeaveCut,casualExcess:annual.casualExcessThisMonth,medicalExcess:annual.medicalExcessThisMonth,casualUsedYtd:annual.casualUsed,medicalUsedYtd:annual.medicalUsed,casualRemaining:annual.casualRemaining,medicalRemaining:annual.medicalRemaining,casualQuota:annual.casualQuota,medicalQuota:annual.medicalQuota,inc,otPay,legacyOtHours,legacyOtPay,ot125Hours,ot125Rate,ot125Pay,ot150Hours,ot150Rate,ot150Pay,bataPay,payrollEarnings,configuredEarnings,payrollDeductions,configuredDeductions,gross,epf,employerEpf,etf,leaveCut,net,base,cola,advance};
 }
 function render(){const currentCalculation=calc();renderCore(currentCalculation);renderSmartInsights(currentCalculation);enforceProfile();renderHomeChip()}
-function pendingOTPayoutForecast(currentMonth=month()){
+function pendingOTPayoutForecast(currentMonth=month(),currentCalculation=null){
  const payoutBySourceMonth=new Map();
  for(const entry of state.entries||[]){
   if(entry.type!=='ot')continue;
@@ -3310,7 +3310,8 @@ function pendingOTPayoutForecast(currentMonth=month()){
  }
  let amount=0;
  for(const sourceMonth of payoutBySourceMonth.keys()){
-  amount+=Number(calc(sourceMonth).otPay)||0;
+  const monthCalculation=sourceMonth===currentMonth&&currentCalculation?currentCalculation:calc(sourceMonth);
+  amount+=Number(monthCalculation.otPay)||0;
  }
  const months=[...payoutBySourceMonth.values()].sort();
  return {amount,months,nextMonth:months[0]||''};
@@ -3319,7 +3320,7 @@ function renderSmartInsights(c=calc()){
  const host=document.getElementById('smartInsightsGrid');if(!host)return;
  const today=localDateString(),todayRows=state.entries.filter(x=>x.date===today);
  const todayDate=new Date(today+"T12:00:00"),paydaySetting=Math.max(1,Math.min(28,Math.floor(Number(document.getElementById("notifySalaryDay")?.value||25)))),thisPayday=new Date(todayDate.getFullYear(),todayDate.getMonth(),paydaySetting,12),nextPayday=thisPayday>=todayDate?thisPayday:new Date(todayDate.getFullYear(),todayDate.getMonth()+1,paydaySetting,12),paydayDays=Math.max(0,Math.round((nextPayday-todayDate)/86400000));
- const currentMonth=month(),pendingOT=pendingOTPayoutForecast(currentMonth),nextOTMonth=pendingOT.nextMonth;
+ const currentMonth=month(),pendingOT=pendingOTPayoutForecast(currentMonth,c),nextOTMonth=pendingOT.nextMonth;
  const items=[
   {label:uiText("Today's records","අද සටහන්"),value:todayRows.length?uiText(todayRows.length+' saved',todayRows.length+'ක් සුරකින ලදී'):uiText('No entry saved','සටහන් නැත'),note:todayRows.length?uiText('Attendance / OT recorded today','අද පැමිණීම / OT සටහන් කර ඇත'):uiText('Add an entry when you have duty or OT','රාජකාරි හෝ OT සටහනක් එක් කරන්න')},
   {label:uiText('Overtime this month','මෙම මාසයේ අතිකාල'),value:c.ot.toFixed(1)+' '+uiText('hours','පැය'),note:c.ot>0?money(c.otPay)+' '+uiText('estimated OT pay','ඇස්තමේන්තුගත OT ගෙවීම'):uiText('No overtime hours recorded yet','තවම OT පැය සටහන් කර නැත')},
