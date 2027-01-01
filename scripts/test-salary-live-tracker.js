@@ -81,7 +81,7 @@ assert.ok(appSource.includes("const SALARY_PRO_SALARY_STATUS_TOPIC='salary-pro-s
 assert.ok(appSource.includes("await messaging.subscribeToTopic({topic:SALARY_PRO_SALARY_STATUS_TOPIC})"), 'Android app must subscribe after notification permission is granted.');
 assert.ok(appSource.includes("data.type==='salary_status'"), 'Foreground salary-status push must generate a local notification.');
 assert.ok(appSource.includes("const SALARY_PRO_SALARY_STATUS_CHANNEL_ID='salary_pro_salary_status_v1'"), 'Android app must register the salary status channel.');
-assert.ok(serviceWorker.includes('salary-pro-v3-6-shell-60-s14-final-baseline-nudge'), 'App shell cache must be advanced for the E5 Worker and app asset changes.');
+assert.ok(serviceWorker.includes('salary-pro-v3-6-shell-61-build-1317'), 'App shell cache must be advanced for Build #1317 assets.');
 
 
 for (const control of [
