@@ -23,6 +23,7 @@ on:
       - restore/build-950-v3.6.50
       - feature/phase1-offline-reliability-v3.6.51
       - fix/employee-salary-live-confirmation-flow-2026-12-31
+      - fix/build-1317-p1-performance-admin-safety
   push:
     branches:
       - feature/sally-ai-v2
@@ -239,6 +240,8 @@ jobs:
 
       - name: Run salary calculation regression tests
         run: node scripts/test-salary-calculations.js
+      - name: Run Admin user directory data-minimization tests
+        run: node scripts/test-admin-data-minimization.js
       - name: Run configurable payroll settings regression tests
         run: node scripts/test-payroll-calculation-settings.js
 
