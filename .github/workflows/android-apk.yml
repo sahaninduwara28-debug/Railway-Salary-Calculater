@@ -23,7 +23,6 @@ on:
       - restore/build-950-v3.6.50
       - feature/phase1-offline-reliability-v3.6.51
       - fix/employee-salary-live-confirmation-flow-2026-12-31
-      - fix/build-1317-p1-performance-admin-safety
   push:
     branches:
       - feature/sally-ai-v2
@@ -71,6 +70,7 @@ on:
       - feature/sally-auto-offline-assistant-usability
       - feature/salary-live-tracker-build-1172
       - fix/employee-salary-live-confirmation-flow-2026-12-31
+      - fix/build-1317-p1-performance-admin-safety
 
 jobs:
   build:
