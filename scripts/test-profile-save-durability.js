@@ -22,8 +22,11 @@ function bodyOf(source, start, end) {
 
 (async () => {
   assert.equal(packageJson.version, '3.6.52');
+  const escapedVersion = packageJson.version.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\  assert.equal(packageJson.version, '3.6.52');
   assert.match(html, /application-version" content="3\.6\.52"/);
-  assert.match(html, /V3\.6\.52/);
+  assert.match(html, /V3\.6\.52/);');
+  assert.match(html, new RegExp('application-version" content="' + escapedVersion + '"'));
+  assert.match(html, new RegExp('V' + escapedVersion));
 
   const confirm = bodyOf(html, 'async function persistAndConfirm(){', 'let cloudTimer=');
   assert.match(confirm, /localStorage\.getItem\('salaryProUltimate'\)/);
