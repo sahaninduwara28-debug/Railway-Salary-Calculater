@@ -35,7 +35,7 @@ assert.match(css,/max-height:42px/,'Image must not clip the lower train pixels.'
 assert.match(css,/right:9px;bottom:7px;width:58%/,'Nudge the small-screen train four pixels lower as well.');
 assert.match(css,/railway-train-reference-image/);
 assert.match(css,/prefers-reduced-motion:reduce/);
-assert.match(sw,/salary-pro-v3-6-shell-60-s14-final-baseline-nudge/);
+assert.match(sw,/salary-pro-v3-6-shell-61-build-1317/);
 console.log('PASS uses a complete, valid WebP cutout from the approved S14 reference screenshot.');
 console.log('PASS preserves five navigation buttons and a single Railway Reference label.');
 console.log('PASS train image overlays the existing reference footer row without increasing dock height.');
