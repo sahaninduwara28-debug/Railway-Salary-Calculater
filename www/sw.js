@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'salary-pro-v3-6-shell-56-approved-s14-reference-artwork';
+const CACHE_NAME = 'salary-pro-v3-6-shell-57-full-undercarriage-reference-train';
 
 const APP_SHELL = [
   './',

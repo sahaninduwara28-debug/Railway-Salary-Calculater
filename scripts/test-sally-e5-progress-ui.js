@@ -43,7 +43,7 @@ assert.ok(runtime.includes("env.cacheKey = 'salary-pro-sally-e5-cache-v3-bundled
 assert.ok(runtime.includes('env.useWasmCache = true'));
 assert.ok(runtime.includes('ModelRegistry.get_pipeline_files'));
 assert.ok(runtime.includes('ModelRegistry.get_file_metadata'));
-assert.ok(serviceWorker.includes("const CACHE_NAME = 'salary-pro-v3-6-shell-56-approved-s14-reference-artwork'"),
+assert.ok(serviceWorker.includes("const CACHE_NAME = 'salary-pro-v3-6-shell-57-full-undercarriage-reference-train'"),
   'The Android WebView app-shell cache version must change so the new index.html is installed.');
 
 const E5_RUNTIME_CACHE_NAME = 'salary-pro-e5-runtime-v4.3.8-worker-offload';
@@ -53,7 +53,7 @@ assert.ok(serviceWorker.includes("(key.startsWith('salary-pro-e5-runtime-') && k
   'Activation must delete previous E5 runtime bundle caches.');
 assert.ok(serviceWorker.includes("'./index.html'"),
   'The updated index.html must be part of the new service-worker app shell.');
-assert.ok(html.includes('Auto-ready offline assistant · SW shell-56'),
+assert.ok(html.includes('Auto-ready offline assistant · SW shell-57'),
   'The visible E5 panel must identify the refreshed download recovery UI.');
 assert.ok(html.includes('id="sallyE5NetworkStatus"'));
 assert.ok(html.includes('Android APK includes the pinned E5 model on-device'));
