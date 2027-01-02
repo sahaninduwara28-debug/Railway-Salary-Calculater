@@ -8,6 +8,7 @@ const i18next = require('i18next');
 const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'www', 'index.html'), 'utf8');
 const i18nEntry = fs.readFileSync(path.join(root, 'src/i18n/browser-entry.js'), 'utf8');
+const legacyEntry = fs.readFileSync(path.join(root, 'src/i18n/legacy-dom-translator.js'), 'utf8');
 const serviceWorker = fs.readFileSync(path.join(root, 'www', 'sw.js'), 'utf8');
 const bundlePath = path.join(root, 'www', 'i18n.js');
 assert.ok(fs.existsSync(bundlePath), 'The offline i18next bundle must be generated before tests.');
@@ -91,13 +92,28 @@ async function main() {
     assert.ok(html.includes("'" + state + "'"), 'App Updates badge state is not wired: ' + state);
   }
 
-  assert.ok(i18nEntry.includes('if (element.textContent !== translated) element.textContent = translated;'),
-    'Translation application must be idempotent to prevent MutationObserver loops.');
-  assert.ok(i18nEntry.includes('const parent = node.parentElement;') && i18nEntry.includes('if (keyedParent) apply(keyedParent);'),
-    'Dynamic text-node updates inside keyed elements must be translated.');
+  assert.ok(i18nEntry.includes('const indexedElements = new Set();') && i18nEntry.includes('function applyIndexed()'),
+    'The i18next runtime must retain a small index of keyed elements for later language switches.');
+  const changeStart = i18nEntry.indexOf('async function changeLanguage(language)');
+  const changeEnd = i18nEntry.indexOf('\\nfunction locale()', changeStart);
+  const changeBody = i18nEntry.slice(changeStart, changeEnd);
+  assert.ok(changeBody.includes('applyIndexed();') && !changeBody.includes('apply(document)'),
+    'Language switching must not re-query every keyed element in the full document.');
+  assert.ok(i18nEntry.includes('function registerSubtree(root = document)'),
+    'New dynamic i18next content must register only its inserted subtree.');
+  assert.ok(legacyEntry.includes('function indexBatch(deadline)') && legacyEntry.includes('requestIdleCallback'),
+    'Legacy Sinhala DOM indexing must run incrementally during idle periods.');
+  assert.ok(legacyEntry.includes('function reindexTextNode(node)') && legacyEntry.includes('function reindexAttributeElement(element,attributeName)'),
+    'App-generated text and attribute changes must refresh their translation originals safely.');
+  assert.ok(legacyEntry.includes('[data-i18n-dynamic=\"true\"]') && legacyEntry.includes('[data-i18n]'),
+    'Legacy translations must not overwrite i18next-managed or dynamic user/update content.');
 
   assert.ok(html.includes('<script src="./i18n.js"></script>'),
     'The locally bundled translation runtime must be loaded by the app.');
+  assert.ok(html.includes('<script src="./salary-pro-legacy-language.js"></script>'),
+    'The incremental legacy translator must be loaded before the main app script.');
+  assert.ok(serviceWorker.includes("'./salary-pro-legacy-language.js'"),
+    'The incremental translator must be cached for offline app startup.');
   assert.ok(serviceWorker.includes("'./i18n.js'"),
     'The translation runtime must be included in the offline app shell.');
   assert.ok(serviceWorker.includes("'./licenses/i18next-MIT.txt'"),
