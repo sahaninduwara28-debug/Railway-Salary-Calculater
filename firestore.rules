@@ -11,12 +11,58 @@ service cloud.firestore {
     }
 
     function hasCloudConsent() {
+      let consent = request.resource.data.privacyConsent;
       return request.resource.data.keys().hasAll(['privacyConsent'])
-        && request.resource.data.privacyConsent is map
-        && request.resource.data.privacyConsent.accepted == true
-        && request.resource.data.privacyConsent.version == 'salarypro-cloud-consent-v1'
-        && request.resource.data.privacyConsent.userUid == request.auth.uid
-        && request.resource.data.privacyConsent.acceptedAt is string;
+        && consent is map
+        && consent.keys().hasOnly(['accepted', 'version', 'userUid', 'acceptedAt'])
+        && consent.keys().hasAll(['accepted', 'version', 'userUid', 'acceptedAt'])
+        && consent.accepted == true
+        && consent.version == 'salarypro-cloud-consent-v1'
+        && consent.userUid == request.auth.uid
+        && consent.acceptedAt is string
+        && consent.acceptedAt.size() > 0
+        && consent.acceptedAt.size() <= 64;
+    }
+
+    function validAccountLegalConsent(consent) {
+      return consent is map
+        && consent.keys().hasOnly(['accepted', 'version', 'acceptedAt', 'privacy', 'terms'])
+        && consent.keys().hasAll(['accepted', 'version', 'acceptedAt', 'privacy', 'terms'])
+        && consent.accepted == true
+        && consent.version is string
+        && consent.version.size() > 0
+        && consent.version.size() <= 80
+        && consent.acceptedAt is string
+        && consent.acceptedAt.size() > 0
+        && consent.acceptedAt.size() <= 64
+        && consent.privacy == true
+        && consent.terms == true;
+    }
+
+    function validUserBackupShape() {
+      let data = request.resource.data;
+      let hasPlainState = 'state' in data;
+      let hasEncryptedBackup = 'encryptedBackup' in data;
+      return data.keys().hasOnly([
+          'state', 'encryptedBackup', 'dataEncrypted', 'email', 'privacyConsent',
+          'accountLegalConsent', 'updatedAt', 'schemaVersion'
+        ])
+        && hasCloudConsent()
+        && (!('email' in data) || data.email == null
+          || (data.email is string && data.email.size() <= 254))
+        && (!('updatedAt' in data) || data.updatedAt is timestamp
+          || (data.updatedAt is string && data.updatedAt.size() <= 64))
+        && (!('schemaVersion' in data) || (data.schemaVersion is number
+          && data.schemaVersion >= 1 && data.schemaVersion <= 10))
+        && (!('accountLegalConsent' in data) || data.accountLegalConsent == null
+          || validAccountLegalConsent(data.accountLegalConsent))
+        && (
+          (hasPlainState && data.state is map && !hasEncryptedBackup && !('dataEncrypted' in data))
+          || (!hasPlainState && hasEncryptedBackup && data.encryptedBackup is map
+            && data.encryptedBackup.format == 'salarypro-vault-v1'
+            && data.encryptedBackup.algorithm == 'AES-256-GCM'
+            && data.dataEncrypted == true)
+        );
     }
 
     match /users/{userId} {
@@ -27,17 +73,14 @@ service cloud.firestore {
       // Every user write must carry explicit cloud-consent metadata.
       allow create, update: if signedIn()
         && request.auth.uid == userId
-        && hasCloudConsent();
+        && validUserBackupShape();
 
       // A user may delete their own cloud backup; admin is read-only here.
       allow delete: if signedIn() && request.auth.uid == userId;
     }
 
-    // Admin-only collection-group reads for daily Sally AI usage metadata.
-    // This recursive match is required for collectionGroup(db, "daily") queries.
-    match /{path=**}/daily/{dayId} {
-      allow read: if isAdmin();
-    }
+    // Sally AI usage reads are allowed only at the exact sallyAiUsage path below.
+    // Admin analytics uses the server Admin SDK and does not require a broad client rule.
 
     // Privacy-safe Sally AI usage counters. No prompts, responses, salary or attendance data.
     match /sallyAiUsage/{userId}/daily/{dayId} {
@@ -117,9 +160,13 @@ service cloud.firestore {
         && data.keys().hasOnly(['monthKey', 'bankCode', 'receivedCount', 'updatedAt', 'schemaVersion'])
         && data.keys().hasAll(['monthKey', 'bankCode', 'receivedCount', 'updatedAt', 'schemaVersion'])
         && statId == data.monthKey + '_' + data.bankCode && data.receivedCount is int
-        && data.receivedCount == previousCount + 1 && data.updatedAt == request.time && data.schemaVersion == 1
+        && previousCount is int && previousCount >= 0 && previousCount < 1000000
+        && data.receivedCount == previousCount + 1 && data.receivedCount <= 1000000
+        && data.updatedAt == request.time && data.schemaVersion == 1
         && existsAfter(reportPath) && reportAfter.uid == request.auth.uid
-        && reportAfter.monthKey == monthKey && reportAfter.bankCode == bankCode && reportAfter.status == 'received';
+        && reportAfter.monthKey == monthKey && reportAfter.bankCode == bankCode
+        && reportAfter.status == 'received' && reportAfter.source in ['manual', 'bank_notification']
+        && reportAfter.reportedAt == request.time && reportAfter.schemaVersion == 1;
     }
     match /salaryLiveReports/{monthKey}/members/{userId} {
       allow get: if signedIn() && request.auth.uid == userId;
@@ -144,8 +191,11 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time && request.resource.data.schemaVersion == 1;
       allow delete: if false;
     }
+    // Server-managed rate-limit state must never be writable by client SDKs.
+    match /sallyCloudRateLimits/{document=**} { allow read, write: if false; }
+
     // These collections contain one-time codes, recovery tokens, server-only OAuth
-    // refresh tokens and audit records. Callable Cloud Functions use Admin SDK.
+    // refresh tokens and audit records. Callable Cloud Functions use Admin SDK;
     match /vaultOtp/{document=**} { allow read, write: if false; }
     match /vaultRecoveryTokens/{document=**} { allow read, write: if false; }
     match /vaultTotpFactors/{document=**} { allow read, write: if false; }

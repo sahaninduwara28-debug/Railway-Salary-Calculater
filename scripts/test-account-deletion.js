@@ -77,6 +77,9 @@ assert.ok(deletionFn.includes("collection('vaultRecoveryTokens').where('uid', '=
 assert.ok(deletionFn.includes("collection('vaultOtp').doc(uid + '_email')") &&
   deletionFn.includes("collection('vaultOtp').doc(uid + '_sms')"),
   'Deletion must clean OTP documents.');
+assert.ok(deletionFn.includes("collection('salaryLiveReports').listDocuments()") &&
+  deletionFn.includes("monthRef.collection('members').doc(uid)"),
+  'Deletion must remove private Salary Live member reports without deleting shared aggregates.');
 assert.ok(deletionFn.includes('admin.auth().deleteUser(uid)'), 'Deletion must remove Firebase Authentication account.');
 assert.ok(deletionFn.includes('targetAccountDeleted: true'), 'Historical account audit targets must be de-identified.');
 

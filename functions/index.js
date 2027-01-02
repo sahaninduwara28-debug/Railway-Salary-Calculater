@@ -164,7 +164,15 @@ exports.adminListConsentedUsers = onCall(async (request) => {
   const adminUid = requireAuth(request);
   if (adminUid !== ADMIN_UID) throw new HttpsError('permission-denied', 'Admin access is not permitted.');
 
-  const snapshot = await db.collection('users').get();
+  // Project only fields required for the consented-user directory. Never download
+  // the potentially large encryptedBackup envelope just to show its presence.
+  const snapshot = await db.collection('users')
+    .select(
+      'email', 'updatedAt', 'privacyConsent', 'dataEncrypted',
+      'state.profile.name', 'state.profile.employeeId',
+      'state.entries', 'state.paysheets', 'state.history'
+    )
+    .get();
   // Return a small directory record only. Salary, attendance, paysheet,
   // settings, profile details and encrypted backup payloads are fetched only
   // after the administrator explicitly selects one consented user.
@@ -185,7 +193,7 @@ exports.adminListConsentedUsers = onCall(async (request) => {
         email: typeof record.email === 'string' ? record.email.slice(0, 254) : null,
         updatedAt: record.updatedAt || null,
         privacyConsent: record.privacyConsent,
-        encrypted: !!record.encryptedBackup,
+        encrypted: record.dataEncrypted === true,
         profileSummary: {
           name: typeof profile.name === 'string' ? profile.name.slice(0, 100) : '',
           employeeId: typeof profile.employeeId === 'string' ? profile.employeeId.slice(0, 80) : ''
@@ -358,7 +366,7 @@ exports.adminReadSallyAiAnalytics = onCall(async (request) => {
     successCount,
     errorCount,
     activeUsers: activeUsers.size,
-    averageResponseMs: successCount ? Math.round(totalLatencyMs / successCount) : null,
+    averageResponseMs: totalRequests ? Math.round(totalLatencyMs / totalRequests) : null,
     daily: Array.from(dailyCounts.entries()).map(([dayKey, requests]) => ({ dayKey, requests }))
   };
 });
@@ -843,7 +851,19 @@ exports.deleteMyAccount = onCall({
     await Promise.all([
       db.collection('vaultOtp').doc(uid + '_email').delete(),
       db.collection('vaultOtp').doc(uid + '_sms').delete(),
-      deleteQueryDocuments(db.collection('vaultRecoveryTokens').where('uid', '==', uid))
+      deleteQueryDocuments(db.collection('vaultRecoveryTokens').where('uid', '==', uid)),
+      (async () => {
+        // Remove only this user's monthly Salary Live member documents.
+        // Keep the shared bank/month aggregate documents intact.
+        const monthRefs = await db.collection('salaryLiveReports').listDocuments();
+        for (let offset = 0; offset < monthRefs.length; offset += 400) {
+          const batch = db.batch();
+          monthRefs.slice(offset, offset + 400).forEach((monthRef) => {
+            batch.delete(monthRef.collection('members').doc(uid));
+          });
+          await batch.commit();
+        }
+      })()
     ]);
 
     // Keep the security audit event, but remove the deleted account's UID from historical target references.

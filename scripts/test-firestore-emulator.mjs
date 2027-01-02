@@ -49,6 +49,24 @@ function validConsent(uid) {
   };
 }
 
+function validUserBackup(uid, extra = {}) {
+  return {
+    state: { entries: [], paysheets: [], history: [] },
+    email: uid + '@example.test',
+    privacyConsent: validConsent(uid),
+    accountLegalConsent: {
+      accepted: true,
+      version: 'salary-pro-legal-v1',
+      acceptedAt: '2026-12-16T00:00:00.000Z',
+      privacy: true,
+      terms: true
+    },
+    updatedAt: '2026-12-16T00:00:00.000Z',
+    schemaVersion: 3.5,
+    ...extra
+  };
+}
+
 function usageRecord(extra = {}) {
   return {
     dayKey,
@@ -79,7 +97,8 @@ async function main() {
   await environment.withSecurityRulesDisabled(async context => {
     const db = context.firestore();
     await setDoc(doc(db, 'users', 'alice'), { displayName: 'Test Alice' });
-    await setDoc(doc(db, 'users', 'bob'), { displayName: 'Test Bob' });
+    await setDoc(doc(db, 'users', 'bob'), { state: {}, privacyConsent: validConsent('bob') });
+    await setDoc(doc(db, 'unrelated', 'alice', 'daily', dayKey), usageRecord());
   });
 
   const alice = environment.authenticatedContext('alice').firestore();
@@ -100,32 +119,57 @@ async function main() {
   await check('admin cannot directly read user backup documents', 'deny',
     () => getDoc(doc(admin, 'users', 'alice')));
 
-  await check('valid owner-bound cloud consent allows backup creation', 'allow',
-    () => setDoc(doc(validOwner, 'users', 'alice-new'), {
-      displayName: 'New Alice',
-      privacyConsent: validConsent('alice-new')
-    }));
+  await check('valid owner-bound cloud consent allows a plaintext backup', 'allow',
+    () => setDoc(doc(validOwner, 'users', 'alice-new'), validUserBackup('alice-new')));
   await check('backup creation without cloud consent is denied', 'deny',
-    () => setDoc(doc(noConsentOwner, 'users', 'alice-no-consent'), { displayName: 'No consent' }));
+    () => {
+      const data = validUserBackup('alice-no-consent');
+      delete data.privacyConsent;
+      return setDoc(doc(noConsentOwner, 'users', 'alice-no-consent'), data);
+    });
   await check('cloud consent for a different UID is denied', 'deny',
-    () => setDoc(doc(forgedConsentOwner, 'users', 'alice-forged-consent'), {
-      displayName: 'Forged',
-      privacyConsent: validConsent('bob')
-    }));
+    () => setDoc(doc(forgedConsentOwner, 'users', 'alice-forged-consent'),
+      validUserBackup('alice-forged-consent', { privacyConsent: validConsent('bob') })));
   await check('withdrawn cloud consent cannot create a backup', 'deny',
-    () => setDoc(doc(withdrawnConsentOwner, 'users', 'alice-withdrawn'), {
-      displayName: 'Withdrawn',
-      privacyConsent: { ...validConsent('alice-withdrawn'), accepted: false }
-    }));
+    () => setDoc(doc(withdrawnConsentOwner, 'users', 'alice-withdrawn'),
+      validUserBackup('alice-withdrawn', { privacyConsent: { ...validConsent('alice-withdrawn'), accepted: false } })));
   await check('non-string consent timestamp cannot create a backup', 'deny',
-    () => setDoc(doc(invalidTimestampOwner, 'users', 'alice-invalid-time'), {
-      displayName: 'Invalid timestamp',
-      privacyConsent: { ...validConsent('alice-invalid-time'), acceptedAt: 123 }
-    }));
+    () => setDoc(doc(invalidTimestampOwner, 'users', 'alice-invalid-time'),
+      validUserBackup('alice-invalid-time', { privacyConsent: { ...validConsent('alice-invalid-time'), acceptedAt: 123 } })));
   await check('a user cannot create a backup under another UID', 'deny',
-    () => setDoc(doc(alice, 'users', 'bob-shadow'), {
-      displayName: 'Shadow',
-      privacyConsent: validConsent('alice')
+    () => setDoc(doc(alice, 'users', 'bob-shadow'), validUserBackup('alice')));
+  const extraFieldOwner = environment.authenticatedContext('alice-extra-field').firestore();
+  await check('user backup rejects unapproved top-level fields', 'deny',
+    () => setDoc(doc(extraFieldOwner, 'users', 'alice-extra-field'),
+      validUserBackup('alice-extra-field', { admin: true })));
+  const invalidLegalOwner = environment.authenticatedContext('alice-invalid-legal').firestore();
+  await check('user backup rejects malformed account legal consent', 'deny',
+    () => setDoc(doc(invalidLegalOwner, 'users', 'alice-invalid-legal'),
+      validUserBackup('alice-invalid-legal', { accountLegalConsent: { accepted: true, version: 'x' } })));
+  const bothBackupOwner = environment.authenticatedContext('alice-both-backups').firestore();
+  await check('plaintext and encrypted backup payloads cannot coexist in one user document', 'deny',
+    () => setDoc(doc(bothBackupOwner, 'users', 'alice-both-backups'),
+      validUserBackup('alice-both-backups', {
+        encryptedBackup: { format: 'salarypro-vault-v1', algorithm: 'AES-256-GCM' },
+        dataEncrypted: true
+      })));
+  const encryptedOwner = environment.authenticatedContext('alice-encrypted').firestore();
+  await check('a structurally marked encrypted backup remains supported', 'allow',
+    () => {
+      const data = validUserBackup('alice-encrypted');
+      delete data.state;
+      data.encryptedBackup = {
+        format: 'salarypro-vault-v1',
+        algorithm: 'AES-256-GCM',
+        kdf: 'PBKDF2-SHA256',
+        salt: 'synthetic',
+        wrapIv: 'synthetic',
+        wrappedKey: 'synthetic',
+        dataIv: 'synthetic',
+        ciphertext: 'synthetic'
+      };
+      data.dataEncrypted = true;
+      return setDoc(doc(encryptedOwner, 'users', 'alice-encrypted'), data);
     }));
   await check('a user can delete their own cloud backup', 'allow',
     () => deleteDoc(doc(alice, 'users', 'alice')));
@@ -149,6 +193,8 @@ async function main() {
     () => getDoc(aliceUsage));
   await check('admin can read privacy-safe Sally usage audit counters', 'allow',
     () => getDoc(doc(admin, 'sallyAiUsage', 'alice', 'daily', dayKey)));
+  await check('admin cannot read unrelated collections merely because they contain a daily subcollection', 'deny',
+    () => getDoc(doc(admin, 'unrelated', 'alice', 'daily', dayKey)));
   await check('Sally usage records cannot contain salary fields', 'deny',
     () => setDoc(doc(alice, 'sallyAiUsage', 'alice', 'daily', '2026-12-15'),
       usageRecord({ dayKey: '2026-12-15', salary: 123456 })));
@@ -162,6 +208,7 @@ async function main() {
     'vaultRecoverySettings',
     'vaultTotpEnrollments',
     'calendarTokens',
+    'sallyCloudRateLimits',
     'adminVaultAudit'
   ]) {
     await check(collection + ' remains inaccessible to normal users', 'deny',
@@ -198,6 +245,11 @@ async function main() {
     }));
   await check('salary report owner can read their private submission', 'allow',
     () => getDoc(salaryReportRef));
+  await check('a previously submitted report cannot be replayed to increment the aggregate again', 'deny',
+    () => updateDoc(salaryStatsRef, {
+      receivedCount: 2,
+      updatedAt: serverTimestamp()
+    }));
   await check('another employee cannot read private salary reports', 'deny',
     () => getDoc(doc(salaryReporterTwo, 'salaryLiveReports', '2026-12', 'members', 'salary-reporter')));
   await check('signed-in users can read bank/month aggregate counts', 'allow',
