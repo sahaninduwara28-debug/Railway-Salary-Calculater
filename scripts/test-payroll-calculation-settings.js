@@ -98,6 +98,21 @@ test('new OT category entries use Basic Salary / 240 and saved OT-month Basic Sa
   close(result.autoOTHours, 14.5, 'automatic entry hours');
 });
 
+test('OT payments use the saved configurable divisor per OT record, not editable hourly rates', () => {
+  const entries = [
+    { id: 'auto-200', date: '2026-01-06', type: 'ot', hours: 14.5, otCategory: 'auto', startTime: '16:30', endTime: '07:00', otBasicSalary: 100000, otDivisor: 200, rateMode: 'basic240' },
+    { id: 'manual-125-100', date: '2026-01-10', type: 'ot', hours: 2, otCategory: 'ot125', otBasicSalary: 100000, otDivisor: 100, rateMode: 'basic240' },
+    { id: 'manual-150-100', date: '2026-01-11', type: 'ot', hours: 1, otCategory: 'ot150', otBasicSalary: 100000, otDivisor: 100, rateMode: 'basic240' }
+  ];
+  const c = makeCalculator(entries, { basic: 200000, otDivisor: 240, otRate: 1, ot125Rate: 2, ot150Rate: 3, otDelay: 0, epfPct: 0, advance: 0, tiers: '' });
+  const result = c.calc('2026-01');
+  close(result.ot125Hours, 7.5, 'combined automatic and manual 1.25x hours');
+  close(result.ot150Hours, 10, 'combined automatic and manual 1.50x hours');
+  close(result.ot125Pay, 5937.5, 'uses each entry stored divisor for 1.25x');
+  close(result.ot150Pay, 8250, 'uses each entry stored divisor for 1.50x');
+  close(result.otPay, 14187.5, 'hourly-rate settings do not override formula-derived rates');
+});
+
 test('backup normalization validates and retains automatic OT time and salary basis', () => {
   const result = normalizeState({
     entries: [{ id: 'auto-backup', date: '2026-12-01', type: 'ot', hours: 1, otCategory: 'auto', startTime: '16:30', endTime: '07:00', otBasicSalary: 100000 }],
@@ -159,6 +174,15 @@ test('old backups default to legacy OT, inherit old custom OT rates and receive 
   assert.deepEqual(Object.keys(result.payrollInputs), []);
 });
 
+test('OT divisor defaults to 240 and preserves a valid custom divisor', () => {
+  const defaulted = normalizeState({ entries: [], settings: { basic: 100000 } });
+  assert.equal(defaulted.settings.otDivisor, 240);
+  const custom = normalizeState({ entries: [], settings: { basic: 100000, otDivisor: 200 } });
+  assert.equal(custom.settings.otDivisor, 200);
+  const invalid = normalizeState({ entries: [], settings: { basic: 100000, otDivisor: 0 } });
+  assert.equal(invalid.settings.otDivisor, 240);
+});
+
 test('monthly payroll amounts and custom settings survive backup normalization safely', () => {
   const result = normalizeState({
     entries: [],
@@ -218,6 +242,18 @@ test('OT entry UI defaults to automatic time-based rates and shows start/end tim
   assert.match(html, /id="otStartTime"/);
   assert.match(html, /id="otEndTime"/);
   assert.match(html, /Automatic OT rates · Basic Salary ÷ 240/);
-});
+})
+ 
+test('settings allow changing the OT divisor but do not expose editable OT hourly rates', () => {
+  const builderStart = html.indexOf('function buildSettings(){');
+  const builderEnd = html.indexOf('function renderPayrollItemSettings(){', builderStart);
+  assert.ok(builderStart >= 0 && builderEnd > builderStart);
+  const builder = html.slice(builderStart, builderEnd);
+  assert.match(builder, /otDivisor/);
+  assert.doesNotMatch(builder, /\['otRate'/);
+  assert.doesNotMatch(builder, /\['ot125Rate'/);
+  assert.doesNotMatch(builder, /\['ot150Rate'/);
+  assert.match(builder, /Calculated OT hourly rates/);
+});;
 
 process.stdout.write('\n' + passed + ' configurable payroll settings regression tests passed.\n');
