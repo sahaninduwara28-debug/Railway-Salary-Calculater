@@ -3644,7 +3644,7 @@ function renderChart(currentCalc=null){
  if(canvas.width!==pixelWidth)canvas.width=pixelWidth;
  if(canvas.height!==pixelHeight)canvas.height=pixelHeight;
  const ctx=canvas.getContext('2d');if(!ctx)return;
- ctx.setTransform(dpr,0,0,dpr);ctx.clearRect(0,0,width,height);
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
  const left=68,right=12,top=12,bottom=38,plotW=width-left-right,plotH=height-top-bottom;
  const maxValue=Math.max(1000,...hist.map(x=>Math.max(0,x[1])))*1.15;
  ctx.font='11px Inter, sans-serif';ctx.textBaseline='middle';ctx.textAlign='right';ctx.fillStyle=muted;ctx.strokeStyle=line;ctx.lineWidth=1;
