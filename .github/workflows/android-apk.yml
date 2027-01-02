@@ -265,6 +265,8 @@ jobs:
         run: npm run test:automatic-ot-time
       - name: Run Salary Pro performance baseline instrumentation tests
         run: npm run test:performance-baseline
+      - name: Run Phase 2B Smart Rendering regression tests
+        run: npm run test:smart-rendering
       - name: Run Admin user directory data-minimization tests
         run: node scripts/test-admin-data-minimization.js
       - name: Run Admin Sally AI analytics latency regression tests
