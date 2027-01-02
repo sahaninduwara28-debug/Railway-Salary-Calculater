@@ -98,6 +98,7 @@ assert.ok(otHelpersStart>=0&&otHelpersEnd>otHelpersStart,'Shared OT earned-month
 assert.ok(payoutMonthStart>=0&&payoutMonthEnd>payoutMonthStart,'OT payout month helper must exist');
 assert.ok(otStart>=0&&otEnd>otStart,'OT payout status helper must exist');
 const otContext={
+ window:{},
  sallyMonthFromText:()=> '2026-11',
  state:{entries:[{date:'2026-11-02',type:'ot',hours:2.5},{date:'2026-11-15',type:'ot',hours:1.5}],history:[],settings:{otDelay:1,otRate:1800},otLedger:{'2026-11':{paid:false}}},
  money:value=>'Rs '+Number(value).toFixed(0),
