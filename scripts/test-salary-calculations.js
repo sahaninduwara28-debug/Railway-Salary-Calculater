@@ -233,6 +233,7 @@ test('Dashboard OT payout forecast counts each source month once, not once per O
     { date: '2027-02-02', type: 'ot', hours: 4 },
   ];
   const context = {
+    window: {},
     state: { entries, history: [], otLedger: {}, settings: { otDelay: 0, otRate: 100 } },
     month: () => '2027-01',
     validMonthString: value => /^\d{4}-(0[1-9]|1[0-2])$/.test(value),
@@ -252,6 +253,7 @@ test('Dashboard OT payout forecast excludes paid source months and already-due p
     { date: '2026-12-04', type: 'ot', hours: 2 },
   ];
   const context = {
+    window: {},
     state: { entries, history: [], otLedger: { '2026-11': { paid: true } }, settings: { otDelay: 2, otRate: 250 } },
     month: () => '2027-01',
     validMonthString: value => /^\d{4}-(0[1-9]|1[0-2])$/.test(value),
