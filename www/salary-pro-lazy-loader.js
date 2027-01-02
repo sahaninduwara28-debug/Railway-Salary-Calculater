@@ -22,7 +22,10 @@
   railwaySalaryTools:['railwaySalaryReference'],
   publicHolidayCalendar:['holidayCalendar'],
   more:['roadmapPages'],
-  sally:['railwayResearchBridge']
+  sally:['sally'],
+  dutyRoster:['dutyRoster'],
+  salaryLive:['salaryLive'],
+  railwayOTAdvisor:['railwayOTAdvisor']
  };
  function now(){return global.performance?.now?.()??Date.now()}
  function record(name,duration,source='observed'){
