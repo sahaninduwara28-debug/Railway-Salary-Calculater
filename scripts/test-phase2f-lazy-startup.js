@@ -66,7 +66,7 @@ assert.ok(html.includes('SalaryProLazyModules?.onView?.(id)'),
 assert.ok(html.includes("SalaryProLazyModules?.load('profile')")&&
   html.includes("async function saveGate()")&&html.includes('await window.SalaryProRailwayProfile?.readyPromise'),
   'First-time profile entry must load railway profile options and wait for readiness before saving.');
-assert.ok(html.includes('function loadProfile(){window.SalaryProLazyModules?.load(\\'profile\\')'),
+assert.ok(html.includes("function loadProfile(){window.SalaryProLazyModules?.load('profile')"),
   'The existing profile screen must trigger first-use profile loading.');
 assert.ok(profile.includes('readyPromise: null')&&profile.includes('readyPromise=initialise()')&&
   profile.includes('return Promise.all(['),
@@ -114,7 +114,7 @@ const startEnd=html.indexOf('\nasync function unlockVaultAtStartup',startStart);
 const startBody=html.slice(startStart,startEnd);
 assert.ok((startBody.match(/scheduleFirebaseStartup\(\);/g)||[]).length===3,
   'All normal, encrypted-vault and recovery startup paths must schedule Firebase without awaiting it.');
-assert.ok(!/await\\s+loadFirebase\\s*\\(/.test(startBody),
+assert.ok(!/await\s+loadFirebase\s*\(/.test(startBody),
   'Local startup must never wait for Firebase SDK or App Check network work.');
 
 const sallyModelStart=html.indexOf('async function ensureSallyGeminiModels(){');
