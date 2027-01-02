@@ -2921,6 +2921,7 @@ body.light .paysheet-view-item{background:rgba(35,70,115,.035)}
 <script src="./native-auth.js"></script>
 <script src="./vault.js"></script>
 <script src="./i18n.js"></script>
+<script src="./salary-pro-legacy-language.js"></script>
 <script src="./sally-onnx-runtime.js"></script>
 <script src="./salary-pro-smart-render.js"></script>
 <script src="./salary-pro-performance.js"></script>
@@ -3440,12 +3441,12 @@ function renderActiveTab(id=window.SalaryProSmartRender?.getActiveTab?.()){
    renderCore(null,'history');
   }else if(id==='paysheet'){
    renderPaysheets();
-   if(lang==='si')applyLanguage();
+   if(lang==='si')applyLanguage(document.getElementById('paysheet'));
   }else if(id==='profile'){
    loadProfile();
   }else if(id==='settings'){
    buildSettings();
-   if(lang==='si')applyLanguage();
+   if(lang==='si')applyLanguage(document.getElementById('settings'));
   }else if(id==='syncCenter'){
    renderSyncSettings();
   }
@@ -4026,7 +4027,7 @@ async function clearProfile(){
  if(!await persistAndConfirm()){state.profile=previous;return alert('The profile could not be cleared from secure storage.');}
  loadProfile();enforceProfile();
 }
-function renderProfile(){let p=state.profile||{},name=p.name||'User';avatarInto(document.getElementById('profileAvatar'),p);let lines=[['Name',p.name],['NIC',p.nic],['Date of Birth',p.dob],['Gender',p.gender],['Phone',p.phone],['Employee ID',p.employeeId],['Workplace',p.workplace],['Railway Sub Department / Unit',p.railwayOrganisationName],['Division / Office',p.railwayDivision],['Designation',p.designation],['Service Category',p.railwayServiceCategoryName],['Grade',p.railwayGrade],['Address',p.address],['Email',p.email]].filter(x=>x[1]);document.getElementById('profilePreview').innerHTML=lines.length?lines.map(([k,v])=>`<div class="flex flex-wrap gap-2 justify-between border-b border-[var(--line)] py-2"><span class="subtle">${k}</span><b>${esc(v)}</b></div>`).join(''):'No personal details saved yet.';renderHomeChip();if(lang==='si'&&typeof applyLanguage==='function')applyLanguage() }
+function renderProfile(){let p=state.profile||{},name=p.name||'User';avatarInto(document.getElementById('profileAvatar'),p);let lines=[['Name',p.name],['NIC',p.nic],['Date of Birth',p.dob],['Gender',p.gender],['Phone',p.phone],['Employee ID',p.employeeId],['Workplace',p.workplace],['Railway Sub Department / Unit',p.railwayOrganisationName],['Division / Office',p.railwayDivision],['Designation',p.designation],['Service Category',p.railwayServiceCategoryName],['Grade',p.railwayGrade],['Address',p.address],['Email',p.email]].filter(x=>x[1]);document.getElementById('profilePreview').innerHTML=lines.length?lines.map(([k,v])=>`<div class="flex flex-wrap gap-2 justify-between border-b border-[var(--line)] py-2"><span class="subtle">${k}</span><b>${esc(v)}</b></div>`).join(''):'No personal details saved yet.';renderHomeChip();if(lang==='si'&&typeof applyLanguage==='function')applyLanguage(document.getElementById('profile')) }
 
 function toggleTheme(){
  document.body.classList.toggle('light');
@@ -4220,83 +4221,98 @@ Object.assign(SI_TEXT,{
  'Start by checking your payroll settings and monthly attendance. Your calculations depend on the details you enter.':'මුලින්ම වැටුප් සැකසුම් සහ මාසික පැමිණීම පරීක්ෂා කරන්න. ගණනය කිරීම් ඔබ ඇතුළත් කරන තොරතුරු මත රඳා පවතී.',
  'Go to my dashboard':'මගේ පාලක පුවරුවට යන්න'
 });
-const LANG_NODE_ORIGINAL=new WeakMap();
-const LANG_ATTR_ORIGINAL=new WeakMap();
+const legacyLanguageEngine=window.SalaryProLegacyDomTranslator?.create({
+ dictionary:SI_TEXT,
+ document,
+ window,
+ initialLanguage:typeof lang!=='undefined'&&lang==='si'?'si':'en',
+ batchSize:320
+});
+legacyLanguageEngine?.start();
 let applyingLanguage=false;
-function applyLanguage(){
-if(lang==='en'){
-  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
-  let node;
-  while((node=walker.nextNode())){
-    if(LANG_NODE_ORIGINAL.has(node)&&!node.parentElement?.closest?.('[data-i18n-dynamic="true"]')){
-      node.nodeValue=LANG_NODE_ORIGINAL.get(node);
-    }
-  }
-  document.querySelectorAll('*').forEach(el=>{
-    const saved=LANG_ATTR_ORIGINAL.get(el);
-    if(saved){
-      Object.keys(saved).forEach(attr=>{
-        el.setAttribute(attr,saved[attr]);
-      });
-    }
-  });
-  document.documentElement.lang='en';
-  const b=document.getElementById('langBtn');
-  if(b)b.textContent='සිංහල';
-  return;
-}
- if(applyingLanguage)return;
+function applyLanguage(root){
+ if(applyingLanguage)return false;
  applyingLanguage=true;
  try{
-  const target=lang==='si'?SI_TEXT:null;
-  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
-  let node;
-  while((node=walker.nextNode())){
-   const parent=node.parentElement;
-   if(!parent||['SCRIPT','STYLE','TEXTAREA','INPUT','OPTION'].includes(parent.tagName)||parent.closest('[data-i18n-dynamic="true"]'))continue;
-   if(!LANG_NODE_ORIGINAL.has(node))LANG_NODE_ORIGINAL.set(node,node.nodeValue);
-   const original=LANG_NODE_ORIGINAL.get(node);
-   const key=original.trim().replace(/\s+/g,' ');
-   if(!key)continue;
-   const translated=target?(target[key]??target[original.trim()]):undefined;
-   if(lang==='si'&&translated!==undefined){
-    const leading=original.match(/^\s*/)?.[0]||'';
-    const trailing=original.match(/\s*$/)?.[0]||'';
-    node.nodeValue=leading+translated+trailing;
-   }else if(lang==='en')node.nodeValue=original;
+  if(legacyLanguageEngine){
+   legacyLanguageEngine.apply(lang,root||null);
+  }else{
+   // Compatibility fallback for an old shell cache missing the incremental translator asset.
+   if(lang==='en'){
+    const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+    let node;
+    while((node=walker.nextNode())){
+     if(LANG_NODE_ORIGINAL_FALLBACK.has(node)&&!node.parentElement?.closest?.('[data-i18n-dynamic="true"]')){
+      node.nodeValue=LANG_NODE_ORIGINAL_FALLBACK.get(node);
+     }
+    }
+    document.querySelectorAll('[placeholder], [title], [aria-label]').forEach(el=>{
+     const saved=LANG_ATTR_ORIGINAL_FALLBACK.get(el);
+     if(saved)Object.keys(saved).forEach(attr=>el.setAttribute(attr,saved[attr]));
+    });
+   }else{
+    const walker=document.createTreeWalker(root||document.body,NodeFilter.SHOW_TEXT);
+    let node;
+    while((node=walker.nextNode())){
+     const parent=node.parentElement;
+     if(!parent||['SCRIPT','STYLE','TEXTAREA','INPUT','OPTION'].includes(parent.tagName)||parent.closest('[data-i18n], [data-i18n-dynamic="true"]'))continue;
+     if(!LANG_NODE_ORIGINAL_FALLBACK.has(node))LANG_NODE_ORIGINAL_FALLBACK.set(node,node.nodeValue);
+     const original=LANG_NODE_ORIGINAL_FALLBACK.get(node),key=original.trim().replace(/\s+/g,' ');
+     const translated=SI_TEXT[key]??SI_TEXT[original.trim()];
+     if(translated!==undefined){
+      const leading=original.match(/^\s*/)?.[0]||'',trailing=original.match(/\s*$/)?.[0]||'';
+      node.nodeValue=leading+translated+trailing;
+     }
+    }
+    (root||document).querySelectorAll('[placeholder], [title], [aria-label]').forEach(el=>{
+     const saved=LANG_ATTR_ORIGINAL_FALLBACK.get(el)||{};
+     for(const attr of ['placeholder','title','aria-label']){
+      if(!el.hasAttribute(attr))continue;
+      if(!(attr in saved))saved[attr]=el.getAttribute(attr);
+      const value=saved[attr],key=value.trim().replace(/\s+/g,' ');
+      if(SI_TEXT[key]!==undefined)el.setAttribute(attr,SI_TEXT[key]);
+     }
+     LANG_ATTR_ORIGINAL_FALLBACK.set(el,saved);
+    });
+   }
   }
-  // Translate common form/accessibility attributes too.
-  const attrs=['placeholder','title','aria-label'];
-  document.querySelectorAll('*').forEach(el=>attrs.forEach(attr=>{
-   if(!el.hasAttribute(attr))return;
-   let saved=LANG_ATTR_ORIGINAL.get(el);
-   if(!saved){saved={};LANG_ATTR_ORIGINAL.set(el,saved)}
-   if(!(attr in saved))saved[attr]=el.getAttribute(attr);
-   const original=saved[attr],key=original.trim().replace(/\s+/g,' ');
-   if(lang==='si'&&SI_TEXT[key]!==undefined)el.setAttribute(attr,SI_TEXT[key]);
-   else if(lang==='en')el.setAttribute(attr,original);
-  }));
   document.documentElement.lang=lang;
-  const b=document.getElementById('langBtn');
-  if(b)b.textContent=lang==='en'?'සිංහල':'English';
+  const button=document.getElementById('langBtn');
+  if(button)button.textContent=lang==='en'?'සිංහල':'English';
+  return true;
  }finally{applyingLanguage=false}
 }
+const LANG_NODE_ORIGINAL_FALLBACK=new WeakMap();
+const LANG_ATTR_ORIGINAL_FALLBACK=new WeakMap();
 function toggleLang(){
  lang=lang==='en'?'si':'en';
  try{localStorage.setItem('salaryProLanguage',lang)}catch(e){}
  applyLanguage();
+ const activeTab=window.SalaryProSmartRender?.getActiveTab?.()||'dashboard';
  const languageChange=window.SalaryProI18n?.changeLanguage(lang);
  languageChange?.then?.(()=>renderSalaryProUpdateBadge());
  if(typeof updateOnboardingProgressLabel==='function')updateOnboardingProgressLabel();
- renderAppPreferences();
- renderAttendanceCalendar(month());
+ if(activeTab==='settings'){
+  renderAppPreferences();
+ }else{
+  window.SalaryProSmartRender?.markDirty?.('settings');
+ }
+ if(activeTab==='entries'){
+  renderAttendanceCalendar(month());
+  applyLanguage(document.getElementById('attendanceCalendar'));
+ }else{
+  window.SalaryProSmartRender?.markDirty?.('entries');
+ }
 }
 window.toggleLang=toggleLang;
 try{lang=localStorage.getItem('salaryProLanguage')==='si'?'si':'en'}catch(e){lang='en'}
 if(document.readyState==='loading'){
  document.addEventListener('DOMContentLoaded',applyLanguage,{once:true});
- document.addEventListener('DOMContentLoaded',()=>window.SalaryProI18n?.changeLanguage(lang)?.then?.(()=>renderSalaryProUpdateBadge()),{once:true});
-}else{applyLanguage();window.SalaryProI18n?.changeLanguage(lang)?.then?.(()=>renderSalaryProUpdateBadge());}
+ window.SalaryProI18n?.ready?.then?.(()=>renderSalaryProUpdateBadge());
+}else{
+ applyLanguage();
+ window.SalaryProI18n?.ready?.then?.(()=>renderSalaryProUpdateBadge());
+}
 function downloadRawRecovery(){const raw=localStorage.getItem('salaryProRecoveryRaw');if(!raw)return alert('No raw recovery copy is available in this browser.');downloadBlob(new Blob([raw],{type:'application/octet-stream'}),'salary-pro-raw-recovery.txt')}
 async function backup(){
  try{
@@ -5298,7 +5314,7 @@ function openCalendarMonthPicker(){
  }).join('');
  if(status)status.textContent=calendarUiText('12 months selected. Uncheck any month you do not need.','මාස 12ම තෝරා ඇත. අවශ්‍ය නැති මාසවල තේරීම ඉවත් කරන්න.');
  dialog.showModal();
- if(typeof applyLanguage==='function'&&typeof lang!=='undefined'&&lang==='si')applyLanguage();
+ if(typeof applyLanguage==='function'&&typeof lang!=='undefined'&&lang==='si')applyLanguage(dialog);
 }
 function selectCalendarHistoryMonths(selected){
  const dialog=document.getElementById('calendarHistoryDialog');
@@ -6897,7 +6913,7 @@ async function savePaysheet(){
  }
  review.checked=false;
  renderPaysheets();
- if(lang==='si'&&typeof applyLanguage==='function')applyLanguage();
+ if(lang==='si'&&typeof applyLanguage==='function')applyLanguage(document.getElementById('paysheet'));
  alert('Paysheet saved. The figures you confirmed are stored for comparison only.');
 }function renderPaysheets(){let tb=document.getElementById('paysheetRows');if(!tb)return;tb.innerHTML=(state.paysheets||[]).slice().sort((a,b)=>b.month.localeCompare(a.month)).map(x=>{let n=x.values?.net,app=calc(x.month).net;return `<tr><td>${x.month}</td><td>${n==null?'—':money(n)}</td><td>${money(app)}</td><td>${n==null?'—':money(app-n)}</td><td><button class="btn" onclick="viewPaysheet('${x.month}')">View</button><button class="btn" onclick="removePaysheet('${x.month}')">Delete</button></td></tr>`}).join('')||'<tr><td colspan="5">No saved paysheets</td></tr>';let chosen=state.paysheets.find(x=>x.month===month());document.getElementById('paysheetCompare').textContent=chosen?`For ${chosen.month}: App net ${money(calc(chosen.month).net)} vs paysheet net ${chosen.values.net==null?'not entered':money(chosen.values.net)}.`:'No paysheet saved for selected month.'}function viewPaysheet(m){const record=(state.paysheets||[]).find(item=>item.month===m);if(!record){alert('Saved paysheet not found.');return false;}const values=record.values||{};const amount=value=>{if(value===null||value===undefined||value===''||!Number.isFinite(Number(value)))return '—';return 'Rs. '+Number(value).toLocaleString('en-LK',{minimumFractionDigits:2,maximumFractionDigits:2});};const set=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};const earnings=['basic','cola','inc','ot','bata'].reduce((sum,key)=>sum+(Number(values[key])||0),0);const gross=record.gross??earnings;let appNet=null;try{appNet=calc(record.month).net;}catch{}const difference=appNet===null||values.net===null||values.net===undefined?null:Number(appNet)-Number(values.net);set('paysheetViewTitle','Paysheet details');set('paysheetViewSubtitle',record.month);set('psViewNet',amount(values.net));set('psViewGross',amount(gross));set('psViewDeductions',amount(values.ded));set('psViewBasic',amount(values.basic));set('psViewCola',amount(values.cola));set('psViewIncentive',amount(values.inc));set('psViewOt',amount(values.ot));set('psViewBata',amount(values.bata));set('psViewEpf',amount(values.epf));set('psViewDeductionsDetail',amount(values.ded));set('psViewAppNet',amount(appNet));set('psViewDifference',difference===null?'—':amount(difference));set('psViewOcrText',record.text||'No OCR text was saved with this record.');const dialog=document.getElementById('paysheetViewDialog');if(!dialog||typeof dialog.showModal!=='function'){alert('Paysheet details popup is unavailable in this app version.');return false;}dialog.showModal();return true;}async function removePaysheet(m){if(!confirm('Delete '+m+' paysheet?'))return;let prev=state.paysheets;state.paysheets=prev.filter(x=>x.month!==m);if(!await persistAndConfirm()){state.paysheets=prev;renderPaysheets();return}renderPaysheets()}
 // V3 live local clock/date; display only, uses device local timezone.

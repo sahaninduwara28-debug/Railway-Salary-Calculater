@@ -4,6 +4,8 @@ import siCommon from './locales/si/common.json';
 
 const i18n = i18next.createInstance();
 const STORAGE_KEY = 'salaryProLanguage';
+const INDEX_SELECTOR = '[data-i18n], [data-i18n-placeholder], [data-i18n-title], [data-i18n-aria-label]';
+const indexedElements = new Set();
 
 function readSavedLanguage() {
   try {
@@ -34,8 +36,19 @@ function languageCode() {
   return i18n.language === 'si' || i18n.language?.startsWith('si-') ? 'si' : 'en';
 }
 
+function isElement(value) {
+  return typeof Element !== 'undefined' && value instanceof Element;
+}
+
+function registerElement(element) {
+  if (!isElement(element) || indexedElements.has(element)) return false;
+  if (typeof element.matches !== 'function' || !element.matches(INDEX_SELECTOR)) return false;
+  indexedElements.add(element);
+  return true;
+}
+
 function applyElement(element) {
-  if (!(element instanceof Element)) return;
+  if (!isElement(element)) return;
 
   const textKey = element.getAttribute('data-i18n');
   if (textKey) {
@@ -51,17 +64,50 @@ function applyElement(element) {
 
   for (const [dataAttribute, targetAttribute] of attributes) {
     const key = element.getAttribute(dataAttribute);
-    if (key) element.setAttribute(targetAttribute, i18n.t(key));
+    if (!key) continue;
+    const translated = i18n.t(key);
+    if (element.getAttribute(targetAttribute) !== translated) {
+      element.setAttribute(targetAttribute, translated);
+    }
   }
+}
+
+function registerSubtree(root = document) {
+  if (!root) return 0;
+  let count = 0;
+  if (isElement(root) && registerElement(root)) count++;
+
+  if (typeof root.querySelectorAll === 'function') {
+    root.querySelectorAll(INDEX_SELECTOR).forEach(element => {
+      if (registerElement(element)) count++;
+    });
+  }
+  return count;
+}
+
+function applyIndexed() {
+  let applied = 0;
+  for (const element of indexedElements) {
+    if (element.isConnected === false) {
+      indexedElements.delete(element);
+      continue;
+    }
+    applyElement(element);
+    applied++;
+  }
+
+  document.documentElement.lang = languageCode();
+  document.documentElement.dataset.appLanguage = languageCode();
+  return applied;
 }
 
 function apply(root = document) {
   if (!i18n.isInitialized || !root) return false;
+  registerSubtree(root);
 
-  if (root instanceof Element) applyElement(root);
+  if (isElement(root)) applyElement(root);
   if (typeof root.querySelectorAll === 'function') {
-    root.querySelectorAll('[data-i18n], [data-i18n-placeholder], [data-i18n-title], [data-i18n-aria-label]')
-      .forEach(applyElement);
+    root.querySelectorAll(INDEX_SELECTOR).forEach(applyElement);
   }
 
   document.documentElement.lang = languageCode();
@@ -72,7 +118,9 @@ function apply(root = document) {
 async function changeLanguage(language) {
   const next = language === 'si' ? 'si' : 'en';
   await ready;
-  await i18n.changeLanguage(next);
+  if (languageCode() !== next) {
+    await i18n.changeLanguage(next);
+  }
 
   try {
     localStorage.setItem(STORAGE_KEY, next);
@@ -80,9 +128,9 @@ async function changeLanguage(language) {
     // Language still changes for this session when storage is unavailable.
   }
 
-  apply(document);
-  document.documentElement.lang = next;
-  document.documentElement.dataset.appLanguage = next;
+  // The initial document scan is done once by ready/apply. Language switches
+  // only revisit the small set of already indexed, keyed UI elements.
+  applyIndexed();
   return next;
 }
 
@@ -105,10 +153,13 @@ function observeDynamicContent() {
     if (!i18n.isInitialized) return;
     for (const record of records) {
       for (const node of record.addedNodes) {
-        if (node instanceof Element) apply(node);
+        if (isElement(node)) apply(node);
         const parent = node.parentElement;
-        const keyedParent = parent?.closest?.('[data-i18n], [data-i18n-placeholder], [data-i18n-title], [data-i18n-aria-label]');
-        if (keyedParent) apply(keyedParent);
+        const keyedParent = parent?.closest?.(INDEX_SELECTOR);
+        if (keyedParent) {
+          registerElement(keyedParent);
+          applyElement(keyedParent);
+        }
       }
     }
   });
@@ -128,6 +179,8 @@ window.SalaryProI18n = Object.freeze({
   t: (key, options) => i18n.t(key, options),
   changeLanguage,
   apply,
+  applyIndexed,
+  get indexedElementCount() { return indexedElements.size; },
   get language() { return languageCode(); },
   locale,
   formatNumber,
