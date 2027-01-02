@@ -18,7 +18,7 @@ function extract(startMarker, endMarker) {
 
 const automaticOTSource = extract('/* AUTO_OT_TIME_ENGINE_START */', '/* AUTO_OT_TIME_ENGINE_END */');
 const timeValidatorSource = "function validTimeString(v){return typeof v==='string'&&/^(?:[01]\\\\d|2[0-3]):[0-5]\\\\d$/.test(v)}";
-const normalizerSource = timeValidatorSource + '\\n' + automaticOTSource + '\\n' + extract('const DEFAULT_PAY_ITEMS=', "let startupDataError='';") + '\\nglobalThis.__normalizeState = normalizeState;';
+const normalizerSource = timeValidatorSource + '\n' + automaticOTSource + '\n' + extract('const DEFAULT_PAY_ITEMS=', "let startupDataError='';") + '\nglobalThis.__normalizeState = normalizeState;';
 const calculatorSource = extract('function annualLeaveUsage(m)', 'function render(){');
 const snapshotSource = extract('async function saveMonth(){', 'function payoutMonthFor(m)');
 const normalizerContext = { window: {} };
@@ -79,8 +79,8 @@ test('new OT entries are calculated with separate 1.25/1.0 and 1.5 rates while u
   close(result.ot, 6, 'total OT hours');
   close(result.otPay, 2750, 'total OT payment');
   close(result.gross, 102750, 'gross includes all OT categories');
-})
- 
+});
+
 test('new OT category entries use Basic Salary / 240 and saved OT-month Basic Salary', () => {
   const entries = [
     { id: 'auto', date: '2026-01-06', type: 'ot', hours: 14.5, otCategory: 'auto', startTime: '16:30', endTime: '07:00', otBasicSalary: 96000, rateMode: 'basic240' },
@@ -106,7 +106,7 @@ test('backup normalization validates and retains automatic OT time and salary ba
   assert.equal(result.entries[0].hours, 14.5);
   assert.equal(result.entries[0].otBasicSalary, 100000);
   assert.equal(result.entries[0].rateMode, 'basic240');
-});;
+});
 
 test('fixed, percentage and manual earning and deduction items flow into gross and net pay', () => {
   const settings = {
@@ -210,13 +210,13 @@ test('settings UI exposes both OT categories, configurable line items and month-
   assert.match(html, /id="payrollDeductionItems"/);
   assert.match(html, /id="payrollInputMonth"/);
   assert.match(html, /Manual each month/);
-})
- 
+});
+
 test('OT entry UI defaults to automatic time-based rates and shows start/end time inputs', () => {
   assert.match(html, /<option value="auto">Automatic/);
   assert.match(html, /id="otStartTime"/);
   assert.match(html, /id="otEndTime"/);
   assert.match(html, /Automatic OT rates · Basic Salary ÷ 240/);
-});;
+});
 
 process.stdout.write('\n' + passed + ' configurable payroll settings regression tests passed.\n');
