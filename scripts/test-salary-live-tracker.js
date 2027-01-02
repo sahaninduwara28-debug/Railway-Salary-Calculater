@@ -142,7 +142,7 @@ assert.ok(tracker.includes("not an official payroll count"), 'Community values m
 assert.ok(serviceWorker.includes("'./salary-live-tracker.js'"), 'Salary Live module must be cached in the offline shell.');
 assert.ok(serviceWorker.includes("'./data/treasury-salary-dates-2026.json'"), 'Treasury 2026 schedule must be cached in the offline shell.');
 assert.ok(serviceWorker.includes("'./data/treasury-salary-dates-2027.json'"), 'Treasury 2027 schedule must be cached in the offline shell.');
-assert.ok(serviceWorker.includes('salary-pro-v3-6-shell-66-build-1423-phase2b-target-diagnostics'), 'App shell cache version must be advanced for Build #1317.');
+assert.ok(serviceWorker.includes('salary-pro-v3-6-shell-67-build-1480-phase2b-smart-render'), 'App shell cache version must be advanced for Build #1317.');
 
 assert.ok(rules.includes('validSalaryLiveReportCreate'), 'Owner-only salary reports must have strict validation.');
 assert.ok(rules.includes('validSalaryLiveStatsWrite'), 'Public aggregate updates must be transaction-bound.');
