@@ -16,8 +16,8 @@ const tabStart=html.indexOf('function tab(id,btn){');
 const tabEnd=html.indexOf('\nfunction openSettingsPage',tabStart);
 assert.ok(tabStart>=0&&tabEnd>tabStart,'Main navigation function must exist.');
 const tab=html.slice(tabStart,tabEnd);
-assert.ok(tab.includes('if(previousId!==id&&window.scrollY>0)window.scrollTo?.(0,0)'),
-  'Main navigation must reset scroll instantly and only when changing screens.');
+assert.ok(tab.includes('if(changedView){')&&tab.includes('salaryProNextFrame(()=>{')&&tab.includes('window.scrollTo?.(0,0)'),
+  'Main navigation must defer scroll reset to a frame and only when changing screens.');
 assert.ok(!tab.includes('behavior:'),'Main navigation must not request animated scrolling.');
 const settingsStart=html.indexOf('function openSettingsPage(');
 const settingsEnd=html.indexOf('\nfunction closeSettingsPage',settingsStart);
