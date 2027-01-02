@@ -96,7 +96,9 @@
       const value = labeledMoneyAmount(line, allowanceLabelPattern);
       if (value !== null) allowanceValues.push(value);
     }
-    const distinctAllowances = Array.from(new Set(allowanceValues));
+    // Each matching source row is a separate earning. Equal amounts on two
+    // different rows are valid and must both contribute to the allowance total.
+    const distinctAllowances = allowanceValues;
     result.bata = distinctAllowances.length
       ? money(distinctAllowances.reduce((sum, value) => sum + value, 0))
       : null;
@@ -109,7 +111,9 @@
       const amount = lineAmount(line);
       if (amount !== null) otAmounts.push(amount);
     }
-    const uniqueOtAmounts = Array.from(new Set(otAmounts));
+    // Count each OT source row once. Do not deduplicate by amount: repeated
+    // hourly/payment entries can legitimately have the same value.
+    const uniqueOtAmounts = otAmounts;
     if (uniqueOtAmounts.length) result.ot = money(uniqueOtAmounts.reduce((sum, value) => sum + value, 0));
 
     // Correct a leading OCR "1" in C.O.L. (17,800 -> 117,800) only when
