@@ -73,7 +73,7 @@ class FakeText {
   }
 }
 class FakeMutationObserver {
-  constructor(callback) { this.callback = callback; this.disconnected = false; }
+  constructor(callback, registry) { this.callback = callback; this.disconnected = false; registry.push(this); }
   observe(target, options) { this.target = target; this.options = options; }
   disconnect() { this.disconnected = true; }
 }
@@ -114,7 +114,11 @@ class FakeDocument {
 class FakeWindow {
   constructor() {
     this.idleCallbacks = [];
-    this.MutationObserver = FakeMutationObserver;
+    this.observers = [];
+    const registry = this.observers;
+    this.MutationObserver = class extends FakeMutationObserver {
+      constructor(callback) { super(callback, registry); }
+    };
   }
   requestIdleCallback(callback) {
     this.idleCallbacks.push(callback);
@@ -191,7 +195,7 @@ function main() {
   const installedObserverTarget = document.body;
   assert.equal(installedObserverTarget, engine.getStats().observerInstalled ? document.body : null);
   const dynamicResult = engine.apply('si', newCard);
-  assert.equal(dynamicResult.changedText, 1);
+  assert.ok(dynamicResult.indexedText >= 2);
   assert.equal(newText.nodeValue, 'පැමිණීම සහ අතිකාල');
   assert.equal(newInput.getAttribute('placeholder'), 'සොයන්න');
   engine.apply('en', newCard);
@@ -206,17 +210,22 @@ function main() {
     addedNodes: [],
     removedNodes: []
   };
-  const observerCallback = engineObserverCallback(engine);
-  observerCallback([observerRecord]);
+  assert.equal(window.observers.length, 1);
+  window.observers[0].callback([observerRecord]);
   engine.apply('si');
   assert.equal(dashboardText.nodeValue, 'පැමිණීම සහ අතිකාල');
   engine.apply('en');
   assert.equal(dashboardText.nodeValue, 'Attendance & OT');
 
   // Detached elements are pruned from the index and disconnect is safe.
-  dashboard.children.length = 0;
+  dashboard.children.splice(0, 1);
+  window.observers[0].callback([{
+    type: 'childList', target: dashboard, removedNodes: [dashboardText], addedNodes: []
+  }]);
+  assert.equal(engine.getStats().indexedText, 2,
+    'A removed legacy text node must be removed from the incremental index.');
   const statsAfterRemoval = engine.apply('si');
-  assert.ok(statsAfterRemoval.pruned >= 1);
+  assert.equal(statsAfterRemoval.pruned, 0);
   engine.disconnect();
   assert.equal(engine.getStats().observerInstalled, false);
 
@@ -227,21 +236,6 @@ function main() {
   console.log('PASS newly generated subtrees translate incrementally');
   console.log('PASS externally changed text nodes can be re-indexed');
   console.log('PASS detached nodes are pruned and observer disconnects');
-}
-
-// The test factory exposes DOM registration and language application. A minimal
-// mutation callback is exercised through a test observer attached to the engine.
-function engineObserverCallback(engine) {
-  // Character-data re-indexing is also verified through apply(root) below. This
-  // adapter deliberately does not expose internals or depend on browser globals.
-  return records => {
-    for (const record of records) {
-      if (record.type === 'characterData') {
-        const parent = record.target.parentElement;
-        if (parent) engine.registerSubtree(parent);
-      }
-    }
-  };
 }
 
 main();
