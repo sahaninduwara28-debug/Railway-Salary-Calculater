@@ -4042,8 +4042,8 @@ async function backup(){
  rd.onerror=()=>{ev.target.value='';alert('Could not read the backup file');};rd.readAsText(f);
 }function csvSafeCell(value){
  let text=String(value??'');
- const formulaPrefix=/^[\\s\\u0000-\\u001f]*[=+\\-@]/.test(text);
- const plainNegativeNumber=/^[\\s\\u0000-\\u001f]*-\\d+(?:\\.\\d+)?$/.test(text);
+ const formulaPrefix=/^[\s\u0000-\u001f]*[=+\-@]/.test(text);
+ const plainNegativeNumber=/^[\s\u0000-\u001f]*-\d+(?:\.\d+)?$/.test(text);
  if(formulaPrefix&&!plainNegativeNumber)text="'"+text;
  return '"'+text.replace(/"/g,'""')+'"';
 }
