@@ -193,25 +193,22 @@
   function indexBatch(deadline){
    if(!started||indexComplete)return;
    let processed=0;
-   applying=true;
-   try{
-    while(processed<batchSize&&(deadline.didTimeout||deadline.timeRemaining()>3)){
-     if(textWalker){
-      const node=textWalker.nextNode();
-      if(node){indexTextNode(node);processed++;continue;}
-      textWalker=null;
-      attributeCandidates=doc.querySelectorAll(ATTRIBUTE_SELECTOR);
-      attributeCursor=0;
-     }
-     if(attributeCandidates&&attributeCursor<attributeCandidates.length){
-      indexAttributeElement(attributeCandidates[attributeCursor++]);
-      processed++;
-      continue;
-     }
-     indexComplete=true;
-     break;
+   while(processed<batchSize&&(deadline.didTimeout||deadline.timeRemaining()>3)){
+    if(textWalker){
+     const node=textWalker.nextNode();
+     if(node){indexTextNode(node);processed++;continue;}
+     textWalker=null;
+     attributeCandidates=doc.querySelectorAll(ATTRIBUTE_SELECTOR);
+     attributeCursor=0;
     }
-   }finally{applying=false}
+    if(attributeCandidates&&attributeCursor<attributeCandidates.length){
+     indexAttributeElement(attributeCandidates[attributeCursor++]);
+     processed++;
+     continue;
+    }
+    indexComplete=true;
+    break;
+   }
    lastIndexBatchSize=processed;
    if(indexComplete)return;
    schedule(indexBatch);
