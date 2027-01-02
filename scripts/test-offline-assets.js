@@ -36,6 +36,15 @@ assert.ok(sw.includes('APP_SHELL_PATHS.has(url.pathname)'), 'Service Worker must
 assert.ok(sw.includes("if (request.mode === 'navigate')"), 'Navigation must have an offline fallback.');
 assert.ok(sw.includes('const cached = await cache.match(request);'), 'Static shell assets must use cache-first behavior.');
 
+assert.ok(sw.includes("'./sally-auto-learning.js'"), 'The employee Sally learning module must be cached for offline launch.');
+assert.ok(html.includes('src="./sally-auto-learning.js"'), 'The Sally learning module must still be loaded by the employee app.');
+assert.ok(sw.includes("const CACHE_NAME = 'salary-pro-v3-6-shell-62-build-1320'"), 'The app-shell cache key must be advanced when shell assets change.');
+assert.ok(sw.includes('const NAVIGATION_TIMEOUT_MS = 5000;'), 'Navigation must have a bounded five-second network wait.');
+assert.ok(sw.includes('Promise.race([networkRequest, timeoutRequest])'), 'A stalled network navigation must not block offline fallback.');
+assert.ok(sw.includes('controller.abort()'), 'The timed-out network navigation must be aborted when AbortController is available.');
+assert.ok(sw.includes('clearTimeout(timeoutId)'), 'The navigation timeout must be cleared when the request completes.');
+
+
 console.log('PASS local Tailwind CSS is bundled and included in the offline app shell.');
 console.log('PASS unused Chart.js and core Tailwind/Google Fonts CDN requests are removed.');
 console.log('PASS dynamic utility classes are covered by the production CSS.');
