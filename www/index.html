@@ -3492,8 +3492,9 @@ function previewAutomaticOT(){
 }
 async function saveEntry(){
  const id=document.getElementById('editId').value||((crypto&&crypto.randomUUID)?crypto.randomUUID():'entry-'+Date.now());
+ const existing=state.entries.find(x=>x.id===id);
  const type=document.getElementById('entryType').value,category=document.getElementById('entryOTCategory').value;
- const o={id,date:document.getElementById('entryDate').value,type,hours:Number(document.getElementById('entryHours').value)||0,note:document.getElementById('entryNote').value.trim()};
+ const o={...(existing||{}),id,date:document.getElementById('entryDate').value,type,hours:Number(document.getElementById('entryHours').value)||0,note:document.getElementById('entryNote').value.trim()};
  if(!validDateString(o.date))return alert('Select a valid date');
  if(!ENTRY_TYPES.has(o.type))return alert('Select a valid entry type');
  if(type==='ot'){
@@ -3501,12 +3502,17 @@ async function saveEntry(){
   o.otCategory=category;
   if(category==='auto'){
    o.startTime=document.getElementById('otStartTime').value;o.endTime=document.getElementById('otEndTime').value;
-   o.otBasicSalary=basicSalaryForOTMonth(o.date);o.otDivisor=otDivisorForOTMonth(o.date);o.rateMode='basic240';
+   const sameEarnedMonth=!!existing&&String(existing.date||'').slice(0,7)===o.date.slice(0,7)&&existing.otCategory==='auto';
+   // Editing an existing OT record must retain its earned-month salary basis.
+   o.otBasicSalary=sameEarnedMonth&&Number(existing.otBasicSalary)>0?Number(existing.otBasicSalary):basicSalaryForOTMonth(o.date);
+   o.otDivisor=sameEarnedMonth?(Number.isInteger(Number(existing.otDivisor))&&Number(existing.otDivisor)>=1&&Number(existing.otDivisor)<=10000?Number(existing.otDivisor):240):otDivisorForOTMonth(o.date);
+   o.rateMode='basic240';
    try{const result=calculateAutomaticOT({date:o.date,startTime:o.startTime,endTime:o.endTime,basicSalary:o.otBasicSalary,divisor:o.otDivisor});o.hours=result.totalHours;}
    catch(error){return alert(error?.message||'Could not calculate automatic OT.');}
   }else{
    if(!Number.isFinite(o.hours)||o.hours<=0)return alert('Enter OT hours greater than zero');
-   if(category==='ot125'||category==='ot150'){o.rateMode='basic240';o.otBasicSalary=basicSalaryForOTMonth(o.date);o.otDivisor=otDivisorForOTMonth(o.date);}
+   // Do not re-rate a previously saved manual / legacy OT record when it is edited.
+   if(!existing&&(category==='ot125'||category==='ot150')){o.rateMode='basic240';o.otBasicSalary=basicSalaryForOTMonth(o.date);o.otDivisor=otDivisorForOTMonth(o.date);}
   }
  }else if(o.type==='ot'&&(!Number.isFinite(o.hours)||o.hours<=0))return alert('Enter OT hours greater than zero');
  if(o.note.length>1000)return alert('Notes must be 1,000 characters or fewer');
