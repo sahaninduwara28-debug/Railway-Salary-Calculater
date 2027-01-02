@@ -283,8 +283,7 @@ const sinhalaUi = createUi(paysheet({ otLines: [] }), 'si');
 assert.match(sinhalaUi.elements.paysheetOcrReviewStatus.textContent, /පරීක්ෂාව අවශ්‍යයි/);
 assert.match(sinhalaUi.elements.paysheetOcrReviewStatus.textContent, /OT මුදල OCR මඟින් කියවා නැහැ/);
 
-.match(/assert\.(?:equal|match|ok)\(/g)||[]).length;
-console.log('Paysheet OCR reconciliation and manual-review tests passed ('+totalAssertions+' assertions).');
+console.log('Paysheet OCR reconciliation and manual-review tests passed.');
 })().catch(error => {
   console.error(error);
   process.exitCode = 1;
