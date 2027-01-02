@@ -11,12 +11,98 @@ service cloud.firestore {
     }
 
     function hasCloudConsent() {
+      let consent = request.resource.data.privacyConsent;
       return request.resource.data.keys().hasAll(['privacyConsent'])
-        && request.resource.data.privacyConsent is map
-        && request.resource.data.privacyConsent.accepted == true
-        && request.resource.data.privacyConsent.version == 'salarypro-cloud-consent-v1'
-        && request.resource.data.privacyConsent.userUid == request.auth.uid
-        && request.resource.data.privacyConsent.acceptedAt is string;
+        && consent is map
+        && consent.keys().hasOnly(['accepted', 'version', 'userUid', 'acceptedAt'])
+        && consent.keys().hasAll(['accepted', 'version', 'userUid', 'acceptedAt'])
+        && consent.accepted == true
+        && consent.version == 'salarypro-cloud-consent-v1'
+        && consent.userUid == request.auth.uid
+        && consent.acceptedAt is string
+        && consent.acceptedAt.size() > 0
+        && consent.acceptedAt.size() <= 64;
+    }
+
+    function validAccountLegalConsent(consent) {
+      return consent is map
+        && consent.keys().hasOnly(['accepted', 'version', 'acceptedAt', 'privacy', 'terms'])
+        && consent.keys().hasAll(['accepted', 'version', 'acceptedAt', 'privacy', 'terms'])
+        && consent.accepted == true
+        && consent.version is string
+        && consent.version.size() > 0
+        && consent.version.size() <= 80
+        && consent.acceptedAt is string
+        && consent.acceptedAt.size() > 0
+        && consent.acceptedAt.size() <= 64
+        && consent.privacy == true
+        && consent.terms == true;
+    }
+
+    function validAdminSummary(summary) {
+      return summary is map
+        && summary.keys().hasOnly(['entries', 'otHours', 'paysheets', 'history'])
+        && summary.keys().hasAll(['entries', 'otHours', 'paysheets', 'history'])
+        && summary.entries is int && summary.entries >= 0 && summary.entries <= 1000000
+        && summary.otHours is number && summary.otHours >= 0 && summary.otHours <= 10000000
+        && summary.paysheets is int && summary.paysheets >= 0 && summary.paysheets <= 1000000
+        && summary.history is int && summary.history >= 0 && summary.history <= 1000000;
+    }
+
+    // Whitelist every encrypted-envelope layer so a valid ciphertext cannot
+    // carry unencrypted payroll fields alongside it.
+    function validEncryptedBackupShape(backup) {
+      return backup is map
+        && backup.keys().hasOnly([
+          'format', 'algorithm', 'kdf', 'salt', 'wrapIv', 'wrappedKey',
+          'kdfIterations', 'dataIv', 'ciphertext', 'recovery', 'updatedAt'
+        ])
+        && backup.keys().hasAll([
+          'format', 'algorithm', 'kdf', 'salt', 'wrapIv', 'wrappedKey',
+          'kdfIterations', 'dataIv', 'ciphertext', 'recovery', 'updatedAt'
+        ])
+        && backup.format == 'salarypro-vault-v1'
+        && backup.algorithm == 'AES-256-GCM'
+        && backup.kdf == 'PBKDF2-SHA256'
+        && backup.salt is string && backup.salt.size() > 0 && backup.salt.size() <= 128
+        && backup.wrapIv is string && backup.wrapIv.size() > 0 && backup.wrapIv.size() <= 128
+        && backup.wrappedKey is string && backup.wrappedKey.size() > 0 && backup.wrappedKey.size() <= 4096
+        && backup.kdfIterations is int && backup.kdfIterations >= 100000 && backup.kdfIterations <= 1000000
+        && backup.dataIv is string && backup.dataIv.size() > 0 && backup.dataIv.size() <= 128
+        && backup.ciphertext is string && backup.ciphertext.size() > 0 && backup.ciphertext.size() <= 1040000
+        && backup.recovery is map
+        && backup.recovery.keys().hasOnly(['algorithm', 'wrappedKey'])
+        && backup.recovery.keys().hasAll(['algorithm', 'wrappedKey'])
+        && backup.recovery.algorithm == 'RSA-OAEP-SHA256'
+        && backup.recovery.wrappedKey is string
+        && backup.recovery.wrappedKey.size() > 0
+        && backup.recovery.wrappedKey.size() <= 4096
+        && backup.updatedAt is string && backup.updatedAt.size() > 0 && backup.updatedAt.size() <= 64;
+    }
+
+    function validUserBackupShape() {
+      let data = request.resource.data;
+      let hasPlainState = 'state' in data;
+      let hasEncryptedBackup = 'encryptedBackup' in data;
+      return data.keys().hasOnly([
+          'state', 'encryptedBackup', 'dataEncrypted', 'email', 'privacyConsent',
+          'accountLegalConsent', 'adminSummary', 'updatedAt', 'schemaVersion'
+        ])
+        && hasCloudConsent()
+        && (!('email' in data) || data.email == null
+          || (data.email is string && data.email.size() <= 254))
+        && (!('updatedAt' in data) || data.updatedAt is timestamp
+          || (data.updatedAt is string && data.updatedAt.size() <= 64))
+        && (!('schemaVersion' in data) || (data.schemaVersion is number
+          && data.schemaVersion >= 1 && data.schemaVersion <= 10))
+        && (!('accountLegalConsent' in data) || data.accountLegalConsent == null
+          || validAccountLegalConsent(data.accountLegalConsent))
+        && (!('adminSummary' in data) || validAdminSummary(data.adminSummary))
+        && (
+          (hasPlainState && data.state is map && !hasEncryptedBackup && !('dataEncrypted' in data))
+          || (!hasPlainState && hasEncryptedBackup && validEncryptedBackupShape(data.encryptedBackup)
+            && data.dataEncrypted == true)
+        );
     }
 
     match /users/{userId} {
@@ -27,14 +113,14 @@ service cloud.firestore {
       // Every user write must carry explicit cloud-consent metadata.
       allow create, update: if signedIn()
         && request.auth.uid == userId
-        && hasCloudConsent();
+        && validUserBackupShape();
 
       // A user may delete their own cloud backup; admin is read-only here.
       allow delete: if signedIn() && request.auth.uid == userId;
     }
 
-    // Admin-only collection-group reads for daily Sally AI usage metadata.
-    // This recursive match is required for collectionGroup(db, "daily") queries.
+    // Preserve the existing Admin collection-group access for daily audit records.
+    // This rule predates the Phase 1 work and remains available to the Admin UID.
     match /{path=**}/daily/{dayId} {
       allow read: if isAdmin();
     }
@@ -117,9 +203,13 @@ service cloud.firestore {
         && data.keys().hasOnly(['monthKey', 'bankCode', 'receivedCount', 'updatedAt', 'schemaVersion'])
         && data.keys().hasAll(['monthKey', 'bankCode', 'receivedCount', 'updatedAt', 'schemaVersion'])
         && statId == data.monthKey + '_' + data.bankCode && data.receivedCount is int
-        && data.receivedCount == previousCount + 1 && data.updatedAt == request.time && data.schemaVersion == 1
+        && previousCount is int && previousCount >= 0 && previousCount < 1000000
+        && data.receivedCount == previousCount + 1 && data.receivedCount <= 1000000
+        && data.updatedAt == request.time && data.schemaVersion == 1
         && existsAfter(reportPath) && reportAfter.uid == request.auth.uid
-        && reportAfter.monthKey == monthKey && reportAfter.bankCode == bankCode && reportAfter.status == 'received';
+        && reportAfter.monthKey == monthKey && reportAfter.bankCode == bankCode
+        && reportAfter.status == 'received' && reportAfter.source in ['manual', 'bank_notification']
+        && reportAfter.reportedAt == request.time && reportAfter.schemaVersion == 1;
     }
     match /salaryLiveReports/{monthKey}/members/{userId} {
       allow get: if signedIn() && request.auth.uid == userId;
@@ -144,8 +234,11 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time && request.resource.data.schemaVersion == 1;
       allow delete: if false;
     }
+    // Server-managed rate-limit state must never be writable by client SDKs.
+    match /sallyCloudRateLimits/{document=**} { allow read, write: if false; }
+
     // These collections contain one-time codes, recovery tokens, server-only OAuth
-    // refresh tokens and audit records. Callable Cloud Functions use Admin SDK.
+    // refresh tokens and audit records. Callable Cloud Functions use Admin SDK;
     match /vaultOtp/{document=**} { allow read, write: if false; }
     match /vaultRecoveryTokens/{document=**} { allow read, write: if false; }
     match /vaultTotpFactors/{document=**} { allow read, write: if false; }
