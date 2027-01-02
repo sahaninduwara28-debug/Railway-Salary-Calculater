@@ -53,7 +53,7 @@
    return true;
   }
   function eligibleAttribute(element){
-   if(!element||SKIP_TEXT_TAGS.has(element.tagName))return false;
+   if(!element||element.tagName==='SCRIPT'||element.tagName==='STYLE')return false;
    if(typeof element.closest==='function'&&element.closest(SKIP_ATTRIBUTE_ANCESTORS))return false;
    return !element.hasAttribute?.('data-i18n')&&
     !element.hasAttribute?.('data-i18n-placeholder')&&
