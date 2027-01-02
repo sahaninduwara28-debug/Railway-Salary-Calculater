@@ -3,8 +3,8 @@
  */
 (function installSalaryProPerformance(root){
  'use strict';
- if(root.SalaryProPerformance?.version==='1.2.0')return;
- const MAX_SAMPLES=48, MAX_INTERACTIONS=48, MAX_LONG_FRAMES=48, SLOW_OPERATION_MS=150, LONG_TASK_MS=50, INTERACTION_SETTLE_MS=180;
+ if(root.SalaryProPerformance?.version==='1.3.0')return;
+ const MAX_SAMPLES=48, MAX_INTERACTIONS=48, MAX_LONG_FRAMES=48, MAX_LONG_TASKS=32, SLOW_OPERATION_MS=150, LONG_TASK_MS=50, INTERACTION_SETTLE_MS=180;
  let enabled=true, layoutShiftScore=0;
  const startedAt=Date.now();
  const metrics=Object.create(null);
@@ -13,6 +13,7 @@
  const capabilities={longTasks:false,eventTiming:false,longAnimationFrames:false,layoutShift:false,paint:false,memory:false};
  const pendingInteractions=new Map();
  const recentInteractions=[];
+ const recentLongTasks=[];
  const longAnimationFrames=[];
  const performanceNow=()=>{try{const n=root.performance?.now?.();if(Number.isFinite(n))return n}catch(_){}return Date.now()};
  function safeName(value){
@@ -127,12 +128,24 @@
    return true;
   }catch(_){return false}
  }
+ function overlappingLongTasks(start,end){
+  const from=Number(start)||0,to=Number(end)||0;
+  if(to<=from)return [];
+  return recentLongTasks.map(task=>{
+   const overlap=Math.max(0,Math.min(to,task.startTimeMs+task.durationMs)-Math.max(from,task.startTimeMs));
+   return overlap>0?{startTimeMs:task.startTimeMs,durationMs:task.durationMs,overlapMs:round(overlap),attribution:task.attribution}:null;
+  }).filter(Boolean).sort((a,b)=>b.overlapMs-a.overlapMs).slice(0,3);
+ }
  function flushInteraction(id){
   const item=pendingInteractions.get(id);
   if(!item)return;
   pendingInteractions.delete(id);
   const value=item.best;
   if(!value)return;
+  const processingStart=value.startTimeMs+value.inputDelayMs;
+  const processingEnd=processingStart+value.processingMs;
+  const inputBlockingTasks=overlappingLongTasks(value.startTimeMs,processingStart);
+  const processingBlockingTasks=overlappingLongTasks(processingStart,processingEnd);
   record('browser.interaction.duration',value.durationMs,'observed');
   record('browser.interaction.input_delay',value.inputDelayMs,'observed');
   record('browser.interaction.processing',value.processingMs,'observed');
@@ -149,13 +162,29 @@
    targetId:value.targetId||'',
    targetRole:value.targetRole||'',
    targetAction:value.targetAction||'',
-   targetHandler:value.targetHandler||''
+   targetHandler:value.targetHandler||'',
+   inputBlockingTasks,
+   processingBlockingTasks
   });
   if(recentInteractions.length>MAX_INTERACTIONS)recentInteractions.shift();
  }
  function round(value){return Math.round((Number(value)||0)*100)/100}
  observe('longtask',entry=>{
-  if(Number(entry.duration)>=LONG_TASK_MS)record('browser.long_task',entry.duration,'observed');
+  const duration=Number(entry.duration)||0;
+  if(duration<LONG_TASK_MS)return;
+  record('browser.long_task',duration,'observed');
+  const attribution=Array.isArray(entry.attribution)?entry.attribution.slice(0,3).map(item=>({
+   name:safeName(item.name||'unknown'),
+   containerType:safeName(item.containerType||'unknown'),
+   containerName:safeUiIdentifier(item.containerName),
+   containerId:safeUiIdentifier(item.containerId)
+  })): [];
+  recentLongTasks.push({
+   startTimeMs:round(Number(entry.startTime)||performanceNow()),
+   durationMs:round(duration),
+   attribution
+  });
+  if(recentLongTasks.length>MAX_LONG_TASKS)recentLongTasks.shift();
  });
  // Event Timing entries belonging to one touch/click/key action are grouped by interactionId.
  // The longest event in an interaction is used once, avoiding pointer/touch/mouse duplicate counts.
@@ -248,12 +277,13 @@
    recentSampleCount:item.recentMs.length
   })).sort((a,b)=>b.totalMs-a.totalMs);
   return {
-   schema:'salary-pro-performance-baseline/v1',version:'1.2.0',
+   schema:'salary-pro-performance-baseline/v1',version:'1.3.0',
    generatedAt:new Date().toISOString(),startedAt:new Date(startedAt).toISOString(),enabled,
    privacy:{storage:'memory-only',networkRequests:0,userContentCaptured:false,salaryOrAttendanceDataCaptured:false},
    capabilities:Object.assign({},capabilities),
    lifecycle:Object.assign({},lifecycle),operations,
    interactionSamples:recentInteractions.slice(),
+   longTaskSamples:recentLongTasks.slice(),
    longAnimationFrames:longAnimationFrames.slice(),
    layoutShiftScore:round(layoutShiftScore),memory
   };
@@ -261,7 +291,7 @@
  function clear(){
   for(const key of Object.keys(metrics))delete metrics[key];
   for(const key of Object.keys(lifecycle))delete lifecycle[key];
-  pendingInteractions.clear();recentInteractions.length=0;longAnimationFrames.length=0;layoutShiftScore=0;
+  pendingInteractions.clear();recentInteractions.length=0;recentLongTasks.length=0;longAnimationFrames.length=0;layoutShiftScore=0;
  }
  function setEnabled(value){enabled=value===true;return enabled}
  const api=Object.freeze({
