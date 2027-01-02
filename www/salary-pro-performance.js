@@ -3,8 +3,8 @@
  */
 (function installSalaryProPerformance(root){
  'use strict';
- if(root.SalaryProPerformance?.version==='1.1.0')return;
- const MAX_SAMPLES=48, MAX_INTERACTIONS=48, MAX_LONG_FRAMES=24, SLOW_OPERATION_MS=150, LONG_TASK_MS=50, INTERACTION_SETTLE_MS=180;
+ if(root.SalaryProPerformance?.version==='1.2.0')return;
+ const MAX_SAMPLES=48, MAX_INTERACTIONS=48, MAX_LONG_FRAMES=48, SLOW_OPERATION_MS=150, LONG_TASK_MS=50, INTERACTION_SETTLE_MS=180;
  let enabled=true, layoutShiftScore=0;
  const startedAt=Date.now();
  const metrics=Object.create(null);
@@ -18,6 +18,27 @@
  function safeName(value){
   const text=String(value||'unknown').replace(/[^a-zA-Z0-9_.:-]/g,'_').slice(0,72);
   return text||'unknown';
+ }
+ function safeUiIdentifier(value){
+  const text=String(value||'').trim();
+  if(!text||text.length>64||/@|\\d{5,}|\\d{4}-\\d{2}/.test(text)||!/^[a-zA-Z][a-zA-Z0-9:_-]*$/.test(text))return '';
+  return text;
+ }
+ function describeInteractionTarget(target){
+  if(!target||typeof target!=='object')return {};
+  let node=target;
+  try{if(typeof node.closest==='function')node=node.closest('button,[role="button"],a,input,select,textarea,[onclick],[data-action]')||node}catch(_){}
+  const info={};
+  const tag=String(node?.tagName||'').toUpperCase();
+  if(/^[A-Z][A-Z0-9-]{0,20}$/.test(tag))info.targetTag=tag;
+  const id=safeUiIdentifier(node?.id);
+  if(id)info.targetId=id;
+  let role='',action='',handler='';
+  try{role=safeUiIdentifier(node?.getAttribute?.('role'));action=safeUiIdentifier(node?.getAttribute?.('data-action')||node?.dataset?.action);const inline=String(node?.getAttribute?.('onclick')||'');const match=inline.match(/^\\s*([A-Za-z_$][\\w$]*)\\s*\\(/);handler=match?safeUiIdentifier(match[1]):''}catch(_){}
+  if(role)info.targetRole=role;
+  if(action)info.targetAction=action;
+  if(handler)info.targetHandler=handler;
+  return info;
  }
  function safeSource(value){
   const raw=String(value||'').split(/[?#]/,1)[0];
@@ -119,10 +140,16 @@
   recentInteractions.push({
    interactionId:id,
    name:value.name,
+   startTimeMs:round(value.startTimeMs),
    durationMs:round(value.durationMs),
    inputDelayMs:round(value.inputDelayMs),
    processingMs:round(value.processingMs),
-   presentationDelayMs:round(value.presentationDelayMs)
+   presentationDelayMs:round(value.presentationDelayMs),
+   targetTag:value.targetTag||'',
+   targetId:value.targetId||'',
+   targetRole:value.targetRole||'',
+   targetAction:value.targetAction||'',
+   targetHandler:value.targetHandler||''
   });
   if(recentInteractions.length>MAX_INTERACTIONS)recentInteractions.shift();
  }
@@ -137,13 +164,14 @@
   if(id<=0)return;
   const duration=Math.max(0,Number(entry.duration)||0);
   const start=Number(entry.startTime)||0,processingStart=Number(entry.processingStart)||start,processingEnd=Number(entry.processingEnd)||processingStart;
-  const candidate={
+  const candidate=Object.assign({
    name:safeName(entry.name),
+   startTimeMs:start,
    durationMs:duration,
    inputDelayMs:Math.max(0,processingStart-start),
    processingMs:Math.max(0,processingEnd-processingStart),
    presentationDelayMs:Math.max(0,duration-(processingEnd-start))
-  };
+  },describeInteractionTarget(entry.target));
   let pending=pendingInteractions.get(id);
   if(!pending){pending={best:candidate,timer:null};pendingInteractions.set(id,pending)}
   else if(candidate.durationMs>pending.best.durationMs)pending.best=candidate;
@@ -212,6 +240,7 @@
  }
  function getReport(){
   for(const [id,item] of pendingInteractions)if(item.timer===null)flushInteraction(id);
+  const memory=getMemory();
   const operations=Object.entries(metrics).map(([name,item])=>({
    name,count:item.count,errorCount:item.errorCount,
    averageMs:round(item.totalMs/item.count),maxMs:round(item.maxMs),
@@ -219,14 +248,14 @@
    recentSampleCount:item.recentMs.length
   })).sort((a,b)=>b.totalMs-a.totalMs);
   return {
-   schema:'salary-pro-performance-baseline/v1',version:'1.1.0',
+   schema:'salary-pro-performance-baseline/v1',version:'1.2.0',
    generatedAt:new Date().toISOString(),startedAt:new Date(startedAt).toISOString(),enabled,
    privacy:{storage:'memory-only',networkRequests:0,userContentCaptured:false,salaryOrAttendanceDataCaptured:false},
    capabilities:Object.assign({},capabilities),
    lifecycle:Object.assign({},lifecycle),operations,
    interactionSamples:recentInteractions.slice(),
    longAnimationFrames:longAnimationFrames.slice(),
-   layoutShiftScore:round(layoutShiftScore),memory:getMemory()
+   layoutShiftScore:round(layoutShiftScore),memory
   };
  }
  function clear(){
