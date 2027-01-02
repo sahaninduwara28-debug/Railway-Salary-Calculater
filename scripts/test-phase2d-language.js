@@ -64,7 +64,7 @@ assert.ok(html.includes("window.SalaryProI18n?.ready?.then?.(()=>renderSalaryPro
 assert.equal(pkg.scripts['build:legacy-language'],
   'esbuild src/i18n/legacy-dom-translator.js --bundle --minify --format=iife --platform=browser --target=es2020 --outfile=www/salary-pro-legacy-language.js');
 assert.equal(pkg.scripts['test:legacy-language'],'node scripts/test-legacy-dom-translator.js');
-assert.equal(pkg.scripts['test:phase2d-language'],'npm run test:legacy-language && npm run test:i18n');
+assert.equal(pkg.scripts['test:phase2d-language'],'npm run test:legacy-language && node scripts/test-phase2d-language.js && npm run test:i18n');
 assert.ok(sw.includes("'./salary-pro-legacy-language.js'"),
   'The incremental language bundle must be available offline.');
 assert.match(sw,/salary-pro-v3-6-shell-69-build-1515-phase2d-incremental-language/,
