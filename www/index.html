@@ -6492,9 +6492,6 @@ async function savePaysheet(){
  if(!validMonthString(m))return alert('Choose the paysheet month. OCR could not confirm it automatically.');
  const review=document.getElementById('paysheetConfirmReview');
  if(!review?.checked)return alert('Please confirm that you checked every amount against the paysheet before saving.');
- const text=document.getElementById('paysheetText').value.trim();
- const validationText=window.SalaryPaysheetParser.parse(text);
- if(validationText.gross===null)return alert('Gross Pay / From Pay could not be verified by OCR. Check the OCR text and scan a clearer full paysheet photo.');
  const values={};
  for(const key of ['basic','cola','inc','ot','bata','epf','ded','net']){
   const raw=document.getElementById('ps_'+key).value.trim();
