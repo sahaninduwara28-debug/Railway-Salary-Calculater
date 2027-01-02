@@ -3297,7 +3297,7 @@ function otEarningsForMonth(m,sourceEntries=state.entries,sourceSettings=state.s
  const ot125Rate=Number.isFinite(Number(sourceSettings?.ot125Rate))?Math.max(0,Number(sourceSettings.ot125Rate)):(Number(sourceSettings?.otRate)||0);
  const ot150Rate=Number.isFinite(Number(sourceSettings?.ot150Rate))?Math.max(0,Number(sourceSettings.ot150Rate)):(Number(sourceSettings?.otRate)||0);
  const ot125Pay=ot125Hours*ot125Rate,ot150Pay=ot150Hours*ot150Rate,otPay=legacyOtPay+ot125Pay+ot150Pay;
- return {month:m,ot,legacyOtHours,legacyOtPay,ot125Hours,ot125Rate,ot125Pay,ot150Hours,ot150Rate,ot150Pay,otPay};
+ return {month:m,count:rows.length,ot,legacyOtHours,legacyOtPay,ot125Hours,ot125Rate,ot125Pay,ot150Hours,ot150Rate,ot150Pay,otPay};
 }
 function savedOtEarningsForMonth(m){
  const snapshot=(state.history||[]).find(x=>x.month===m&&Array.isArray(x.entries));
@@ -7304,11 +7304,10 @@ function sallyPaysheetAudit(q){
  return sallyReply(q,si,en);
 }
 function sallyOTPaymentStatus(q){
- const m=sallyMonthFromText(q),rows=(state.entries||[]).filter(e=>String(e.date||'').startsWith(m)&&e.type==='ot');
- const earned=savedOtEarningsForMonth(m),hours=earned.ot,amount=earned.otPay;
+ const m=sallyMonthFromText(q),earned=savedOtEarningsForMonth(m),hours=earned.ot,amount=earned.otPay;
  const ledger=(state.otLedger||{})[m]||{},expected=payoutMonthFor(m),paid=ledger.paid===true;
- const si=m+' OT payout තත්ත්වය\nOT records: '+rows.length+'\nපැය: '+hours.toFixed(2)+'\nඇස්තමේන්තු මුදල: '+money(amount)+'\nගෙවීම් තත්ත්වය: '+(paid?'ගෙවා ඇත':'තවම ගෙවා නැත / තහවුරු කර නැත')+'\nඅපේක්ෂිත ගෙවීම් මාසය: '+expected+'\n\nගෙවීම් ලැබුණු පසු OT payout ledger එකේ තත්ත්වය manually තහවුරු කරන්න.';
- const en=m+' OT payout status\nOT records: '+rows.length+'\nHours: '+hours.toFixed(2)+'\nEstimated amount: '+money(amount)+'\nPayment status: '+(paid?'Marked as paid':'Not marked as paid')+'\nExpected payout month: '+expected+'\n\nUpdate the OT payout ledger manually after confirming that the payment was received.';
+ const si=m+' OT payout තත්ත්වය\nOT records: '+earned.count+'\nපැය: '+hours.toFixed(2)+'\nඇස්තමේන්තු මුදල: '+money(amount)+'\nගෙවීම් තත්ත්වය: '+(paid?'ගෙවා ඇත':'තවම ගෙවා නැත / තහවුරු කර නැත')+'\nඅපේක්ෂිත ගෙවීම් මාසය: '+expected+'\n\nගෙවීම් ලැබුණු පසු OT payout ledger එකේ තත්ත්වය manually තහවුරු කරන්න.';
+ const en=m+' OT payout status\nOT records: '+earned.count+'\nHours: '+hours.toFixed(2)+'\nEstimated amount: '+money(amount)+'\nPayment status: '+(paid?'Marked as paid':'Not marked as paid')+'\nExpected payout month: '+expected+'\n\nUpdate the OT payout ledger manually after confirming that the payment was received.';
  return sallyReply(q,si,en);
 }
 function sallyEntryType(q){
@@ -8130,8 +8129,8 @@ async function sallyHandleMessage(q){
  }
  if(/salary|pay|net|gross|වැටුප|අතට ලැබෙන|ගෙවීම/i.test(query)){sallyBuildSalaryAnswer(query,sallyMonthFromText(query));return}
  if(/overtime|\bot\b|අතිකාල|ඕටී|ot rate/i.test(query)){
-  const m=sallyMonthFromText(query),r=(state.entries||[]).filter(e=>String(e.date||'').startsWith(m)&&e.type==='ot'),h=r.reduce((n,e)=>n+(Number(e.hours)||0),0),rate=Number(state.settings.otRate)||0;
-  sallyReply(query,m+' OT විස්තර\nසුරැකි OT records: '+r.length+'\nඑකතුව: '+h.toFixed(2)+' පැය\nHourly rate: '+money(rate)+'\nඇස්තමේන්තු OT pay: '+money(h*rate)+'\nPayout delay: '+Number(state.settings.otDelay||0)+' මාස','OT details for '+m+'\nSaved OT records: '+r.length+'\nTotal: '+h.toFixed(2)+' hours\nHourly rate: '+money(rate)+'\nEstimated OT pay: '+money(h*rate)+'\nPayout delay: '+Number(state.settings.otDelay||0)+' month(s)');return;
+  const m=sallyMonthFromText(query),earned=savedOtEarningsForMonth(m),h=earned.ot,rate=h>0?earned.otPay/h:0,expected=payoutMonthFor(m);
+  sallyReply(query,m+' OT විස්තර\nසුරැකි OT records: '+earned.count+'\nඑකතුව: '+h.toFixed(2)+' පැය\nසාමාන්‍ය පැයක ගාස්තුව: '+money(rate)+'\nඇස්තමේන්තු OT pay: '+money(earned.otPay)+'\nPayout delay: '+Number(state.settings.otDelay||0)+' මාස\nඅපේක්ෂිත ගෙවීම් මාසය: '+expected,'OT details for '+m+'\nSaved OT records: '+earned.count+'\nTotal: '+h.toFixed(2)+' hours\nAverage hourly rate: '+money(rate)+'\nEstimated OT pay: '+money(earned.otPay)+'\nPayout delay: '+Number(state.settings.otDelay||0)+' month(s)\nExpected payout month: '+expected);return;
  }
  if(/leave|නිවාඩු|casual|medical/i.test(query)&&(/this year|year to date|annual|yearly|වසරේ|වසරට|අවුරුද්දේ|අවුරුද්දට|මේ වසර|මේ අවුරුද්ද|වාර්ෂික|\b20\d{2}\b/i.test(query))){
   sallyBuildAnnualLeaveAnswer(query,sallyYearFromText(query));return;
