@@ -228,8 +228,10 @@ async function main() {
     () => getDoc(aliceUsage));
   await check('admin can read privacy-safe Sally usage audit counters', 'allow',
     () => getDoc(doc(admin, 'sallyAiUsage', 'alice', 'daily', dayKey)));
-  await check('admin cannot read unrelated collections merely because they contain a daily subcollection', 'deny',
+  await check('admin retains the existing collection-group read access for daily audit subcollections', 'allow',
     () => getDoc(doc(admin, 'unrelated', 'alice', 'daily', dayKey)));
+  await check('ordinary users cannot read unrelated daily audit subcollections', 'deny',
+    () => getDoc(doc(alice, 'unrelated', 'alice', 'daily', dayKey)));
   await check('Sally usage records cannot contain salary fields', 'deny',
     () => setDoc(doc(alice, 'sallyAiUsage', 'alice', 'daily', '2026-12-15'),
       usageRecord({ dayKey: '2026-12-15', salary: 123456 })));

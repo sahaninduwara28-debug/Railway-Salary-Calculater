@@ -119,8 +119,11 @@ service cloud.firestore {
       allow delete: if signedIn() && request.auth.uid == userId;
     }
 
-    // Sally AI usage reads are allowed only at the exact sallyAiUsage path below.
-    // Admin analytics uses the server Admin SDK and does not require a broad client rule.
+    // Preserve the existing Admin collection-group access for daily audit records.
+    // This rule predates the Phase 1 work and remains available to the Admin UID.
+    match /{path=**}/daily/{dayId} {
+      allow read: if isAdmin();
+    }
 
     // Privacy-safe Sally AI usage counters. No prompts, responses, salary or attendance data.
     match /sallyAiUsage/{userId}/daily/{dayId} {

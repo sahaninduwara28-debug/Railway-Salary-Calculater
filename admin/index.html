@@ -445,7 +445,7 @@ $("downloadUser").addEventListener("click",()=>{
 function csvCell(v){return'"'+String(v??"").replace(/"/g,'""')+'"'}
 $("exportUsers").addEventListener("click",()=>{
  const rows=[["UID","Name","Email","Employee ID","Phone","Attendance","OT Hours","Payslips","History","Last Sync","Consent"]];
- users.forEach(u=>rows.push([u.__uid,nameOf(u),emailOf(u),employeeOf(u),"",number(u.summary?.entries??entriesOf(u).length),totalOT(u),number(u.summary?.paysheets??slipsOf(u).length),number(u.summary?.history??historyOf(u).length),dateText(syncOf(u)),consentYes(u)?"Accepted":"Not verified"]));
+ users.forEach(u=>rows.push([u.__uid,nameOf(u),emailOf(u),employeeOf(u),profileOf(u).phone||"",number(u.summary?.entries??entriesOf(u).length),totalOT(u),number(u.summary?.paysheets??slipsOf(u).length),number(u.summary?.history??historyOf(u).length),dateText(syncOf(u)),consentYes(u)?"Accepted":"Not verified"]));
  download("salary-pro-users.csv","\uFEFF"+rows.map(r=>r.map(csvCell).join(",")).join("\r\n"),"text/csv;charset=utf-8");
 });
 async function loadUsers(){

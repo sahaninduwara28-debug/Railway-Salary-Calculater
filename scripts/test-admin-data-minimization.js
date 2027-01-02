@@ -22,7 +22,11 @@ assert.ok(list.includes(".select("),'Directory must use Firestore field projecti
 assert.ok(list.includes("'dataEncrypted'"),'Directory projection must include the encryption marker.');
 assert.ok(list.includes("'adminSummary'"),'Directory projection must use the count-only Admin summary.');
 assert.doesNotMatch(list,/\.select\([\s\S]*?'encryptedBackup'/,'Directory query must never fetch the encrypted backup payload.');
-assert.doesNotMatch(list,/\.select\([\s\S]*?'state\.(entries|paysheets|history)'/,'Directory query must never fetch raw user record arrays.');
+assert.ok(list.includes("'state.profile.phone'"),'Admin directory must retain the previously available phone field.');
+assert.ok(list.includes("'state.entries'") && list.includes("'state.paysheets'") && list.includes("'state.history'"),
+  'Legacy records must retain their existing Admin summary counters.');
+assert.ok(list.includes('phone: typeof profile.phone'), 'Directory metadata must continue to expose phone for Admin export.');
+assert.ok(admin.includes('profileOf(u).phone||""'), 'Admin CSV export must retain the phone column.');
 assert.ok(app.includes('function buildAdminSummary(source=state)'),'The app must calculate a count-only Admin summary during local sync.');
 assert.ok((app.match(/adminSummary:buildAdminSummary\(state\)/g)||[]).length>=4,'Every encrypted/plaintext cloud write path must include Admin summary metadata.');
 assert.doesNotMatch(list,/\.\.\.document\.data\(\)/,'Directory must not spread the complete Firestore document');

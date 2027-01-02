@@ -169,7 +169,8 @@ exports.adminListConsentedUsers = onCall(async (request) => {
   const snapshot = await db.collection('users')
     .select(
       'email', 'updatedAt', 'privacyConsent', 'dataEncrypted', 'adminSummary',
-      'state.profile.name', 'state.profile.employeeId'
+      'state.profile.name', 'state.profile.employeeId', 'state.profile.phone',
+      'state.entries', 'state.paysheets', 'state.history'
     )
     .get();
   // Return a small directory record only. Salary, attendance, paysheet,
@@ -183,10 +184,17 @@ exports.adminListConsentedUsers = onCall(async (request) => {
       const profile = state.profile && typeof state.profile === 'object' ? state.profile : {};
       const adminSummary = record.adminSummary && typeof record.adminSummary === 'object'
         ? record.adminSummary : {};
+      const entries = Array.isArray(state.entries) ? state.entries : [];
+      const paysheets = Array.isArray(state.paysheets) ? state.paysheets : [];
+      const history = Array.isArray(state.history) ? state.history : [];
       const safeCount = value => Number.isSafeInteger(Number(value))
         ? Math.max(0, Math.min(1000000, Number(value))) : 0;
-      const otHours = Number.isFinite(Number(adminSummary.otHours))
-        ? Math.max(0, Math.min(10000000, Number(adminSummary.otHours))) : 0;
+      const legacyOtHours = entries.reduce((total, entry) => (
+        entry && entry.type === 'ot' ? total + Math.max(0, Number(entry.hours) || 0) : total
+      ), 0);
+      const summaryOtHours = Number(adminSummary.otHours);
+      const otHours = Number.isFinite(summaryOtHours)
+        ? Math.max(0, Math.min(10000000, summaryOtHours)) : legacyOtHours;
       return {
         __uid: document.id,
         email: typeof record.email === 'string' ? record.email.slice(0, 254) : null,
@@ -195,13 +203,14 @@ exports.adminListConsentedUsers = onCall(async (request) => {
         encrypted: record.dataEncrypted === true,
         profileSummary: {
           name: typeof profile.name === 'string' ? profile.name.slice(0, 100) : '',
-          employeeId: typeof profile.employeeId === 'string' ? profile.employeeId.slice(0, 80) : ''
+          employeeId: typeof profile.employeeId === 'string' ? profile.employeeId.slice(0, 80) : '',
+          phone: typeof profile.phone === 'string' ? profile.phone.slice(0, 40) : ''
         },
         summary: {
-          entries: safeCount(adminSummary.entries),
+          entries: safeCount(adminSummary.entries ?? entries.length),
           otHours,
-          paysheets: safeCount(adminSummary.paysheets),
-          history: safeCount(adminSummary.history)
+          paysheets: safeCount(adminSummary.paysheets ?? paysheets.length),
+          history: safeCount(adminSummary.history ?? history.length)
         }
       };
     });
