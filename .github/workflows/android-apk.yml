@@ -23,6 +23,8 @@ on:
       - restore/build-950-v3.6.50
       - feature/phase1-offline-reliability-v3.6.51
       - fix/employee-salary-live-confirmation-flow-2026-12-31
+      - fix/build-1321-paysheet-ocr-reconciliation
+      - fix/build-1322-two-month-ot-payout
   push:
     branches:
       - feature/sally-ai-v2
