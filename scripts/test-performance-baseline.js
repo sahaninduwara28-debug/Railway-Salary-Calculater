@@ -91,7 +91,7 @@ assert.equal(target.render(), 'rendered');
   assert.equal(report.layoutShiftScore, 0.12);
   assert.equal(report.lifecycle['paint.first-contentful-paintMs'], 61);
   assert.equal(report.lifecycle['navigation.loadEventMs'], 190);
-  assert.equal(report.lifecycle.app_testReadyMs, 222);
+  assert.equal(report.lifecycle['app.testReadyMs'], 222);
   assert.ok(report.memory.usedJSHeapSizeMB > 11);
   assert.equal(byName('test.bounded_samples').recentSampleCount, 48);
   assert.equal(report.privacy.userContentCaptured, false);
