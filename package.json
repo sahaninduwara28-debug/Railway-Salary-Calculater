@@ -33,7 +33,8 @@
     "test:paysheet-ocr-reconciliation": "node scripts/test-paysheet-ocr-reconciliation.js",
     "test:automatic-ot-time": "node scripts/test-automatic-ot-time.js",
     "test:performance-baseline": "node scripts/test-performance-baseline.js",
-    "test:smart-rendering": "node scripts/test-smart-rendering.js"
+    "test:smart-rendering": "node scripts/test-smart-rendering.js",
+    "test:phase2c-performance": "node scripts/test-phase2c-performance.js"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",

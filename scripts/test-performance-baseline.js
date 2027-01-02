@@ -45,7 +45,7 @@ vm.runInContext(source, context, { filename: 'salary-pro-performance.js' });
 
 const perf = context.SalaryProPerformance;
 assert.ok(perf, 'Performance baseline API must be exposed.');
-assert.equal(perf.version, '1.2.0');
+assert.equal(perf.version, '1.3.0');
 assert.equal(perf.isEnabled(), true);
 
 const target = {
@@ -79,7 +79,10 @@ assert.equal(target.render(), 'rendered');
   const paintObserver = observers.find(item => item.options?.type === 'paint');
   assert.ok(longTaskObserver && eventObserver && shiftObserver && paintObserver,
     'Long task, event, layout shift and paint observers must be installed.');
-  longTaskObserver.callback({ getEntries: () => [{ duration: 77 }] });
+  longTaskObserver.callback({ getEntries: () => [{
+    startTime: 30, duration: 77,
+    attribution: [{ name: 'self', containerType: 'window', containerName: 'salary-pro', containerId: 'app-shell' }]
+  }] });
   eventObserver.callback({ getEntries: () => [
     { interactionId: 42, name: 'pointerdown', startTime: 10, processingStart: 90, processingEnd: 110, duration: 180,
       target: { closest: () => ({ tagName: 'BUTTON', id: 'open-settings', getAttribute: name => ({ role: 'button', 'data-action': 'open-settings', onclick: 'openSettingsPage()' })[name] || '' }) } },
@@ -118,6 +121,13 @@ assert.equal(target.render(), 'rendered');
   assert.equal(byName('function.fail').errorCount, 1);
   assert.equal(byName('function.reject').errorCount, 1);
   assert.equal(byName('browser.long_task').count, 1);
+  assert.equal(report.longTaskSamples.length, 1);
+  assert.equal(report.longTaskSamples[0].startTimeMs, 30);
+  assert.equal(report.longTaskSamples[0].attribution[0].containerName, 'salary-pro');
+  assert.equal(report.interactionSamples[0].inputBlockingTasks[0].overlapMs, 60);
+  assert.equal(report.interactionSamples[0].processingBlockingTasks[0].overlapMs, 17);
+  assert.equal(report.interactionSamples[1].inputBlockingTasks[0].overlapMs, 10);
+
   assert.equal(byName('browser.interaction.duration').count, 2);
   assert.equal(byName('browser.interaction.duration').averageMs, 135);
   assert.equal(byName('browser.interaction.input_delay').averageMs, 45);
@@ -177,6 +187,7 @@ assert.equal(target.render(), 'rendered');
   perf.setEnabled(true);
   perf.clear();
   assert.equal(perf.getReport().operations.length, 0);
+  assert.equal(perf.getReport().longTaskSamples.length, 0);
 
   assert.ok(html.includes('<script src="./salary-pro-performance.js"></script>'),
     'Performance module must load before the main application inline script.');

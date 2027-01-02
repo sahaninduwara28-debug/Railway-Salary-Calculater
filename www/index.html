@@ -94,7 +94,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
 /* Salary Pro 3.5 · iOS-inspired compact control system */
 :root{--ios-blue:#0a84ff;--ios-green:#30d158;--ios-panel:rgba(255,255,255,.075)}
-html{scroll-behavior:smooth}body{padding-bottom:env(safe-area-inset-bottom)}
+html{scroll-behavior:auto}body{padding-bottom:env(safe-area-inset-bottom)}
 button.btn{min-height:44px;padding:8px 13px;border-radius:14px;font-size:13px;font-weight:650;letter-spacing:-.01em;box-shadow:inset 0 1px rgba(255,255,255,.08);white-space:normal;line-height:1.25}
 button.btn.primary{background:linear-gradient(135deg,#3686f7,#586ef2);border:1px solid rgba(255,255,255,.15);box-shadow:0 7px 20px rgba(52,113,242,.22),inset 0 1px rgba(255,255,255,.25)}
 button.btn:disabled{opacity:.45;transform:none;cursor:not-allowed}
@@ -1979,7 +1979,7 @@ body.light #liveDate.date-time-date{color:#087f9e;text-shadow:none}
 
   <div class="dashboard-content-grid">
     <div class="card p-4 dashboard-panel dashboard-breakdown-panel"><span class="dashboard-kicker">PAY COMPONENTS</span><h3 class="font-bold mb-3 dashboard-panel-title">Salary breakdown</h3><div class="grid sm:grid-cols-2 gap-2 text-sm" id="breakdown"></div></div>
-    <div class="card p-4 dashboard-panel dashboard-trend-panel"><span class="dashboard-kicker">MONTHLY PERFORMANCE</span><h3 class="font-bold mb-3 dashboard-panel-title">Monthly salary trend</h3><canvas id="salaryChart" height="220"></canvas></div>
+    <div class="card p-4 dashboard-panel dashboard-trend-panel"><span class="dashboard-kicker">MONTHLY PERFORMANCE</span><h3 class="font-bold mb-3 dashboard-panel-title">Monthly salary trend</h3><canvas id="salaryChart" width="320" height="245" style="display:block;width:100%;height:245px"></canvas></div>
     <div class="card p-4 dashboard-panel dashboard-wide-panel">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3"><div><span class="dashboard-kicker">PAYMENT FOLLOW-UP</span><h3 class="font-bold dashboard-panel-title">OT payout tracking / ගෙවිය යුතු OT</h3></div><span class="subtle text-xs">Mark each month as paid when received</span></div>
       <div class="overflow-x-auto"><table><thead><tr><th>OT earned month</th><th>Hours</th><th>Amount</th><th>Expected payout</th><th>Status</th><th></th></tr></thead><tbody id="otLedgerRows"></tbody></table></div>
@@ -2769,19 +2769,19 @@ body.light .paysheet-view-item{background:rgba(35,70,115,.035)}
 
 <div class="app-footer subtle text-xs text-center pb-3">Salary Pro Ultimate V3.6.52 · Offline-ready app shell · FLAG_SECURE protects screenshots and Recent Apps previews on Android. AES-256-GCM Master Password vault available on supported devices.</div>
 <nav id="mainBottomNav" class="main-bottom-nav" aria-label="Main navigation" data-i18n-aria-label="navigation.ariaLabel">
-  <button type="button" class="navbtn bottom-nav-item active" data-tab="dashboard" aria-label="Home dashboard" data-i18n-aria-label="navigation.ariaHome" aria-current="page" onclick="tab('dashboard',this)">
+  <button type="button" class="navbtn bottom-nav-item active" data-tab="dashboard" data-action="nav-dashboard" aria-label="Home dashboard" data-i18n-aria-label="navigation.ariaHome" aria-current="page" onclick="tab('dashboard',this)">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span data-i18n="navigation.home">Home</span>
   </button>
-  <button type="button" class="navbtn bottom-nav-item" data-tab="entries" aria-label="Attendance calendar" data-i18n-aria-label="navigation.ariaCalendar" onclick="tab('entries',this)">
+  <button type="button" class="navbtn bottom-nav-item" data-tab="entries" data-action="nav-entries" aria-label="Attendance calendar" data-i18n-aria-label="navigation.ariaCalendar" onclick="tab('entries',this)">
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M16 3v4M8 3v4M3 10h18"/></svg><span data-i18n="navigation.calendar">Calendar</span>
   </button>
-  <button type="button" class="navbtn bottom-nav-item" data-tab="history" aria-label="Salary history" data-i18n-aria-label="navigation.ariaSalary" onclick="tab('history',this)">
+  <button type="button" class="navbtn bottom-nav-item" data-tab="history" data-action="nav-history" aria-label="Salary history" data-i18n-aria-label="navigation.ariaSalary" onclick="tab('history',this)">
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M8 15h3M16 15h.01"/></svg><span data-i18n="navigation.salary">Salary</span>
   </button>
-  <button type="button" class="navbtn bottom-nav-item" data-tab="sally" aria-label="Sally assistant" data-i18n-aria-label="navigation.ariaSally" onclick="tab('sally',this)">
+  <button type="button" class="navbtn bottom-nav-item" data-tab="sally" data-action="nav-sally" aria-label="Sally assistant" data-i18n-aria-label="navigation.ariaSally" onclick="tab('sally',this)">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-2-5.8L4 11l6-2.2zM19 15l1 2.5 2.5 1L20 20l-1 2-1-2-2.5-1 2.5-.5z"/></svg><span data-i18n="navigation.sally">Sally</span>
   </button>
-  <button type="button" class="navbtn bottom-nav-item" data-tab="more" aria-label="More tools and settings" data-i18n-aria-label="navigation.ariaMore" onclick="tab('more',this)">
+  <button type="button" class="navbtn bottom-nav-item" data-tab="more" data-action="nav-more" aria-label="More tools and settings" data-i18n-aria-label="navigation.ariaMore" onclick="tab('more',this)">
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span data-i18n="navigation.more">More</span>
   </button>
   <div id="railwayReferenceTrain" class="railway-train-dock" role="img" aria-label="S14 train from the user's second reference photo: silver and white body, blue window band, front power car, three matching coaches and rear power car facing the opposite direction">
@@ -3629,25 +3629,33 @@ function viewHistory(m){
  alert(m+'\n'+uiText('Net: ','ශුද්ධ වැටුප: ')+money(h.net)+'\n'+uiText('OT: ','අතිකාල: ')+money(h.ot)+'\n'+uiText('Incentive: ','දීමනාව: ')+money(h.inc)+'\n'+uiText('Leave: ','නිවාඩු: ')+h.leave);
 }
 async function removeHistory(m){if(!confirm('Remove saved month '+m+'?'))return;const previous=state.history;state.history=state.history.filter(x=>x.month!==m);if(!await persistAndConfirm()){state.history=previous;renderHistory();return}renderHistory()}
+const salaryChartRenderCache=new WeakMap();
 function renderChart(currentCalc=null){
  const canvas=document.getElementById('salaryChart');if(!canvas)return;
  const currentMonth=month(),byMonth=new Map((state.history||[]).map(x=>[x.month,Number(x.net)||0]));
  const currentResult=currentCalc||calc(currentMonth);byMonth.set(currentMonth,Number(currentResult.net)||0);
  const hist=[...byMonth.entries()].filter(x=>/^\d{4}-\d{2}$/.test(x[0])).sort((a,b)=>a[0].localeCompare(b[0])).slice(-8);
  const width=Math.max(280,Math.floor(canvas.clientWidth||canvas.parentElement?.clientWidth||320)),height=245,dpr=Math.max(1,window.devicePixelRatio||1);
- canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);canvas.style.width='100%';canvas.style.height=height+'px';
- const ctx=canvas.getContext('2d');if(!ctx)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
  const css=getComputedStyle(document.body),muted=css.getPropertyValue('--muted').trim()||'#92a5bd',line=css.getPropertyValue('--line').trim()||'#23354a',accent=css.getPropertyValue('--v36-chart-accent').trim()||css.getPropertyValue('--accent').trim()||'#64a8ff',txt=css.getPropertyValue('--txt').trim()||'#edf4ff';
+ const pixelWidth=Math.round(width*dpr),pixelHeight=Math.round(height*dpr);
+ const dataKey=hist.map(item=>item[0]+':'+Number(item[1]||0)).join(',');
+ const signature=[currentMonth,width,height,dpr,muted,line,accent,txt,dataKey].join('|');
+ if(salaryChartRenderCache.get(canvas)===signature&&canvas.width===pixelWidth&&canvas.height===pixelHeight)return;
+ if(canvas.width!==pixelWidth)canvas.width=pixelWidth;
+ if(canvas.height!==pixelHeight)canvas.height=pixelHeight;
+ const ctx=canvas.getContext('2d');if(!ctx)return;
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);
  const left=68,right=12,top=12,bottom=38,plotW=width-left-right,plotH=height-top-bottom;
  const maxValue=Math.max(1000,...hist.map(x=>Math.max(0,x[1])))*1.15;
  ctx.font='11px Inter, sans-serif';ctx.textBaseline='middle';ctx.textAlign='right';ctx.fillStyle=muted;ctx.strokeStyle=line;ctx.lineWidth=1;
  for(let k=0;k<=4;k++){const y=top+plotH*k/4,val=maxValue*(1-k/4);ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(width-right,y);ctx.stroke();ctx.fillText('Rs '+Math.round(val).toLocaleString('en-US'),left-8,y);}
- if(!hist.length){ctx.fillStyle=muted;ctx.textAlign='center';ctx.fillText(uiText('No salary data available','වැටුප් දත්ත නොමැත'),width/2,height/2);return;}
+ if(!hist.length){ctx.fillStyle=muted;ctx.textAlign='center';ctx.fillText(uiText('No salary data available','වැටුප් දත්ත නොමැත'),width/2,height/2);salaryChartRenderCache.set(canvas,signature);return;}
  const points=hist.map((item,i)=>({x:hist.length===1?left+plotW/2:left+plotW*i/(hist.length-1),y:top+plotH-(Math.max(0,item[1])/maxValue)*plotH,label:item[0],value:item[1]}));
  if(points.length>1){ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.strokeStyle=accent;ctx.lineWidth=2.5;ctx.lineJoin='round';ctx.stroke();}
  if(points.length===1){const p=points[0],barW=Math.min(54,Math.max(28,plotW*.22)),barTop=Math.max(top,p.y);ctx.fillStyle=accent;ctx.globalAlpha=.82;ctx.fillRect(p.x-barW/2,barTop,barW,top+plotH-barTop);ctx.globalAlpha=1;ctx.fillStyle=txt;ctx.font='bold 12px Inter, sans-serif';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillText('Rs. '+Math.round(p.value).toLocaleString('en-US'),p.x,Math.max(top+14,barTop-7));}
  points.forEach(p=>{ctx.beginPath();ctx.arc(p.x,p.y,4,0,Math.PI*2);ctx.fillStyle=accent;ctx.fill();ctx.strokeStyle=txt;ctx.lineWidth=1.5;ctx.stroke();});
  ctx.fillStyle=muted;ctx.textAlign='center';ctx.textBaseline='top';points.forEach(p=>ctx.fillText(p.label,p.x,height-bottom+10));
+ salaryChartRenderCache.set(canvas,signature);
 }
 function tab(id,btn){
  const page=document.getElementById(id);
@@ -3672,10 +3680,10 @@ function tab(id,btn){
  }else{
   renderActiveTab(id);
  }
- window.scrollTo?.({top:0,behavior:'smooth'});
+ if(previousId!==id&&window.scrollY>0)window.scrollTo?.(0,0);
  return true;
 }
-function openSettingsPage(key){const page=document.getElementById('settingsPage-'+key);if(!page)return false;document.getElementById('settingsHome')?.classList.add('hidden');document.querySelectorAll('#settings .settings-subpage').forEach(x=>x.classList.add('hidden'));page.classList.remove('hidden');const search=document.getElementById('settingsSearch');if(search){search.value='';filterSettings('')}window.scrollTo?.({top:0,behavior:'smooth'});if(key==='updates')checkForAppUpdates(false);if(key==='security'){renderLockSettings();renderSecurityPreferences();}return true}
+function openSettingsPage(key){const page=document.getElementById('settingsPage-'+key);if(!page)return false;document.getElementById('settingsHome')?.classList.add('hidden');document.querySelectorAll('#settings .settings-subpage').forEach(x=>x.classList.add('hidden'));page.classList.remove('hidden');const search=document.getElementById('settingsSearch');if(search){search.value='';filterSettings('')}if(window.scrollY>0)window.scrollTo?.(0,0);if(key==='updates')checkForAppUpdates(false);if(key==='security'){renderLockSettings();renderSecurityPreferences();}return true}
 function closeSettingsPage(){document.querySelectorAll('#settings .settings-subpage').forEach(x=>x.classList.add('hidden'));document.getElementById('settingsHome')?.classList.remove('hidden');const search=document.getElementById('settingsSearch');if(search&&search.value){search.value='';filterSettings('')}return true}
 function filterSettings(query){const q=String(query||'').trim().toLocaleLowerCase();document.querySelectorAll('#settings .settings-home-item').forEach(item=>{item.classList.toggle('hidden',!!q&&!item.textContent.toLocaleLowerCase().includes(q))});document.querySelectorAll('#settings .settings-home-group').forEach(group=>{group.classList.toggle('hidden',!group.querySelector('.settings-home-item:not(.hidden)'))});}
 
@@ -4020,7 +4028,12 @@ async function clearProfile(){
 }
 function renderProfile(){let p=state.profile||{},name=p.name||'User';avatarInto(document.getElementById('profileAvatar'),p);let lines=[['Name',p.name],['NIC',p.nic],['Date of Birth',p.dob],['Gender',p.gender],['Phone',p.phone],['Employee ID',p.employeeId],['Workplace',p.workplace],['Railway Sub Department / Unit',p.railwayOrganisationName],['Division / Office',p.railwayDivision],['Designation',p.designation],['Service Category',p.railwayServiceCategoryName],['Grade',p.railwayGrade],['Address',p.address],['Email',p.email]].filter(x=>x[1]);document.getElementById('profilePreview').innerHTML=lines.length?lines.map(([k,v])=>`<div class="flex flex-wrap gap-2 justify-between border-b border-[var(--line)] py-2"><span class="subtle">${k}</span><b>${esc(v)}</b></div>`).join(''):'No personal details saved yet.';renderHomeChip();if(lang==='si'&&typeof applyLanguage==='function')applyLanguage() }
 
-function toggleTheme(){document.body.classList.toggle('light');localStorage.salaryProTheme=document.body.classList.contains('light')?'light':'dark'}if(localStorage.salaryProTheme==='light')document.body.classList.add('light');
+function toggleTheme(){
+ document.body.classList.toggle('light');
+ localStorage.salaryProTheme=document.body.classList.contains('light')?'light':'dark';
+ window.SalaryProSmartRender?.markDirty?.('dashboard');
+ if(window.SalaryProSmartRender?.getActiveTab?.()==='dashboard')renderActiveTab('dashboard');
+}if(localStorage.salaryProTheme==='light')document.body.classList.add('light');
 // Robust bilingual UI: translate exact UI text nodes, including dynamically rendered rows.
 const SI_TEXT={
 'Dashboard':'පාලක පුවරුව','Attendance & OT':'පැමිණීම සහ අතිකාල','Salary History':'වැටුප් ඉතිහාසය','My Profile':'මගේ පැතිකඩ','Settings & Sync':'සැකසුම් සහ සමමුහුර්තකරණය','Monthly overview':'මාසික සාරාංශය','Salary and attendance overview':'වැටුප් සහ පැමිණීමේ සාරාංශය','Net salary / අතට ලැබෙන':'ශුද්ධ වැටුප / අතට ලැබෙන','After deductions':'අඩුකිරීම්වලින් පසු','Overtime / OT':'අතිකාල / OT','OT recorded':'සටහන් කළ OT','Incentive':'දිරි දීමනාව','Attendance based':'පැමිණීම මත පදනම්ව','Leave count':'නිවාඩු ගණන','Weighted leave total':'බරිත නිවාඩු එකතුව','Salary breakdown':'වැටුප් විස්තරය','Monthly salary trend':'මාසික වැටුප් ප්‍රවණතාව','OT payout tracking / ගෙවිය යුතු OT':'OT ගෙවීම් සටහන','Mark each month as paid when received':'ලැබුණු විට මාසය ගෙවා අවසන් ලෙස සලකුණු කරන්න','OT earned month':'OT උපයාගත් මාසය','Hours':'පැය','Amount':'මුදල','Expected payout':'අපේක්ෂිත ගෙවීම','Status':'තත්ත්වය','This month\'s entries':'මෙම මාසයේ සටහන්','Add Entry':'සටහනක් එක් කරන්න','Add entry':'සටහනක් එක් කරන්න','Attendance calendar / පැමිණීමේ දින දර්ශනය':'පැමිණීමේ දින දර්ශනය','Attendance & OT entries':'පැමිණීම සහ OT සටහන්','Edit or remove records any time':'ඕනෑම වේලාවක සටහන් සංස්කරණය හෝ මකා දැමිය හැක','Date':'දිනය','Type':'වර්ගය','Note':'සටහන','Actions':'ක්‍රියාමාර්ග','Saved salary months':'සුරැකි වැටුප් මාස','Save current month':'වත්මන් මාසය සුරකින්න','Save monthly snapshots to keep historical values':'පැරණි අගයන් තබාගැනීමට මාසික සාරාංශ සුරකින්න','Personal Details':'පුද්ගලික විස්තර','Change photo':'ඡායාරූපය වෙනස් කරන්න','Remove':'ඉවත් කරන්න','Full name / සම්පූර්ණ නම *':'සම්පූර්ණ නම *','NIC number / ජාතික හැඳුනුම්පත් අංකය *':'ජාතික හැඳුනුම්පත් අංකය *','Phone number / දුරකථන අංකය *':'දුරකථන අංකය *','Employee ID / සේවක අංකය *':'සේවක අංකය *','Workplace / සේවා ස්ථානය':'සේවා ස්ථානය','Job title / තනතුර':'තනතුර','Address / ලිපිනය':'ලිපිනය','Email / ඊමේල් (from your Google account)':'ඊමේල් (Google ගිණුමෙන්)','Save personal details':'පුද්ගලික විස්තර සුරකින්න','Clear fields':'හිස් කරන්න','Profile preview':'පැතිකඩ පෙරදසුන','Salary settings':'වැටුප් සැකසුම්','Save salary settings':'වැටුප් සැකසුම් සුරකින්න','Security & Cloud':'ආරක්ෂාව සහ Cloud','Sign in with Google to back up your data to the cloud and to import your Google Calendar. Your Firebase settings are already built in.':'ඔබගේ දත්ත Cloud වෙත උපස්ථ කිරීමට සහ Google Calendar ආයාත කිරීමට Google සමඟ ඇතුළු වන්න. Firebase සැකසුම් දැනටමත් ඇතුළත් කර ඇත.','Firebase web config (JSON)':'Firebase Web සැකසුම (JSON)','Save Firebase config':'Firebase සැකසුම සුරකින්න','Sign in with Google':'Google සමඟ ඇතුළු වන්න','Sync now':'දැන් සමමුහුර්ත කරන්න','Import selected month from Google Calendar':'Google Calendar වෙතින් තෝරාගත් මාසය ආයාත කරන්න','Set / Change PIN':'PIN සකසන්න / වෙනස් කරන්න','Lock now':'දැන් අගුළු දමන්න','Enable fingerprint / face':'ඇඟිලි සලකුණ / මුහුණ සක්‍රිය කරන්න','Turn off fingerprint / face':'ඇඟිලි සලකුණ / මුහුණ අක්‍රිය කරන්න','Screen Capture Protection':'තිර රූගත කිරීමේ ආරක්ෂාව','Block screenshots, screen recording and Recent Apps previews':'තිර රූප, තිර පටිගත කිරීම් සහ Recent Apps පෙරදසුන් අවහිර කරන්න','Protection is ON. Screenshots and screen recordings are blocked.':'ආරක්ෂාව ක්‍රියාත්මකයි. තිර රූප සහ තිර පටිගත කිරීම් අවහිර කර ඇත.','Protection is OFF. Screenshots and screen recordings are allowed on this device.':'ආරක්ෂාව අක්‍රියයි. මෙම උපාංගයේ තිර රූප සහ තිර පටිගත කිරීම් කළ හැක.','Account & Data':'ගිණුම සහ දත්ත','Permanently remove your Salary Pro account and associated cloud data':'ඔබගේ Salary Pro ගිණුම සහ සම්බන්ධ Cloud දත්ත ස්ථිරව ඉවත් කරන්න','Delete Account & Data':'ගිණුම සහ දත්ත මකන්න','Delete Salary Pro Account':'Salary Pro ගිණුම මකන්න','This action is permanent.':'මෙම ක්‍රියාව ආපසු හැරවිය නොහැක.','Type DELETE to confirm':'තහවුරු කිරීමට DELETE ටයිප් කරන්න','Delete permanently':'ස්ථිරව මකන්න','Backup / Export':'උපස්ථ / අපනයනය','Download JSON backup':'JSON උපස්ථය බාගන්න','Restore backup':'උපස්ථය නැවත ලබාගන්න','Export CSV':'CSV අපනයනය','Print / Save PDF':'මුද්‍රණය / PDF ලෙස සුරකින්න','Google Logout':'Google වෙතින් ඉවත් වන්න','Theme':'තේමාව','Google Login':'Google පිවිසුම','English':'English','සිංහල':'සිංහල','Medical leave':'වෛද්‍ය නිවාඩු','Casual leave':'අනියම් නිවාඩු','Half day':'අර්ධ දින නිවාඩු','Short leave':'කෙටි නිවාඩු','Duty leave':'රාජකාරි නිවාඩු','Overtime':'අතිකාල','Bata':'බටා','Edit':'සංස්කරණය','Delete':'මකන්න','View':'බලන්න','Paid':'ගෙවා ඇත','Pending':'බලාපොරොත්තුවෙන්','No records yet.':'තවම සටහන් නැත.','No saved months yet.':'සුරැකි මාස නැත.','No records for this month yet.':'මෙම මාසයට තවම සටහන් නැත.','No saved paysheets':'සුරැකි වැටුප් පත්‍රිකා නැත.',
