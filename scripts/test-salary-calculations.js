@@ -315,7 +315,11 @@ test('Dashboard shares the current salary calculation with its dependent panels'
   assert.ok(html.includes('function renderSmartInsights(c=calc())'));
   assert.ok(html.includes('otSourceMonth=otSourceMonthForPayout(m)'));
   assert.ok(html.includes('savedOtEarningsForMonth(m),hours=earned.ot,amount=earned.otPay'));
-  assert.ok(html.includes('renderChart(c);renderOTLedger(c);renderAnnualLeaveSummary(month(),c)'));
+  const dashboardRenderStart=html.indexOf("if(id==='dashboard'){",html.indexOf('function renderActiveTab('));
+  const dashboardRenderEnd=html.indexOf("}else if(id==='entries'){",dashboardRenderStart);
+  const dashboardRender=html.slice(dashboardRenderStart,dashboardRenderEnd);
+  assert.ok(dashboardRender.includes('renderChart(c);')&&dashboardRender.includes('renderOTLedger(c);')&&dashboardRender.includes('renderAnnualLeaveSummary(month(),c);'),
+    'Dashboard must keep its chart, OT ledger and annual leave summary dependent on the same calculation.');
 });
 
 process.stdout.write('\n' + passed + ' salary and Calendar regression tests passed.\n');
