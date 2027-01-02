@@ -392,7 +392,7 @@
   }
   function initialise(){
     installStyles();
-    Promise.all([
+    return Promise.all([
       fetch(DATA_URL,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('Legacy profile fallback unavailable: '+r.status);return r.json();}),
       Promise.resolve().then(()=>window.SalaryProRailwaySalaryTools?.loadDatabase?.()).catch(error=>{
         console.warn('Canonical Railway Research Database unavailable; using the legacy profile reference.',error);
@@ -420,9 +420,15 @@
     return true;
   }
   window.SalaryProRailwayProfile={
-    ready:false,hydrate,hydrateFromCurrentState,capture,
+    ready:false,readyPromise:null,hydrate,hydrateFromCurrentState,capture,
     getDesignationsForOrganisation:id=>data?data.designations.filter(x=>x.home===id||x.home==='ORG-UNASSIGNED'):[],
     getData:()=>data
   };
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initialise,{once:true});else initialise();
+  if(document.readyState==='loading'){
+    window.SalaryProRailwayProfile.readyPromise=new Promise(resolve=>{
+      document.addEventListener('DOMContentLoaded',()=>resolve(initialise()),{once:true});
+    });
+  }else{
+    window.SalaryProRailwayProfile.readyPromise=initialise();
+  }
 })();
