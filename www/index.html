@@ -3049,7 +3049,7 @@ const DEFAULT_PAY_ITEMS=[
  {id:'district-loan-interest',name:'District Loan Interest',kind:'deduction',mode:'manual',enabled:false,amount:0,base:'basic'},
  {id:'other-deduction',name:'Other Deductions',kind:'deduction',mode:'manual',enabled:false,amount:0,base:'basic'}
 ];
-const DEFAULTS={basic:50000,cola:15000,inc:3000,otRate:150,ot125Rate:150,ot150Rate:150,bataRate:700,epfPct:8,employerEpfPct:12,etfPct:3,advance:0,otDelay:2,freeLeaves:2,freeShort:2,extraShort:0.5,medQ:24,casQ:21,annualCasualQuota:21,annualMedicalQuota:24,tiers:'3:10,4:25,5:50,6:100',payItems:DEFAULT_PAY_ITEMS};
+const DEFAULTS={basic:50000,cola:15000,inc:3000,otRate:150,ot125Rate:150,ot150Rate:150,otDivisor:240,bataRate:700,epfPct:8,employerEpfPct:12,etfPct:3,advance:0,otDelay:2,freeLeaves:2,freeShort:2,extraShort:0.5,medQ:24,casQ:21,annualCasualQuota:21,annualMedicalQuota:24,tiers:'3:10,4:25,5:50,6:100',payItems:DEFAULT_PAY_ITEMS};
 function normalizePayItems(raw){
  const source=Array.isArray(raw)?raw:DEFAULT_PAY_ITEMS,seen=new Set(),out=[];
  for(const item of source.slice(0,40)){
@@ -3122,9 +3122,10 @@ function normalizeState(raw,{requireEntries=false}={}){
  if(savedSettings.ot125Rate===undefined)n.settings.ot125Rate=n.settings.otRate;
  if(savedSettings.ot150Rate===undefined)n.settings.ot150Rate=n.settings.otRate;
  n.settings.payItems=normalizePayItems(n.settings.payItems);
- const numeric=['basic','cola','inc','otRate','ot125Rate','ot150Rate','bataRate','epfPct','employerEpfPct','etfPct','advance','otDelay','freeLeaves','freeShort','extraShort','medQ','casQ','annualCasualQuota','annualMedicalQuota'];
+ const numeric=['basic','cola','inc','otRate','ot125Rate','ot150Rate','otDivisor','bataRate','epfPct','employerEpfPct','etfPct','advance','otDelay','freeLeaves','freeShort','extraShort','medQ','casQ','annualCasualQuota','annualMedicalQuota'];
  for(const k of numeric){const v=Number(n.settings[k]);n.settings[k]=Number.isFinite(v)?v:DEFAULTS[k]}
  for(const k of ['basic','cola','inc','otRate','ot125Rate','ot150Rate','bataRate','advance','freeLeaves','freeShort','extraShort'])n.settings[k]=Math.max(0,n.settings[k]);
+ n.settings.otDivisor=Number.isInteger(Number(n.settings.otDivisor))&&Number(n.settings.otDivisor)>=1&&Number(n.settings.otDivisor)<=10000?Number(n.settings.otDivisor):240;
  for(const k of ['epfPct','employerEpfPct','etfPct'])n.settings[k]=Math.min(100,Math.max(0,n.settings[k]));
  n.settings.otDelay=Math.min(24,Math.max(0,Math.floor(n.settings.otDelay)));
  n.settings.medQ=n.settings.medQ>0?n.settings.medQ:24;n.settings.casQ=n.settings.casQ>0?n.settings.casQ:21;
@@ -3145,7 +3146,8 @@ function normalizeState(raw,{requireEntries=false}={}){
    if(otCategory==='auto'){
     if(!validTimeString(e.startTime)||!validTimeString(e.endTime))throw new Error('Backup contains invalid automatic OT times at row '+(i+1));
     entry.otBasicSalary=Number(e.otBasicSalary)>0?Number(e.otBasicSalary):(Number(n.settings.basic)||0);
-    const automatic=calculateAutomaticOT({date:e.date,startTime:e.startTime,endTime:e.endTime,basicSalary:entry.otBasicSalary});
+    entry.otDivisor=Number.isInteger(Number(e.otDivisor))&&Number(e.otDivisor)>=1&&Number(e.otDivisor)<=10000?Number(e.otDivisor):Number(n.settings.otDivisor)||240;
+    const automatic=calculateAutomaticOT({date:e.date,startTime:e.startTime,endTime:e.endTime,basicSalary:entry.otBasicSalary,divisor:entry.otDivisor});
     entry.hours=automatic.totalHours;entry.rateMode='basic240';
    }
   }
@@ -3300,7 +3302,9 @@ function annualLeaveUsage(m){
 }
 function monthWithOffset(m,offset){const [year,monthNumber]=String(m||'').split('-').map(Number);if(!Number.isInteger(year)||!Number.isInteger(monthNumber)||monthNumber<1||monthNumber>12)return '';const d=new Date(year,monthNumber-1+Number(offset||0),1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
 function otSourceMonthForPayout(payoutMonth){const delay=Math.max(0,Math.floor(Number(state.settings?.otDelay)||0));return monthWithOffset(payoutMonth,-delay)}
-function basicSalaryForOTMonth(date){const key=String(date||'').slice(0,7),snapshot=(state.history||[]).find(x=>x.month===key&&x.settings&&Number(x.settings.basic)>0);return Number(snapshot?.settings?.basic)>0?Number(snapshot.settings.basic):(Number(state.settings?.basic)||0)}
+function otSettingsForMonth(date){const key=String(date||'').slice(0,7),snapshot=(state.history||[]).find(x=>x.month===key&&x.settings);return snapshot?.settings||state.settings||DEFAULTS}
+function basicSalaryForOTMonth(date){const settings=otSettingsForMonth(date);return Number(settings.basic)>0?Number(settings.basic):0}
+function otDivisorForOTMonth(date){const value=Number(otSettingsForMonth(date).otDivisor);return Number.isInteger(value)&&value>=1&&value<=10000?value:240}
 /* AUTO_OT_TIME_ENGINE_START */
 function calculateAutomaticOT(input){
  const value=input||{},date=String(value.date||''),startTime=String(value.startTime||''),endTime=String(value.endTime||'');
@@ -3314,8 +3318,9 @@ function calculateAutomaticOT(input){
  if(endMinutes<=startMinutes)endMinutes+=1440;
  const durationMinutes=endMinutes-startMinutes;
  if(durationMinutes<=0||durationMinutes>1440)throw new Error('An automatic OT entry must cover no more than 24 hours.');
- const basicSalary=Number(value.basicSalary);
+ const basicSalary=Number(value.basicSalary),divisor=Number(value.divisor??240);
  if(!Number.isFinite(basicSalary)||basicSalary<=0)throw new Error('Enter a valid Basic Salary before calculating automatic OT.');
+ if(!Number.isInteger(divisor)||divisor<1||divisor>10000)throw new Error('OT Basic Salary divisor must be a whole number from 1 to 10,000.');
  const startDay=dateCheck.getUTCDay();
  const bands=[];
  let unclassifiedMinutes=0;
@@ -3346,12 +3351,12 @@ function calculateAutomaticOT(input){
  }
  const ot125Minutes=bands.filter(x=>x.multiplier===1.25).reduce((sum,x)=>sum+x.minutes,0);
  const ot150Minutes=bands.filter(x=>x.multiplier===1.5).reduce((sum,x)=>sum+x.minutes,0);
- const baseHourlyRate=basicSalary/240;
+ const baseHourlyRate=basicSalary/divisor;
  const ot125Rate=baseHourlyRate*1.25,ot150Rate=baseHourlyRate*1.5;
  const ot125Hours=ot125Minutes/60,ot150Hours=ot150Minutes/60;
  const ot125Pay=ot125Hours*ot125Rate,ot150Pay=ot150Hours*ot150Rate;
  return {
-  date,startTime,endTime,basicSalary,durationMinutes,totalHours:durationMinutes/60,
+  date,startTime,endTime,basicSalary,divisor,durationMinutes,totalHours:durationMinutes/60,
   baseHourlyRate,ot125Minutes,ot150Minutes,ot125Hours,ot150Hours,ot125Rate,ot150Rate,
   ot125Pay,ot150Pay,totalPay:ot125Pay+ot150Pay,
   bands:bands.map(x=>({multiplier:x.multiplier,minutes:x.minutes,hours:x.minutes/60}))
@@ -3371,12 +3376,13 @@ function otEarningsForMonth(m,sourceEntries=state.entries,sourceSettings=state.s
  const hoursOf=list=>list.reduce((sum,x)=>sum+Math.max(0,Number(x.hours)||0),0);
  const legacyOtHours=hoursOf(legacyRows),historic125Hours=hoursOf(historic125Rows),historic150Hours=hoursOf(historic150Rows);
  const basicFor=row=>Number(row.otBasicSalary)>0?Number(row.otBasicSalary):(Number(sourceSettings?.basic)||0);
+ const divisorFor=row=>{const value=Number(row.otDivisor??sourceSettings?.otDivisor??240);return Number.isInteger(value)&&value>=1&&value<=10000?value:240};
  let basic125Hours=0,basic125Pay=0,basic150Hours=0,basic150Pay=0,auto125Hours=0,auto125Pay=0,auto150Hours=0,auto150Pay=0,autoInvalidCount=0;
- for(const row of basic125Rows){const hours=Math.max(0,Number(row.hours)||0),rate=basicFor(row)/240*1.25;basic125Hours+=hours;basic125Pay+=hours*rate;}
- for(const row of basic150Rows){const hours=Math.max(0,Number(row.hours)||0),rate=basicFor(row)/240*1.5;basic150Hours+=hours;basic150Pay+=hours*rate;}
+ for(const row of basic125Rows){const hours=Math.max(0,Number(row.hours)||0),rate=basicFor(row)/divisorFor(row)*1.25;basic125Hours+=hours;basic125Pay+=hours*rate;}
+ for(const row of basic150Rows){const hours=Math.max(0,Number(row.hours)||0),rate=basicFor(row)/divisorFor(row)*1.5;basic150Hours+=hours;basic150Pay+=hours*rate;}
  for(const row of autoRows){
   try{
-   const result=calculateAutomaticOT({date:row.date,startTime:row.startTime,endTime:row.endTime,basicSalary:basicFor(row)});
+   const result=calculateAutomaticOT({date:row.date,startTime:row.startTime,endTime:row.endTime,basicSalary:basicFor(row),divisor:divisorFor(row)});
    auto125Hours+=result.ot125Hours;auto125Pay+=result.ot125Pay;auto150Hours+=result.ot150Hours;auto150Pay+=result.ot150Pay;
   }catch(error){autoInvalidCount++;console.warn('Automatic OT entry needs review:',row.id,error?.message||error);}
  }
@@ -3479,9 +3485,9 @@ function entryTypeChanged(){
 function previewAutomaticOT(){
  const host=document.getElementById('otAutoPreviewText');if(!host)return;
  if(document.getElementById('entryType')?.value!=='ot'||document.getElementById('entryOTCategory')?.value!=='auto'){host.textContent='';return;}
- const date=document.getElementById('entryDate')?.value,startTime=document.getElementById('otStartTime')?.value,endTime=document.getElementById('otEndTime')?.value,basicSalary=basicSalaryForOTMonth(date);
+ const date=document.getElementById('entryDate')?.value,startTime=document.getElementById('otStartTime')?.value,endTime=document.getElementById('otEndTime')?.value,basicSalary=basicSalaryForOTMonth(date),divisor=otDivisorForOTMonth(date);
  try{
-  const result=calculateAutomaticOT({date,startTime,endTime,basicSalary});
+  const result=calculateAutomaticOT({date,startTime,endTime,basicSalary,divisor});
   host.textContent=result.totalHours.toFixed(2)+' h · 1.25x: '+result.ot125Hours.toFixed(2)+' h ('+money(result.ot125Pay)+') · 1.50x: '+result.ot150Hours.toFixed(2)+' h ('+money(result.ot150Pay)+')';
  }catch(error){host.textContent=error?.message||'Enter valid start and end times.';}
 }
@@ -3496,12 +3502,12 @@ async function saveEntry(){
   o.otCategory=category;
   if(category==='auto'){
    o.startTime=document.getElementById('otStartTime').value;o.endTime=document.getElementById('otEndTime').value;
-   o.otBasicSalary=basicSalaryForOTMonth(o.date);o.rateMode='basic240';
-   try{const result=calculateAutomaticOT({date:o.date,startTime:o.startTime,endTime:o.endTime,basicSalary:o.otBasicSalary});o.hours=result.totalHours;}
+   o.otBasicSalary=basicSalaryForOTMonth(o.date);o.otDivisor=otDivisorForOTMonth(o.date);o.rateMode='basic240';
+   try{const result=calculateAutomaticOT({date:o.date,startTime:o.startTime,endTime:o.endTime,basicSalary:o.otBasicSalary,divisor:o.otDivisor});o.hours=result.totalHours;}
    catch(error){return alert(error?.message||'Could not calculate automatic OT.');}
   }else{
    if(!Number.isFinite(o.hours)||o.hours<=0)return alert('Enter OT hours greater than zero');
-   if(category==='ot125'||category==='ot150'){o.rateMode='basic240';o.otBasicSalary=basicSalaryForOTMonth(o.date);}
+   if(category==='ot125'||category==='ot150'){o.rateMode='basic240';o.otBasicSalary=basicSalaryForOTMonth(o.date);o.otDivisor=otDivisorForOTMonth(o.date);}
   }
  }else if(o.type==='ot'&&(!Number.isFinite(o.hours)||o.hours<=0))return alert('Enter OT hours greater than zero');
  if(o.note.length>1000)return alert('Notes must be 1,000 characters or fewer');
@@ -3731,10 +3737,10 @@ async function checkForAppUpdates(manual=true){
  }
 }
 function buildSettings(){
- const fields=[['basic','Basic salary'],['cola','COLA'],['inc','Base incentive'],['otRate','Legacy OT hourly rate (existing records)'],['bataRate','Bata per entry'],['epfPct','W & OP / Employee contribution %'],['employerEpfPct','Employer EPF %'],['etfPct','Employer ETF %'],['advance','Legacy advance deduction'],['otDelay','OT payout delay (months)'],['annualCasualQuota','Annual Casual paid leave quota'],['annualMedicalQuota','Annual Medical paid leave quota'],['freeShort','Free short leave count'],['extraShort','Short leave multiplier'],['medQ','Medical unpaid-day divisor'],['casQ','Casual unpaid-day divisor']];
- const base=Math.max(0,Number(state.settings.basic)||0),hour=base/240;
- const automaticRates='<div class="col-span-2 rounded-xl p-3" style="border:1px solid var(--glass-edge);background:rgba(255,255,255,.045)"><div class="font-semibold text-sm mb-2">Automatic OT rates · Basic Salary ÷ 240</div><div class="grid grid-cols-3 gap-2 text-xs"><div><span class="subtle block">1.00x hourly</span><b>'+money(hour)+'</b></div><div><span class="subtle block">1.25x hourly</span><b>'+money(hour*1.25)+'</b></div><div><span class="subtle block">1.50x hourly</span><b>'+money(hour*1.5)+'</b></div></div><p class="subtle text-[11px] mt-2">New OT entries use these rates automatically. The legacy rate is retained only for older records.</p></div>';
- document.getElementById('settingsForm').innerHTML=fields.map(([key,label])=>'<div><label class="text-xs subtle">'+label+'</label><input class="input" type="number" min="0" step="0.1" id="s_'+key+'" value="'+state.settings[key]+'"></div>').join('')+automaticRates+'<div class="col-span-2"><label class="text-xs subtle">Incentive reduction tiers (monthly weighted leave:cut, comma separated)</label><input class="input" id="s_tiers" value="'+esc(state.settings.tiers)+'"></div>';
+ const fields=[['basic','Basic salary'],['otDivisor','Basic Salary divisor for OT (default 240)'],['cola','COLA'],['inc','Base incentive'],['bataRate','Bata per entry'],['epfPct','W & OP / Employee contribution %'],['employerEpfPct','Employer EPF %'],['etfPct','Employer ETF %'],['advance','Legacy advance deduction'],['otDelay','OT payout delay (months)'],['annualCasualQuota','Annual Casual paid leave quota'],['annualMedicalQuota','Annual Medical paid leave quota'],['freeShort','Free short leave count'],['extraShort','Short leave multiplier'],['medQ','Medical unpaid-day divisor'],['casQ','Casual unpaid-day divisor']];
+ const base=Math.max(0,Number(state.settings.basic)||0),divisor=Math.max(1,Number(state.settings.otDivisor)||240),hour=base/divisor;
+ const automaticRates='<div class="col-span-2 rounded-xl p-3" style="border:1px solid var(--glass-edge);background:rgba(255,255,255,.045)"><div class="font-semibold text-sm mb-2">Calculated OT hourly rates · Basic Salary ÷ '+divisor+'</div><div class="grid grid-cols-3 gap-2 text-xs"><div><span class="subtle block">1.00x</span><b>'+money(hour)+'</b></div><div><span class="subtle block">1.25x</span><b>'+money(hour*1.25)+'</b></div><div><span class="subtle block">1.50x</span><b>'+money(hour*1.5)+'</b></div></div><p class="subtle text-[11px] mt-2">Only the divisor can be changed. All hourly rates are calculated automatically by Salary Pro.</p></div>';
+ document.getElementById('settingsForm').innerHTML=fields.map(([key,label])=>'<div><label class="text-xs subtle">'+label+'</label><input class="input" type="number" min="'+(key==='otDivisor'?'1':'0')+'" step="'+(key==='otDivisor'?'1':'0.1')+'" id="s_'+key+'" value="'+state.settings[key]+'"></div>').join('')+automaticRates+'<div class="col-span-2"><label class="text-xs subtle">Incentive reduction tiers (monthly weighted leave:cut, comma separated)</label><input class="input" id="s_tiers" value="'+esc(state.settings.tiers)+'"></div>';
  renderPayrollItemSettings();const cfg=document.getElementById('firebaseConfig');if(cfg&&localStorage.getItem('firebaseConfig'))cfg.value=localStorage.getItem('firebaseConfig');renderLockSettings();const search=document.getElementById('settingsSearch');if(search)filterSettings(search.value);const mi=document.getElementById('payrollInputMonth');if(mi&&!mi.value)mi.value=document.getElementById('monthPick')?.value||month();renderMonthlyPayrollInputs()
 }
 function renderPayrollItemSettings(){const renderGroup=(kind,id)=>{const host=document.getElementById(id);if(!host)return;const items=(state.settings.payItems||[]).filter(x=>x.kind===kind);host.innerHTML=items.map(item=>'<div class="rounded-xl p-3 space-y-2" data-payitem-row data-id="'+esc(item.id)+'" style="border:1px solid var(--line);background:var(--panel2)"><div class="grid grid-cols-2 gap-2"><label class="text-xs flex items-center gap-2"><input type="checkbox" data-pay-field="enabled" '+(item.enabled?'checked':'')+'> Enabled</label><button class="btn text-xs" type="button" onclick="removePayrollItem(\''+esc(item.id)+'\')">Remove</button></div><label class="text-xs subtle block">Item name</label><input class="input" type="text" maxlength="60" data-pay-field="name" value="'+esc(item.name)+'"><div class="grid grid-cols-2 gap-2"><div><label class="text-xs subtle">Calculation</label><select class="input" data-pay-field="mode"><option value="manual" '+(item.mode==='manual'?'selected':'')+'>Manual each month</option><option value="fixed" '+(item.mode==='fixed'?'selected':'')+'>Fixed amount</option><option value="percent" '+(item.mode==='percent'?'selected':'')+'>Percentage</option></select></div><div><label class="text-xs subtle">Amount / rate %</label><input class="input" type="number" min="0" step="0.01" data-pay-field="amount" value="'+item.amount+'"></div><div class="col-span-2"><label class="text-xs subtle">Percentage base</label><select class="input" data-pay-field="base"><option value="basic" '+(item.base==='basic'?'selected':'')+'>Basic salary</option><option value="gross" '+(item.base==='gross'?'selected':'')+'>Gross pay</option></select></div></div></div>').join('')||'<p class="subtle text-xs">No items configured.</p>'};renderGroup('earning','payrollEarningItems');renderGroup('deduction','payrollDeductionItems')}
@@ -3743,7 +3749,7 @@ function removePayrollItem(id){state.settings.payItems=(state.settings.payItems|
 function collectPayrollItemSettings(){const rows=[...document.querySelectorAll('[data-payitem-row]')],items=[];for(const row of rows){const get=key=>row.querySelector('[data-pay-field="'+key+'"]');const id=row.dataset.id,name=(get('name')?.value||'').trim(),kind=row.closest('#payrollEarningItems')?'earning':'deduction',mode=get('mode')?.value,amount=Number(get('amount')?.value),base=get('base')?.value==='gross'?'gross':'basic';if(!name)return {ok:false,error:'Every payroll item needs a name.'};if(!['manual','fixed','percent'].includes(mode)||!Number.isFinite(amount)||amount<0)return {ok:false,error:'Check the amount and calculation method for '+name+'.'};if(mode==='percent'&&amount>100)return {ok:false,error:'Percentage cannot exceed 100% for '+name+'.'};items.push({id,name,kind,mode,enabled:!!get('enabled')?.checked,amount,base})}return {ok:true,items:normalizePayItems(items)}}
 function renderMonthlyPayrollInputs(){const host=document.getElementById('payrollMonthlyInputs'),monthInput=document.getElementById('payrollInputMonth');if(!host||!monthInput)return;const m=monthInput.value;if(!validMonthString(m)){host.innerHTML='<p class="subtle text-xs">Choose a valid month.</p>';return}const items=(state.settings.payItems||[]).filter(x=>x.enabled&&x.mode==='manual');if(!items.length){host.innerHTML='<p class="subtle text-xs col-span-2">Enable at least one item and select Manual each month.</p>';return}const values=(state.payrollInputs&&state.payrollInputs[m])||{};host.innerHTML=items.map(x=>'<div><label class="text-xs subtle">'+esc(x.name)+'</label><input class="input" type="number" min="0" step="0.01" data-monthly-payitem="'+esc(x.id)+'" value="'+(Number(values[x.id])||0)+'"></div>').join('')}
 async function saveMonthlyPayrollInputs(){const m=document.getElementById('payrollInputMonth')?.value;if(!validMonthString(m))return alert('Choose a valid month.');const previous=JSON.parse(JSON.stringify(state.payrollInputs||{})),values={...(state.payrollInputs?.[m]||{})};for(const el of document.querySelectorAll('[data-monthly-payitem]')){const value=Number(el.value),id=el.dataset.monthlyPayitem;if(!Number.isFinite(value)||value<0)return alert('Enter a valid non-negative amount for each monthly item.');values[id]=value}state.payrollInputs=state.payrollInputs||{};state.payrollInputs[m]=values;if(!await persistAndConfirm()){state.payrollInputs=previous;render();return}render();renderMonthlyPayrollInputs();alert('Monthly payroll amounts saved for '+m)}
-async function saveSettings(){const next={...state.settings};for(const k of Object.keys(DEFAULTS)){const el=document.getElementById('s_'+k);if(!el)continue;if(k==='tiers'){next[k]=el.value.trim();continue}const v=Number(el.value);if(!Number.isFinite(v)||v<0)return alert('Enter a valid non-negative value for '+k);next[k]=v}for(const k of ['epfPct','employerEpfPct','etfPct'])if(next[k]>100)return alert(k+' cannot exceed 100%');const parsed=collectPayrollItemSettings();if(!parsed.ok)return alert(parsed.error);next.payItems=parsed.items;next.otDelay=Math.floor(next.otDelay);if(next.annualCasualQuota<=0||next.annualMedicalQuota<=0)return alert('Annual paid leave quotas must be greater than zero');if(next.medQ<=0||next.casQ<=0)return alert('Unpaid leave day divisors must be greater than zero');const previous=state.settings;state.settings=next;if(!await persistAndConfirm()){state.settings=previous;window.SalaryProDiagnostics?.record('error','settings.salary.save_failed',{operation:'save'});render();buildSettings();return}window.SalaryProDiagnostics?.record('info','settings.salary.saved',{operation:'save'});render();buildSettings();alert('Settings saved')}
+async function saveSettings(){const next={...state.settings};for(const k of Object.keys(DEFAULTS)){const el=document.getElementById('s_'+k);if(!el)continue;if(k==='tiers'){next[k]=el.value.trim();continue}const v=Number(el.value);if(!Number.isFinite(v)||v<0)return alert('Enter a valid non-negative value for '+k);if(k==='otDivisor'&&(!Number.isInteger(v)||v<1||v>10000))return alert('OT Basic Salary divisor must be a whole number from 1 to 10,000.');next[k]=v}for(const k of ['epfPct','employerEpfPct','etfPct'])if(next[k]>100)return alert(k+' cannot exceed 100%');const parsed=collectPayrollItemSettings();if(!parsed.ok)return alert(parsed.error);next.payItems=parsed.items;next.otDelay=Math.floor(next.otDelay);if(next.annualCasualQuota<=0||next.annualMedicalQuota<=0)return alert('Annual paid leave quotas must be greater than zero');if(next.medQ<=0||next.casQ<=0)return alert('Unpaid leave day divisors must be greater than zero');const previous=state.settings;state.settings=next;if(!await persistAndConfirm()){state.settings=previous;window.SalaryProDiagnostics?.record('error','settings.salary.save_failed',{operation:'save'});render();buildSettings();return}window.SalaryProDiagnostics?.record('info','settings.salary.saved',{operation:'save'});render();buildSettings();alert('Settings saved')}
 
 function isProfileGregorianLeapYear(year){return year%4===0&&(year%100!==0||year%400===0);}
 function isValidProfileDateOnly(value){const v=String(value||'');if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;const d=new Date(v+'T00:00:00.000Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===v;}
