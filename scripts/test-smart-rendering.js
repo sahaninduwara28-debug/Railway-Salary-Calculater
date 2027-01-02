@@ -96,7 +96,7 @@ const requiredE5Steps=[
  'Test Sally automatic offline startup and chat fallback usability',
  'Verify APK contains the full Sally E5 offline model'
 ];
-const workflowLines=workflow.split(/\\r?\\n/);
+const workflowLines=workflow.split(/\r?\n/);
 for(const stepName of requiredE5Steps){
  const index=workflowLines.findIndex(line=>line.includes('- name: '+stepName));
  assert.ok(index>=0,'The Android workflow must retain the Sally E5 step: '+stepName);
