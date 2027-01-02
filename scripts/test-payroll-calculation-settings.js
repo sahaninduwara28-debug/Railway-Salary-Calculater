@@ -184,6 +184,15 @@ test('old backups default to legacy OT, inherit old custom OT rates and receive 
   assert.deepEqual(Object.keys(result.payrollInputs), []);
 });
 
+test('earned-month salary snapshots supply the Basic Salary and divisor for new OT records', () => {
+  const c = makeCalculator([], { basic: 200000, otDivisor: 200 });
+  c.state.history = [{ month: '2026-01', settings: { basic: 100000, otDivisor: 250 }, entries: [] }];
+  assert.equal(c.basicSalaryForOTMonth('2026-01-03'), 100000);
+  assert.equal(c.otDivisorForOTMonth('2026-01-03'), 250);
+  assert.equal(c.basicSalaryForOTMonth('2026-02-03'), 200000);
+  assert.equal(c.otDivisorForOTMonth('2026-02-03'), 200);
+});
+
 test('OT divisor defaults to 240 and preserves a valid custom divisor', () => {
   const defaulted = normalizeState({ entries: [], settings: { basic: 100000 } });
   assert.equal(defaulted.settings.otDivisor, 240);
@@ -218,7 +227,7 @@ test('monthly payroll inputs are copied into immutable salary snapshots', () => 
   const context = {
     state: {
       history: [],
-      settings: { basic: 50000 },
+      settings: { basic: 50000, otDivisor: 200 },
       entries: [],
       payrollInputs: { '2026-01': { travelling: 1050, stamp: 25 } }
     },
@@ -233,6 +242,7 @@ test('monthly payroll inputs are copied into immutable salary snapshots', () => 
   vm.runInContext(snapshotSource + '\nsaveMonth();', context);
   const snapshot = context.state.history[0];
   assert.equal(snapshot.immutable, true);
+  assert.equal(snapshot.settings.otDivisor, 200);
   assert.equal(snapshot.payrollInputs.travelling, 1050);
   assert.equal(snapshot.payrollInputs.stamp, 25);
 });
