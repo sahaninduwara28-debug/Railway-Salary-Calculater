@@ -103,8 +103,8 @@ function createUi(text, language = 'en') {
     Date, Number, Math, JSON, Promise, Error
   };
   vm.createContext(sandbox);
-  const extract = vm.runInNewContext(uiAndExtract + '\nextractPaysheetValues;', sandbox);
-  const save = vm.runInNewContext(saveSource + '\nsavePaysheet;', sandbox);
+  const extract = vm.runInContext(uiAndExtract + '\nextractPaysheetValues;', sandbox);
+  const save = vm.runInContext(saveSource + '\nsavePaysheet;', sandbox);
   extract(text);
   return { elements, alerts, state, save, get persistCalls() { return persistCalls; } };
 }
@@ -246,8 +246,8 @@ function createUi(text, language = 'en') {
     Date, Number, Math, JSON, Promise, Error
   };
   vm.createContext(sandbox);
-  const extract = vm.runInNewContext(uiAndExtract + '\nextractPaysheetValues;', sandbox);
-  const save = vm.runInNewContext(saveSource + '\nsavePaysheet;', sandbox);
+  const extract = vm.runInContext(uiAndExtract + '\nextractPaysheetValues;', sandbox);
+  const save = vm.runInContext(saveSource + '\nsavePaysheet;', sandbox);
   extract(text);
   return { elements, alerts, state, save, get persistCalls() { return persistCalls; } };
 }
