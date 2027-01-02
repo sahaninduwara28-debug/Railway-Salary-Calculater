@@ -30,4 +30,4 @@ const exportFunction = html.slice(exportStart, html.indexOf('function downloadBl
 assert.ok(exportFunction.includes('row.map(csvSafeCell)'), 'Every exported employee CSV cell must pass through the safe-cell helper.');
 assert.ok(!exportFunction.includes("String(v).replace"), 'The old quoting-only export implementation must be removed.');
 
-console.log('Employee CSV formula-injection regression checks passed (11 assertions).');
+console.log('Employee CSV formula-injection regression checks passed (14 assertions).');
