@@ -223,7 +223,7 @@ async function test(name, fn) {
     assert.equal(alerts.length, 0, 'Dashboard shortcut reports through the dashboard status line');
     assert.equal(dashboardDoneButton.disabled, false);
     assert.equal(dashboardDoneButton.textContent, 'Done');
-    assert.match(dashboardStatus.textContent, /Calendar imported for 2025-11/);
+    assert.match(dashboardStatus.textContent, /Calendar checked for 2025-11/);
   });
 
   await check('Dashboard imports only the configured OT payout source month as OT while preserving historical duty, leave and manual entries', async () => {
