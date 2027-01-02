@@ -310,8 +310,8 @@ test('Zero-month OT delay preserves same-month salary calculation', () => {
 });
 
 test('Dashboard shares the current salary calculation with its dependent panels', () => {
-  assert.ok(html.includes('function render(){const currentCalculation=calc();renderCore(currentCalculation);renderSmartInsights(currentCalculation)'));
-  assert.ok(html.includes('function renderCore(c=calc())'));
+  assert.ok(html.includes("function renderActiveTab(id=window.SalaryProSmartRender?.getActiveTab?.())") && html.includes("const currentCalculation=calc();\n   renderCore(currentCalculation,'dashboard');\n   renderSmartInsights(currentCalculation)"), 'Dashboard must share one salary calculation with its dependent panels through the active-view renderer');
+  assert.ok(html.includes("function renderCore(c=calc(),mode='all')"));
   assert.ok(html.includes('function renderSmartInsights(c=calc())'));
   assert.ok(html.includes('otSourceMonth=otSourceMonthForPayout(m)'));
   assert.ok(html.includes('savedOtEarningsForMonth(m),hours=earned.ot,amount=earned.otPay'));
