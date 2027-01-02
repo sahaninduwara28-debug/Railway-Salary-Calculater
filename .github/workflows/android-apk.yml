@@ -543,7 +543,7 @@ jobs:
           fi
 
       - name: Verify APK contains the full Sally E5 offline model
-        if: ${{ github.ref == 'refs/heads/fix/build-1322-two-month-ot-payout' }}
+        if: ${{ github.ref == 'refs/heads/fix/build-1322-two-month-ot-payout' || github.head_ref == 'fix/build-1322-two-month-ot-payout' }}
         shell: bash
         run: |
           set -euo pipefail
