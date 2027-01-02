@@ -187,7 +187,7 @@ async function main() {
       data.encryptedBackup = validEncryptedEnvelope();
       data.dataEncrypted = true;
       return setDoc(doc(encryptedOwner, 'users', 'alice-encrypted'), data);
-    }));
+    });
   const injectedEnvelopeOwner = environment.authenticatedContext('alice-injected-envelope').firestore();
   await check('an encrypted envelope cannot carry additional plaintext fields', 'deny',
     () => {
