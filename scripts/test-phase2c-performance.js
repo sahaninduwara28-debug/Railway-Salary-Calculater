@@ -16,8 +16,8 @@ const tabStart=html.indexOf('function tab(id,btn){');
 const tabEnd=html.indexOf('\nfunction openSettingsPage',tabStart);
 assert.ok(tabStart>=0&&tabEnd>tabStart,'Main navigation function must exist.');
 const tab=html.slice(tabStart,tabEnd);
-assert.ok(tab.includes('if(previousId!==id&&window.scrollY>0)window.scrollTo?.(0,0)'),
-  'Main navigation must reset scroll instantly and only when changing screens.');
+assert.ok(tab.includes('if(changedView){')&&tab.includes('salaryProNextFrame(()=>{')&&tab.includes('window.scrollTo?.(0,0)'),
+  'Main navigation must defer scroll reset to a frame and only when changing screens.');
 assert.ok(!tab.includes('behavior:'),'Main navigation must not request animated scrolling.');
 const settingsStart=html.indexOf('function openSettingsPage(');
 const settingsEnd=html.indexOf('\nfunction closeSettingsPage',settingsStart);
@@ -47,8 +47,11 @@ assert.ok(chart.includes("const dataKey=hist.map(item=>item[0]+':'+Number(item[1
 const themeStart=html.indexOf('function toggleTheme(){');
 const themeEnd=html.indexOf('\n}',themeStart);
 const theme=html.slice(themeStart,themeEnd);
-assert.ok(theme.includes("markDirty?.('dashboard')")&&theme.includes("renderActiveTab('dashboard')"),
-  'Theme changes must invalidate and redraw the dashboard chart when the dashboard is active.');
+assert.ok(theme.includes("salaryProThemeChartPending=true")&&theme.includes('refreshPendingThemeChart()')&&
+  html.includes("window.SalaryProPerformance?.record?.('theme.chart_refresh'"),
+  'Theme changes must schedule a targeted dashboard chart refresh without rebuilding all dashboard panels.');
+assert.ok(!theme.includes("markDirty?.('dashboard')")&&!theme.includes("renderActiveTab('dashboard')"),
+  'Theme changes must not force a full dashboard render.');
 
 assert.equal(pkg.scripts['test:phase2c-performance'],'node scripts/test-phase2c-performance.js');
 assert.ok(perf.includes("observe('longtask'"),'Long Task attribution observer must remain installed.');
@@ -62,7 +65,7 @@ const longTaskObserver=perf.slice(longTaskStart,longTaskEnd);
 assert.ok(longTaskStart>=0&&longTaskEnd>longTaskStart,'Long Task observer block must exist.');
 assert.ok(!longTaskObserver.includes('containerSrc')&&!longTaskObserver.includes('sourceURL'),
   'Long Task samples must not export URL/source content.');
-assert.match(sw,/salary-pro-v3-6-shell-69-build-1515-phase2d-incremental-language/,'Offline shell cache must be advanced for Phase 2C.');
+assert.match(sw,/salary-pro-v3-6-shell-70-build-1524-phase2e-theme-navigation/,'Offline shell cache must be advanced for Phase 2C.');
 
 const requiredE5Steps=[
  'Download and verify pinned Sally E5 assets for the offline Android APK',

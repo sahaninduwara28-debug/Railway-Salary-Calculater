@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'salary-pro-v3-6-shell-69-build-1515-phase2d-incremental-language';
+const CACHE_NAME = 'salary-pro-v3-6-shell-70-build-1524-phase2e-theme-navigation';
 const NAVIGATION_TIMEOUT_MS = 5000;
 
 const APP_SHELL = [

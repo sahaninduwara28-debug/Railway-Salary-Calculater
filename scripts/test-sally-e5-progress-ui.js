@@ -43,7 +43,7 @@ assert.ok(runtime.includes("env.cacheKey = 'salary-pro-sally-e5-cache-v3-bundled
 assert.ok(runtime.includes('env.useWasmCache = true'));
 assert.ok(runtime.includes('ModelRegistry.get_pipeline_files'));
 assert.ok(runtime.includes('ModelRegistry.get_file_metadata'));
-assert.ok(serviceWorker.includes("const CACHE_NAME = 'salary-pro-v3-6-shell-69-build-1515-phase2d-incremental-language'"),
+assert.ok(serviceWorker.includes("const CACHE_NAME = 'salary-pro-v3-6-shell-70-build-1524-phase2e-theme-navigation'"),
   'The Android WebView app-shell cache version must change so the new index.html is installed.');
 
 const E5_RUNTIME_CACHE_NAME = 'salary-pro-e5-runtime-v4.3.8-worker-offload';
