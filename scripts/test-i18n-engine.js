@@ -128,8 +128,8 @@ async function main() {
     'Dynamic update status and release-note values must not be overwritten by the static translation layer.');
   assert.ok(html.includes("node.parentElement?.closest?.('[data-i18n-dynamic=\"true\"]')"),
     'The legacy English text restoration must leave dynamic update values untouched.');
-  assert.ok(html.includes("parent.closest('[data-i18n-dynamic=\"true\"]')"),
-    'The legacy Sinhala text walker must leave dynamic update values untouched.');
+  assert.ok(legacyEntry.includes('[data-i18n-dynamic="true"]') && legacyEntry.includes('[data-i18n]'),
+    'The incremental legacy Sinhala translator must leave dynamic update values and i18next-managed elements untouched.');
 
   const locale = new Intl.NumberFormat('si-LK').format(12345);
   assert.ok(locale.length > 0, 'The runtime must support locale-aware number formatting.');
