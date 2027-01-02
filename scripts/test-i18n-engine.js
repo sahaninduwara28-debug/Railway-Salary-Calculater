@@ -95,7 +95,7 @@ async function main() {
   assert.ok(i18nEntry.includes('const indexedElements = new Set();') && i18nEntry.includes('function applyIndexed()'),
     'The i18next runtime must retain a small index of keyed elements for later language switches.');
   const changeStart = i18nEntry.indexOf('async function changeLanguage(language)');
-  const changeEnd = i18nEntry.indexOf('\\nfunction locale()', changeStart);
+  const changeEnd = i18nEntry.indexOf('\nfunction locale()', changeStart);
   const changeBody = i18nEntry.slice(changeStart, changeEnd);
   assert.ok(changeBody.includes('applyIndexed();') && !changeBody.includes('apply(document)'),
     'Language switching must not re-query every keyed element in the full document.');
