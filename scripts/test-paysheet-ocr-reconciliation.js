@@ -126,7 +126,7 @@ assert.equal(otMismatchUi.elements.ps_ot.value, '5000');
 assert.match(otMismatchUi.elements.paysheetOcrReviewStatus.textContent, /OT Rs\. 5,000\.00 disagrees/);
 await otMismatchUi.save();
 assert.equal(otMismatchUi.persistCalls, 0);
-assert.match(otMismatchUi.alerts.at(-1), /correct the OT field/);
+assert.match(otMismatchUi.alerts.at(-1), /correct the form/);
 otMismatchUi.elements.ps_ot.value = '6000';
 await otMismatchUi.save();
 assert.equal(otMismatchUi.persistCalls, 1);
