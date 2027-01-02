@@ -17,7 +17,7 @@ function extract(startMarker, endMarker) {
 }
 
 const automaticOTSource = extract('/* AUTO_OT_TIME_ENGINE_START */', '/* AUTO_OT_TIME_ENGINE_END */');
-const timeValidatorSource = "function validTimeString(v){return typeof v==='string'&&/^(?:[01]\\\\d|2[0-3]):[0-5]\\\\d$/.test(v)}";
+const timeValidatorSource = "function validTimeString(v){return typeof v==='string'&&/^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(v)}";
 const normalizerSource = timeValidatorSource + '\n' + automaticOTSource + '\n' + extract('const DEFAULT_PAY_ITEMS=', "let startupDataError='';") + '\nglobalThis.__normalizeState = normalizeState;';
 const calculatorSource = extract('function annualLeaveUsage(m)', 'function render(){');
 const snapshotSource = extract('async function saveMonth(){', 'function payoutMonthFor(m)');
