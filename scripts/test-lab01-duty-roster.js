@@ -8,6 +8,7 @@ const zlib=require('node:zlib');
 const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
 const html=read('www/index.html');
 const nav=read('www/app-navigation.js');
+const lazyLoader=read('www/salary-pro-lazy-loader.js');
 const pagesLoader=read('www/railway-roadmap-pages.js');
 const pagesHtml=read('www/railway-roadmap-pages.html');
 const plannerSource=read('www/railway-roadmap-engine.js');
@@ -123,8 +124,11 @@ test('Universal Back navigation wraps every secondary tab and handles nested Set
 test('all four roadmap pages, More cards and required scripts are connected',()=>{
  for(const id of ['publicHolidayCalendar','leavePlanner','salaryArrears','careerHub'])assert.ok(pagesHtml.includes('id="'+id+'"'));
  for(const id of ['publicHolidayCalendar','leavePlanner','salaryArrears','careerHub'])assert.ok(pagesLoader.includes(id));
- assert.match(html,/railway-roadmap-pages\.js/);
- assert.match(html,/railway-holiday-calendar\.js/);
+ assert.ok(!html.includes('<script src="./railway-roadmap-pages.js"></script>'));
+ assert.ok(!html.includes('<script src="./railway-holiday-calendar.js"></script>'));
+ assert.ok(lazyLoader.includes("roadmapPages:'./railway-roadmap-pages.js'"));
+ assert.ok(lazyLoader.includes("holidayCalendar:'./railway-holiday-calendar.js'"));
+ assert.ok(lazyLoader.includes("if(id==='publicHolidayCalendar')return schedule('holidayCalendar',0)"));
  assert.match(html,/railway-roadmap-engine\.js/);
  assert.match(html,/railway-roadmap-app\.js/);
  assert.match(html,/app-navigation\.js/);
