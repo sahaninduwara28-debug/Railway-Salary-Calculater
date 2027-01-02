@@ -103,7 +103,7 @@ test('new OT category entries use Basic Salary / 240 and saved OT-month Basic Sa
   close(result.ot125Pay, 3375, 'automatic 1.25x uses its saved 96,000 Basic Salary; manual 1.25x uses 120,000');
   close(result.ot150Pay, 6150, 'automatic 1.50x uses its saved 96,000 Basic Salary; manual 1.50x uses 120,000');
   close(result.otPay, 9525, 'combined Basic/240 OT amount');
-  close(result.autoOTHours, 14.5, 'automatic entry hours');
+  close(result.ot, 16.5, 'total OT hours across automatic and Basic/240 entries');
 });
 
 test('OT payments use the saved configurable divisor per OT record, not editable hourly rates', () => {
