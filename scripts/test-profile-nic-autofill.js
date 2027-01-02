@@ -101,7 +101,7 @@ gateContext.profileStartupAuthWait=false;gateContext.authStateInitialized=true;
 gateContext.enforceProfile();
 assert.equal(visible,true,'Show profile gate once Firebase confirms signed out');
 assert.equal(fillCalls,1,'Populate profile after auth resolution');
-assert.ok(html.includes('beginProfileStartupAuthWait();buildSettings();'),'Startup must start the auth wait');
+assert.ok(html.includes('beginProfileStartupAuthWait();window.SalaryProSmartRender?.invalidateAll?.()'),'Startup must start the auth wait before marking views dirty');
 assert.match(html.slice(enforceStart,enforceEnd), /if\(profileStartupAuthWait\)/, 'Profile gate must remain hidden for the full auth restoration window.');
 const onboardingStart=html.indexOf('function startPremiumOnboarding(){');
 const onboardingEnd=html.indexOf('\nfunction onboardingAcceptLegal()',onboardingStart);
