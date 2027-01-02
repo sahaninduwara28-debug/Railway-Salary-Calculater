@@ -34,7 +34,7 @@
   const id=safeUiIdentifier(node?.id);
   if(id)info.targetId=id;
   let role='',action='',handler='';
-  try{role=safeUiIdentifier(node?.getAttribute?.('role'));action=safeUiIdentifier(node?.getAttribute?.('data-action')||node?.dataset?.action);const inline=String(node?.getAttribute?.('onclick')||'');const match=inline.match(/^\s*([A-Za-z_$][\w$]*)\s*\\(/);handler=match?safeUiIdentifier(match[1]):''}catch(_){}
+  try{role=safeUiIdentifier(node?.getAttribute?.('role'));action=safeUiIdentifier(node?.getAttribute?.('data-action')||node?.dataset?.action);const inline=String(node?.getAttribute?.('onclick')||'');const match=inline.match(/^\s*([A-Za-z_$][\w$]*)\s*\(/);handler=match?safeUiIdentifier(match[1]):''}catch(_){}
   if(role)info.targetRole=role;
   if(action)info.targetAction=action;
   if(handler)info.targetHandler=handler;
