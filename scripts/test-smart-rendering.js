@@ -49,6 +49,12 @@ assert.ok(html.includes("renderCore(null,'entries')"),'Calendar and entry list m
 assert.ok(html.includes("renderCore(null,'history')"),'Salary history must render without rebuilding the dashboard.');
 assert.ok(html.includes('window.SalaryProSmartRender?.invalidateData?.()'),
   'Data changes must invalidate dependent screens for lazy refresh.');
+const languageToggleStart=html.indexOf('function toggleLang(){');
+const languageToggleEnd=html.indexOf('\n}',languageToggleStart);
+assert.ok(languageToggleStart>=0&&languageToggleEnd>languageToggleStart,'Language toggle must remain present.');
+const languageToggle=html.slice(languageToggleStart,languageToggleEnd);
+assert.ok(languageToggle.includes('window.SalaryProSmartRender?.invalidateAll?.()')&&languageToggle.includes('renderActiveTab(window.SalaryProSmartRender?.getActiveTab?.())'),
+  'Changing language must invalidate and refresh the active lazy view.');
 assert.ok(html.includes('renderActiveTab(window.SalaryProSmartRender?.getActiveTab?.())'),
   'Only the active dirty view may refresh after a data change.');
 assert.ok(html.includes("engine.markRendered(id)"),'A successful view render must clear its dirty flag.');
