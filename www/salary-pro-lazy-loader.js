@@ -9,7 +9,13 @@
   railwayResearchLoader:'./railway-research-reference.js',
   railwayResearchBridge:'./railway-research-reference-bridge.js',
   roadmapPages:'./railway-roadmap-pages.js',
-  holidayCalendar:'./railway-holiday-calendar.js'
+  holidayCalendar:'./railway-holiday-calendar.js',
+  sallyAutoLearning:'./sally-auto-learning.js',
+  dutyRosterEngine:'./lab01-duty-roster-engine.js',
+  dutyRosterApp:'./lab01-duty-roster-app.js',
+  salaryLiveTracker:'./salary-live-tracker.js',
+  railwayOTEngine:'./railway-ot-holiday-engine.js',
+  railwayOTAdvisor:'./railway-ot-holiday-advisor.js'
  };
  const VIEW_MODULES={
   profile:['profile'],
@@ -43,7 +49,7 @@
     resolve(true);
    };
    script.onerror=()=>{
-    scripts.delete(key);
+    scripts.delete(scriptKey);
     script.remove();
     reject(new Error('Optional Salary Pro module could not be loaded: '+key));
    };
@@ -60,6 +66,10 @@
   else if(name==='railwayResearchBridge')steps=['railwayResearchLoader','railwayResearchBridge'];
   else if(name==='roadmapPages')steps=['roadmapPages'];
   else if(name==='holidayCalendar')steps=['holidayCalendar'];
+  else if(name==='sally')steps=['railwayResearchBridge','sallyAutoLearning'];
+  else if(name==='dutyRoster')steps=['dutyRosterEngine','dutyRosterApp'];
+  else if(name==='salaryLive')steps=['salaryLiveTracker'];
+  else if(name==='railwayOTAdvisor')steps=['railwayOTEngine','railwayOTAdvisor'];
   else return Promise.reject(new Error('Unknown optional Salary Pro feature: '+name));
   const started=now();
   const promise=steps.reduce((chain,key)=>chain.then(()=>loadScript(key)),Promise.resolve())
@@ -83,7 +93,10 @@
   if(!name)return Promise.resolve(false);
   if(id==='more')return schedule('roadmapPages',250);
   if(id==='publicHolidayCalendar')return schedule('holidayCalendar',0);
-  if(id==='sally')return load('railwayResearchBridge');
+  if(id==='sally')return load('sally');
+  if(id==='dutyRoster')return load('dutyRoster');
+  if(id==='salaryLive')return load('salaryLive');
+  if(id==='railwayOTAdvisor')return load('railwayOTAdvisor');
   return load(name[0]);
  }
  function open(name,callback){
