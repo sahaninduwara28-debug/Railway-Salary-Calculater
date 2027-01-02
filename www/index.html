@@ -5087,7 +5087,7 @@ function buildCalendarHistoryEntries(events,selectedMonths){
  const uniqueEntries=[...new Map(result.map(item=>[item.id,item])).values()];
  return {entries:uniqueEntries,eventsFound,supportedEvents,skippedEvents,skippedIds:[...skippedIds]};
 }
-async function importCalendarMonths(months,silent=false){
+async function importCalendarMonths(months,silent=false,options={}){
  const status=document.getElementById('calendarConnectionStatus'),setStatus=message=>{if(status)status.textContent=message};
  if(!auth||!user){const message='Sign in to Salary Pro before connecting Google Calendar.';setStatus(message);if(!silent)alert(message);return {success:false,error:'not-signed-in'};}
  const selectedMonths=[...new Set((months||[]).filter(m=>/^\d{4}-(0[1-9]|1[0-2])$/.test(String(m||''))))].sort();
@@ -5109,7 +5109,10 @@ async function importCalendarMonths(months,silent=false){
   setStatus(calendarUiText('Reading Google Calendar for '+selectedMonths.length+' selected month(s)…','තෝරාගත් මාස '+selectedMonths.length+' සඳහා Google Calendar තොරතුරු ලබාගනිමින්…'));
   const events=await fetchCalendarEventsForRange(timeMin,timeMax,silent);
   const parsed=buildCalendarHistoryEntries(events,selectedMonths),previousEntries=state.entries||[],selectedSet=new Set(selectedMonths);
-  const oldImported=previousEntries.filter(x=>x&&String(x.id||'').startsWith('cal-')&&selectedSet.has(String(x.date||'').slice(0,7)));
+  const otOnlySet=new Set((Array.isArray(options?.otOnlyMonths)?options.otOnlyMonths:[]).map(String).filter(m=>selectedSet.has(m)));
+  const importEntries=parsed.entries.filter(x=>!otOnlySet.has(String(x.date||'').slice(0,7))||x.type==='ot');
+  const incomingIds=new Set(importEntries.map(x=>x.id));
+  const oldImported=previousEntries.filter(x=>x&&String(x.id||'').startsWith('cal-')&&selectedSet.has(String(x.date||'').slice(0,7))&&(!otOnlySet.has(String(x.date||'').slice(0,7))||incomingIds.has(x.id)));
   if(parsed.eventsFound===0){
    const message=calendarUiText('No Calendar events were found in the selected months. Existing records were left unchanged.','තෝරාගත් මාසවල Calendar Events හමු වුණේ නැහැ. දැනට ඇති සටහන් වෙනස් කළේ නැහැ.');
    setStatus(message);if(!silent)alert(message);return {success:true,entries:0,eventsFound:0,skippedEvents:0,unchanged:true};
@@ -5120,18 +5123,28 @@ async function importCalendarMonths(months,silent=false){
    window.SalaryProDiagnostics?.record('warning','calendar.history_import.no_supported_events',{monthCount:selectedMonths.length,eventsFound:parsed.eventsFound,skippedEvents:parsed.skippedEvents});
    return {success:false,entries:0,eventsFound:parsed.eventsFound,skippedEvents:parsed.skippedEvents,unchanged:true};
   }
-  const newIds=new Set(parsed.entries.map(x=>x.id)),oldIds=new Set(oldImported.map(x=>x.id));
-  const updatedEntries=parsed.entries.filter(x=>oldIds.has(x.id)).length,newEntries=parsed.entries.length-updatedEntries;
-  const removedStale=oldImported.filter(x=>!newIds.has(x.id)).length;
-  const preview=['Historical Google Calendar preview',selectedMonths.join(', '),'Events found: '+parsed.eventsFound,'Supported events: '+parsed.supportedEvents,'Entries to add: '+newEntries,'Existing imported entries to refresh: '+updatedEntries,'Unsupported / skipped events: '+parsed.skippedEvents,'Old imported entries no longer returned by Google: '+removedStale,'','Manual entries and entries in unselected months will be kept.','Import these Calendar entries now?'].join('\n');
+  if(!importEntries.length){
+   const message=calendarUiText('No new Calendar entries were available for the selected salary month or its OT payout month. Existing records were left unchanged.','තෝරාගත් වැටුප් මාසයට හෝ OT ගෙවීම් මාසයට අලුත් Calendar සටහන් හමු වුණේ නැහැ. දැනට ඇති සටහන් වෙනස් කළේ නැහැ.');
+   setStatus(message);if(!silent)alert(message);return {success:true,entries:0,eventsFound:parsed.eventsFound,supportedEvents:parsed.supportedEvents,skippedEvents:parsed.skippedEvents,unchanged:true};
+  }
+  const newIds=new Set(importEntries.map(x=>x.id)),oldIds=new Set(oldImported.map(x=>x.id));
+  const updatedEntries=importEntries.filter(x=>oldIds.has(x.id)).length,newEntries=importEntries.length-updatedEntries;
+  const removedStale=oldImported.filter(x=>!newIds.has(x.id)&&!otOnlySet.has(String(x.date||'').slice(0,7))).length;
+  const preview=['Historical Google Calendar preview',selectedMonths.join(', '),'Events found: '+parsed.eventsFound,'Supported events: '+parsed.supportedEvents,'Entries to add: '+newEntries,'Existing imported entries to refresh: '+updatedEntries,'Unsupported / skipped events: '+parsed.skippedEvents,'Old imported entries no longer returned by Google: '+removedStale,'','Manual entries, non-OT records in OT-history months, and entries in unselected months will be kept.','Import these Calendar entries now?'].join('\\n');
   if(!silent&&typeof confirm==='function'&&!confirm(preview)){
    setStatus(calendarUiText('Historical import cancelled. No records were changed.','පැරණි දත්ත ආයාත කිරීම අවලංගු කළා. සටහන් වෙනස් කළේ නැහැ.'));
    return {success:false,cancelled:true};
   }
-  state.entries=previousEntries.filter(x=>!(x&&String(x.id||'').startsWith('cal-')&&selectedSet.has(String(x.date||'').slice(0,7)))).concat(parsed.entries);
+  state.entries=previousEntries.filter(x=>{
+   if(!x||!String(x.id||'').startsWith('cal-'))return true;
+   const entryMonth=String(x.date||'').slice(0,7);
+   if(!selectedSet.has(entryMonth))return true;
+   if(otOnlySet.has(entryMonth))return !newIds.has(x.id);
+   return false;
+  }).concat(importEntries);
   if(!await persistAndConfirm()){state.entries=previousEntries;render();throw new Error('Historical Calendar entries could not be saved. Existing records were restored.');}
   render();localStorage.setItem('salaryProCalendarLastSync',localDateString());localStorage.setItem('salaryProCalendarHistoryLastSync',localDateString());
-  const report={success:true,monthCount:selectedMonths.length,eventsFound:parsed.eventsFound,supportedEvents:parsed.supportedEvents,entries:parsed.entries.length,newEntries,updatedEntries,removedStale,skippedEvents:parsed.skippedEvents};
+  const report={success:true,monthCount:selectedMonths.length,otOnlyMonths:[...otOnlySet],eventsFound:parsed.eventsFound,supportedEvents:parsed.supportedEvents,entries:importEntries.length,newEntries,updatedEntries,removedStale,skippedEvents:parsed.skippedEvents};
   window.SalaryProDiagnostics?.record('info','calendar.history_import.succeeded',report);
   const message=calendarUiText('Historical Calendar import complete: '+report.entries+' entries ('+newEntries+' new, '+updatedEntries+' refreshed), '+parsed.skippedEvents+' skipped events.','පැරණි Calendar තොරතුරු ආයාත කිරීම සම්පූර්ණයි: සටහන් '+report.entries+'යි ('+newEntries+' අලුත්, '+updatedEntries+' යාවත්කාලීන), මඟහැරුණු Events '+parsed.skippedEvents+'යි.');
   setStatus(message);if(!silent)alert(message);return report;
@@ -5191,20 +5204,25 @@ async function importDashboardCalendar(){
  const button=document.getElementById('dashboardCalendarDone');
  const status=document.getElementById('dashboardCalendarImportStatus');
  if(button?.disabled)return false;
- const selectedMonth=month();
+ const selectedMonth=month(),payoutSourceMonth=otSourceMonthForPayout(selectedMonth);
+ const otHistoryMonths=payoutSourceMonth&&payoutSourceMonth!==selectedMonth?[payoutSourceMonth]:[];
  if(button){button.disabled=true;button.textContent='…';}
- if(status){status.classList.remove('hidden');status.textContent='Importing Google Calendar for '+selectedMonth+'…';}
+ if(status){status.classList.remove('hidden');status.textContent='Importing Google Calendar for '+selectedMonth+(otHistoryMonths.length?' and OT history for '+otHistoryMonths[0]:'')+'…';}
  try{
-  // Import only the month currently selected in the Dashboard Month Picker.
-  // Silent mode avoids a second confirmation dialog and never opens an unexpected consent prompt.
-  const result=await importCalendar(true);
+  // Keep the Dashboard UI unchanged while quietly importing the salary month
+  // plus only the OT source month needed by the configured payout delay.
+  // Historical months are restricted to OT; their manual duty/leave records remain untouched.
+  const result=otHistoryMonths.length
+   ? await importCalendarMonths([selectedMonth,...otHistoryMonths],true,{otOnlyMonths:otHistoryMonths})
+   : await importCalendar(true);
+  const succeeded=result===true||result?.success===true;
   if(status){
    const settingsMessage=document.getElementById('calendarConnectionStatus')?.textContent||'';
-   status.textContent=result
-    ? 'Calendar imported for '+selectedMonth+'.'
+   status.textContent=succeeded
+    ? 'Calendar checked for '+selectedMonth+(otHistoryMonths.length?' · OT history checked for '+otHistoryMonths[0]:'')+'.'
     : (settingsMessage&&settingsMessage!=='Calendar not connected.'?settingsMessage:'Calendar import did not complete. Check Settings > Google Calendar.');
   }
-  return result;
+  return succeeded;
  }catch(error){
   if(status)status.textContent='Calendar import failed: '+(error?.message||'Unknown error');
   return false;
