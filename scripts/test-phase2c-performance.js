@@ -45,7 +45,7 @@ assert.ok(chart.includes("getPropertyValue('--muted')")&&chart.includes("getProp
 assert.ok(chart.includes("const dataKey=hist.map(item=>item[0]+':'+Number(item[1]||0)).join(',');"),
   'Chart cache key must incorporate the current historical series.');
 const themeStart=html.indexOf('function toggleTheme(){');
-const themeEnd=html.indexOf('\n',themeStart);
+const themeEnd=html.indexOf('\n}',themeStart);
 const theme=html.slice(themeStart,themeEnd);
 assert.ok(theme.includes("markDirty?.('dashboard')")&&theme.includes("renderActiveTab('dashboard')"),
   'Theme changes must invalidate and redraw the dashboard chart when the dashboard is active.');
