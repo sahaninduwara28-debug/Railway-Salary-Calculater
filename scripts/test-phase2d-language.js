@@ -67,7 +67,7 @@ assert.equal(pkg.scripts['test:legacy-language'],'node scripts/test-legacy-dom-t
 assert.equal(pkg.scripts['test:phase2d-language'],'npm run test:legacy-language && node scripts/test-phase2d-language.js && npm run test:i18n');
 assert.ok(sw.includes("'./salary-pro-legacy-language.js'"),
   'The incremental language bundle must be available offline.');
-assert.match(sw,/salary-pro-v3-6-shell-70-build-1524-phase2e-theme-navigation/,
+assert.match(sw,/salary-pro-v3-6-shell-71-build-1529-phase2f-lazy-startup/,
   'The offline shell cache must be advanced for Phase 2D.');
 
 const workflowLines=workflow.split(/\r?\n/);

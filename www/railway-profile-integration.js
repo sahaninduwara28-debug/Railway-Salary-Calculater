@@ -357,20 +357,6 @@
       railwayGrade:s.grade
     };
   }
-  function installResearchReference(){
-    const assets=[
-      {id:'salaryProRailwayResearchLoader',src:'./railway-research-reference.js'},
-      {id:'salaryProRailwayResearchSallyBridge',src:'./railway-research-reference-bridge.js'}
-    ];
-    assets.forEach(asset=>{
-      if(document.getElementById(asset.id))return;
-      const script=document.createElement('script');
-      script.id=asset.id;
-      script.src=asset.src;
-      script.async=true;
-      (document.body||document.head||document.documentElement).appendChild(script);
-    });
-  }
   function buildProfileDataFromCanonical(master,legacy){
     const legacyRoles=new Map((legacy?.designations||[]).map(role=>[role.id,role]));
     const categoryMap=new Map((master.service_categories||[]).map(category=>[category.id,category]));
@@ -406,8 +392,7 @@
   }
   function initialise(){
     installStyles();
-    installResearchReference();
-    Promise.all([
+    return Promise.all([
       fetch(DATA_URL,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('Legacy profile fallback unavailable: '+r.status);return r.json();}),
       Promise.resolve().then(()=>window.SalaryProRailwaySalaryTools?.loadDatabase?.()).catch(error=>{
         console.warn('Canonical Railway Research Database unavailable; using the legacy profile reference.',error);
@@ -435,9 +420,15 @@
     return true;
   }
   window.SalaryProRailwayProfile={
-    ready:false,hydrate,hydrateFromCurrentState,capture,
+    ready:false,readyPromise:null,hydrate,hydrateFromCurrentState,capture,
     getDesignationsForOrganisation:id=>data?data.designations.filter(x=>x.home===id||x.home==='ORG-UNASSIGNED'):[],
     getData:()=>data
   };
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initialise,{once:true});else initialise();
+  if(document.readyState==='loading'){
+    window.SalaryProRailwayProfile.readyPromise=new Promise(resolve=>{
+      document.addEventListener('DOMContentLoaded',()=>resolve(initialise()),{once:true});
+    });
+  }else{
+    window.SalaryProRailwayProfile.readyPromise=initialise();
+  }
 })();

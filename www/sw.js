@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'salary-pro-v3-6-shell-70-build-1524-phase2e-theme-navigation';
+const CACHE_NAME = 'salary-pro-v3-6-shell-71-build-1529-phase2f-lazy-startup';
 const NAVIGATION_TIMEOUT_MS = 5000;
 
 const APP_SHELL = [
@@ -17,6 +17,7 @@ const APP_SHELL = [
   './sally-onnx-runtime.js',
   './salary-pro-smart-render.js',
   './salary-pro-performance.js',
+  './salary-pro-lazy-loader.js',
   './railway-profile-integration.js',
   './railway-salary-reference.js',
   './railway-ot-holiday-engine.js',

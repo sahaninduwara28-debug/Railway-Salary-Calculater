@@ -55,8 +55,14 @@ assert.ok(salaryScales.some(x => x.code === 'MT 2 - 2025' || x.salary_code === '
 
 assert.ok(loader.includes('DecompressionStream'));
 assert.ok(loader.includes('railway_reference.loader.failed'));
+assert.ok(loader.includes('SalaryProRailwayResearchLoader'));
+assert.ok(loader.includes('function load()'));
+assert.ok(!loader.includes('  start().catch('), 'Compressed Research core must not load during script startup.');
 assert.ok(bridge.includes('handleSallyQuery'));
-assert.ok(integration.includes('installResearchReference'));
+assert.ok(bridge.includes('SalaryProRailwayResearchLoader'));
+assert.ok(bridge.includes('looksLikeRailwayResearchQuestion'));
+assert.ok(!integration.includes('installResearchReference'), 'Profile bootstrap must not eagerly load the Research core.');
+assert.ok(integration.includes('readyPromise'), 'Lazy Profile integration must expose its readiness promise.');
 assert.match(integration,/buildProfileDataFromCanonical/);
 assert.match(integration,/master\.designations\.length===94/);
 assert.match(integration,/salaryMappingStatus/);
@@ -71,7 +77,7 @@ for (const asset of [
  './data/railway-reference-v1.2.3.part4.b64',
  './data/railway-research-reference-core.js.gz.b64'
 ]) assert.ok(sw.includes(asset), 'Missing offline shell asset '+asset);
-assert.ok(index.includes('salaryProRailwayResearch') || integration.includes('installResearchReference'));
+assert.ok(index.includes('SalaryProLazyModules') && index.includes("load('sally')"), 'Sally must request its read-only Railway research bridge through the lazy loader.');
 assert.ok(core.includes('handleSallyQuery'));
 assert.ok(core.includes('renderPaysheetReference'));
 assert.ok(core.includes('Schedule II scale values are not take-home pay'));

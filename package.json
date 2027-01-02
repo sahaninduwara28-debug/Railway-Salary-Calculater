@@ -38,7 +38,8 @@
     "build:legacy-language": "esbuild src/i18n/legacy-dom-translator.js --bundle --minify --format=iife --platform=browser --target=es2020 --outfile=www/salary-pro-legacy-language.js",
     "test:legacy-language": "node scripts/test-legacy-dom-translator.js",
     "test:phase2d-language": "npm run test:legacy-language && node scripts/test-phase2d-language.js && npm run test:i18n",
-    "test:phase2e-theme-navigation": "node scripts/test-phase2e-theme-navigation.js"
+    "test:phase2e-theme-navigation": "node scripts/test-phase2e-theme-navigation.js",
+    "test:phase2f-lazy-startup": "node scripts/test-phase2f-lazy-startup.js"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",

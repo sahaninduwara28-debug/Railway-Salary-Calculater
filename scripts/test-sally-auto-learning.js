@@ -5,11 +5,15 @@ const path=require('node:path');
 const assert=require('node:assert/strict');
 const root=path.join(__dirname,'..');
 const html=fs.readFileSync(path.join(root,'www','index.html'),'utf8');
+const lazy=fs.readFileSync(path.join(root,'www','salary-pro-lazy-loader.js'),'utf8');
+const sw=fs.readFileSync(path.join(root,'www','sw.js'),'utf8');
 const js=fs.readFileSync(path.join(root,'www','sally-auto-learning.js'),'utf8');
 require('node:child_process').execFileSync(process.execPath,['--check',path.join(root,'www','sally-auto-learning.js')],{stdio:'pipe'});
 
 assert.match(html,/<input id="sallyAutoLearnToggle" type="checkbox"[^>]*disabled/,'automatic learning must be opt-in and disabled by default');
-assert.match(html,/<script src="\.\/sally-auto-learning\.js"><\/script>/,'auto-learning module must be loaded after the inline app');
+assert.ok(!html.includes('<script src="./sally-auto-learning.js"></script>'),'auto-learning must not execute during app startup');
+assert.ok(lazy.includes("sallyAutoLearning:'./sally-auto-learning.js'") && lazy.includes("if(id==='sally')return load('sally')"),'auto-learning must load when Sally is first opened');
+assert.ok(sw.includes("'./sally-auto-learning.js'"),'auto-learning must remain available in the offline app shell');
 assert.match(html,/sallyRefreshOfficialKnowledge\(\{force:true\}\)/,'user must be able to manually start a refresh');
 assert.match(html,/salaryProSallyResearchConsent/,'official research must retain explicit research consent');
 assert.match(html,/salaryProSallyRailwayResearchConsentV1/,'Railway research must retain its second consent gate');

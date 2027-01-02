@@ -141,7 +141,7 @@ function bodyOf(source, start, end) {
 
   assert.match(profileModule, /if\(!data\)return \{\}/);
   assert.match(profileModule, /function hydrateFromCurrentState\(prefix\)/);
-  assert.match(profileModule, /ready:false,hydrate,hydrateFromCurrentState,capture/);
+  assert.match(profileModule, /ready:false,readyPromise:null,hydrate,hydrateFromCurrentState,capture/);
   assert.match(salaryModule, /function matchProfileDesignation\(database, profile\)/);
   assert.match(salaryModule, /setCurrentProfileDesignation\(database\)/);
   assert.match(sw, /CACHE_NAME\s*=\s*'salary-pro-v3-6-shell-\d+/);

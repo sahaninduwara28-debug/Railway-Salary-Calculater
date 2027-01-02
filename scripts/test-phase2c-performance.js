@@ -65,7 +65,7 @@ const longTaskObserver=perf.slice(longTaskStart,longTaskEnd);
 assert.ok(longTaskStart>=0&&longTaskEnd>longTaskStart,'Long Task observer block must exist.');
 assert.ok(!longTaskObserver.includes('containerSrc')&&!longTaskObserver.includes('sourceURL'),
   'Long Task samples must not export URL/source content.');
-assert.match(sw,/salary-pro-v3-6-shell-70-build-1524-phase2e-theme-navigation/,'Offline shell cache must be advanced for Phase 2C.');
+assert.match(sw,/salary-pro-v3-6-shell-71-build-1529-phase2f-lazy-startup/,'Offline shell cache must be advanced for Phase 2C.');
 
 const requiredE5Steps=[
  'Download and verify pinned Sally E5 assets for the offline Android APK',
