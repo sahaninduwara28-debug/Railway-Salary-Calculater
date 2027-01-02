@@ -62,6 +62,8 @@ assert.equal(negativeOt.ot, null);
 assert.equal(negativeOt.otDerived, false);
 assert.equal(negativeOt.otEstimate, null);
 assert.equal(negativeOt.otIssue, 'known_earnings_exceed_gross');
+const paidNet = parse(paysheet({ net: 'PAID: 70000.00' }));
+assert.equal(paidNet.net, 70000, 'The PAID fallback label must remain supported.');
 const netAboveGross = parse(paysheet({ dedLine: '', net: 'Net Pay 77000.00' }));
 assert.equal(netAboveGross.ded, null);
 assert.equal(netAboveGross.dedDerived, false);
