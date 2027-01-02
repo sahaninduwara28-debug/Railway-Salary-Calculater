@@ -3199,9 +3199,10 @@ async function persistAndConfirm(){
   }else{
    const raw=localStorage.getItem('salaryProUltimate');
    if(!raw)throw new Error('Local storage did not return the saved app data.');
-   const savedState=JSON.parse(raw);
-   if(JSON.stringify(savedState.profile||{})!==JSON.stringify(state.profile||{})){
-    throw new Error('The saved profile did not match the details entered. Please try again.');
+   // Verify the complete state, not only the profile. A successful write must
+   // preserve attendance, OT, leave, paysheets and every other employee record.
+   if(raw!==JSON.stringify(state)){
+    throw new Error('The saved app data did not match the changes entered. Please try again.');
    }
   }
   return true;

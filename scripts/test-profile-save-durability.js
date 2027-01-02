@@ -27,8 +27,9 @@ function bodyOf(source, start, end) {
 
   const confirm = bodyOf(html, 'async function persistAndConfirm(){', 'let cloudTimer=');
   assert.match(confirm, /localStorage\.getItem\('salaryProUltimate'\)/);
-  assert.match(confirm, /JSON\.parse\(raw\)/);
-  assert.match(confirm, /savedState\.profile/);
+  assert.match(confirm, /raw!==JSON\.stringify\(state\)/);
+  assert.match(confirm, /saved app data did not match/);
+  assert.doesNotMatch(confirm, /savedState\.profile/);
   assert.match(confirm, /await vaultSaveQueue/);
   assert.match(confirm, /salaryProVaultEnabled/);
 
@@ -41,7 +42,12 @@ function bodyOf(source, start, end) {
   };
   const profile = { name:'Test Employee', nic:'199001234567', photo:'https://lh3.googleusercontent.com/a/example-profile=s96-c',
     railwayDesignationId:'POST-RTMA-ELEC', railwayDesignationName:'Railway Technical Management Assistant (Electrical)' };
-  const state = { profile };
+  const state = {
+    profile,
+    entries: [{ id:'ot-entry-1', date:'2027-01-01', type:'ot', hours:2, note:'Night duty' }],
+    paysheets: [{ month:'2027-01', values:{ net:70000 } }],
+    history: [{ id:'attendance-1', type:'attendance', date:'2027-01-01' }]
+  };
   let vaultSaveQueue = Promise.resolve(true);
   let shouldWrite = true;
   function persist() {
@@ -59,9 +65,17 @@ function bodyOf(source, start, end) {
   vm.createContext(sandbox);
   const fn = vm.runInContext(confirm + '\npersistAndConfirm;', sandbox);
   map.set('salaryProVaultEnabled','0');
-  assert.equal(await fn.call(sandbox), true, 'A read-back verified local profile save must pass');
-  map.delete('salaryProUltimate');
+  assert.equal(await fn.call(sandbox), true, 'A complete read-back verified local app save must pass');
+
+  // Keep the profile identical while corrupting an employee data section.
+  // The old profile-only comparison incorrectly accepted this write.
+  const mismatchedState = JSON.parse(map.get('salaryProUltimate'));
+  mismatchedState.entries[0].hours = 20;
+  map.set('salaryProUltimate', JSON.stringify(mismatchedState));
   shouldWrite = false;
+  assert.equal(await fn.call(sandbox), false, 'A mismatch in attendance/OT data must fail even when the profile matches');
+
+  map.delete('salaryProUltimate');
   assert.equal(await fn.call(sandbox), false, 'A write that was not readable must fail verification');
 
   // Vault mode waits for the asynchronous IndexedDB update result.
