@@ -8,6 +8,7 @@ const root=path.resolve(__dirname,'..');
 const engineSource=fs.readFileSync(path.join(root,'www','salary-pro-smart-render.js'),'utf8');
 const html=fs.readFileSync(path.join(root,'www','index.html'),'utf8');
 const sw=fs.readFileSync(path.join(root,'www','sw.js'),'utf8');
+const workflow=fs.readFileSync(path.join(root,'.github','workflows','android-apk.yml'),'utf8');
 const pkg=JSON.parse(fs.readFileSync(path.join(root,'package.json'),'utf8'));
 const window={};
 const context={window,globalThis:window,Object,Array,String,Number};
@@ -82,6 +83,27 @@ for(const fn of ['calc','renderCore','renderSmartInsights','renderChart','render
 assert.ok(html.includes("'renderActiveTab'"),'Active-view rendering duration must be included in performance diagnostics.');
 assert.ok(sw.includes("'./salary-pro-smart-render.js'"),'Smart Rendering engine must be cached in the offline shell.');
 assert.match(sw,/salary-pro-v3-6-shell-67-build-1480-phase2b-smart-render/,'The service worker shell cache must be versioned for the new engine.');
+const phase2bHeadCondition="github.head_ref == 'perf/build-1480-phase2b-smart-rendering'";
+const requiredE5Steps=[
+ 'Download and verify pinned Sally E5 assets for the offline Android APK',
+ 'Verify bundled Sally E5 asset sizes and SHA-256 checksums',
+ 'Build local Sally multilingual E5 runtime bundle',
+ 'Test actual Sinhala and English E5 q8 model inference',
+ 'Test Sally E5 download progress and cache diagnostics',
+ 'Test Sally E5 resumable download, timeout and integrity checks',
+ 'Test Sally E5 WASM alias, bundled asset loading and late-progress error guard',
+ 'Test Sally E5 Worker protocol and serial request queue',
+ 'Test Sally automatic offline startup and chat fallback usability',
+ 'Verify APK contains the full Sally E5 offline model'
+];
+const workflowLines=workflow.split(/\\r?\\n/);
+for(const stepName of requiredE5Steps){
+ const index=workflowLines.findIndex(line=>line.includes('- name: '+stepName));
+ assert.ok(index>=0,'The Android workflow must retain the Sally E5 step: '+stepName);
+ const condition=workflowLines[index+1]||'';
+ assert.ok(condition.trim().startsWith('if:')&&condition.includes(phase2bHeadCondition),
+  'The Phase 2B branch must run the Sally E5 step: '+stepName);
+}
 assert.equal(pkg.scripts['test:smart-rendering'],'node scripts/test-smart-rendering.js');
 console.log('PASS Smart Rendering dirty-state lifecycle');
 console.log('PASS view-specific lazy rendering and cache invalidation');
