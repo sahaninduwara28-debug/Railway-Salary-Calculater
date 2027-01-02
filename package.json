@@ -34,7 +34,10 @@
     "test:automatic-ot-time": "node scripts/test-automatic-ot-time.js",
     "test:performance-baseline": "node scripts/test-performance-baseline.js",
     "test:smart-rendering": "node scripts/test-smart-rendering.js",
-    "test:phase2c-performance": "node scripts/test-phase2c-performance.js"
+    "test:phase2c-performance": "node scripts/test-phase2c-performance.js",
+    "build:legacy-language": "esbuild src/i18n/legacy-dom-translator.js --bundle --minify --format=iife --platform=browser --target=es2020 --outfile=www/salary-pro-legacy-language.js",
+    "test:legacy-language": "node scripts/test-legacy-dom-translator.js",
+    "test:phase2d-language": "npm run test:legacy-language && npm run test:i18n"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",
