@@ -2922,6 +2922,7 @@ body.light .paysheet-view-item{background:rgba(35,70,115,.035)}
 <script src="./vault.js"></script>
 <script src="./i18n.js"></script>
 <script src="./sally-onnx-runtime.js"></script>
+<script src="./salary-pro-smart-render.js"></script>
 <script src="./salary-pro-performance.js"></script>
 <script>
 /* ===== Developer diagnostics: local-only, bounded and privacy-filtered ===== */
@@ -3424,7 +3425,44 @@ function calc(m=month()){
  const advance=+s.advance||0,net=gross-epf-advance-leaveCut-configuredDeductions;
  return {med,cas,half,short,duty,ot,otSourceMonth,otEarnedThisMonth,otEarnedThisMonthPay,bata,leave,leaveCutDays,shortPenaltyDays,casualLeaveCut,medicalLeaveCut,shortLeaveCut,casualExcess:annual.casualExcessThisMonth,medicalExcess:annual.medicalExcessThisMonth,casualUsedYtd:annual.casualUsed,medicalUsedYtd:annual.medicalUsed,casualRemaining:annual.casualRemaining,medicalRemaining:annual.medicalRemaining,casualQuota:annual.casualQuota,medicalQuota:annual.medicalQuota,inc,otPay,legacyOtHours,legacyOtPay,ot125Hours,ot125Rate,ot125Pay,ot150Hours,ot150Rate,ot150Pay,autoInvalidCount,bataPay,payrollEarnings,configuredEarnings,payrollDeductions,configuredDeductions,gross,epf,employerEpf,etf,leaveCut,net,base,cola,advance};
 }
-function render(){const currentCalculation=calc();renderCore(currentCalculation);renderSmartInsights(currentCalculation);enforceProfile();renderHomeChip()}
+function renderActiveTab(id=window.SalaryProSmartRender?.getActiveTab?.()){
+ const engine=window.SalaryProSmartRender;
+ if(!engine||!id||!engine.isDirty(id))return false;
+ const startedAt=window.performance?.now?.()??Date.now();
+ try{
+  if(id==='dashboard'){
+   const currentCalculation=calc();
+   renderCore(currentCalculation,'dashboard');
+   renderSmartInsights(currentCalculation);
+  }else if(id==='entries'){
+   renderCore(null,'entries');
+  }else if(id==='history'){
+   renderCore(null,'history');
+  }else if(id==='paysheet'){
+   renderPaysheets();
+   if(lang==='si')applyLanguage();
+  }else if(id==='profile'){
+   loadProfile();
+  }else if(id==='settings'){
+   buildSettings();
+   if(lang==='si')applyLanguage();
+  }else if(id==='syncCenter'){
+   renderSyncSettings();
+  }
+  engine.markRendered(id);
+  window.SalaryProPerformance?.record?.('smart_render.view_'+id,(window.performance?.now?.()??Date.now())-startedAt,'observed');
+  return true;
+ }catch(error){
+  engine.markDirty(id);
+  throw error;
+ }
+}
+function render(){
+ window.SalaryProSmartRender?.invalidateData?.();
+ renderActiveTab(window.SalaryProSmartRender?.getActiveTab?.());
+ enforceProfile();
+ renderHomeChip();
+}
 function pendingOTPayoutForecast(currentMonth=month()){
  const payoutBySourceMonth=new Map(),sourceMonths=new Set();
  for(const entry of state.entries||[])if(entry.type==='ot')sourceMonths.add(String(entry.date||'').slice(0,7));
@@ -3463,7 +3501,44 @@ function formatOTEntry(entry){
  if(entry.rateMode==='basic240'&&entry.otCategory==='ot150')return Number(entry.hours||0).toFixed(2)+' h · 1.50x · Basic/240';
  return Number(entry.hours||0).toFixed(2)+' h · '+(entry.otCategory==='ot125'?'1.25 / 1.0':entry.otCategory==='ot150'?'1.5':'legacy');
 }
-function renderCore(c=calc()){let e=entriesFor();document.getElementById('net').textContent=money(c.net);document.getElementById('otTotal').textContent=money(c.otPay);document.getElementById('otHint').textContent=c.ot.toFixed(1)+' h · '+c.otSourceMonth+' OT month'+(c.autoInvalidCount?' · '+c.autoInvalidCount+' OT record(s) need review':'');document.getElementById('incentive').textContent=money(c.inc);document.getElementById('leaveCount').textContent=c.leave.toFixed(2);let items=[['Basic salary',c.base],['COLA',c.cola],['Incentive',c.inc]];if(c.ot125Hours)items.push(['OT 1.25 / 1.0 ('+c.ot125Hours+' h · '+c.otSourceMonth+')',c.ot125Pay]);if(c.ot150Hours)items.push(['OT 1.5 ('+c.ot150Hours+' h · '+c.otSourceMonth+')',c.ot150Pay]);if(c.legacyOtHours)items.push(['Legacy OT ('+c.legacyOtHours+' h · '+c.otSourceMonth+')',c.legacyOtPay]);items.push(['Bata',c.bataPay]);for(const x of c.payrollEarnings)items.push([x.name,x.amount]);items.push(['Gross pay',c.gross],['W & OP / Employee EPF deduction',-c.epf],['Employer EPF (informational)',c.employerEpf],['ETF employer (informational)',c.etf],['Advance',-c.advance]);for(const x of c.payrollDeductions)items.push([x.name,-x.amount]);items.push(['Unpaid leave deduction ('+c.leaveCutDays.toFixed(2)+' days)',-c.leaveCut],['Net salary',c.net]);document.getElementById('breakdown').innerHTML=items.map(([n,v])=>'<div class="flex justify-between gap-2 border-b border-[var(--line)] py-2"><span class="subtle">'+esc(n)+'</span><b>'+money(v)+'</b></div>').join('');let rows=e.map(x=>'<tr><td>'+x.date+'</td><td>'+labelType(x.type)+'</td><td>'+(x.type==='ot'?formatOTEntry(x):'—')+'</td><td>'+esc(x.note||'')+'</td><td><button class="btn" onclick="editEntry(\''+x.id+'\')">Edit</button> <button class="btn" onclick="delEntry(\''+x.id+'\')">Delete</button></td></tr>').join('');document.getElementById('dashEntries').innerHTML=rows||'<tr><td colspan="5" class="subtle">No records for this month yet.</td></tr>';document.getElementById('allEntries').innerHTML=rows||'<tr><td colspan="5" class="subtle">No records yet.</td></tr>';renderHistory();renderChart(c);renderOTLedger(c);renderAnnualLeaveSummary(month(),c);renderAttendanceCalendar(month());let set=(id,v)=>{let n=document.getElementById(id);if(n)n.textContent=v};set('activityRecords',e.length);set('activityOT',c.otEarnedThisMonth.toFixed(2)+' h');set('activityLeave',c.leave.toFixed(2));set('activityBata',c.bata)}
+function renderCore(c=calc(),mode='all'){
+ const dashboard=mode==='all'||mode==='dashboard',entries=mode==='all'||mode==='entries',history=mode==='all'||mode==='history';
+ if(!dashboard&&!entries&&!history)return;
+ if(dashboard){
+  document.getElementById('net').textContent=money(c.net);
+  document.getElementById('otTotal').textContent=money(c.otPay);
+  document.getElementById('otHint').textContent=c.ot.toFixed(1)+' h · '+c.otSourceMonth+' OT month'+(c.autoInvalidCount?' · '+c.autoInvalidCount+' OT record(s) need review':'');
+  document.getElementById('incentive').textContent=money(c.inc);
+  document.getElementById('leaveCount').textContent=c.leave.toFixed(2);
+  let items=[['Basic salary',c.base],['COLA',c.cola],['Incentive',c.inc]];
+  if(c.ot125Hours)items.push(['OT 1.25 / 1.0 ('+c.ot125Hours+' h · '+c.otSourceMonth+')',c.ot125Pay]);
+  if(c.ot150Hours)items.push(['OT 1.5 ('+c.ot150Hours+' h · '+c.otSourceMonth+')',c.ot150Pay]);
+  if(c.legacyOtHours)items.push(['Legacy OT ('+c.legacyOtHours+' h · '+c.otSourceMonth+')',c.legacyOtPay]);
+  items.push(['Bata',c.bataPay]);
+  for(const x of c.payrollEarnings)items.push([x.name,x.amount]);
+  items.push(['Gross pay',c.gross],['W & OP / Employee EPF deduction',-c.epf],['Employer EPF (informational)',c.employerEpf],['ETF employer (informational)',c.etf],['Advance',-c.advance]);
+  for(const x of c.payrollDeductions)items.push([x.name,-x.amount]);
+  items.push(['Unpaid leave deduction ('+c.leaveCutDays.toFixed(2)+' days)',-c.leaveCut],['Net salary',c.net]);
+  document.getElementById('breakdown').innerHTML=items.map(([n,v])=>'<div class="flex justify-between gap-2 border-b border-[var(--line)] py-2"><span class="subtle">'+esc(n)+'</span><b>'+money(v)+'</b></div>').join('');
+ }
+ if(dashboard||entries){
+  const e=entriesFor();
+  const rows=e.map(x=>'<tr><td>'+x.date+'</td><td>'+labelType(x.type)+'</td><td>'+(x.type==='ot'?formatOTEntry(x):'—')+'</td><td>'+esc(x.note||'')+'</td><td><button class="btn" onclick="editEntry(\''+x.id+'\')">Edit</button> <button class="btn" onclick="delEntry(\''+x.id+'\')">Delete</button></td></tr>').join('');
+  if(dashboard){
+   document.getElementById('dashEntries').innerHTML=rows||'<tr><td colspan="5" class="subtle">No records for this month yet.</td></tr>';
+   renderChart(c);
+   renderOTLedger(c);
+   renderAnnualLeaveSummary(month(),c);
+   const set=(id,v)=>{let n=document.getElementById(id);if(n)n.textContent=v};
+   set('activityRecords',e.length);set('activityOT',c.otEarnedThisMonth.toFixed(2)+' h');set('activityLeave',c.leave.toFixed(2));set('activityBata',c.bata);
+  }
+  if(entries){
+   document.getElementById('allEntries').innerHTML=rows||'<tr><td colspan="5" class="subtle">No records yet.</td></tr>';
+   renderAttendanceCalendar(month());
+  }
+ }
+ if(history)renderHistory();
+}
 function renderAttendanceCalendar(m=month()){const host=document.getElementById('attendanceCalendar'),label=document.getElementById('calendarMonthLabel');if(!host)return;const [year,monthNum]=m.split('-').map(Number),weekStart=localStorage.getItem('salaryProWeekStart')==='1'?1:0,first=(new Date(year,monthNum-1,1).getDay()-weekStart+7)%7,days=new Date(year,monthNum,0).getDate(),today=localDateString();const weekdays=document.getElementById('attendanceCalendarWeekdays'),labels=lang==='si'?['ඉරිදා','සඳුදා','අඟහරුවාදා','බදාදා','බ්‍රහස්පතින්දා','සිකුරාදා','සෙනසුරාදා']:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];if(weekdays)weekdays.innerHTML=Array.from({length:7},(_,i)=>'<span>'+labels[(weekStart+i)%7]+'</span>').join('');if(label)label.textContent=new Intl.DateTimeFormat(window.SalaryProI18n?.locale?.()||(lang==='si'?'si-LK':'en-LK'),{month:'long',year:'numeric'}).format(new Date(year,monthNum-1,1));const byDate={};for(const e of state.entries.filter(x=>x.date.startsWith(m)))(byDate[e.date]??=[]).push(e);const cells=[];for(let i=0;i<first;i++)cells.push('<div class="calendar-day outside" aria-hidden="true"></div>');for(let d=1;d<=days;d++){const date=`${m}-${String(d).padStart(2,'0')}`,list=byDate[date]||[],tags=list.map(e=>{if(e.type==='ot')return `<span class="attendance-tag attendance-tag-ot">OT ${Number(e.hours||0).toFixed(1)}h</span>`;const tagType=({cas:'cas',med:'med',half:'half',short:'short',duty:'duty',bata:'bata'})[e.type]||'other';return `<span class="attendance-tag attendance-tag-${tagType}">${({cas:'C',med:'M',half:'½',short:'S',duty:'D',bata:'B'})[e.type]||''}</span>`}).join('');cells.push(`<button type="button" class="calendar-day ${date===today?'today':''}" onclick="openEntryForDate('${date}')" aria-label="Add entry for ${date}"><span class="day-number">${d}</span><span class="day-items">${tags}</span></button>`)}host.innerHTML=cells.join('')}function openEntryForDate(date){openEntry();document.getElementById('entryDate').value=date}
 function renderAnnualLeaveSummary(m=month(),currentCalc=null){
  const c=currentCalc&&m===month()?currentCalc:calc(m),el=document.getElementById('annualLeaveSummary'),quotaLabel=document.getElementById('annualLeaveQuotaLabel');
@@ -3574,7 +3649,32 @@ function renderChart(currentCalc=null){
  points.forEach(p=>{ctx.beginPath();ctx.arc(p.x,p.y,4,0,Math.PI*2);ctx.fillStyle=accent;ctx.fill();ctx.strokeStyle=txt;ctx.lineWidth=1.5;ctx.stroke();});
  ctx.fillStyle=muted;ctx.textAlign='center';ctx.textBaseline='top';points.forEach(p=>ctx.fillText(p.label,p.x,height-bottom+10));
 }
-function tab(id,btn){if(id==='profile')loadProfile();if(id==='paysheet')renderPaysheets();document.querySelectorAll('.tabview').forEach(x=>x.classList.add('hidden'));const page=document.getElementById(id);if(!page)return;page.classList.remove('hidden');const primaryTab=['dashboard','entries','history','sally'].includes(id)?id:'more';document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));(btn||document.querySelector('[data-tab='+primaryTab+']'))?.classList.add('active');if(id==='settings'){closeSettingsPage();buildSettings();renderLockSettings();renderSecurityPreferences();renderCalendarSettings();renderAppPreferences()}if(id==='syncCenter')renderSyncSettings();window.scrollTo?.({top:0,behavior:'smooth'})}
+function tab(id,btn){
+ const page=document.getElementById(id);
+ if(!page)return false;
+ const engine=window.SalaryProSmartRender;
+ const previousId=engine?.getActiveTab?.()||'dashboard';
+ if(previousId!==id)document.getElementById(previousId)?.classList.add('hidden');
+ page.classList.remove('hidden');
+ engine?.setActiveTab?.(id);
+ const primaryTab=['dashboard','entries','history','sally'].includes(id)?id:'more';
+ const nextButton=btn||document.querySelector('[data-tab='+primaryTab+']');
+ const activeButton=document.querySelector('.navbtn.active');
+ if(activeButton&&activeButton!==nextButton)activeButton.classList.remove('active');
+ nextButton?.classList.add('active');
+ if(id==='settings'){
+  closeSettingsPage();
+  renderActiveTab(id);
+  renderLockSettings();renderSecurityPreferences();renderCalendarSettings();renderAppPreferences();
+ }else if(id==='syncCenter'){
+  renderSyncSettings();
+  engine?.markRendered?.(id);
+ }else{
+  renderActiveTab(id);
+ }
+ window.scrollTo?.({top:0,behavior:'smooth'});
+ return true;
+}
 function openSettingsPage(key){const page=document.getElementById('settingsPage-'+key);if(!page)return false;document.getElementById('settingsHome')?.classList.add('hidden');document.querySelectorAll('#settings .settings-subpage').forEach(x=>x.classList.add('hidden'));page.classList.remove('hidden');const search=document.getElementById('settingsSearch');if(search){search.value='';filterSettings('')}window.scrollTo?.({top:0,behavior:'smooth'});if(key==='updates')checkForAppUpdates(false);if(key==='security'){renderLockSettings();renderSecurityPreferences();}return true}
 function closeSettingsPage(){document.querySelectorAll('#settings .settings-subpage').forEach(x=>x.classList.add('hidden'));document.getElementById('settingsHome')?.classList.remove('hidden');const search=document.getElementById('settingsSearch');if(search&&search.value){search.value='';filterSettings('')}return true}
 function filterSettings(query){const q=String(query||'').trim().toLocaleLowerCase();document.querySelectorAll('#settings .settings-home-item').forEach(item=>{item.classList.toggle('hidden',!!q&&!item.textContent.toLocaleLowerCase().includes(q))});document.querySelectorAll('#settings .settings-home-group').forEach(group=>{group.classList.toggle('hidden',!group.querySelector('.settings-home-item:not(.hidden)'))});}
@@ -5569,7 +5669,7 @@ async function saveMasterPassword(){
 }
 async function completeAppStartup(){
  const startupUiStartedAt=Date.now();
- appReady=true;window.dispatchEvent(new Event('salarypro:state-ready'));beginProfileStartupAuthWait();buildSettings();loadProfile();startPremiumOnboarding();render();renderPaysheets();renderLockSettings();renderSecurityPreferences();renderSyncSettings();renderCloudConsent();if(user)adoptGoogle();
+ appReady=true;window.dispatchEvent(new Event('salarypro:state-ready'));beginProfileStartupAuthWait();window.SalaryProSmartRender?.invalidateAll?.();startPremiumOnboarding();render();renderLockSettings();renderSecurityPreferences();renderSyncSettings();renderCloudConsent();if(user)adoptGoogle();
 
  if(startupDataError){const w=document.getElementById('startupWarning'),t=document.getElementById('startupWarningText');if(w)w.classList.remove('hidden');if(t)t.textContent=startupDataError;}
  loadNotificationSettings();renderSecurityPreferences();if(user)refreshVaultTotpRecoveryStatus();
@@ -8638,7 +8738,7 @@ function clearDeveloperDiagnostics(){
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&developerDiagnosticsUnlocked)lockDeveloperDiagnostics();});
 
-window.SalaryProPerformance?.instrument?.(window,['calc','render','renderCore','renderSmartInsights','renderPaysheets','renderHistory','renderChart','renderAttendanceCalendar','renderOTLedger','tab','buildSettings','completeAppStartup','startApp','initSally','loadFirebase','sallyGetE5Runtime','sallyPrepareE5ModelRun','sallyFindRelevantOfflineKnowledge','sallyRunE5DemoSearch','autoCalendarSync','renderAppPreferences']);
+window.SalaryProPerformance?.instrument?.(window,['calc','render','renderCore','renderSmartInsights','renderPaysheets','renderHistory','renderChart','renderAttendanceCalendar','renderOTLedger','renderActiveTab','tab','buildSettings','completeAppStartup','startApp','initSally','loadFirebase','sallyGetE5Runtime','sallyPrepareE5ModelRun','sallyFindRelevantOfflineKnowledge','sallyRunE5DemoSearch','autoCalendarSync','renderAppPreferences']);
 window.SalaryProPerformance?.recordLifecycle?.('app.mainScriptReadyMs',(window.performance?.now?.()??Date.now()));
 initSally();
 startApp();
