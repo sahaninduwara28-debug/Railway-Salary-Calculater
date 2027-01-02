@@ -5161,6 +5161,7 @@ function loadFirebase(){
  return firebaseLoadPromise;
 }
 async function loadFirebaseInternal(){
+ let releaseAppCheckInitialization=null;
  const cfgText=localStorage.getItem('firebaseConfig')||JSON.stringify(DEFAULT_FIREBASE_CONFIG);if(!cfgText){const el=document.getElementById('cloudStatus');if(el)el.textContent='Cloud: Firebase config not added';return false}
  try{
   const c=JSON.parse(cfgText);if(!isPlainObject(c)||!c.apiKey||!c.authDomain||!c.projectId||!c.appId)throw new Error('Firebase config needs apiKey, authDomain, projectId and appId');
@@ -5222,7 +5223,6 @@ async function loadFirebaseInternal(){
    if(ab)ab.textContent=u?('Google: '+(user.displayName||user.email||'Signed in')):'Google Login';
    if(cs)cs.textContent=u?'Cloud: signed in as '+(user.email||user.uid):'Cloud: configured, signed out';
   })}
-  let releaseAppCheckInitialization=null;
   fbAppCheckInitializationPromise=new Promise(resolve=>{releaseAppCheckInitialization=resolve;});
   const appCheckInitializationStartedAt=(window.performance?.now?.()??Date.now());
   if(!fbAppCheckReady&&appCheckMod){try{
