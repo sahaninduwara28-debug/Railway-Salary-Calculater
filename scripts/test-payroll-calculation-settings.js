@@ -130,6 +130,8 @@ test('backup normalization validates and retains automatic OT time and salary ba
   assert.equal(result.entries[0].hours, 14.5);
   assert.equal(result.entries[0].otBasicSalary, 100000);
   assert.equal(result.entries[0].rateMode, 'basic240');
+  const legacyAuto = normalizeState({ entries: [{ id: 'old-auto', date: '2026-12-01', type: 'ot', hours: 1, otCategory: 'auto', startTime: '16:30', endTime: '07:00', otBasicSalary: 100000 }], settings: { basic: 150000, otDivisor: 200 } });
+  assert.equal(legacyAuto.entries[0].otDivisor, 240);
 });
 
 test('fixed, percentage and manual earning and deduction items flow into gross and net pay', () => {
@@ -247,10 +249,11 @@ test('settings UI exposes internal OT category calculation, configurable line it
 });
 
 test('OT entry UI defaults to automatic time-based rates and shows start/end time inputs', () => {
-  assert.match(html, /<option value="auto">Automatic/);
+  assert.match(html, /id="entryOTCategory" type="hidden" value="auto"/);
+  assert.doesNotMatch(html, /<select[^>]*id="entryOTCategory"/);
   assert.match(html, /id="otStartTime"/);
   assert.match(html, /id="otEndTime"/);
-  assert.match(html, /Automatic OT rates · Basic Salary ÷ 240/);
+  assert.match(html, /Calculated OT hourly rates/);
 })
  
 test('settings allow changing the OT divisor but do not expose editable OT hourly rates', () => {
