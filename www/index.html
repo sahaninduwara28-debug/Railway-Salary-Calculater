@@ -5883,7 +5883,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(window.
  const last=Number(localStorage.getItem('salaryProVaultLastHiddenAt')||0),mins=Math.max(0.25,Number(localStorage.getItem('salaryProVaultAutoLockMinutes')||5));
  if(last&&Date.now()-last>mins*60000)lockVaultForInactivity('Vault locked because the app was in the background.');else scheduleVaultAutoLock();
  }});
-async function ensureFunctions(){if(!functions){if(!await loadFirebase())throw new Error('Firebase is not connected.');}await fbAppCheckInitializationPromise;if(!user)throw new Error('Please sign in to your Firebase account first.');return functions;}
+async function ensureFunctions(){if(!functions){if(!await loadFirebase())throw new Error('Firebase is not connected.');}await fbAppCheckInitializationPromise;if(!fbAppCheckReady)throw new Error('Firebase App Check is not ready. Secure Cloud Functions remain disabled. '+(fbAppCheckError||''));if(!user)throw new Error('Please sign in to your Firebase account first.');return functions;}
 async function loginGoogleForRecovery(){
  if(authActionBusy)return;authActionBusy=true;
  try{
