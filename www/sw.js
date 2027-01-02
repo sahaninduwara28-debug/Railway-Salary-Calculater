@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'salary-pro-v3-6-shell-63-build-1399';
+const CACHE_NAME = 'salary-pro-v3-6-shell-64-build-1423-perf-phase1';
 const NAVIGATION_TIMEOUT_MS = 5000;
 
 const APP_SHELL = [
@@ -14,6 +14,7 @@ const APP_SHELL = [
   './vault-public-key.pem',
   './native-auth.js',
   './sally-onnx-runtime.js',
+  './salary-pro-performance.js',
   './railway-profile-integration.js',
   './railway-salary-reference.js',
   './railway-ot-holiday-engine.js',

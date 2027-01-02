@@ -2081,7 +2081,7 @@ body.light #liveDate.date-time-date{color:#087f9e;text-shadow:none}
     </div>
    </details>
    <div class="card p-3" id="sallyE5SemanticCard">
-    <div class="flex items-center justify-between gap-2 flex-wrap mb-2"><b class="text-sm">Sally Sinhala / English Semantic Search · E5 Small</b><span class="pill">On-device · Auto-ready offline assistant · SW shell-63</span></div>
+    <div class="flex items-center justify-between gap-2 flex-wrap mb-2"><b class="text-sm">Sally Sinhala / English Semantic Search · E5 Small</b><span class="pill">On-device · Auto-ready offline assistant · SW shell-64</span></div>
     <p class="subtle text-xs mb-2">Android APK includes the pinned E5 model on-device, so no 140 MB first-run download is required. Browser/PWA installs download and cache it on first use. Sally creates embeddings and searches locally; search text is not uploaded.</p>
     <p class="subtle text-xs mb-3">Android APK එක තුළ model files ඇතුළත් බැවින් පළමු වරට 140 MB download කිරීම අවශ්‍ය නැත. Web/PWA version එකේ පළමු වරට පමණක් download වේ. Search එක device එක තුළ ක්‍රියා කරයි.</p>
     <button id="sallyE5PrepareBtn" class="btn w-full hidden" type="button" onclick="sallyPrepareE5Model()">Retry offline setup · නැවත උත්සාහ කරන්න</button>
@@ -2334,6 +2334,8 @@ body.light #liveDate.date-time-date{color:#087f9e;text-shadow:none}
         <div class="grid grid-cols-2 gap-2">
           <button class="btn primary" type="button" onclick="exportDeveloperDiagnostics()">Download ChatGPT JSON</button>
           <button class="btn" type="button" onclick="copyDeveloperDiagnostics()">Copy JSON</button>
+          <button class="btn primary" type="button" onclick="exportPerformanceBaseline()">Download Performance JSON</button>
+          <button class="btn" type="button" onclick="copyPerformanceBaseline()">Copy Performance JSON</button>
           <button class="btn" type="button" onclick="refreshDeveloperDiagnostics()">Refresh log</button>
           <button class="btn" type="button" onclick="clearDeveloperDiagnostics()">Clear log</button>
         </div>
@@ -2920,6 +2922,7 @@ body.light .paysheet-view-item{background:rgba(35,70,115,.035)}
 <script src="./vault.js"></script>
 <script src="./i18n.js"></script>
 <script src="./sally-onnx-runtime.js"></script>
+<script src="./salary-pro-performance.js"></script>
 <script>
 /* ===== Developer diagnostics: local-only, bounded and privacy-filtered ===== */
 (function installSalaryProDiagnostics(){
@@ -8567,6 +8570,47 @@ async function copyDeveloperDiagnostics(){
   alert('Diagnostic JSON copied. You can paste it into your ChatGPT message.');
  }catch(error){alert('Could not copy the report. Use Download ChatGPT JSON instead. '+(error?.message||''));}
 }
+function getPerformanceBaselineJson(){
+ const report=window.SalaryProPerformance?.getReport?.();
+ if(!report)throw new Error('Performance baseline monitor is unavailable in this build.');
+ return JSON.stringify(report,null,2);
+}
+async function exportPerformanceBaseline(){
+ if(!requireDeveloperDiagnostics())return;
+ const nativeAndroid=typeof isNativeSalaryProAndroid==='function'&&isNativeSalaryProAndroid();
+ try{
+  const data=getPerformanceBaselineJson(),stamp=new Date().toISOString().replace(/[:.]/g,'-');
+  const fileName='salary-pro-performance-baseline-'+stamp+'.json';
+  if(nativeAndroid){
+   const nativeExporter=window.Capacitor?.Plugins?.SalaryProFileExport;
+   if(!nativeExporter||typeof nativeExporter.saveTextFile!=='function')throw new Error('Native Downloads bridge is unavailable. Update Salary Pro and try again.');
+   const saved=await nativeExporter.saveTextFile({filename:fileName,content:data,mimeType:'application/json'});
+   window.SalaryProDiagnostics?.record?.('info','performance.baseline.export.succeeded',{destination:'android_downloads',format:'json',bytes:data.length});
+   alert('Performance report saved to '+(saved?.location||('Downloads/Salary Pro/'+fileName)));
+   return;
+  }
+  downloadBlob(new Blob([data],{type:'application/json;charset=utf-8'}),fileName);
+  window.SalaryProDiagnostics?.record?.('info','performance.baseline.export.succeeded',{destination:'browser_download',format:'json',bytes:data.length});
+ }catch(error){
+  window.SalaryProDiagnostics?.record?.('error','performance.baseline.export.failed',{destination:nativeAndroid?'android_downloads':'browser_download',errorName:error?.name||'Error'});
+  alert('Could not save the performance baseline. '+(error?.message||'Please try again. You can still use Copy Performance JSON.'));
+ }
+}
+async function copyPerformanceBaseline(){
+ if(!requireDeveloperDiagnostics())return;
+ try{
+  const data=getPerformanceBaselineJson();
+  if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(data);
+  else{
+   const area=document.createElement('textarea');area.value=data;area.style.position='fixed';area.style.opacity='0';document.body.appendChild(area);area.select();
+   if(!document.execCommand('copy'))throw new Error('Clipboard permission is unavailable.');
+   area.remove();
+  }
+  alert('Performance baseline JSON copied. You can paste it into your ChatGPT message.');
+ }catch(error){
+  alert('Could not copy the performance baseline. Use Download Performance JSON instead. '+(error?.message||''));
+ }
+}
 function clearDeveloperDiagnostics(){
  if(!requireDeveloperDiagnostics())return;
  if(!confirm('Clear all locally stored diagnostic events from this device? This cannot be undone.'))return;
@@ -8574,6 +8618,8 @@ function clearDeveloperDiagnostics(){
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&developerDiagnosticsUnlocked)lockDeveloperDiagnostics();});
 
+window.SalaryProPerformance?.instrument?.(window,['calc','render','renderCore','renderSmartInsights','renderPaysheets','renderHistory','renderChart','renderAttendanceCalendar','renderOTLedger','tab','buildSettings','completeAppStartup','startApp','initSally','loadFirebase','sallyPrepareE5ModelRun','sallyFindRelevantOfflineKnowledge','autoCalendarSync','renderAppPreferences']);
+window.SalaryProPerformance?.recordLifecycle?.('app.mainScriptReadyMs',performance.now());
 initSally();
 startApp();
 renderAppPreferences();
