@@ -83,7 +83,7 @@
   if(!name)return Promise.resolve(false);
   if(id==='more')return schedule('roadmapPages',250);
   if(id==='publicHolidayCalendar')return schedule('holidayCalendar',0);
-  if(id==='sally')return schedule('railwayResearchBridge',500);
+  if(id==='sally')return load('railwayResearchBridge');
   return load(name[0]);
  }
  function open(name,callback){
