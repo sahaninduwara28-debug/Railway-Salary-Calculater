@@ -315,11 +315,13 @@ test('Dashboard shares the current salary calculation with its dependent panels'
   assert.ok(html.includes('function renderSmartInsights(c=calc())'));
   assert.ok(html.includes('otSourceMonth=otSourceMonthForPayout(m)'));
   assert.ok(html.includes('savedOtEarningsForMonth(m),hours=earned.ot,amount=earned.otPay'));
-  const dashboardRenderStart=html.indexOf("if(id==='dashboard'){",html.indexOf('function renderActiveTab('));
-  const dashboardRenderEnd=html.indexOf("}else if(id==='entries'){",dashboardRenderStart);
-  const dashboardRender=html.slice(dashboardRenderStart,dashboardRenderEnd);
-  assert.ok(dashboardRender.includes('renderChart(c);')&&dashboardRender.includes('renderOTLedger(c);')&&dashboardRender.includes('renderAnnualLeaveSummary(month(),c);'),
-    'Dashboard must keep its chart, OT ledger and annual leave summary dependent on the same calculation.');
+  const coreStart=html.indexOf("function renderCore(c=calc(),mode='all')");
+  const coreEnd=html.indexOf('\nfunction renderAttendanceCalendar',coreStart);
+  const coreRender=html.slice(coreStart,coreEnd);
+  assert.ok(coreRender.includes('renderChart(c);')&&coreRender.includes('renderOTLedger(c);')&&coreRender.includes('renderAnnualLeaveSummary(month(),c);'),
+    'Dashboard core renderer must keep its chart, OT ledger and annual leave summary dependent on the supplied calculation.');
+  assert.ok(html.includes("renderCore(currentCalculation,'dashboard')"),
+    'The single calculated dashboard result must be passed to the dependent dashboard panels.');
 });
 
 process.stdout.write('\n' + passed + ' salary and Calendar regression tests passed.\n');
