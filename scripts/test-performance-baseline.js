@@ -45,7 +45,7 @@ vm.runInContext(source, context, { filename: 'salary-pro-performance.js' });
 
 const perf = context.SalaryProPerformance;
 assert.ok(perf, 'Performance baseline API must be exposed.');
-assert.equal(perf.version, '1.1.0');
+assert.equal(perf.version, '1.2.0');
 assert.equal(perf.isEnabled(), true);
 
 const target = {
@@ -81,8 +81,12 @@ assert.equal(target.render(), 'rendered');
     'Long task, event, layout shift and paint observers must be installed.');
   longTaskObserver.callback({ getEntries: () => [{ duration: 77 }] });
   eventObserver.callback({ getEntries: () => [
-    { interactionId: 42, name: 'pointerdown', startTime: 10, processingStart: 90, processingEnd: 110, duration: 180 },
-    { interactionId: 42, name: 'click', startTime: 20, processingStart: 40, processingEnd: 60, duration: 100 },
+    { interactionId: 42, name: 'pointerdown', startTime: 10, processingStart: 90, processingEnd: 110, duration: 180,
+      target: { closest: () => ({ tagName: 'BUTTON', id: 'open-settings', getAttribute: name => ({ role: 'button', 'data-action': 'open-settings', onclick: 'openSettingsPage()' })[name] || '' }) } },
+    { interactionId: 42, name: 'click', startTime: 20, processingStart: 40, processingEnd: 60, duration: 100,
+      target: { closest: () => ({ tagName: 'BUTTON', id: 'other-action', getAttribute: name => ({ onclick: 'otherAction()' })[name] || '' }) } },
+    { interactionId: 43, name: 'click', startTime: 40, processingStart: 50, processingEnd: 60, duration: 90,
+      target: { closest: () => ({ tagName: 'BUTTON', id: 'employee-73979', getAttribute: name => ({ onclick: 'editEntry()' })[name] || '' }) } },
     { name: 'pointerover', startTime: 30, processingStart: 40, processingEnd: 45, duration: 70 }
   ] });
   const longFrameObserver = observers.find(item => item.options?.type === 'long-animation-frame');
@@ -95,6 +99,9 @@ assert.equal(target.render(), 'rendered');
       sourceFunctionName: 'renderCore', sourceCharPosition: 1234
     }]
   }] });
+  longFrameObserver.callback({ getEntries: () => Array.from({ length: 30 }, (_, i) => ({
+    duration: 50 + i, blockingDuration: 0, renderStart: 300 + i, styleAndLayoutStart: 301 + i, scripts: []
+  })) });
   shiftObserver.callback({ getEntries: () => [{ value: 0.12, hadRecentInput: false }, { value: 0.50, hadRecentInput: true }] });
   paintObserver.callback({ getEntries: () => [{ name: 'first-contentful-paint', startTime: 61 }] });
   listeners.load();
@@ -111,18 +118,24 @@ assert.equal(target.render(), 'rendered');
   assert.equal(byName('function.fail').errorCount, 1);
   assert.equal(byName('function.reject').errorCount, 1);
   assert.equal(byName('browser.long_task').count, 1);
-  assert.equal(byName('browser.interaction.duration').count, 1);
-  assert.equal(byName('browser.interaction.duration').averageMs, 180);
-  assert.equal(byName('browser.interaction.input_delay').averageMs, 80);
-  assert.equal(byName('browser.interaction.processing').averageMs, 20);
-  assert.equal(byName('browser.interaction.presentation_delay').averageMs, 80);
+  assert.equal(byName('browser.interaction.duration').count, 2);
+  assert.equal(byName('browser.interaction.duration').averageMs, 135);
+  assert.equal(byName('browser.interaction.input_delay').averageMs, 45);
+  assert.equal(byName('browser.interaction.processing').averageMs, 15);
+  assert.equal(byName('browser.interaction.presentation_delay').averageMs, 75);
   assert.equal(byName('browser.event.click'), undefined);
   assert.equal(byName('browser.long_animation_frame').maxMs, 240);
   assert.equal(byName('stage.test.stage').averageMs, 35);
   assert.equal(byName('stage.test.stage_failure').errorCount, 1);
-  assert.equal(report.interactionSamples.length, 1);
+  assert.equal(report.interactionSamples.length, 2);
   assert.equal(report.interactionSamples[0].name, 'pointerdown');
-  assert.equal(report.longAnimationFrames.length, 1);
+  assert.equal(report.interactionSamples[0].startTimeMs, 10);
+  assert.equal(report.interactionSamples[0].targetTag, 'BUTTON');
+  assert.equal(report.interactionSamples[0].targetId, 'open-settings');
+  assert.equal(report.interactionSamples[0].targetAction, 'open-settings');
+  assert.equal(report.interactionSamples[0].targetHandler, 'openSettingsPage');
+  assert.equal(report.interactionSamples[1].targetId, '', 'Long/dynamic record IDs must not be exported as UI identifiers.');
+  assert.equal(report.longAnimationFrames.length, 31, 'Long Animation Frame detail must retain the matching recent 48-sample window.');
   assert.equal(report.longAnimationFrames[0].scripts[0].functionName, 'renderCore');
   assert.ok(!JSON.stringify(report).includes('do-not-export'));
   assert.equal(report.capabilities.eventTiming, true);
@@ -148,6 +161,7 @@ assert.equal(target.render(), 'rendered');
   assert.equal(report.lifecycle['navigation.loadEventMs'], 190);
   assert.equal(report.lifecycle['app.testReadyMs'], 222);
   assert.ok(report.memory.usedJSHeapSizeMB > 11);
+  assert.equal(report.capabilities.memory, true, 'Memory capability must agree with the included heap snapshot.');
   assert.equal(byName('test.bounded_samples').recentSampleCount, 48);
   assert.equal(report.privacy.userContentCaptured, false);
   assert.equal(report.privacy.salaryOrAttendanceDataCaptured, false);
