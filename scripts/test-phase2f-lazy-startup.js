@@ -131,8 +131,9 @@ assert.ok(cloud.indexOf('sallyCloudQuestionIsPrivate(question)')<cloud.indexOf('
   'Private salary, attendance and account questions must be rejected before importing Gemini Cloud AI.');
 assert.ok(cloud.includes('await ensureSallyGeminiModels()'),
   'Eligible Cloud AI requests must lazily initialize their model on first use.');
-assert.ok(html.includes('await fbAppCheckInitializationPromise;if(!user)'),
-  'Cloud Functions calls must wait for secure App Check initialization.');
+assert.ok(html.includes('await fbAppCheckInitializationPromise;if(!fbAppCheckReady)throw new Error(') &&
+  html.includes('Secure Cloud Functions remain disabled.'),
+  'Cloud Functions must be blocked unless secure App Check initialization succeeds.');
 assert.ok(html.includes('await fbAppCheckInitializationPromise;\n  if(!fbAppCheckReady)'),
   'Automatic cloud synchronization must not access Firestore before secure App Check is ready.');
 
