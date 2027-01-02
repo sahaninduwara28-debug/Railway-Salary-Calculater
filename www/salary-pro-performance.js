@@ -21,7 +21,7 @@
  }
  function safeUiIdentifier(value){
   const text=String(value||'').trim();
-  if(!text||text.length>64||/[0-9@]|\\d{4}-\\d{2}/.test(text)||!/^[a-zA-Z][a-zA-Z_:-]*$/.test(text))return '';
+  if(!text||text.length>64||/[0-9@]/.test(text)||!/^[a-zA-Z][a-zA-Z_:-]*$/.test(text))return '';
   return text;
  }
  function describeInteractionTarget(target){
