@@ -79,8 +79,8 @@ assert.match(html, /\.dashboard-month-actions \.dashboard-calendar-done\{[^}]*wi
 const dashboardImportHandler = html.match(/async function importDashboardCalendar\(\)\{([\s\S]*?)\n\}\nasync function autoCalendarSync/);
 assert.ok(dashboardImportHandler, 'Dashboard Calendar handler must be bounded before auto sync');
 assert.match(dashboardImportHandler[1], /const selectedMonth=month\(\)/, 'Dashboard shortcut must use the selected dashboard month');
-assert.match(dashboardImportHandler[1], /await importCalendarMonths\\(\\[selectedMonth,\\.\\.\\.otHistoryMonths\\],true,\\{otOnlyMonths:otHistoryMonths\\}\\)/, 'Dashboard shortcut must import the configured OT source month using OT-only history mode');
-assert.match(dashboardImportHandler[1], /await importCalendar\\(true\\)/, 'Zero-delay Dashboard import must retain its normal selected-month path');
+assert.match(dashboardImportHandler[1], /await importCalendarMonths\(\[selectedMonth,...otHistoryMonths\],true,\{otOnlyMonths:otHistoryMonths\}\)/, 'Dashboard shortcut must import the configured OT source month using OT-only history mode');
+assert.match(dashboardImportHandler[1], /await importCalendar\(true\)/, 'Zero-delay Dashboard import must retain its normal selected-month path');
 assert.match(settingsMarkup, /onclick="importLastTwelveCalendarMonths\(\)"/, 'Settings must expose last-12-month import');
 assert.match(settingsMarkup, /onclick="openCalendarMonthPicker\(\)"/, 'Settings must expose selectable historical months');
 assert.match(html, /function buildCalendarHistoryEntries\(/, 'Historical importer must parse events across selected months');
