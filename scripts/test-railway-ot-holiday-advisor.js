@@ -9,6 +9,7 @@ const engineSource = fs.readFileSync(path.join(root,'www/railway-ot-holiday-engi
 const advisorSource = fs.readFileSync(path.join(root,'www/railway-ot-holiday-advisor.js'),'utf8');
 const html = fs.readFileSync(path.join(root,'www/index.html'),'utf8');
 const sw = fs.readFileSync(path.join(root,'www/sw.js'),'utf8');
+const lazyLoader = fs.readFileSync(path.join(root,'www/salary-pro-lazy-loader.js'),'utf8');
 const workflow = fs.readFileSync(path.join(root,'.github/workflows/android-apk.yml'),'utf8');
 const lab = fs.readFileSync(path.join(root,'labs/railway-ot-holiday-advisor/index.html'),'utf8');
 
@@ -112,8 +113,11 @@ test('advisor module never writes into Salary Pro payroll or saved records',()=>
 test('Android app, offline cache, standalone lab and CI regression tests are connected',()=>{
  assert.match(html,/id="railwayOTAdvisor"/);
  assert.match(html,/OT & Holiday Pay Advisor/);
- assert.match(html,/railway-ot-holiday-engine\.js/);
- assert.match(html,/railway-ot-holiday-advisor\.js/);
+ assert.ok(!html.includes('<script src="./railway-ot-holiday-engine.js"></script>'));
+ assert.ok(!html.includes('<script src="./railway-ot-holiday-advisor.js"></script>'));
+ assert.ok(lazyLoader.includes("railwayOTEngine:'./railway-ot-holiday-engine.js'"));
+ assert.ok(lazyLoader.includes("railwayOTAdvisor:'./railway-ot-holiday-advisor.js'"));
+ assert.ok(lazyLoader.includes("if(id==='railwayOTAdvisor')return load('railwayOTAdvisor')"));
  assert.match(sw,/railway-ot-holiday-engine\.js/);
  assert.match(sw,/railway-ot-holiday-advisor\.js/);
  assert.match(sw,/CACHE_NAME\s*=\s*'salary-pro-v3-6-shell-\d+/);
