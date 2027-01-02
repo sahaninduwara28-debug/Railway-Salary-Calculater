@@ -206,6 +206,8 @@ jobs:
 
       - name: Check inline JavaScript syntax
         run: python3 scripts/check-inline-js.py
+      - name: Check Firestore Emulator test script syntax
+        run: node --check scripts/test-firestore-emulator.mjs
       - name: Test local offline assets and cache manifest
         run: npm run test:offline-assets
       - name: Run Salary Live Tracker schedule, privacy and UI regression tests
