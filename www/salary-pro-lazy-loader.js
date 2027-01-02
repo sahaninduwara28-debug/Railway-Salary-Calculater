@@ -15,7 +15,8 @@
   profile:['profile'],
   railwaySalaryTools:['railwaySalaryReference'],
   publicHolidayCalendar:['holidayCalendar'],
-  more:['roadmapPages']
+  more:['roadmapPages'],
+  sally:['railwayResearchBridge']
  };
  function now(){return global.performance?.now?.()??Date.now()}
  function record(name,duration,source='observed'){
@@ -26,6 +27,8 @@
   if(scripts.has(key))return scripts.get(key);
   const src=SRC[key];
   if(!src)return Promise.reject(new Error('Unknown optional Salary Pro module: '+key));
+  const scriptKey=src;
+  if(scripts.has(scriptKey))return scripts.get(scriptKey);
   const existing=document.getElementById(scriptId(key));
   if(existing&&existing.dataset.loaded==='1')return Promise.resolve(true);
   const started=now();
@@ -46,7 +49,7 @@
    };
    if(!existing)(document.body||document.head||document.documentElement).appendChild(script);
   });
-  scripts.set(key,promise);
+  scripts.set(scriptKey,promise);
   return promise;
  }
  function load(name){
@@ -80,6 +83,7 @@
   if(!name)return Promise.resolve(false);
   if(id==='more')return schedule('roadmapPages',250);
   if(id==='publicHolidayCalendar')return schedule('holidayCalendar',0);
+  if(id==='sally')return schedule('railwayResearchBridge',500);
   return load(name[0]);
  }
  function open(name,callback){
