@@ -1,5 +1,6 @@
 'use strict';
-const CACHE_NAME = 'salary-pro-v3-6-shell-61-build-1317';
+const CACHE_NAME = 'salary-pro-v3-6-shell-63-build-1399';
+const NAVIGATION_TIMEOUT_MS = 5000;
 
 const APP_SHELL = [
   './',
@@ -26,6 +27,7 @@ const APP_SHELL = [
   './railway-roadmap-app.js',
   './lab01-duty-roster-engine.js',
   './lab01-duty-roster-app.js',
+  './sally-auto-learning.js',
   './data/railway-holidays-2027.json',
   './data/treasury-salary-dates-2026.json',
   './data/treasury-salary-dates-2027.json',
@@ -165,17 +167,31 @@ self.addEventListener('fetch', event => {
   }
 
   // Network-first navigation keeps the installed shell fresh when online.
+  // Bound the wait so a stalled/unstable connection falls back to the cached app.
   if (request.mode === 'navigate') {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
+      const controller = typeof AbortController === 'function' ? new AbortController() : null;
+      let timeoutId = null;
+      const timeoutRequest = new Promise((_, reject) => {
+        timeoutId = setTimeout(() => {
+          if (controller) controller.abort();
+          reject(new Error('Navigation request timed out'));
+        }, NAVIGATION_TIMEOUT_MS);
+      });
       try {
-        const response = await fetch(request, { cache: 'no-store' });
+        const networkRequest = controller
+          ? fetch(request, { cache: 'no-store', signal: controller.signal })
+          : fetch(request, { cache: 'no-store' });
+        const response = await Promise.race([networkRequest, timeoutRequest]);
         if (response && response.ok) await cache.put('./index.html', response.clone());
         return response;
       } catch (_) {
         return (await cache.match(request)) ||
           (await cache.match('./index.html')) ||
           Response.error();
+      } finally {
+        if (timeoutId !== null) clearTimeout(timeoutId);
       }
     })());
     return;
