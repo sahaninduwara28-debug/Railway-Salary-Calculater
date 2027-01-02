@@ -189,11 +189,9 @@ function main() {
   const newCard = document.element('div');
   const newText = document.text('Attendance & OT', newCard);
   const newInput = document.element('input', { placeholder: 'Search' }, newCard);
-  window.observer = engine;
-  const observer = new window.MutationObserver(() => {});
-  assert.ok(observer);
-  const installedObserverTarget = document.body;
-  assert.equal(installedObserverTarget, engine.getStats().observerInstalled ? document.body : null);
+  assert.equal(window.observers.length, 1,
+    'The translator must install one shared MutationObserver for dynamic legacy content.');
+  assert.equal(window.observers[0].target, document.body);
   const dynamicResult = engine.apply('si', newCard);
   assert.ok(dynamicResult.indexedText >= 2);
   assert.equal(newText.nodeValue, 'පැමිණීම සහ අතිකාල');
