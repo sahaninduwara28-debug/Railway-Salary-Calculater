@@ -116,7 +116,7 @@ assert.equal(target.render(), 'rendered');
     'Performance module must be included in the offline app shell.');
   assert.ok(html.includes('onclick="exportPerformanceBaseline()"'), 'Developer Diagnostics must expose a performance report download action.');
   const exportStart = html.indexOf('async function exportPerformanceBaseline(){');
-  const exportEnd = html.indexOf('\\nasync function copyPerformanceBaseline(){', exportStart);
+  const exportEnd = html.indexOf('async function copyPerformanceBaseline()', exportStart);
   assert.ok(exportStart >= 0 && exportEnd > exportStart, 'Performance export handler must exist as a separate async function.');
   const exportHandler = html.slice(exportStart, exportEnd);
   assert.ok(exportHandler.includes('window.Capacitor?.Plugins?.SalaryProFileExport'), 'Android performance export must use the native file bridge.');
