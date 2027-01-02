@@ -3146,7 +3146,7 @@ function normalizeState(raw,{requireEntries=false}={}){
    if(otCategory==='auto'){
     if(!validTimeString(e.startTime)||!validTimeString(e.endTime))throw new Error('Backup contains invalid automatic OT times at row '+(i+1));
     entry.otBasicSalary=Number(e.otBasicSalary)>0?Number(e.otBasicSalary):(Number(n.settings.basic)||0);
-    entry.otDivisor=Number.isInteger(Number(e.otDivisor))&&Number(e.otDivisor)>=1&&Number(e.otDivisor)<=10000?Number(e.otDivisor):Number(n.settings.otDivisor)||240;
+    entry.otDivisor=Number.isInteger(Number(e.otDivisor))&&Number(e.otDivisor)>=1&&Number(e.otDivisor)<=10000?Number(e.otDivisor):240;
     const automatic=calculateAutomaticOT({date:e.date,startTime:e.startTime,endTime:e.endTime,basicSalary:entry.otBasicSalary,divisor:entry.otDivisor});
     entry.hours=automatic.totalHours;entry.rateMode='basic240';
    }
@@ -3376,7 +3376,7 @@ function otEarningsForMonth(m,sourceEntries=state.entries,sourceSettings=state.s
  const hoursOf=list=>list.reduce((sum,x)=>sum+Math.max(0,Number(x.hours)||0),0);
  const legacyOtHours=hoursOf(legacyRows),historic125Hours=hoursOf(historic125Rows),historic150Hours=hoursOf(historic150Rows);
  const basicFor=row=>Number(row.otBasicSalary)>0?Number(row.otBasicSalary):(Number(sourceSettings?.basic)||0);
- const divisorFor=row=>{const value=Number(row.otDivisor??sourceSettings?.otDivisor??240);return Number.isInteger(value)&&value>=1&&value<=10000?value:240};
+ const divisorFor=row=>{const value=Number(row.otDivisor??240);return Number.isInteger(value)&&value>=1&&value<=10000?value:240};
  let basic125Hours=0,basic125Pay=0,basic150Hours=0,basic150Pay=0,auto125Hours=0,auto125Pay=0,auto150Hours=0,auto150Pay=0,autoInvalidCount=0;
  for(const row of basic125Rows){const hours=Math.max(0,Number(row.hours)||0),rate=basicFor(row)/divisorFor(row)*1.25;basic125Hours+=hours;basic125Pay+=hours*rate;}
  for(const row of basic150Rows){const hours=Math.max(0,Number(row.hours)||0),rate=basicFor(row)/divisorFor(row)*1.5;basic150Hours+=hours;basic150Pay+=hours*rate;}
