@@ -23,7 +23,7 @@ const calculationSource = extractBetween('function annualLeaveUsage(m)', 'functi
 const snapshotSource = extractBetween('async function saveMonth(){', 'function payoutMonthFor(m)');
 const calendarTypeSource = extractBetween('const CAL_KW=', 'async function importCalendar(');
 const sallyPrivacySource = extractBetween('function sallyCloudQuestionIsPrivate(question){', 'async function recordSallyGeminiUsage');
-const payoutForecastSource = extractBetween('function pendingOTPayoutForecast(currentMonth=month(),currentCalculation=null){', 'function renderSmartInsights(c=calc()){');
+const payoutForecastSource = extractBetween('function pendingOTPayoutForecast(currentMonth=month()){', 'function renderSmartInsights(c=calc()){');
 const payoutMonthSource = extractBetween('function payoutMonthFor(m){', 'function renderOTLedger(currentCalc=null){');
 const payoutHelpersSource = extractBetween('function monthWithOffset(m,offset)', 'function calc(m=month()){');
 
