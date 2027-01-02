@@ -20,6 +20,7 @@ on:
         default: debug
   pull_request:
     branches:
+      - perf/build-1423-phase2-diagnostics
       - feature/payroll-calculation-settings-build-283
       - restore/build-950-v3.6.50
       - feature/phase1-offline-reliability-v3.6.51
