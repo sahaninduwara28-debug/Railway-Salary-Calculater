@@ -8639,7 +8639,7 @@ async function sallySend(){
  window.SalaryProDiagnostics?.record('info','sally.message.started',{route:online?'online_or_local':'offline_local',characterCount:q.length});
  try{
   await sallyYieldToUi();
-  await window.SalaryProLazyModules?.load('railwayResearchBridge').catch(error=>console.warn('Optional Railway Research bridge unavailable:',error));
+  await window.SalaryProLazyModules?.load('sally').catch(error=>console.warn('Optional Sally modules unavailable:',error));
   await sallyHandleMessage(q);
   window.SalaryProDiagnostics?.record('info','sally.message.completed',{route:online?'online_or_local':'offline_local',durationMs:Date.now()-startedAt});
  }catch(e){
@@ -8898,4 +8898,4 @@ window.SalaryProPerformance?.recordLifecycle?.('app.mainScriptReadyMs',(window.p
 initSally();
 startApp();
 renderAppPreferences();
-</script><script src="./lab01-duty-roster-engine.js"></script><script src="./lab01-duty-roster-app.js"></script><script src="./sally-auto-learning.js"></script><script src="./railway-ot-holiday-engine.js"></script><script src="./railway-ot-holiday-advisor.js"></script><script src="./railway-roadmap-engine.js"></script><script src="./railway-roadmap-app.js"></script><script src="./app-navigation.js"></script><script src="./salary-live-tracker.js"></script></body></html>
+</script><script src="./railway-roadmap-engine.js"></script><script src="./railway-roadmap-app.js"></script><script src="./app-navigation.js"></script></body></html>
