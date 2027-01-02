@@ -224,7 +224,7 @@ assert.equal(observedParsed.dedExpected, 31377.83, 'The Gross-minus-Net deductio
 assert.equal(observedParsed.net, 87914.6, 'Observed Railway OCR must use the amount after PAID, not the trailing C/R balance.');
 assert.equal(observedParsed.gross, 119292.43, 'Observed Railway OCR must read Gross Pay.');
 assert.equal(observedParsed.month, '2026-10', 'Observed Railway OCR must read the pay period.');
-assert.equal(Number((observedParsed.basic + observedParsed.cola + observedParsed.inc + observedParsed.ot + observedParsed.bata).toFixed(2)), observedParsed.gross,
+assert.equal(Number((observedParsed.basic + observedParsed.cola + observedParsed.inc + observedParsed.otExpected + observedParsed.bata).toFixed(2)), observedParsed.gross,
   'Observed Railway earnings must reconcile to Gross Pay.');
 assert.equal(Number((observedParsed.gross - observedParsed.dedExpected).toFixed(2)), observedParsed.net,
   'Observed Railway Gross minus the deduction cross-check must reconcile to Net Pay.');
