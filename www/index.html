@@ -8575,15 +8575,25 @@ function getPerformanceBaselineJson(){
  if(!report)throw new Error('Performance baseline monitor is unavailable in this build.');
  return JSON.stringify(report,null,2);
 }
-function exportPerformanceBaseline(){
+async function exportPerformanceBaseline(){
  if(!requireDeveloperDiagnostics())return;
+ const nativeAndroid=typeof isNativeSalaryProAndroid==='function'&&isNativeSalaryProAndroid();
  try{
   const data=getPerformanceBaselineJson(),stamp=new Date().toISOString().replace(/[:.]/g,'-');
   const fileName='salary-pro-performance-baseline-'+stamp+'.json';
+  if(nativeAndroid){
+   const nativeExporter=window.Capacitor?.Plugins?.SalaryProFileExport;
+   if(!nativeExporter||typeof nativeExporter.saveTextFile!=='function')throw new Error('Native Downloads bridge is unavailable. Update Salary Pro and try again.');
+   const saved=await nativeExporter.saveTextFile({filename:fileName,content:data,mimeType:'application/json'});
+   window.SalaryProDiagnostics?.record?.('info','performance.baseline.export.succeeded',{destination:'android_downloads',format:'json',bytes:data.length});
+   alert('Performance report saved to '+(saved?.location||('Downloads/Salary Pro/'+fileName)));
+   return;
+  }
   downloadBlob(new Blob([data],{type:'application/json;charset=utf-8'}),fileName);
-  window.SalaryProDiagnostics?.record('info','performance.baseline.exported',{format:'json',bytes:data.length});
+  window.SalaryProDiagnostics?.record?.('info','performance.baseline.export.succeeded',{destination:'browser_download',format:'json',bytes:data.length});
  }catch(error){
-  alert('Could not export the performance baseline. '+(error?.message||'Please try again.'));
+  window.SalaryProDiagnostics?.record?.('error','performance.baseline.export.failed',{destination:nativeAndroid?'android_downloads':'browser_download',errorName:error?.name||'Error'});
+  alert('Could not save the performance baseline. '+(error?.message||'Please try again. You can still use Copy Performance JSON.'));
  }
 }
 async function copyPerformanceBaseline(){
