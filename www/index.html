@@ -6515,12 +6515,6 @@ async function savePaysheet(){
  if(validationText.dedDerived&&values.ded===null)return alert(lang==='si'
   ? 'මුළු අඩුකිරීම් OCR මඟින් කියවා නැහැ. මුල් වැටුප් පත්‍රිකාවෙන් අගය කියවා ඇතුළත් කරන්න.'
   : 'Total deductions were not read by OCR. Read the amount from the original paysheet and enter it manually; the Gross Pay minus Net Pay estimate is not a confirmed value.');
- if(validationText.otMismatch&&values.ot!==null&&Math.abs(values.ot-validationText.ot)<=0.02)return alert(lang==='si'
-  ? 'OCR OT අගය Gross Pay සමඟ නොගැළපේ. පරීක්ෂා කළ OT අගය ඇතුළත් කර නැවත බලන්න.'
-  : 'The OCR OT amount does not reconcile with Gross Pay. Check the original paysheet and correct the OT field before saving.');
- if(validationText.dedMismatch&&values.ded!==null&&Math.abs(values.ded-validationText.ded)<=0.02)return alert(lang==='si'
-  ? 'OCR අඩුකිරීම් අගය Gross Pay සහ Net Pay සමඟ නොගැළපේ. පරීක්ෂා කළ මුළු අඩුකිරීම් අගය ඇතුළත් කර නැවත බලන්න.'
-  : 'The OCR deductions amount does not reconcile with Gross Pay and Net Pay. Check the original paysheet and correct the deductions field before saving.');
  const requiredEarnings=['basic','cola','inc','ot','bata'];
  const missingEarnings=requiredEarnings.filter(key=>values[key]===null);
  if(missingEarnings.length)return alert(
@@ -6530,18 +6524,28 @@ async function savePaysheet(){
  if(values.net===null)return alert('Net salary is missing. Read N.I.PAY / Net Pay from the paysheet and enter it manually before saving.');
  const earningsTotal=requiredEarnings.reduce((sum,key)=>sum+values[key],0);
  const tolerance=0.02;
- if(Math.abs(earningsTotal-validationText.gross)>tolerance)return alert(
-  'The earnings do not balance. Basic + COLA + Incentive + OT + Bata/allowances = '+
-  earningsTotal.toFixed(2)+', but From Pay = '+validationText.gross.toFixed(2)+
-  '. Correct the fields against the paysheet before saving.'
- );
+ if(Math.abs(earningsTotal-validationText.gross)>tolerance){
+  if(validationText.otMismatch&&values.ot!==null&&Math.abs(values.ot-validationText.ot)<=tolerance)return alert(lang==='si'
+   ? 'OCR OT අගය Gross Pay සමඟ නොගැළපේ. මුල් පත්‍රිකාවේ OT හෝ වෙනත් earning අගයන් පරීක්ෂා කර නිවැරදි කරන්න.'
+   : 'The OCR OT amount conflicts with the Gross Pay total. Check the original OT and other earnings, then correct the form.');
+  return alert(
+   'The earnings do not balance. Basic + COLA + Incentive + OT + Bata/allowances = '+
+   earningsTotal.toFixed(2)+', but From Pay = '+validationText.gross.toFixed(2)+
+   '. Correct the fields against the paysheet before saving.'
+  );
+ }
  if(values.ded===null)return alert('Total deductions are missing. Read Tot.Ded. from the paysheet before saving.');
  const expectedNet=validationText.gross-values.ded;
- if(Math.abs(expectedNet-values.net)>tolerance)return alert(
-  'The totals do not balance. From Pay minus Total deductions = '+
-  expectedNet.toFixed(2)+', but Net salary entered = '+values.net.toFixed(2)+
-  '. Correct the fields before saving. The app will not store an unreconciled paysheet.'
- );
+ if(Math.abs(expectedNet-values.net)>tolerance){
+  if(validationText.dedMismatch&&values.ded!==null&&Math.abs(values.ded-validationText.ded)<=tolerance)return alert(lang==='si'
+   ? 'OCR අඩුකිරීම් අගය Gross Pay සහ Net Pay සමඟ නොගැළපේ. මුල් පත්‍රිකාවේ අඩුකිරීම් හෝ Net Pay අගයන් පරීක්ෂා කර නිවැරදි කරන්න.'
+   : 'The OCR deductions amount conflicts with Gross Pay and Net Pay. Check the original deductions and Net Pay, then correct the form.');
+  return alert(
+   'The totals do not balance. From Pay minus Total deductions = '+
+   expectedNet.toFixed(2)+', but Net salary entered = '+values.net.toFixed(2)+
+   '. Correct the fields before saving. The app will not store an unreconciled paysheet.'
+  );
+ }
  const record={
   month:m,values,
   gross:validationText.gross,

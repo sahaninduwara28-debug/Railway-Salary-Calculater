@@ -130,6 +130,14 @@ await otMismatchUi.save();
 assert.equal(otMismatchUi.persistCalls, 1);
 assert.equal(otMismatchUi.state.paysheets[0].values.ot, 6000);
 
+const correctedOtherEarningUi = createUi(paysheet({ otLines: ['OT 5000.00'] }));
+correctedOtherEarningUi.elements.ps_cola.value = '11000';
+await correctedOtherEarningUi.save();
+assert.equal(correctedOtherEarningUi.persistCalls, 1,
+  'A different earning correction may resolve the gross mismatch without forcing a change to the OCR OT row.');
+assert.equal(correctedOtherEarningUi.state.paysheets[0].values.ot, 5000);
+assert.equal(correctedOtherEarningUi.state.paysheets[0].values.cola, 11000);
+
 const dedMismatchUi = createUi(paysheet({ dedLine: 'Tot.Ded 8000.00' }));
 assert.match(dedMismatchUi.elements.paysheetOcrReviewStatus.textContent, /OCR deductions Rs\. 8,000\.00 disagree/);
 await dedMismatchUi.save();
@@ -138,6 +146,14 @@ dedMismatchUi.elements.ps_ded.value = '6500';
 await dedMismatchUi.save();
 assert.equal(dedMismatchUi.persistCalls, 1);
 assert.equal(dedMismatchUi.state.paysheets[0].values.ded, 6500);
+
+const correctedNetUi = createUi(paysheet({ dedLine: 'Tot.Ded 8000.00' }));
+correctedNetUi.elements.ps_net.value = '68500';
+await correctedNetUi.save();
+assert.equal(correctedNetUi.persistCalls, 1,
+  'A verified Net Pay correction may resolve Gross-minus-Deductions without forcing the OCR deductions value to change.');
+assert.equal(correctedNetUi.state.paysheets[0].values.ded, 8000);
+assert.equal(correctedNetUi.state.paysheets[0].values.net, 68500);
 
 const impossibleOtUi = createUi(paysheet({ otLines: ['OT 1000.00'], gross: 'Gross Pay 70000.00' }));
 assert.match(impossibleOtUi.elements.paysheetOcrReviewStatus.textContent, /already exceed Gross Pay/);
