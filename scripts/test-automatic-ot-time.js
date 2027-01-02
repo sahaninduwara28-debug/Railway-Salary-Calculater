@@ -18,7 +18,7 @@ const engineVmSource = [
   `function validTimeString(v){return typeof v==='string'&&/^(?:[01]\\\\d|2[0-3]):[0-5]\\\\d$/.test(v)}`,
   engineSource,
   'window.SalaryProAutomaticOT'
-].join('\\n');
+].join('\n');
 vm.runInNewContext(engineVmSource, sandbox, { filename: 'automatic-ot-engine.vm.js' });
 const engine = sandbox.window.SalaryProAutomaticOT;
 assert.ok(engine && typeof engine.calculate === 'function', 'automatic OT calculate() must be exported');
