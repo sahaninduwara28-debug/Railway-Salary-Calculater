@@ -2921,6 +2921,7 @@ body.light .paysheet-view-item{background:rgba(35,70,115,.035)}
 <script src="./native-auth.js"></script>
 <script src="./vault.js"></script>
 <script src="./i18n.js"></script>
+<script src="./salary-pro-legacy-language.js"></script>
 <script src="./sally-onnx-runtime.js"></script>
 <script src="./salary-pro-smart-render.js"></script>
 <script src="./salary-pro-performance.js"></script>
@@ -3440,12 +3441,12 @@ function renderActiveTab(id=window.SalaryProSmartRender?.getActiveTab?.()){
    renderCore(null,'history');
   }else if(id==='paysheet'){
    renderPaysheets();
-   if(lang==='si')applyLanguage();
+   if(lang==='si')applyLanguage(document.getElementById('paysheet'));
   }else if(id==='profile'){
    loadProfile();
   }else if(id==='settings'){
    buildSettings();
-   if(lang==='si')applyLanguage();
+   if(lang==='si')applyLanguage(document.getElementById('settings'));
   }else if(id==='syncCenter'){
    renderSyncSettings();
   }
@@ -4220,76 +4221,88 @@ Object.assign(SI_TEXT,{
  'Start by checking your payroll settings and monthly attendance. Your calculations depend on the details you enter.':'මුලින්ම වැටුප් සැකසුම් සහ මාසික පැමිණීම පරීක්ෂා කරන්න. ගණනය කිරීම් ඔබ ඇතුළත් කරන තොරතුරු මත රඳා පවතී.',
  'Go to my dashboard':'මගේ පාලක පුවරුවට යන්න'
 });
-const LANG_NODE_ORIGINAL=new WeakMap();
-const LANG_ATTR_ORIGINAL=new WeakMap();
+const legacyLanguageEngine=window.SalaryProLegacyDomTranslator?.create({
+ dictionary:SI_TEXT,
+ document,
+ window,
+ initialLanguage:typeof lang!=='undefined'&&lang==='si'?'si':'en',
+ batchSize:320
+});
+legacyLanguageEngine?.start();
 let applyingLanguage=false;
-function applyLanguage(){
-if(lang==='en'){
-  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
-  let node;
-  while((node=walker.nextNode())){
-    if(LANG_NODE_ORIGINAL.has(node)&&!node.parentElement?.closest?.('[data-i18n-dynamic="true"]')){
-      node.nodeValue=LANG_NODE_ORIGINAL.get(node);
-    }
-  }
-  document.querySelectorAll('*').forEach(el=>{
-    const saved=LANG_ATTR_ORIGINAL.get(el);
-    if(saved){
-      Object.keys(saved).forEach(attr=>{
-        el.setAttribute(attr,saved[attr]);
-      });
-    }
-  });
-  document.documentElement.lang='en';
-  const b=document.getElementById('langBtn');
-  if(b)b.textContent='සිංහල';
-  return;
-}
- if(applyingLanguage)return;
+function applyLanguage(root){
+ if(applyingLanguage)return false;
  applyingLanguage=true;
  try{
-  const target=lang==='si'?SI_TEXT:null;
-  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
-  let node;
-  while((node=walker.nextNode())){
-   const parent=node.parentElement;
-   if(!parent||['SCRIPT','STYLE','TEXTAREA','INPUT','OPTION'].includes(parent.tagName)||parent.closest('[data-i18n-dynamic="true"]'))continue;
-   if(!LANG_NODE_ORIGINAL.has(node))LANG_NODE_ORIGINAL.set(node,node.nodeValue);
-   const original=LANG_NODE_ORIGINAL.get(node);
-   const key=original.trim().replace(/\s+/g,' ');
-   if(!key)continue;
-   const translated=target?(target[key]??target[original.trim()]):undefined;
-   if(lang==='si'&&translated!==undefined){
-    const leading=original.match(/^\s*/)?.[0]||'';
-    const trailing=original.match(/\s*$/)?.[0]||'';
-    node.nodeValue=leading+translated+trailing;
-   }else if(lang==='en')node.nodeValue=original;
+  if(legacyLanguageEngine){
+   legacyLanguageEngine.apply(lang,root||null);
+  }else{
+   // Compatibility fallback for an old shell cache missing the incremental translator asset.
+   if(lang==='en'){
+    const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+    let node;
+    while((node=walker.nextNode())){
+     if(LANG_NODE_ORIGINAL_FALLBACK.has(node)&&!node.parentElement?.closest?.('[data-i18n-dynamic="true"]')){
+      node.nodeValue=LANG_NODE_ORIGINAL_FALLBACK.get(node);
+     }
+    }
+    document.querySelectorAll('[placeholder], [title], [aria-label]').forEach(el=>{
+     const saved=LANG_ATTR_ORIGINAL_FALLBACK.get(el);
+     if(saved)Object.keys(saved).forEach(attr=>el.setAttribute(attr,saved[attr]));
+    });
+   }else{
+    const walker=document.createTreeWalker(root||document.body,NodeFilter.SHOW_TEXT);
+    let node;
+    while((node=walker.nextNode())){
+     const parent=node.parentElement;
+     if(!parent||['SCRIPT','STYLE','TEXTAREA','INPUT','OPTION'].includes(parent.tagName)||parent.closest('[data-i18n], [data-i18n-dynamic="true"]'))continue;
+     if(!LANG_NODE_ORIGINAL_FALLBACK.has(node))LANG_NODE_ORIGINAL_FALLBACK.set(node,node.nodeValue);
+     const original=LANG_NODE_ORIGINAL_FALLBACK.get(node),key=original.trim().replace(/\s+/g,' ');
+     const translated=SI_TEXT[key]??SI_TEXT[original.trim()];
+     if(translated!==undefined){
+      const leading=original.match(/^\s*/)?.[0]||'',trailing=original.match(/\s*$/)?.[0]||'';
+      node.nodeValue=leading+translated+trailing;
+     }
+    }
+    (root||document).querySelectorAll('[placeholder], [title], [aria-label]').forEach(el=>{
+     const saved=LANG_ATTR_ORIGINAL_FALLBACK.get(el)||{};
+     for(const attr of ['placeholder','title','aria-label']){
+      if(!el.hasAttribute(attr))continue;
+      if(!(attr in saved))saved[attr]=el.getAttribute(attr);
+      const value=saved[attr],key=value.trim().replace(/\s+/g,' ');
+      if(SI_TEXT[key]!==undefined)el.setAttribute(attr,SI_TEXT[key]);
+     }
+     LANG_ATTR_ORIGINAL_FALLBACK.set(el,saved);
+    });
+   }
   }
-  // Translate common form/accessibility attributes too.
-  const attrs=['placeholder','title','aria-label'];
-  document.querySelectorAll('*').forEach(el=>attrs.forEach(attr=>{
-   if(!el.hasAttribute(attr))return;
-   let saved=LANG_ATTR_ORIGINAL.get(el);
-   if(!saved){saved={};LANG_ATTR_ORIGINAL.set(el,saved)}
-   if(!(attr in saved))saved[attr]=el.getAttribute(attr);
-   const original=saved[attr],key=original.trim().replace(/\s+/g,' ');
-   if(lang==='si'&&SI_TEXT[key]!==undefined)el.setAttribute(attr,SI_TEXT[key]);
-   else if(lang==='en')el.setAttribute(attr,original);
-  }));
   document.documentElement.lang=lang;
-  const b=document.getElementById('langBtn');
-  if(b)b.textContent=lang==='en'?'සිංහල':'English';
+  const button=document.getElementById('langBtn');
+  if(button)button.textContent=lang==='en'?'සිංහල':'English';
+  return true;
  }finally{applyingLanguage=false}
 }
+const LANG_NODE_ORIGINAL_FALLBACK=new WeakMap();
+const LANG_ATTR_ORIGINAL_FALLBACK=new WeakMap();
 function toggleLang(){
  lang=lang==='en'?'si':'en';
  try{localStorage.setItem('salaryProLanguage',lang)}catch(e){}
  applyLanguage();
+ const activeTab=window.SalaryProSmartRender?.getActiveTab?.()||'dashboard';
  const languageChange=window.SalaryProI18n?.changeLanguage(lang);
  languageChange?.then?.(()=>renderSalaryProUpdateBadge());
  if(typeof updateOnboardingProgressLabel==='function')updateOnboardingProgressLabel();
- renderAppPreferences();
- renderAttendanceCalendar(month());
+ if(activeTab==='settings'){
+  renderAppPreferences();
+ }else{
+  window.SalaryProSmartRender?.markDirty?.('settings');
+ }
+ if(activeTab==='entries'){
+  renderAttendanceCalendar(month());
+  applyLanguage(document.getElementById('attendanceCalendar'));
+ }else{
+  window.SalaryProSmartRender?.markDirty?.('entries');
+ }
 }
 window.toggleLang=toggleLang;
 try{lang=localStorage.getItem('salaryProLanguage')==='si'?'si':'en'}catch(e){lang='en'}
