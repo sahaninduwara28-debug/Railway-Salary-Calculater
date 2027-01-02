@@ -4270,6 +4270,9 @@ function toggleLang(){
  lang=lang==='en'?'si':'en';
  try{localStorage.setItem('salaryProLanguage',lang)}catch(e){}
  applyLanguage();
+ window.SalaryProSmartRender?.invalidateAll?.();
+ renderActiveTab(window.SalaryProSmartRender?.getActiveTab?.());
+ applyLanguage();
  const languageChange=window.SalaryProI18n?.changeLanguage(lang);
  languageChange?.then?.(()=>renderSalaryProUpdateBadge());
  if(typeof updateOnboardingProgressLabel==='function')updateOnboardingProgressLabel();
