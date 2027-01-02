@@ -68,7 +68,7 @@ assert.ok(html.includes("SalaryProLazyModules?.load('profile')")&&
   'First-time profile entry must load railway profile options and wait for readiness before saving.');
 assert.ok(html.includes("function loadProfile(){window.SalaryProLazyModules?.load('profile')"),
   'The existing profile screen must trigger first-use profile loading.');
-assert.ok(profile.includes('readyPromise: null')&&profile.includes('readyPromise=initialise()')&&
+assert.ok(profile.includes('readyPromise:null')&&profile.includes('readyPromise=initialise()')&&
   profile.includes('return Promise.all(['),
   'Profile integration must expose a promise that resolves after profile reference hydration.');
 assert.ok(!profile.includes('installResearchReference'),
@@ -176,7 +176,7 @@ for(const name of e5Names){
 
 for(const fn of [
  'calc','renderCore','renderChart','renderAttendanceCalendar','renderPaysheets',
- 'renderHistory','renderOTLedger','persist','persistAndConfirm','saveProfile','saveGate',
+ 'renderHistory','renderOTLedger','persistLocalOnly','persistAndConfirm','saveProfile','saveGate',
  'unlockVaultAtStartup','lockVaultForInactivity'
 ]){
  assert.ok(html.includes('function '+fn+'(')||html.includes('async function '+fn+'('),
