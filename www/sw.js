@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'salary-pro-v3-6-shell-68-build-1510-phase2c-performance';
+const CACHE_NAME = 'salary-pro-v3-6-shell-69-build-1515-phase2d-incremental-language';
 const NAVIGATION_TIMEOUT_MS = 5000;
 
 const APP_SHELL = [
@@ -7,6 +7,7 @@ const APP_SHELL = [
   './index.html',
   './paysheet-ocr-parser.js',
   './i18n.js',
+  './salary-pro-legacy-language.js',
   './tailwind.css',
   './licenses/i18next-MIT.txt',
   './licenses/tailwindcss-MIT.txt',
