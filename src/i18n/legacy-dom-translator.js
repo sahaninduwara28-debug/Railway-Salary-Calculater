@@ -9,7 +9,7 @@
  const ATTRIBUTES=['placeholder','title','aria-label'];
  const SKIP_TEXT_TAGS=new Set(['SCRIPT','STYLE','TEXTAREA','INPUT','OPTION']);
  const SKIP_TEXT_ANCESTORS='[data-i18n], [data-i18n-placeholder], [data-i18n-title], [data-i18n-aria-label], [data-i18n-dynamic="true"], [contenteditable="true"]';
- const SKIP_ATTRIBUTE_ANCESTORS='[data-i18n-dynamic="true"], [contenteditable="true"]';
+ const SKIP_ATTRIBUTE_ANCESTORS='[data-i18n], [data-i18n-placeholder], [data-i18n-title], [data-i18n-aria-label], [data-i18n-dynamic="true"], [contenteditable="true"]';
 
  function create(options){
   options=options||{};
@@ -55,7 +55,8 @@
   function eligibleAttribute(element){
    if(!element||SKIP_TEXT_TAGS.has(element.tagName))return false;
    if(typeof element.closest==='function'&&element.closest(SKIP_ATTRIBUTE_ANCESTORS))return false;
-   return !element.hasAttribute?.('data-i18n-placeholder')&&
+   return !element.hasAttribute?.('data-i18n')&&
+    !element.hasAttribute?.('data-i18n-placeholder')&&
     !element.hasAttribute?.('data-i18n-title')&&
     !element.hasAttribute?.('data-i18n-aria-label');
   }
