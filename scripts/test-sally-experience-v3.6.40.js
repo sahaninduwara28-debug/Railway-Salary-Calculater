@@ -88,24 +88,29 @@ vm.runInContext(streamSource+'\nglobalThis.testStream=sallyGenerateStreamingRepl
  console.log('PASS missing paysheet produces a safe save-first response');
 
  /* OT status is read-only and does not modify attendance or payment records. */
- const otStart=html.indexOf('function sallyOTPaymentStatus(q){');
- const otEnd=html.indexOf('\nfunction sallyEntryType(q){',otStart);
- assert.ok(otStart>=0&&otEnd>otStart,'OT payout status helper must exist');
- const otContext={
-  sallyMonthFromText:()=> '2026-11',
-  state:{entries:[{date:'2026-11-02',type:'ot',hours:2.5},{date:'2026-11-15',type:'ot',hours:1.5}],otLedger:{'2026-11':{paid:false}}},
-  calc:()=>({otPay:7200}),
-  payoutMonthFor:()=> '2026-12',
-  money:value=>'Rs '+Number(value).toFixed(0),
-  sallyReply:(q,si,en)=>({si,en})
- };
- vm.createContext(otContext);
- vm.runInContext(html.slice(otStart,otEnd)+'\nglobalThis.otStatus=sallyOTPaymentStatus;',otContext);
- const ot=otContext.otStatus('OT payout status');
- assert.match(ot.en,/Hours: 4\.00/);
- assert.match(ot.en,/Estimated amount: Rs 7200/);
- assert.match(ot.en,/Not marked as paid/);
- assert.equal(otContext.state.otLedger['2026-11'].paid,false,'OT payout status must be read-only');
+ const otHelpersStart=html.indexOf('function monthWithOffset(m,offset)');
+const otHelpersEnd=html.indexOf('function calc(m=month())',otHelpersStart);
+const payoutMonthStart=html.indexOf('function payoutMonthFor(m){');
+const payoutMonthEnd=html.indexOf('\nfunction renderOTLedger(currentCalc=null){',payoutMonthStart);
+const otStart=html.indexOf('function sallyOTPaymentStatus(q){');
+const otEnd=html.indexOf('\nfunction sallyEntryType(q){',otStart);
+assert.ok(otHelpersStart>=0&&otHelpersEnd>otHelpersStart,'Shared OT earned-month calculation helpers must exist');
+assert.ok(payoutMonthStart>=0&&payoutMonthEnd>payoutMonthStart,'OT payout month helper must exist');
+assert.ok(otStart>=0&&otEnd>otStart,'OT payout status helper must exist');
+const otContext={
+ sallyMonthFromText:()=> '2026-11',
+ state:{entries:[{date:'2026-11-02',type:'ot',hours:2.5},{date:'2026-11-15',type:'ot',hours:1.5}],history:[],settings:{otDelay:1,otRate:1800},otLedger:{'2026-11':{paid:false}}},
+ money:value=>'Rs '+Number(value).toFixed(0),
+ sallyReply:(q,si,en)=>({si,en})
+};
+vm.createContext(otContext);
+vm.runInContext(html.slice(otHelpersStart,otHelpersEnd)+'\n'+html.slice(payoutMonthStart,payoutMonthEnd)+'\n'+html.slice(otStart,otEnd)+'\nglobalThis.otStatus=sallyOTPaymentStatus;',otContext);
+const ot=otContext.otStatus('OT payout status');
+assert.match(ot.en,/Hours: 4\.00/);
+assert.match(ot.en,/Estimated amount: Rs 7200/);
+assert.match(ot.en,/Expected payout month: 2026-12/);
+assert.match(ot.en,/Not marked as paid/);
+assert.equal(otContext.state.otLedger['2026-11'].paid,false,'OT payout status must be read-only');
  assert.match(html,/sallyOTPaymentStatus\(query\)/);
  console.log('PASS OT payout status reports amount, hours and expected month without mutation');
 

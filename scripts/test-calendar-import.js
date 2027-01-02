@@ -79,7 +79,8 @@ assert.match(html, /\.dashboard-month-actions \.dashboard-calendar-done\{[^}]*wi
 const dashboardImportHandler = html.match(/async function importDashboardCalendar\(\)\{([\s\S]*?)\n\}\nasync function autoCalendarSync/);
 assert.ok(dashboardImportHandler, 'Dashboard Calendar handler must be bounded before auto sync');
 assert.match(dashboardImportHandler[1], /const selectedMonth=month\(\)/, 'Dashboard shortcut must use the selected dashboard month');
-assert.match(dashboardImportHandler[1], /await importCalendar\(true\)/, 'Dashboard shortcut must run the Calendar import without a second confirmation prompt');
+assert.match(dashboardImportHandler[1], /await importCalendarMonths\(\[selectedMonth,...otHistoryMonths\],true,\{otOnlyMonths:otHistoryMonths\}\)/, 'Dashboard shortcut must import the configured OT source month using OT-only history mode');
+assert.match(dashboardImportHandler[1], /await importCalendar\(true\)/, 'Zero-delay Dashboard import must retain its normal selected-month path');
 assert.match(settingsMarkup, /onclick="importLastTwelveCalendarMonths\(\)"/, 'Settings must expose last-12-month import');
 assert.match(settingsMarkup, /onclick="openCalendarMonthPicker\(\)"/, 'Settings must expose selectable historical months');
 assert.match(html, /function buildCalendarHistoryEntries\(/, 'Historical importer must parse events across selected months');
@@ -149,7 +150,7 @@ function createContext(pages, initialEntries) {
     auth: {},
     user: { uid: 'test-user' },
     calToken: null,
-    state: { entries: initialEntries.map(x => ({ ...x })) },
+    state: { entries: initialEntries.map(x => ({ ...x })), settings: { otDelay: 0 } },
     localStorage: {
       getItem: key => store.has(key) ? store.get(key) : null,
       setItem: (key, value) => store.set(key, String(value)),
@@ -186,6 +187,12 @@ function createContext(pages, initialEntries) {
     RegExp,
   };
   context.calendarStatus = calendarStatus;
+  context.otSourceMonthForPayout = value => {
+    const parts=String(value||'').split('-').map(Number);
+    if(parts.length!==2||!parts[0]||!parts[1])return '';
+    const d=new Date(parts[0],parts[1]-1-Number(context.state.settings?.otDelay||0),1);
+    return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+  };
   vm.createContext(context);
   vm.runInContext(source, context);
   return { context, alerts, store, calendarStatus, dashboardDoneButton, dashboardStatus, cloudCalls, fetchCalls, getPage: () => page };
@@ -205,6 +212,7 @@ async function test(name, fn) {
       items: [{ id: 'dashboard-shortcut-event', summary: 'Duty roster', start: { date: '2025-11-06' }, end: { date: '2025-11-07' } }]
     }], []);
     c.month = () => '2025-11';
+    c.state.settings.otDelay = 0;
     const result = await c.importDashboardCalendar();
     assert.equal(result, true);
     assert.equal(fetchCalls.length, 1);
@@ -215,7 +223,47 @@ async function test(name, fn) {
     assert.equal(alerts.length, 0, 'Dashboard shortcut reports through the dashboard status line');
     assert.equal(dashboardDoneButton.disabled, false);
     assert.equal(dashboardDoneButton.textContent, 'Done');
-    assert.match(dashboardStatus.textContent, /Calendar imported for 2025-11/);
+    assert.match(dashboardStatus.textContent, /Calendar checked for 2025-11/);
+  });
+
+  await check('Dashboard imports only the configured OT payout source month as OT while preserving historical duty, leave and manual entries', async () => {
+    const sourceOtId = 'cal-dashboard-history-ot-2026-11-05';
+    const original = [
+      { id: sourceOtId, date: '2026-11-05', type: 'ot', hours: 1, note: 'old Calendar OT' },
+      { id: 'cal-history-nov-duty-2026-11-10', date: '2026-11-10', type: 'duty', hours: 0, note: 'existing Calendar duty' },
+      { id: 'manual-nov-leave', date: '2026-11-12', type: 'cas', hours: 0, note: 'manual November leave' },
+      { id: 'manual-nov-ot', date: '2026-11-20', type: 'ot', hours: 4, note: 'manual November OT' },
+      { id: 'cal-unselected-dec-duty-2026-12-03', date: '2026-12-03', type: 'duty', hours: 0, note: 'unselected December duty' },
+      { id: 'cal-old-january-duty-2027-01-02', date: '2027-01-02', type: 'duty', hours: 0, note: 'old January Calendar record' }
+    ];
+    const pages = [{ items: [
+      { id: 'dashboard-history-ot', summary: 'OT 2.5 hours', start: { dateTime: '2026-11-05T18:00:00+05:30' } },
+      { id: 'dashboard-history-duty', summary: 'Duty roster', start: { date: '2026-11-10' }, end: { date: '2026-11-11' } },
+      { id: 'dashboard-current-duty', summary: 'Duty roster', start: { date: '2027-01-05' }, end: { date: '2027-01-06' } }
+    ] }];
+    const { context: c, fetchCalls, dashboardDoneButton, dashboardStatus, alerts } = createContext(pages, original);
+    c.month = () => '2027-01';
+    c.state.settings.otDelay = 2;
+    const result = await c.importDashboardCalendar();
+    assert.equal(result, true);
+    assert.equal(fetchCalls.length, 1, 'selected salary month and OT source month use one Calendar range request');
+    const request=decodeURIComponent(fetchCalls[0].url);
+    assert.match(request,/timeMin=2026-11-01T/);
+    assert.match(request,/timeMax=2027-02-01T/);
+    const entries=c.state.entries;
+    assert(entries.some(x=>x.id===sourceOtId&&x.hours===2.5),'existing November Calendar OT is refreshed');
+    assert(entries.some(x=>x.id==='cal-dashboard-current-duty-2027-01-05'),'all selected January Calendar records are imported');
+    assert(entries.some(x=>x.id==='cal-history-nov-duty-2026-11-10'),'historical Calendar duty remains unchanged');
+    assert(!entries.some(x=>x.id==='cal-dashboard-history-duty-2026-11-10'),'new historical duty events are not imported');
+    assert(entries.some(x=>x.id==='manual-nov-leave'),'manual historical leave is preserved');
+    assert(entries.some(x=>x.id==='manual-nov-ot'),'manual historical OT is preserved');
+    assert(entries.some(x=>x.id==='cal-unselected-dec-duty-2026-12-03'),'other unselected months are preserved');
+    assert(!entries.some(x=>x.id==='cal-old-january-duty-2027-01-02'),'stale Calendar entries in the selected salary month are refreshed');
+    assert.equal(entries.filter(x=>x.id===sourceOtId).length,1,'historical OT stable IDs do not duplicate');
+    assert.equal(c.lastPreview,undefined,'Dashboard auto-import must not require a second confirmation prompt');
+    assert.equal(alerts.length,0);
+    assert.match(dashboardStatus.textContent,/OT history checked for 2026-11/);
+    assert.equal(dashboardDoneButton.disabled,false);
   });
 
   await check('Calendar import replaces only imported records in selected month and preserves manual/other-month records', async () => {
