@@ -57,7 +57,7 @@ assert.equal(pkg.scripts['test:phase2e-theme-navigation'],'node scripts/test-pha
 assert.ok(workflow.includes('Run Phase 2E theme and navigation regression tests')&&
   workflow.includes('run: npm run test:phase2e-theme-navigation'),
   'Android CI must run the Phase 2E regression suite.');
-assert.match(sw,/salary-pro-v3-6-shell-70-build-1524-phase2e-theme-navigation/,
+assert.match(sw,/salary-pro-v3-6-shell-71-build-1529-phase2f-lazy-startup/,
   'Offline shell cache must be versioned for Phase 2E.');
 
 const e5Names=[
