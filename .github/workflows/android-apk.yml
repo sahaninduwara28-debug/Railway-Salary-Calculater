@@ -253,6 +253,8 @@ jobs:
 
       - name: Run salary calculation regression tests
         run: node scripts/test-salary-calculations.js
+      - name: Run automatic Basic/240 time-based OT regression tests
+        run: npm run test:automatic-ot-time
       - name: Run Admin user directory data-minimization tests
         run: node scripts/test-admin-data-minimization.js
       - name: Run Admin Sally AI analytics latency regression tests
