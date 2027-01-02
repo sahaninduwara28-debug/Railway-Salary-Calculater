@@ -167,7 +167,11 @@
 
     // Gross minus Net can provide a cross-check estimate for deductions.
     // Preserve any OCR-read deduction value; a disagreement must be reviewed.
-    if (result.gross !== null && result.net !== null) {
+    if (result.otIssue === 'known_earnings_exceed_gross') {
+      // Gross Pay cannot safely reconcile deductions when it is already below
+      // the known non-OT earnings total. Preserve the OCR row but skip the guess.
+      result.dedIssue = 'gross_below_known_earnings';
+    } else if (result.gross !== null && result.net !== null) {
       const expectedDed = money(result.gross - result.net);
       if (expectedDed >= 0) {
         result.dedExpected = expectedDed;

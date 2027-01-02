@@ -6475,6 +6475,9 @@ function setPaysheetOcrReviewStatus(parsed){
  if(parsed.dedIssue==='net_exceeds_gross'){
   warnings.push(isSi?'Net Pay අගය Gross Pay ඉක්මවයි. Net සහ deduction අගයන් නැවත පරීක්ෂා කරන්න.':'Net Pay exceeds Gross Pay. Recheck Net Pay and deductions.');
  }
+ if(parsed.dedIssue==='gross_below_known_earnings'){
+  warnings.push(isSi?'දන්නා earnings එකතුව Gross Pay ඉක්මවන නිසා deductions ඇස්තමේන්තුව ගණනය කර නැහැ. Gross සහ earning අගයන් නැවත පරීක්ෂා කරන්න.':'The deductions cross-check was skipped because known earnings exceed Gross Pay. Recheck Gross Pay and the earning rows.');
+ }
  if(parsed.colaInferred)warnings.push(isSi?'COLA පේළිය අනුමාන කර ඇත; මුල් පත්‍රිකාවෙන් පරීක්ෂා කරන්න.':'COLA was inferred from nearby OCR rows; verify it against the original paysheet.');
  if(parsed.colaCorrected)warnings.push(isSi?'COLA OCR අගය නිවැරදි කර ඇත; මුල් පත්‍රිකාවෙන් තහවුරු කරන්න.':'The COLA OCR amount was corrected heuristically; verify it against the original paysheet.');
  status.textContent=warnings.length
