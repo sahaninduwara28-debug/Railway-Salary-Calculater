@@ -30,7 +30,7 @@ assert(uiStart > vaultCheck, 'Local UI startup must follow the local vault check
 assert.match(html, /function scheduleFirebaseStartup\(\)[\s\S]*?requestIdleCallback|function scheduleFirebaseStartup\(\)[\s\S]*?setTimeout/,
   'Optional Firebase startup must be deferred to an idle/timeout task.');
 assert.match(body, /vaultBootPending=true/, 'Encrypted vault must remain locked pending password unlock');
-assert.match(body, /Optional Firebase startup failed/, 'Optional Firebase failure must be non-fatal');
+assert.ok(html.includes('Optional Firebase startup failed:'), 'Optional Firebase failures must be non-fatal and logged.');
 process.stdout.write('PASS local vault is checked before optional network initialization\n');
 process.stdout.write('PASS app UI starts without awaiting Firebase SDK downloads\n');
 process.stdout.write('PASS Firebase startup failures do not block offline app launch\n');
