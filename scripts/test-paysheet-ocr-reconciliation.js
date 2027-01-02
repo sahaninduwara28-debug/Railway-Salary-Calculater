@@ -139,6 +139,14 @@ await dedMismatchUi.save();
 assert.equal(dedMismatchUi.persistCalls, 1);
 assert.equal(dedMismatchUi.state.paysheets[0].values.ded, 6500);
 
+const impossibleOtUi = createUi(paysheet({ otLines: ['OT 1000.00'], gross: 'Gross Pay 70000.00' }));
+assert.match(impossibleOtUi.elements.paysheetOcrReviewStatus.textContent, /already exceed Gross Pay/);
+assert.doesNotMatch(impossibleOtUi.elements.paysheetOcrReviewStatus.textContent, /Rs\. 0\.00/);
+
+const impossibleDedUi = createUi(paysheet({ dedLine: 'Tot.Ded 100.00', net: 'Net Pay 77000.00' }));
+assert.match(impossibleDedUi.elements.paysheetOcrReviewStatus.textContent, /Net Pay exceeds Gross Pay/);
+assert.doesNotMatch(impossibleDedUi.elements.paysheetOcrReviewStatus.textContent, /Rs\. 0\.00/);
+
 const sinhalaUi = createUi(paysheet({ otLines: [] }), 'si');
 assert.match(sinhalaUi.elements.paysheetOcrReviewStatus.textContent, /පරීක්ෂාව අවශ්‍යයි/);
 assert.match(sinhalaUi.elements.paysheetOcrReviewStatus.textContent, /OT මුදල OCR මඟින් කියවා නැහැ/);

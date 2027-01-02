@@ -6447,19 +6447,27 @@ function setPaysheetOcrReviewStatus(parsed){
   warnings.push(isSi
    ? 'OT මුදල OCR මඟින් කියවා නැහැ. Gross Pay අනුව '+money(parsed.otEstimate)+' යනු පරීක්ෂා කිරීම සඳහා පමණයි. මුල් පත්‍රිකාවෙන් OT කියවා අගය ඔබම ඇතුළත් කරන්න.'
    : 'OT was not read by OCR. Gross Pay suggests '+money(parsed.otEstimate)+' for checking only. The OT field is left blank; read the original paysheet and enter the verified amount.');
- }else if(parsed.otMismatch){
+ }else if(parsed.otMismatch&&parsed.otExpected!==null){
   warnings.push(isSi
    ? 'OCR මඟින් OT ලෙස '+money(parsed.ot)+' කියවා ඇත; Gross Pay ඉතිරිය අනුව '+money(parsed.otExpected)+' වේ. මුල් පත්‍රිකාව සමඟ සසඳා නිවැරදි කරන්න.'
    : 'OCR OT '+money(parsed.ot)+' disagrees with the Gross Pay remainder '+money(parsed.otExpected)+'. Compare with the original paysheet and correct the OT field.');
+ }else if(parsed.otMismatch){
+  warnings.push(isSi
+   ? 'OCR OT අගය දන්නා earning අගයන් සමඟ නොගැළපේ; Gross Pay ද ඒවාට වඩා අඩුයි. සියලු earning අගයන් පරීක්ෂා කරන්න.'
+   : 'The OCR OT amount conflicts with known earnings, and those earnings already exceed Gross Pay. Review all earning rows.');
  }
  if(parsed.dedDerived){
   warnings.push(isSi
    ? 'මුළු අඩුකිරීම් OCR මඟින් කියවා නැහැ. Gross Pay − Net Pay අනුව '+money(parsed.dedEstimate)+' යනු පරීක්ෂා කිරීම සඳහා පමණයි. මුල් පත්‍රිකාවෙන් අඩුකිරීම් අගය ඔබම ඇතුළත් කරන්න.'
    : 'Total deductions were not read by OCR. Gross Pay minus Net Pay suggests '+money(parsed.dedEstimate)+' for checking only. The deductions field is left blank; enter the verified amount from the original paysheet.');
- }else if(parsed.dedMismatch){
+ }else if(parsed.dedMismatch&&parsed.dedExpected!==null){
   warnings.push(isSi
    ? 'OCR මඟින් අඩුකිරීම් ලෙස '+money(parsed.ded)+' කියවා ඇත; Gross Pay − Net Pay අනුව '+money(parsed.dedExpected)+' වේ. මුල් පත්‍රිකාව සමඟ සසඳා නිවැරදි කරන්න.'
    : 'OCR deductions '+money(parsed.ded)+' disagree with Gross Pay minus Net Pay '+money(parsed.dedExpected)+'. Compare with the original paysheet and correct the deductions field.');
+ }else if(parsed.dedMismatch){
+  warnings.push(isSi
+   ? 'OCR අඩුකිරීම් අගය පරීක්ෂා කළ යුතුයි; Net Pay අගය Gross Pay ඉක්මවයි. මුල් පත්‍රිකාවෙන් අගයන් නැවත පරීක්ෂා කරන්න.'
+   : 'The OCR deductions amount conflicts with the totals because Net Pay exceeds Gross Pay. Recheck the original paysheet amounts.');
  }
  if(parsed.otIssue==='known_earnings_exceed_gross'){
   warnings.push(isSi?'දන්නා වැටුප් කොටස් එකතුව Gross Pay ඉක්මවයි. සියලු earning අගයන් නැවත පරීක්ෂා කරන්න.':'Known earnings exceed Gross Pay. Recheck every earning field.');
