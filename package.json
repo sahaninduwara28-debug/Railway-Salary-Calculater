@@ -28,7 +28,8 @@
     "test:sally-e5-worker": "node scripts/test-sally-e5-worker.mjs",
     "test:dashboard-date-time-card": "node scripts/test-dashboard-date-time-card.js",
     "test:railway-reference-train": "node scripts/test-railway-reference-train.js",
-    "test:paysheet-ocr-parser": "node scripts/test-paysheet-ocr-parser.js"
+    "test:paysheet-ocr-parser": "node scripts/test-paysheet-ocr-parser.js",
+    "test:employee-csv-export": "node scripts/test-employee-csv-export.js"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",

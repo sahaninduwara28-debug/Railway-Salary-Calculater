@@ -230,6 +230,8 @@ jobs:
         run: node scripts/test-railway-salary-reference.js
       - name: Run profile save durability and restore regression tests
         run: node scripts/test-profile-save-durability.js
+      - name: Run employee CSV formula-injection regression tests
+        run: npm run test:employee-csv-export
       - name: Run Railway OT and Holiday Pay Advisor tests
         run: node scripts/test-railway-ot-holiday-advisor.js
       - name: Run navigation and roadmap feature regression tests
