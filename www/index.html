@@ -8557,6 +8557,19 @@ async function exportDeveloperDiagnostics(){
   alert('Could not save the diagnostic JSON. '+(error?.message||'Please try again. You can still use Copy JSON.'));
  }
 }
+async function copyDeveloperDiagnostics(){
+ if(!requireDeveloperDiagnostics())return;
+ const data=JSON.stringify(window.SalaryProDiagnostics.getReport(),null,2);
+ try{
+  if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(data);
+  else{
+   const area=document.createElement('textarea');area.value=data;area.style.position='fixed';area.style.opacity='0';document.body.appendChild(area);area.select();
+   if(!document.execCommand('copy'))throw new Error('Clipboard permission is unavailable.');
+   area.remove();
+  }
+  alert('Diagnostic JSON copied. You can paste it into your ChatGPT message.');
+ }catch(error){alert('Could not copy the report. Use Download ChatGPT JSON instead. '+(error?.message||''));}
+}
 function getPerformanceBaselineJson(){
  const report=window.SalaryProPerformance?.getReport?.();
  if(!report)throw new Error('Performance baseline monitor is unavailable in this build.');
@@ -8587,19 +8600,6 @@ async function copyPerformanceBaseline(){
  }catch(error){
   alert('Could not copy the performance baseline. Use Download Performance JSON instead. '+(error?.message||''));
  }
-}
-async function copyDeveloperDiagnostics(){
- if(!requireDeveloperDiagnostics())return;
- const data=JSON.stringify(window.SalaryProDiagnostics.getReport(),null,2);
- try{
-  if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(data);
-  else{
-   const area=document.createElement('textarea');area.value=data;area.style.position='fixed';area.style.opacity='0';document.body.appendChild(area);area.select();
-   if(!document.execCommand('copy'))throw new Error('Clipboard permission is unavailable.');
-   area.remove();
-  }
-  alert('Diagnostic JSON copied. You can paste it into your ChatGPT message.');
- }catch(error){alert('Could not copy the report. Use Download ChatGPT JSON instead. '+(error?.message||''));}
 }
 function clearDeveloperDiagnostics(){
  if(!requireDeveloperDiagnostics())return;
