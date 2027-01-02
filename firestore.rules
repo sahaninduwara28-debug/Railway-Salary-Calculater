@@ -39,13 +39,23 @@ service cloud.firestore {
         && consent.terms == true;
     }
 
+    function validAdminSummary(summary) {
+      return summary is map
+        && summary.keys().hasOnly(['entries', 'otHours', 'paysheets', 'history'])
+        && summary.keys().hasAll(['entries', 'otHours', 'paysheets', 'history'])
+        && summary.entries is int && summary.entries >= 0 && summary.entries <= 1000000
+        && summary.otHours is number && summary.otHours >= 0 && summary.otHours <= 10000000
+        && summary.paysheets is int && summary.paysheets >= 0 && summary.paysheets <= 1000000
+        && summary.history is int && summary.history >= 0 && summary.history <= 1000000;
+    }
+
     function validUserBackupShape() {
       let data = request.resource.data;
       let hasPlainState = 'state' in data;
       let hasEncryptedBackup = 'encryptedBackup' in data;
       return data.keys().hasOnly([
           'state', 'encryptedBackup', 'dataEncrypted', 'email', 'privacyConsent',
-          'accountLegalConsent', 'updatedAt', 'schemaVersion'
+          'accountLegalConsent', 'adminSummary', 'updatedAt', 'schemaVersion'
         ])
         && hasCloudConsent()
         && (!('email' in data) || data.email == null
@@ -56,6 +66,7 @@ service cloud.firestore {
           && data.schemaVersion >= 1 && data.schemaVersion <= 10))
         && (!('accountLegalConsent' in data) || data.accountLegalConsent == null
           || validAccountLegalConsent(data.accountLegalConsent))
+        && (!('adminSummary' in data) || validAdminSummary(data.adminSummary))
         && (
           (hasPlainState && data.state is map && !hasEncryptedBackup && !('dataEncrypted' in data))
           || (!hasPlainState && hasEncryptedBackup && data.encryptedBackup is map

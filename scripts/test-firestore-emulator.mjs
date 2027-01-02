@@ -61,6 +61,7 @@ function validUserBackup(uid, extra = {}) {
       privacy: true,
       terms: true
     },
+    adminSummary: { entries: 0, otHours: 0, paysheets: 0, history: 0 },
     updatedAt: '2026-12-16T00:00:00.000Z',
     schemaVersion: 3.5,
     ...extra
@@ -153,6 +154,10 @@ async function main() {
         encryptedBackup: { format: 'salarypro-vault-v1', algorithm: 'AES-256-GCM' },
         dataEncrypted: true
       })));
+  const badSummaryOwner = environment.authenticatedContext('alice-bad-summary').firestore();
+  await check('Admin summary rejects invalid negative counters', 'deny',
+    () => setDoc(doc(badSummaryOwner, 'users', 'alice-bad-summary'),
+      validUserBackup('alice-bad-summary', { adminSummary: { entries: -1, otHours: 0, paysheets: 0, history: 0 } })));
   const encryptedOwner = environment.authenticatedContext('alice-encrypted').firestore();
   await check('a structurally marked encrypted backup remains supported', 'allow',
     () => {

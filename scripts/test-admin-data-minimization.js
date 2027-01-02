@@ -7,6 +7,7 @@ const assert=require('node:assert/strict');
 const root=path.join(__dirname,'..');
 const functions=fs.readFileSync(path.join(root,'functions','index.js'),'utf8');
 const admin=fs.readFileSync(path.join(root,'admin','index.html'),'utf8');
+const app=fs.readFileSync(path.join(root,'www','index.html'),'utf8');
 
 const start=functions.indexOf('exports.adminListConsentedUsers = onCall(async (request) => {');
 const end=functions.indexOf('const SALARY_STATUS_FCM_TOPIC',start);
@@ -19,7 +20,11 @@ assert.ok(list.includes('summary:'),'Directory must expose aggregate counts rath
 assert.ok(list.includes('encrypted: record.dataEncrypted === true'),'Directory may expose only the small encryption marker');
 assert.ok(list.includes(".select("),'Directory must use Firestore field projection.');
 assert.ok(list.includes("'dataEncrypted'"),'Directory projection must include the encryption marker.');
+assert.ok(list.includes("'adminSummary'"),'Directory projection must use the count-only Admin summary.');
 assert.doesNotMatch(list,/\.select\([\s\S]*?'encryptedBackup'/,'Directory query must never fetch the encrypted backup payload.');
+assert.doesNotMatch(list,/\.select\([\s\S]*?'state\.(entries|paysheets|history)'/,'Directory query must never fetch raw user record arrays.');
+assert.ok(app.includes('function buildAdminSummary(source=state)'),'The app must calculate a count-only Admin summary during local sync.');
+assert.ok((app.match(/adminSummary:buildAdminSummary\(state\)/g)||[]).length>=4,'Every encrypted/plaintext cloud write path must include Admin summary metadata.');
 assert.doesNotMatch(list,/\.\.\.document\.data\(\)/,'Directory must not spread the complete Firestore document');
 assert.doesNotMatch(list,/encryptedBackup:\s*record\.encryptedBackup/,'Directory must never return encrypted backup payloads');
 assert.doesNotMatch(list,/entries:\s*entries\s*,|paysheets:\s*paysheets\s*,|history:\s*history\s*,/,'Directory must not return raw attendance, paysheet or history arrays');

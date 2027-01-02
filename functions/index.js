@@ -168,9 +168,8 @@ exports.adminListConsentedUsers = onCall(async (request) => {
   // the potentially large encryptedBackup envelope just to show its presence.
   const snapshot = await db.collection('users')
     .select(
-      'email', 'updatedAt', 'privacyConsent', 'dataEncrypted',
-      'state.profile.name', 'state.profile.employeeId',
-      'state.entries', 'state.paysheets', 'state.history'
+      'email', 'updatedAt', 'privacyConsent', 'dataEncrypted', 'adminSummary',
+      'state.profile.name', 'state.profile.employeeId'
     )
     .get();
   // Return a small directory record only. Salary, attendance, paysheet,
@@ -182,12 +181,12 @@ exports.adminListConsentedUsers = onCall(async (request) => {
       const record = document.data() || {};
       const state = record.state && typeof record.state === 'object' ? record.state : {};
       const profile = state.profile && typeof state.profile === 'object' ? state.profile : {};
-      const entries = Array.isArray(state.entries) ? state.entries : [];
-      const paysheets = Array.isArray(state.paysheets) ? state.paysheets : [];
-      const history = Array.isArray(state.history) ? state.history : [];
-      const otHours = entries.reduce((total, entry) => (
-        entry && entry.type === 'ot' ? total + Math.max(0, Number(entry.hours) || 0) : total
-      ), 0);
+      const adminSummary = record.adminSummary && typeof record.adminSummary === 'object'
+        ? record.adminSummary : {};
+      const safeCount = value => Number.isSafeInteger(Number(value))
+        ? Math.max(0, Math.min(1000000, Number(value))) : 0;
+      const otHours = Number.isFinite(Number(adminSummary.otHours))
+        ? Math.max(0, Math.min(10000000, Number(adminSummary.otHours))) : 0;
       return {
         __uid: document.id,
         email: typeof record.email === 'string' ? record.email.slice(0, 254) : null,
@@ -199,10 +198,10 @@ exports.adminListConsentedUsers = onCall(async (request) => {
           employeeId: typeof profile.employeeId === 'string' ? profile.employeeId.slice(0, 80) : ''
         },
         summary: {
-          entries: entries.length,
+          entries: safeCount(adminSummary.entries),
           otHours,
-          paysheets: paysheets.length,
-          history: history.length
+          paysheets: safeCount(adminSummary.paysheets),
+          history: safeCount(adminSummary.history)
         }
       };
     });
