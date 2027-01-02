@@ -8583,6 +8583,7 @@ async function sallySend(){
  window.SalaryProDiagnostics?.record('info','sally.message.started',{route:online?'online_or_local':'offline_local',characterCount:q.length});
  try{
   await sallyYieldToUi();
+  await window.SalaryProLazyModules?.load('railwayResearchBridge').catch(error=>console.warn('Optional Railway Research bridge unavailable:',error));
   await sallyHandleMessage(q);
   window.SalaryProDiagnostics?.record('info','sally.message.completed',{route:online?'online_or_local':'offline_local',durationMs:Date.now()-startedAt});
  }catch(e){
