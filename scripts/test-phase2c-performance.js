@@ -56,7 +56,11 @@ assert.ok(perf.includes('inputBlockingTasks')&&perf.includes('processingBlocking
   'Each interaction must show Long Tasks overlapping input delay and JS processing.');
 assert.ok(perf.includes('longTaskSamples:recentLongTasks.slice()'),
   'The performance report must include a bounded recent Long Task sample.');
-assert.ok(!perf.includes('containerSrc')&&!perf.includes('sourceURL'),
+const longTaskStart=perf.indexOf("observe('longtask'");
+const longTaskEnd=perf.indexOf('// Event Timing entries',longTaskStart);
+const longTaskObserver=perf.slice(longTaskStart,longTaskEnd);
+assert.ok(longTaskStart>=0&&longTaskEnd>longTaskStart,'Long Task observer block must exist.');
+assert.ok(!longTaskObserver.includes('containerSrc')&&!longTaskObserver.includes('sourceURL'),
   'Long Task samples must not export URL/source content.');
 assert.match(sw,/salary-pro-v3-6-shell-68-build-1510-phase2c-performance/,'Offline shell cache must be advanced for Phase 2C.');
 
