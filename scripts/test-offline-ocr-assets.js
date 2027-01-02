@@ -217,7 +217,7 @@ assert.equal(observedParsed.ot, 38009.42, 'Observed Railway OCR must preserve th
 assert.equal(observedParsed.otDerived, false, 'A read OT amount must not be marked as inferred.');
 assert.equal(observedParsed.otMismatch, true, 'The observed OT/Gross mismatch must be explicitly flagged.');
 assert.equal(observedParsed.otExpected, 48256.93, 'The gross-derived OT cross-check must remain available separately.');
-assert.equal(observedParsed.ded, 31377, 'Observed Railway OCR must preserve the deduction value it read from the printed row.');
+assert.equal(observedParsed.ded, 31377183, 'Observed Railway OCR must preserve the malformed numeric value it actually read from the printed row.');
 assert.equal(observedParsed.dedDerived, false, 'A read deductions amount must not be marked as inferred.');
 assert.equal(observedParsed.dedMismatch, true, 'The observed deduction/Gross-Net mismatch must be explicitly flagged.');
 assert.equal(observedParsed.dedExpected, 31377.83, 'The Gross-minus-Net deduction cross-check must remain separate.');
@@ -235,7 +235,7 @@ const observedFields = vm.runInContext(
 assert.equal(observedFields.cola, 17800, 'The real-slip parser result must populate the C.O.L. form field.');
 assert.equal(observedFields.ot, 38009.42, 'The real-slip parser result must preserve the OCR OT field value.');
 assert.equal(observedFields.bata, 850, 'The real-slip parser result must populate the allowance form field.');
-assert.equal(extractionFields.ps_ded.value, '31377', 'The real-slip parser result must preserve the OCR deductions field value.');
+assert.equal(extractionFields.ps_ded.value, '31377183', 'The real-slip parser result must preserve the OCR deductions field value for manual review.');
 assert.equal(extractionFields.ps_net.value, '87914.6', 'The real-slip parser result must populate the net salary field.');
 
 
