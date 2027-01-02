@@ -31,7 +31,8 @@
     "test:paysheet-ocr-parser": "node scripts/test-paysheet-ocr-parser.js",
     "test:employee-csv-export": "node scripts/test-employee-csv-export.js",
     "test:paysheet-ocr-reconciliation": "node scripts/test-paysheet-ocr-reconciliation.js",
-    "test:automatic-ot-time": "node scripts/test-automatic-ot-time.js"
+    "test:automatic-ot-time": "node scripts/test-automatic-ot-time.js",
+    "test:performance-baseline": "node scripts/test-performance-baseline.js"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",
