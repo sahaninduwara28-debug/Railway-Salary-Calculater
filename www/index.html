@@ -2110,7 +2110,7 @@ body.light #liveDate.date-time-date{color:#087f9e;text-shadow:none}
   </div>
  </details>
 </section>
-<section id="paysheet" class="tabview hidden paysheet-view"><div class="grid lg:grid-cols-2 gap-3 paysheet-workspace"><div class="card p-4 paysheet-capture-card"><div class="paysheet-step-heading"><span>01</span><div><h2 class="font-bold text-lg mb-1">Paysheet photo OCR</h2><p class="subtle text-xs">Capture your monthly paysheet</p></div></div><p class="subtle text-sm mb-3">Upload or capture a paysheet photo. Review OCR results before saving.</p><div class="grid grid-cols-2 gap-2 mt-2 paysheet-source-actions"><button type="button" class="btn" onclick="document.getElementById('paysheetGalleryFile').click()">🖼 Gallery / Files</button><button type="button" class="btn" onclick="document.getElementById('paysheetCameraFile').click()">📷 Camera</button></div><input id="paysheetGalleryFile" class="hidden" type="file" accept="image/*"><input id="paysheetCameraFile" class="hidden" type="file" accept="image/*" capture="environment"><p id="paysheetSelectedFile" class="subtle text-xs mt-2" role="status" aria-live="polite">No paysheet image selected.</p><div id="paysheetPreview" class="mt-2"></div><button id="scanPaysheetBtn" class="btn primary w-full mt-3" onclick="scanPaysheet()">Scan photo</button><p id="paysheetOcrStatus" class="subtle text-xs mt-2" role="status" aria-live="polite">English OCR runs locally on this device. Check every extracted value before saving.</p><label class="subtle text-xs mt-3 block" for="paysheetText">OCR text</label><textarea id="paysheetText" class="input mt-1" rows="6"></textarea></div><div class="card p-4 paysheet-verify-card"><div class="paysheet-step-heading"><span>02</span><div><h3 class="font-bold mb-1">Verify values</h3><p class="subtle text-xs">Check every amount before saving</p></div></div><div class="grid grid-cols-2 gap-2"><div><label class="subtle text-xs" for="ps_basic">Basic salary</label><input id="ps_basic" class="input" type="number"></div><div><label class="subtle text-xs" for="ps_cola">COLA</label><input id="ps_cola" class="input" type="number"></div><div><label class="subtle text-xs" for="ps_inc">Incentive</label><input id="ps_inc" class="input" type="number"></div><div><label class="subtle text-xs" for="ps_ot">OT pay</label><input id="ps_ot" class="input" type="number"></div><div><label class="subtle text-xs" for="ps_bata">Bata/allowance</label><input id="ps_bata" class="input" type="number"></div><div><label class="subtle text-xs" for="ps_epf">EPF deduction</label><input id="ps_epf" class="input" type="number"></div><div><label class="subtle text-xs" for="ps_ded">Total deductions</label><input id="ps_ded" class="input" type="number" min="0" step="0.01"></div><div><label class="subtle text-xs" for="ps_net">Net salary</label><input id="ps_net" class="input" type="number"></div><div class="col-span-2"><label class="subtle text-xs" for="ps_month">Month</label><input id="ps_month" class="input" type="month"></div></div><label class="flex items-start gap-2 subtle text-xs mt-3"><input id="paysheetConfirmReview" type="checkbox" class="mt-1"><span>I checked the OCR text and every amount against the original paysheet.</span></label><button class="btn primary w-full mt-3" onclick="savePaysheet()">Save paysheet</button><div id="paysheetCompare" class="subtle text-sm mt-3"></div></div></div><div class="card p-4 mt-3 paysheet-saved-card"><div class="paysheet-step-heading"><span>03</span><div><h3 class="font-bold mb-1">Saved monthly sheets</h3><p class="subtle text-xs">Compare saved figures with your app calculation</p></div></div><div class="overflow-x-auto"><table><thead><tr><th>Month</th><th>Net</th><th>App calculation</th><th>Difference</th><th></th></tr></thead><tbody id="paysheetRows"></tbody></table></div></div></section>
+<section id="paysheet" class="tabview hidden paysheet-view"><div class="grid lg:grid-cols-2 gap-3 paysheet-workspace"><div class="card p-4 paysheet-capture-card"><div class="paysheet-step-heading"><span>01</span><div><h2 class="font-bold text-lg mb-1">Paysheet photo OCR</h2><p class="subtle text-xs">Capture your monthly paysheet</p></div></div><p class="subtle text-sm mb-3">Upload or capture a paysheet photo. Review OCR results before saving.</p><div class="grid grid-cols-2 gap-2 mt-2 paysheet-source-actions"><button type="button" class="btn" onclick="document.getElementById('paysheetGalleryFile').click()">🖼 Gallery / Files</button><button type="button" class="btn" onclick="document.getElementById('paysheetCameraFile').click()">📷 Camera</button></div><input id="paysheetGalleryFile" class="hidden" type="file" accept="image/*"><input id="paysheetCameraFile" class="hidden" type="file" accept="image/*" capture="environment"><p id="paysheetSelectedFile" class="subtle text-xs mt-2" role="status" aria-live="polite">No paysheet image selected.</p><div id="paysheetPreview" class="mt-2"></div><button id="scanPaysheetBtn" class="btn primary w-full mt-3" onclick="scanPaysheet()">Scan photo</button><p id="paysheetOcrStatus" class="subtle text-xs mt-2" role="status" aria-live="polite">English OCR runs locally on this device. Check every extracted value before saving.</p><label class="subtle text-xs mt-3 block" for="paysheetText">OCR text</label><textarea id="paysheetText" class="input mt-1" rows="6"></textarea><p id="paysheetOcrReviewStatus" class="subtle text-xs mt-2" role="status" aria-live="polite">OCR estimates are not confirmed values. Check the original paysheet before saving.</p></div><div class="card p-4 paysheet-verify-card"><div class="paysheet-step-heading"><span>02</span><div><h3 class="font-bold mb-1">Verify values</h3><p class="subtle text-xs">Check every amount before saving</p></div></div><div class="grid grid-cols-2 gap-2"><div><label class="subtle text-xs" for="ps_basic">Basic salary</label><input id="ps_basic" class="input" type="number"></div><div><label class="subtle text-xs" for="ps_cola">COLA</label><input id="ps_cola" class="input" type="number"></div><div><label class="subtle text-xs" for="ps_inc">Incentive</label><input id="ps_inc" class="input" type="number"></div><div><label class="subtle text-xs" for="ps_ot">OT pay</label><input id="ps_ot" class="input" type="number"></div><div><label class="subtle text-xs" for="ps_bata">Bata/allowance</label><input id="ps_bata" class="input" type="number"></div><div><label class="subtle text-xs" for="ps_epf">EPF deduction</label><input id="ps_epf" class="input" type="number"></div><div><label class="subtle text-xs" for="ps_ded">Total deductions</label><input id="ps_ded" class="input" type="number" min="0" step="0.01"></div><div><label class="subtle text-xs" for="ps_net">Net salary</label><input id="ps_net" class="input" type="number"></div><div class="col-span-2"><label class="subtle text-xs" for="ps_month">Month</label><input id="ps_month" class="input" type="month"></div></div><label class="flex items-start gap-2 subtle text-xs mt-3"><input id="paysheetConfirmReview" type="checkbox" class="mt-1"><span>I checked the OCR text and every amount against the original paysheet.</span></label><button class="btn primary w-full mt-3" onclick="savePaysheet()">Save paysheet</button><div id="paysheetCompare" class="subtle text-sm mt-3"></div></div></div><div class="card p-4 mt-3 paysheet-saved-card"><div class="paysheet-step-heading"><span>03</span><div><h3 class="font-bold mb-1">Saved monthly sheets</h3><p class="subtle text-xs">Compare saved figures with your app calculation</p></div></div><div class="overflow-x-auto"><table><thead><tr><th>Month</th><th>Net</th><th>App calculation</th><th>Difference</th><th></th></tr></thead><tbody id="paysheetRows"></tbody></table></div></div></section>
 <dialog id="paysheetViewDialog" class="paysheet-view-dialog" aria-labelledby="paysheetViewTitle">
   <div class="paysheet-view-panel">    <div class="paysheet-view-header">
       <div class="paysheet-view-heading">
@@ -6436,16 +6436,66 @@ async function scanPaysheet(){
   image.src=dataUrl;
  });
 }
+function paysheetFormatAmount(value){
+ return Number(value).toLocaleString('en-LK',{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+function setPaysheetOcrReviewStatus(parsed){
+ const status=document.getElementById('paysheetOcrReviewStatus');
+ if(!status)return;
+ const isSi=lang==='si',warnings=[],money=value=>'Rs. '+paysheetFormatAmount(value);
+ if(parsed.otDerived){
+  warnings.push(isSi
+   ? 'OT මුදල OCR මඟින් කියවා නැහැ. Gross Pay අනුව '+money(parsed.otEstimate)+' යනු පරීක්ෂා කිරීම සඳහා පමණයි. මුල් පත්‍රිකාවෙන් OT කියවා අගය ඔබම ඇතුළත් කරන්න.'
+   : 'OT was not read by OCR. Gross Pay suggests '+money(parsed.otEstimate)+' for checking only. The OT field is left blank; read the original paysheet and enter the verified amount.');
+ }else if(parsed.otMismatch&&parsed.otExpected!==null){
+  warnings.push(isSi
+   ? 'OCR මඟින් OT ලෙස '+money(parsed.ot)+' කියවා ඇත; Gross Pay ඉතිරිය අනුව '+money(parsed.otExpected)+' වේ. මුල් පත්‍රිකාව සමඟ සසඳා නිවැරදි කරන්න.'
+   : 'OCR OT '+money(parsed.ot)+' disagrees with the Gross Pay remainder '+money(parsed.otExpected)+'. Compare with the original paysheet and correct the OT field.');
+ }else if(parsed.otMismatch){
+  warnings.push(isSi
+   ? 'OCR OT අගය දන්නා earning අගයන් සමඟ නොගැළපේ; Gross Pay ද ඒවාට වඩා අඩුයි. සියලු earning අගයන් පරීක්ෂා කරන්න.'
+   : 'The OCR OT amount conflicts with known earnings, and those earnings already exceed Gross Pay. Review all earning rows.');
+ }
+ if(parsed.dedDerived){
+  warnings.push(isSi
+   ? 'මුළු අඩුකිරීම් OCR මඟින් කියවා නැහැ. Gross Pay − Net Pay අනුව '+money(parsed.dedEstimate)+' යනු පරීක්ෂා කිරීම සඳහා පමණයි. මුල් පත්‍රිකාවෙන් අඩුකිරීම් අගය ඔබම ඇතුළත් කරන්න.'
+   : 'Total deductions were not read by OCR. Gross Pay minus Net Pay suggests '+money(parsed.dedEstimate)+' for checking only. The deductions field is left blank; enter the verified amount from the original paysheet.');
+ }else if(parsed.dedMismatch&&parsed.dedExpected!==null){
+  warnings.push(isSi
+   ? 'OCR මඟින් අඩුකිරීම් ලෙස '+money(parsed.ded)+' කියවා ඇත; Gross Pay − Net Pay අනුව '+money(parsed.dedExpected)+' වේ. මුල් පත්‍රිකාව සමඟ සසඳා නිවැරදි කරන්න.'
+   : 'OCR deductions '+money(parsed.ded)+' disagree with Gross Pay minus Net Pay '+money(parsed.dedExpected)+'. Compare with the original paysheet and correct the deductions field.');
+ }else if(parsed.dedMismatch){
+  warnings.push(isSi
+   ? 'OCR අඩුකිරීම් අගය පරීක්ෂා කළ යුතුයි; Net Pay අගය Gross Pay ඉක්මවයි. මුල් පත්‍රිකාවෙන් අගයන් නැවත පරීක්ෂා කරන්න.'
+   : 'The OCR deductions amount conflicts with the totals because Net Pay exceeds Gross Pay. Recheck the original paysheet amounts.');
+ }
+ if(parsed.otIssue==='known_earnings_exceed_gross'){
+  warnings.push(isSi?'දන්නා වැටුප් කොටස් එකතුව Gross Pay ඉක්මවයි. සියලු earning අගයන් නැවත පරීක්ෂා කරන්න.':'Known earnings exceed Gross Pay. Recheck every earning field.');
+ }
+ if(parsed.dedIssue==='net_exceeds_gross'){
+  warnings.push(isSi?'Net Pay අගය Gross Pay ඉක්මවයි. Net සහ deduction අගයන් නැවත පරීක්ෂා කරන්න.':'Net Pay exceeds Gross Pay. Recheck Net Pay and deductions.');
+ }
+ if(parsed.dedIssue==='gross_below_known_earnings'){
+  warnings.push(isSi?'දන්නා earnings එකතුව Gross Pay ඉක්මවන නිසා deductions ඇස්තමේන්තුව ගණනය කර නැහැ. Gross සහ earning අගයන් නැවත පරීක්ෂා කරන්න.':'The deductions cross-check was skipped because known earnings exceed Gross Pay. Recheck Gross Pay and the earning rows.');
+ }
+ if(parsed.colaInferred)warnings.push(isSi?'COLA පේළිය අනුමාන කර ඇත; මුල් පත්‍රිකාවෙන් පරීක්ෂා කරන්න.':'COLA was inferred from nearby OCR rows; verify it against the original paysheet.');
+ if(parsed.colaCorrected)warnings.push(isSi?'COLA OCR අගය නිවැරදි කර ඇත; මුල් පත්‍රිකාවෙන් තහවුරු කරන්න.':'The COLA OCR amount was corrected heuristically; verify it against the original paysheet.');
+ status.textContent=warnings.length
+  ? (isSi?'පරීක්ෂාව අවශ්‍යයි: ':'Review required: ')+warnings.join(' ')
+  : (isSi?'OCR අගයන් සූදානම්. සෑම අගයක්ම මුල් වැටුප් පත්‍රිකාව සමඟ පරීක්ෂා කරන්න.':'OCR values are ready. Check every amount against the original paysheet before saving.');
+}
 function extractPaysheetValues(text){
  if(!window.SalaryPaysheetParser?.parse)throw new Error('Local paysheet parser is not available.');
  const parsed=window.SalaryPaysheetParser.parse(text);
  paysheetLastParse=parsed;
  for(const key of ['basic','cola','inc','ot','bata','epf','ded','net']){
   const field=document.getElementById('ps_'+key);
-  if(field)field.value=parsed[key]===null?'':String(parsed[key]);
+  const inferred=(key==='ot'&&parsed.otDerived)||(key==='ded'&&parsed.dedDerived);
+  if(field)field.value=inferred||parsed[key]===null?'':String(parsed[key]);
  }
  const monthField=document.getElementById('ps_month');
  if(monthField)monthField.value=parsed.month||'';
+ setPaysheetOcrReviewStatus(parsed);
  return parsed;
 }
 async function savePaysheet(){
@@ -6453,12 +6503,21 @@ async function savePaysheet(){
  if(!validMonthString(m))return alert('Choose the paysheet month. OCR could not confirm it automatically.');
  const review=document.getElementById('paysheetConfirmReview');
  if(!review?.checked)return alert('Please confirm that you checked every amount against the paysheet before saving.');
+ const text=document.getElementById('paysheetText').value.trim();
+ const validationText=window.SalaryPaysheetParser.parse(text);
+ if(validationText.gross===null)return alert('Gross Pay / From Pay could not be verified by OCR. Check the OCR text and scan a clearer full paysheet photo.');
  const values={};
  for(const key of ['basic','cola','inc','ot','bata','epf','ded','net']){
   const raw=document.getElementById('ps_'+key).value.trim();
   values[key]=raw===''?null:Number(raw);
   if(values[key]!==null&&(!Number.isFinite(values[key])||values[key]<0))return alert('Check the '+key+' amount.');
  }
+ if(validationText.otDerived&&values.ot===null)return alert(lang==='si'
+  ? 'OT මුදල OCR මඟින් කියවා නැහැ. පරීක්ෂා කිරීමේ ඇස්තමේන්තුවෙන් නොව මුල් වැටුප් පත්‍රිකාවෙන් OT අගය කියවා ඇතුළත් කරන්න.'
+  : 'OT was not read by OCR. Read the OT amount from the original paysheet and enter it manually; the Gross Pay estimate is not a confirmed value.');
+ if(validationText.dedDerived&&values.ded===null)return alert(lang==='si'
+  ? 'මුළු අඩුකිරීම් OCR මඟින් කියවා නැහැ. මුල් වැටුප් පත්‍රිකාවෙන් අගය කියවා ඇතුළත් කරන්න.'
+  : 'Total deductions were not read by OCR. Read the amount from the original paysheet and enter it manually; the Gross Pay minus Net Pay estimate is not a confirmed value.');
  const requiredEarnings=['basic','cola','inc','ot','bata'];
  const missingEarnings=requiredEarnings.filter(key=>values[key]===null);
  if(missingEarnings.length)return alert(
@@ -6466,23 +6525,30 @@ async function savePaysheet(){
   '. Enter 0 only when that item is not printed on the paysheet.'
  );
  if(values.net===null)return alert('Net salary is missing. Read N.I.PAY / Net Pay from the paysheet and enter it manually before saving.');
- const text=document.getElementById('paysheetText').value.trim();
- const validationText=window.SalaryPaysheetParser.parse(text);
- if(validationText.gross===null)return alert('Gross Pay / From Pay could not be verified by OCR. Check the OCR text and scan a clearer full paysheet photo.');
  const earningsTotal=requiredEarnings.reduce((sum,key)=>sum+values[key],0);
  const tolerance=0.02;
- if(Math.abs(earningsTotal-validationText.gross)>tolerance)return alert(
-  'The earnings do not balance. Basic + COLA + Incentive + OT + Bata/allowances = '+
-  earningsTotal.toFixed(2)+', but From Pay = '+validationText.gross.toFixed(2)+
-  '. Correct the fields against the paysheet before saving.'
- );
+ if(Math.abs(earningsTotal-validationText.gross)>tolerance){
+  if(validationText.otMismatch&&values.ot!==null&&Math.abs(values.ot-validationText.ot)<=tolerance)return alert(lang==='si'
+   ? 'OCR OT අගය Gross Pay සමඟ නොගැළපේ. මුල් පත්‍රිකාවේ OT හෝ වෙනත් earning අගයන් පරීක්ෂා කර නිවැරදි කරන්න.'
+   : 'The OCR OT amount conflicts with the Gross Pay total. Check the original OT and other earnings, then correct the form.');
+  return alert(
+   'The earnings do not balance. Basic + COLA + Incentive + OT + Bata/allowances = '+
+   earningsTotal.toFixed(2)+', but From Pay = '+validationText.gross.toFixed(2)+
+   '. Correct the fields against the paysheet before saving.'
+  );
+ }
  if(values.ded===null)return alert('Total deductions are missing. Read Tot.Ded. from the paysheet before saving.');
  const expectedNet=validationText.gross-values.ded;
- if(Math.abs(expectedNet-values.net)>tolerance)return alert(
-  'The totals do not balance. From Pay minus Total deductions = '+
-  expectedNet.toFixed(2)+', but Net salary entered = '+values.net.toFixed(2)+
-  '. Correct the fields before saving. The app will not store an unreconciled paysheet.'
- );
+ if(Math.abs(expectedNet-values.net)>tolerance){
+  if(validationText.dedMismatch&&values.ded!==null&&Math.abs(values.ded-validationText.ded)<=tolerance)return alert(lang==='si'
+   ? 'OCR අඩුකිරීම් අගය Gross Pay සහ Net Pay සමඟ නොගැළපේ. මුල් පත්‍රිකාවේ අඩුකිරීම් හෝ Net Pay අගයන් පරීක්ෂා කර නිවැරදි කරන්න.'
+   : 'The OCR deductions amount conflicts with Gross Pay and Net Pay. Check the original deductions and Net Pay, then correct the form.');
+  return alert(
+   'The totals do not balance. From Pay minus Total deductions = '+
+   expectedNet.toFixed(2)+', but Net salary entered = '+values.net.toFixed(2)+
+   '. Correct the fields before saving. The app will not store an unreconciled paysheet.'
+  );
+ }
  const record={
   month:m,values,
   gross:validationText.gross,

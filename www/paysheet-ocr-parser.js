@@ -80,7 +80,15 @@
       gross,
       month: null,
       otDerived: false,
+      otEstimate: null,
+      otExpected: null,
+      otMismatch: false,
+      otIssue: null,
       dedDerived: false,
+      dedEstimate: null,
+      dedExpected: null,
+      dedMismatch: false,
+      dedIssue: null,
       colaInferred,
       colaCorrected: false
     };
@@ -133,14 +141,23 @@
       }
     }
 
-    // Gross Pay can recover total OT when one or more OT rows are unreadable,
-    // provided every non-OT earning is known. Use cent-level tolerance only.
+    // Gross Pay can provide a cross-check estimate for OT only when all
+    // non-OT earnings are known. Never overwrite an OCR-read OT amount, and
+    // never place an inferred amount into the employee's confirmed OT field.
     const nonOtEarnings = [result.basic, result.cola, result.inc, result.bata];
     if (result.gross !== null && nonOtEarnings.every(value => value !== null)) {
-      const derivedOt = money(result.gross - nonOtEarnings.reduce((sum, value) => sum + value, 0));
-      if (derivedOt >= 0 && (result.ot === null || Math.abs(result.ot - derivedOt) > 0.02)) {
-        result.ot = derivedOt;
-        result.otDerived = true;
+      const expectedOt = money(result.gross - nonOtEarnings.reduce((sum, value) => sum + value, 0));
+      if (expectedOt >= 0) {
+        result.otExpected = expectedOt;
+        if (result.ot === null) {
+          result.otDerived = true;
+          result.otEstimate = expectedOt;
+        } else if (Math.abs(result.ot - expectedOt) > 0.02) {
+          result.otMismatch = true;
+        }
+      } else {
+        result.otIssue = 'known_earnings_exceed_gross';
+        result.otMismatch = result.ot !== null;
       }
     }
 
@@ -148,12 +165,25 @@
     // amount after PAID, not the trailing C/R balance.
     if (result.net === null) result.net = findFirstAmountAfterLabel(/\bpaid\b\s*[:=]?/i);
 
-    // Repair malformed Tot.Ded OCR from Gross Pay minus Net Pay.
-    if (result.gross !== null && result.net !== null) {
-      const derivedDed = money(result.gross - result.net);
-      if (derivedDed >= 0 && (result.ded === null || Math.abs(result.ded - derivedDed) > 0.02)) {
-        result.ded = derivedDed;
-        result.dedDerived = true;
+    // Gross minus Net can provide a cross-check estimate for deductions.
+    // Preserve any OCR-read deduction value; a disagreement must be reviewed.
+    if (result.otIssue === 'known_earnings_exceed_gross') {
+      // Gross Pay cannot safely reconcile deductions when it is already below
+      // the known non-OT earnings total. Preserve the OCR row but skip the guess.
+      result.dedIssue = 'gross_below_known_earnings';
+    } else if (result.gross !== null && result.net !== null) {
+      const expectedDed = money(result.gross - result.net);
+      if (expectedDed >= 0) {
+        result.dedExpected = expectedDed;
+        if (result.ded === null) {
+          result.dedDerived = true;
+          result.dedEstimate = expectedDed;
+        } else if (Math.abs(result.ded - expectedDed) > 0.02) {
+          result.dedMismatch = true;
+        }
+      } else {
+        result.dedIssue = 'net_exceeds_gross';
+        result.dedMismatch = result.ded !== null;
       }
     }
 

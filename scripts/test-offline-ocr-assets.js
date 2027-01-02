@@ -131,7 +131,7 @@ assert.ok(!/\bparsePaysheetText\s*\(/.test(html),
 
 // Execute the exact browser extractor source with a lightweight DOM. This
 // catches runtime errors that parser-only unit tests cannot detect.
-const extractorStart = html.indexOf('function extractPaysheetValues(text){');
+const extractorStart = html.indexOf('function paysheetFormatAmount(value){');
 const extractorEnd = html.indexOf('\nasync function savePaysheet()', extractorStart);
 assert.ok(extractorStart >= 0 && extractorEnd > extractorStart,
   'The single paysheet extractor must be present before savePaysheet().');
@@ -143,7 +143,8 @@ const extractorSandbox = vm.createContext({
       return extractionFields[id] || (extractionFields[id] = { value: '' });
     }
   },
-  paysheetLastParse: null
+  paysheetLastParse: null,
+  lang: 'en'
 });
 vm.runInContext(html.slice(extractorStart, extractorEnd), extractorSandbox);
 const extractedValues = vm.runInContext(
@@ -151,12 +152,12 @@ const extractedValues = vm.runInContext(
   extractorSandbox
 );
 assert.equal(extractedValues.basic, 45000, 'App extraction must populate Basic from the shared parser.');
-assert.equal(extractedValues.ot, 40000, 'App extraction must populate the reconciled OT amount.');
+assert.equal(extractedValues.ot, 39000, 'App extraction must preserve the OT amount that OCR actually read.');
 assert.equal(extractedValues.bata, 600, 'App extraction must populate combined allowances.');
 assert.equal(extractionFields.ps_basic.value, '45000', 'Basic must be written into the actual salary input.');
-assert.equal(extractionFields.ps_ot.value, '40000', 'OT must be written into the actual salary input.');
+assert.equal(extractionFields.ps_ot.value, '39000', 'The actual OT field must preserve the OCR reading rather than an inferred replacement.');
 assert.equal(extractionFields.ps_bata.value, '600', 'Allowances must be written into the actual salary input.');
-assert.equal(extractionFields.ps_ded.value, '25000', 'Reconciled total deductions must be written into the actual salary input.');
+assert.equal(extractionFields.ps_ded.value, '250000', 'The actual deductions field must preserve the OCR reading rather than an inferred replacement.');
 assert.equal(extractionFields.ps_net.value, '78600', 'Net salary must be written into the actual salary input.');
 assert.equal(extractionFields.ps_month.value, '2026-10', 'Paysheet month must be written into the actual month input.');
 assert.equal(extractorSandbox.paysheetLastParse.basic, 45000,
@@ -166,15 +167,19 @@ assert.equal(parsed.basic, 45000, 'Basic salary must be read from the Basic row.
 assert.equal(parsed.cola, 15000, 'C.O.L. without a final A and common OCR substitutions must be recognized.');
 assert.equal(parsed.inc, 3000, 'Incentive must be read from the Incentive row.');
 assert.equal(parsed.bata, 600, 'Language and travelling allowances must both map into the allowance field.');
-assert.equal(parsed.ot, 40000, 'OT must reconcile to From Pay when OCR misreads an OT payment row.');
-assert.equal(parsed.otDerived, true, 'The parser must identify when OT is derived from earnings arithmetic.');
-assert.equal(parsed.ded, 25000, 'Total deductions must reconcile to From Pay minus Net Pay.');
-assert.equal(parsed.dedDerived, true, 'The parser must identify when deductions are derived from gross and net.');
+assert.equal(parsed.ot, 39000, 'An OCR-read OT total must be preserved even when Gross Pay suggests a different amount.');
+assert.equal(parsed.otDerived, false, 'A present OCR OT amount must not be relabelled as a derived value.');
+assert.equal(parsed.otMismatch, true, 'An OT conflict with the Gross Pay remainder must be flagged.');
+assert.equal(parsed.otExpected, 40000, 'The Gross Pay remainder must be retained only as a separate cross-check.');
+assert.equal(parsed.ded, 250000, 'An OCR-read Total Deductions value must be preserved without arithmetic replacement.');
+assert.equal(parsed.dedDerived, false, 'A present OCR deductions amount must not be relabelled as a derived value.');
+assert.equal(parsed.dedMismatch, true, 'A deduction conflict with Gross Pay minus Net Pay must be flagged.');
+assert.equal(parsed.dedExpected, 25000, 'The Gross-minus-Net remainder must be retained only as a separate cross-check.');
 assert.equal(parsed.net, 78600, 'N.I.PAY must map to net salary.');
 assert.equal(parsed.gross, 103600, 'From Pay must be retained for arithmetic validation.');
 assert.equal(parsed.epf, null, 'An absent EPF row must remain blank rather than being guessed.');
-assert.equal(Number((parsed.gross - parsed.ded).toFixed(2)), parsed.net,
-  'Fixture paysheet gross minus deductions must reconcile to net pay.');
+assert.equal(Number((parsed.gross - parsed.dedExpected).toFixed(2)), parsed.net,
+  'Fixture gross minus the deduction cross-check must reconcile to net pay.');
 
 const observedRailwayOcrFixture = [
   'DEPARTMENT OF RAILWAYS PAY REPORT FOR MON : OCTOBER 2026',
@@ -208,25 +213,29 @@ assert.equal(observedParsed.bata, 850, 'Observed Railway OCR must sum only Langu
 assert.equal(parser.parse('EARNINGS\nLanguage All. : 150.00\nTravelling 3 700.00\nGross Pay 119292.43').bata, 850, 'A stray OCR column digit before Travelling must not be merged into the rupee amount.');
 assert.equal(parser.parse('EARNINGS\nLanguage All. : 150.00\nTravelling 3,700.00\nGross Pay 119292.43').bata, 3850, 'Comma-grouped legitimate allowance amounts must remain intact.');
 
-assert.equal(observedParsed.ot, 48256.93, 'Observed Railway OCR must derive total OT from Gross Pay when one OT row is unreadable.');
-assert.equal(observedParsed.otDerived, true, 'Derived OT must be explicitly flagged.');
-assert.equal(observedParsed.ded, 31377.83, 'Observed Railway OCR must repair a malformed Tot.Ded amount using Gross minus Net.');
-assert.equal(observedParsed.dedDerived, true, 'Derived deductions must be explicitly flagged.');
+assert.equal(observedParsed.ot, 38009.42, 'Observed Railway OCR must preserve the OT amount it actually read.');
+assert.equal(observedParsed.otDerived, false, 'A read OT amount must not be marked as inferred.');
+assert.equal(observedParsed.otMismatch, true, 'The observed OT/Gross mismatch must be explicitly flagged.');
+assert.equal(observedParsed.otExpected, 48256.93, 'The gross-derived OT cross-check must remain available separately.');
+assert.equal(observedParsed.ded, 31377183, 'Observed Railway OCR must preserve the malformed numeric value it actually read from the printed row.');
+assert.equal(observedParsed.dedDerived, false, 'A read deductions amount must not be marked as inferred.');
+assert.equal(observedParsed.dedMismatch, true, 'The observed deduction/Gross-Net mismatch must be explicitly flagged.');
+assert.equal(observedParsed.dedExpected, 31377.83, 'The Gross-minus-Net deduction cross-check must remain separate.');
 assert.equal(observedParsed.net, 87914.6, 'Observed Railway OCR must use the amount after PAID, not the trailing C/R balance.');
 assert.equal(observedParsed.gross, 119292.43, 'Observed Railway OCR must read Gross Pay.');
 assert.equal(observedParsed.month, '2026-10', 'Observed Railway OCR must read the pay period.');
-assert.equal(Number((observedParsed.basic + observedParsed.cola + observedParsed.inc + observedParsed.ot + observedParsed.bata).toFixed(2)), observedParsed.gross,
+assert.equal(Number((observedParsed.basic + observedParsed.cola + observedParsed.inc + observedParsed.otExpected + observedParsed.bata).toFixed(2)), observedParsed.gross,
   'Observed Railway earnings must reconcile to Gross Pay.');
-assert.equal(Number((observedParsed.gross - observedParsed.ded).toFixed(2)), observedParsed.net,
-  'Observed Railway deductions and net must reconcile to Gross Pay.');
+assert.equal(Number((observedParsed.gross - observedParsed.dedExpected).toFixed(2)), observedParsed.net,
+  'Observed Railway Gross minus the deduction cross-check must reconcile to Net Pay.');
 const observedFields = vm.runInContext(
   'extractPaysheetValues(' + JSON.stringify(observedRailwayOcrFixture) + ')',
   extractorSandbox
 );
 assert.equal(observedFields.cola, 17800, 'The real-slip parser result must populate the C.O.L. form field.');
-assert.equal(observedFields.ot, 48256.93, 'The real-slip parser result must populate the OT form field.');
+assert.equal(observedFields.ot, 38009.42, 'The real-slip parser result must preserve the OCR OT field value.');
 assert.equal(observedFields.bata, 850, 'The real-slip parser result must populate the allowance form field.');
-assert.equal(extractionFields.ps_ded.value, '31377.83', 'The real-slip parser result must populate the corrected deduction field.');
+assert.equal(extractionFields.ps_ded.value, '31377183', 'The real-slip parser result must preserve the OCR deductions field value for manual review.');
 assert.equal(extractionFields.ps_net.value, '87914.6', 'The real-slip parser result must populate the net salary field.');
 
 

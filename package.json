@@ -29,7 +29,8 @@
     "test:dashboard-date-time-card": "node scripts/test-dashboard-date-time-card.js",
     "test:railway-reference-train": "node scripts/test-railway-reference-train.js",
     "test:paysheet-ocr-parser": "node scripts/test-paysheet-ocr-parser.js",
-    "test:employee-csv-export": "node scripts/test-employee-csv-export.js"
+    "test:employee-csv-export": "node scripts/test-employee-csv-export.js",
+    "test:paysheet-ocr-reconciliation": "node scripts/test-paysheet-ocr-reconciliation.js"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",
