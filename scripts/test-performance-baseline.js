@@ -114,6 +114,8 @@ assert.equal(target.render(), 'rendered');
     'The application must instrument key startup, screen, calculation and Sally functions.');
   assert.ok(sw.includes("'./salary-pro-performance.js'"),
     'Performance module must be included in the offline app shell.');
+  assert.ok(html.includes('onclick="exportPerformanceBaseline()"'), 'Developer Diagnostics must expose a performance report download action.');
+  assert.ok(html.includes('onclick="copyPerformanceBaseline()"'), 'Developer Diagnostics must expose a performance report copy action.');
 
   console.log('PASS Salary Pro performance baseline captures bounded, privacy-safe metrics.');
   console.log('PASS sync/async success and failures are timed without changing return values.');
