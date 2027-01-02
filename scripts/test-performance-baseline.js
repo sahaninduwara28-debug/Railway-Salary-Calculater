@@ -119,13 +119,13 @@ assert.equal(target.render(), 'rendered');
   const exportEnd = html.indexOf('\\nasync function copyPerformanceBaseline(){', exportStart);
   assert.ok(exportStart >= 0 && exportEnd > exportStart, 'Performance export handler must exist as a separate async function.');
   const exportHandler = html.slice(exportStart, exportEnd);
-  assert.match(exportHandler, /window\\.Capacitor\\?\\.Plugins\\?\\.SalaryProFileExport/, 'Android performance export must use the native file bridge.');
-  assert.match(exportHandler, /await nativeExporter\\.saveTextFile\\(/, 'Android performance report must be saved through MediaStore.');
-  assert.match(exportHandler, /mimeType:'application\\/json'/, 'Native performance export must use the JSON MIME type.');
-  assert.match(exportHandler, /Downloads\\/Salary Pro\\//, 'Android performance export must identify its Downloads folder.');
-  assert.match(exportHandler, /downloadBlob\\(/, 'Browser performance export must retain its download fallback.');
-  assert.doesNotMatch(exportHandler, /clipboard\\.writeText|execCommand/, 'Performance download must not silently use the clipboard.');
-  assert.match(exportHandler, /performance\\.baseline\\.export\\.failed/, 'Failed performance downloads must be logged without report contents.');
+  assert.ok(exportHandler.includes('window.Capacitor?.Plugins?.SalaryProFileExport'), 'Android performance export must use the native file bridge.');
+  assert.ok(exportHandler.includes('await nativeExporter.saveTextFile('), 'Android performance report must be saved through MediaStore.');
+  assert.ok(exportHandler.includes("mimeType:'application/json'"), 'Native performance export must use the JSON MIME type.');
+  assert.ok(exportHandler.includes('Downloads/Salary Pro/'), 'Android performance export must identify its Downloads folder.');
+  assert.ok(exportHandler.includes('downloadBlob('), 'Browser performance export must retain its download fallback.');
+  assert.ok(!exportHandler.includes('clipboard?.writeText') && !exportHandler.includes('execCommand'), 'Performance download must not silently use the clipboard.');
+  assert.ok(exportHandler.includes('performance.baseline.export.failed'), 'Failed performance downloads must be logged without report contents.');
 
   assert.ok(html.includes('onclick="copyPerformanceBaseline()"'), 'Developer Diagnostics must expose a performance report copy action.');
 
