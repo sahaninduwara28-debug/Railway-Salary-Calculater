@@ -25,6 +25,7 @@ const calendarTypeSource = extractBetween('const CAL_KW=', 'async function impor
 const sallyPrivacySource = extractBetween('function sallyCloudQuestionIsPrivate(question){', 'async function recordSallyGeminiUsage');
 const payoutForecastSource = extractBetween('function pendingOTPayoutForecast(currentMonth=month(),currentCalculation=null){', 'function renderSmartInsights(c=calc()){');
 const payoutMonthSource = extractBetween('function payoutMonthFor(m){', 'function renderOTLedger(currentCalc=null){');
+const payoutHelpersSource = extractBetween('function monthWithOffset(m,offset)', 'function calc(m=month()){');
 
 
 function makeCalculator(entries, settings) {
@@ -229,48 +230,87 @@ test('Dashboard OT payout forecast counts each source month once, not once per O
     { date: '2027-01-07', type: 'ot', hours: 1 },
     { date: '2027-02-02', type: 'ot', hours: 4 },
   ];
-  const calls = [];
   const context = {
-    state: { entries, otLedger: {}, settings: { otDelay: 0 } },
+    state: { entries, history: [], otLedger: {}, settings: { otDelay: 0, otRate: 100 } },
     month: () => '2027-01',
     validMonthString: value => /^\d{4}-(0[1-9]|1[0-2])$/.test(value),
-    calc: month => { calls.push(month); return { otPay: month === '2027-01' ? 400 : 600 }; },
   };
   vm.createContext(context);
-  vm.runInContext(payoutMonthSource + '\n' + payoutForecastSource, context);
-  const result = context.pendingOTPayoutForecast('2027-01', { otPay: 400 });
+  vm.runInContext(payoutHelpersSource + '\n' + payoutMonthSource + '\n' + payoutForecastSource, context);
+  const result = context.pendingOTPayoutForecast('2027-01');
   close(result.amount, 1000, 'unique-month OT payout forecast');
   assert.deepEqual(Array.from(result.months), ['2027-01', '2027-02']);
   assert.equal(result.nextMonth, '2027-01');
-  assert.deepEqual(calls, ['2027-02'], 'current month must reuse the dashboard result and each other source month be calculated once');
 });
-
-test('Dashboard OT payout forecast excludes paid months and payouts before the selected month', () => {
+test('Dashboard OT payout forecast excludes paid source months and already-due payouts', () => {
   const entries = [
     { date: '2026-10-03', type: 'ot', hours: 1 },
     { date: '2026-11-03', type: 'ot', hours: 1 },
     { date: '2026-12-03', type: 'ot', hours: 1 },
     { date: '2026-12-04', type: 'ot', hours: 2 },
   ];
-  const calls = [];
   const context = {
-    state: { entries, otLedger: { '2026-11': { paid: true } }, settings: { otDelay: 2 } },
+    state: { entries, history: [], otLedger: { '2026-11': { paid: true } }, settings: { otDelay: 2, otRate: 250 } },
     month: () => '2027-01',
     validMonthString: value => /^\d{4}-(0[1-9]|1[0-2])$/.test(value),
-    calc: month => { calls.push(month); return { otPay: month === '2026-12' ? 750 : 250 }; },
   };
   vm.createContext(context);
-  vm.runInContext(payoutMonthSource + '\n' + payoutForecastSource, context);
+  vm.runInContext(payoutHelpersSource + '\n' + payoutMonthSource + '\n' + payoutForecastSource, context);
   const result = context.pendingOTPayoutForecast('2027-01');
   close(result.amount, 750, 'only future unpaid OT payout amount');
   assert.deepEqual(Array.from(result.months), ['2027-02']);
-  assert.deepEqual(calls, ['2026-12']);
+});
+
+test('Two-month OT delay pays October OT in December and November OT in January across year boundary', () => {
+  const entries = [
+    { id: 'oct', date: '2026-10-04', type: 'ot', hours: 2, otCategory: 'legacy' },
+    { id: 'nov', date: '2026-11-06', type: 'ot', hours: 3, otCategory: 'ot125' },
+    { id: 'jan', date: '2027-01-08', type: 'ot', hours: 1, otCategory: 'legacy' },
+  ];
+  const c = makeCalculator(entries, { basic: 100000, cola: 0, inc: 0, otRate: 300, ot125Rate: 400, ot150Rate: 600, otDelay: 2, epfPct: 0, advance: 0, freeShort: 2, extraShort: 0.5, tiers: '' });
+  const december = c.calc('2026-12');
+  assert.equal(december.otSourceMonth, '2026-10');
+  close(december.ot, 2, 'December salary includes October OT hours');
+  close(december.otPay, 600, 'October OT is paid in December');
+  close(december.otEarnedThisMonth, 0, 'December earned OT remains separate');
+  close(december.gross, 100600, 'December gross includes delayed October OT');
+  const january = c.calc('2027-01');
+  assert.equal(january.otSourceMonth, '2026-11');
+  close(january.ot, 3, 'January salary includes November OT hours');
+  close(january.otPay, 1200, 'November OT is paid in January using the OT 1.25 rate');
+  close(january.otEarnedThisMonth, 1, 'January earned OT is not substituted for November payout');
+  close(january.otEarnedThisMonthPay, 300, 'January-earned OT is separately tracked');
+  close(january.gross, 101200, 'January gross includes November OT payout');
+});
+
+test('Delayed OT payout uses the earned month snapshot entries and historic OT rates', () => {
+  const entries = [{ id: 'current', date: '2027-01-02', type: 'ot', hours: 1, otCategory: 'legacy' }];
+  const c = makeCalculator(entries, { basic: 50000, otRate: 999, ot125Rate: 999, ot150Rate: 999, otDelay: 2 });
+  c.state.history = [{ month: '2026-11', entries: [
+    { id: 'old1', date: '2026-11-03', type: 'ot', hours: 1, otCategory: 'legacy' },
+    { id: 'old2', date: '2026-11-04', type: 'ot', hours: 2, otCategory: 'ot125' },
+  ], settings: { otRate: 100, ot125Rate: 200, ot150Rate: 300 } }];
+  const january = c.calc('2027-01');
+  assert.equal(january.otSourceMonth, '2026-11');
+  close(january.ot, 3, 'November snapshot OT hours');
+  close(january.otPay, 500, 'historic legacy and 1.25 rates are respected');
+});
+
+test('Zero-month OT delay preserves same-month salary calculation', () => {
+  const entries = [{ id: 'ot', date: '2027-01-03', type: 'ot', hours: 2, otCategory: 'legacy' }];
+  const c = makeCalculator(entries, { basic: 50000, otRate: 250, otDelay: 0 });
+  const january = c.calc('2027-01');
+  assert.equal(january.otSourceMonth, '2027-01');
+  close(january.ot, 2, 'same-month OT hours with no delay');
+  close(january.otPay, 500, 'same-month OT pay with no delay');
 });
 
 test('Dashboard shares the current salary calculation with its dependent panels', () => {
   assert.ok(html.includes('function render(){const currentCalculation=calc();renderCore(currentCalculation);renderSmartInsights(currentCalculation)'));
   assert.ok(html.includes('function renderCore(c=calc())'));
   assert.ok(html.includes('function renderSmartInsights(c=calc())'));
+  assert.ok(html.includes('otSourceMonth=otSourceMonthForPayout(m)'));
+  assert.ok(html.includes('savedOtEarningsForMonth(m),hours=earned.ot,amount=earned.otPay'));
   assert.ok(html.includes('renderChart(c);renderOTLedger(c);renderAnnualLeaveSummary(month(),c)'));
 });
 
