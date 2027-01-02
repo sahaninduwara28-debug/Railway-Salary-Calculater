@@ -39,7 +39,7 @@ assert.ok(sw.includes('const cached = await cache.match(request);'), 'Static she
 assert.ok(sw.includes("'./sally-auto-learning.js'"), 'The employee Sally learning module must be cached for offline launch.');
 assert.ok(sw.includes("'./salary-pro-performance.js'"), 'The performance baseline module must be cached for offline launch.');
 assert.ok(html.includes('src="./sally-auto-learning.js"'), 'The Sally learning module must still be loaded by the employee app.');
-assert.ok(sw.includes("const CACHE_NAME = 'salary-pro-v3-6-shell-64-build-1423-perf-phase1'"), 'The app-shell cache key must be advanced when shell assets change.');
+assert.ok(sw.includes("const CACHE_NAME = 'salary-pro-v3-6-shell-66-build-1423-phase2b-target-diagnostics'"), 'The app-shell cache key must be advanced when shell assets change.');
 assert.ok(sw.includes('const NAVIGATION_TIMEOUT_MS = 5000;'), 'Navigation must have a bounded five-second network wait.');
 assert.ok(sw.includes('Promise.race([networkRequest, timeoutRequest])'), 'A stalled network navigation must not block offline fallback.');
 assert.ok(sw.includes('controller.abort()'), 'The timed-out network navigation must be aborted when AbortController is available.');

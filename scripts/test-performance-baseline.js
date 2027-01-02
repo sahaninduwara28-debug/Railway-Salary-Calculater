@@ -12,6 +12,8 @@ const sw = fs.readFileSync(path.join(root, 'www', 'sw.js'), 'utf8');
 
 let now = 100;
 const observers = [];
+const scheduledTimers = [];
+const diagnosticWarnings = [];
 const listeners = {};
 class MockPerformanceObserver {
   constructor(callback) { this.callback = callback; observers.push(this); }
@@ -27,6 +29,10 @@ const context = {
     }] : []
   },
   PerformanceObserver: MockPerformanceObserver,
+  URL,
+  setTimeout: callback => { scheduledTimers.push(callback); return scheduledTimers.length; },
+  clearTimeout: () => {},
+  SalaryProDiagnostics: { record: (...args) => diagnosticWarnings.push(args) },
   document: {
     hidden: false,
     addEventListener: (name, callback) => { listeners['document:' + name] = callback; }
@@ -39,7 +45,7 @@ vm.runInContext(source, context, { filename: 'salary-pro-performance.js' });
 
 const perf = context.SalaryProPerformance;
 assert.ok(perf, 'Performance baseline API must be exposed.');
-assert.equal(perf.version, '1.0.0');
+assert.equal(perf.version, '1.2.0');
 assert.equal(perf.isEnabled(), true);
 
 const target = {
@@ -56,6 +62,9 @@ assert.equal(target.render(), 'rendered');
   assert.equal(await target.load(), 'loaded');
   assert.throws(() => target.fail(), /expected test error/);
   await assert.rejects(target.reject(), /expected async test error/);
+  const stageValue = await perf.measureAsync('test.stage', async () => { now += 35; return 42; });
+  assert.equal(stageValue, 42);
+  await assert.rejects(perf.measureAsync('test.stage_failure', async () => { now += 20; throw new Error('stage failed'); }), /stage failed/);
 
   for (let i = 0; i < 60; i++) {
     now += 1;
@@ -71,12 +80,34 @@ assert.equal(target.render(), 'rendered');
   assert.ok(longTaskObserver && eventObserver && shiftObserver && paintObserver,
     'Long task, event, layout shift and paint observers must be installed.');
   longTaskObserver.callback({ getEntries: () => [{ duration: 77 }] });
-  eventObserver.callback({ getEntries: () => [{ name: 'click', duration: 88 }, { name: 'pointerdown', duration: 12 }] });
+  eventObserver.callback({ getEntries: () => [
+    { interactionId: 42, name: 'pointerdown', startTime: 10, processingStart: 90, processingEnd: 110, duration: 180,
+      target: { closest: () => ({ tagName: 'BUTTON', id: 'open-settings', getAttribute: name => ({ role: 'button', 'data-action': 'open-settings', onclick: 'openSettingsPage()' })[name] || '' }) } },
+    { interactionId: 42, name: 'click', startTime: 20, processingStart: 40, processingEnd: 60, duration: 100,
+      target: { closest: () => ({ tagName: 'BUTTON', id: 'other-action', getAttribute: name => ({ onclick: 'otherAction()' })[name] || '' }) } },
+    { interactionId: 43, name: 'click', startTime: 40, processingStart: 50, processingEnd: 60, duration: 90,
+      target: { closest: () => ({ tagName: 'BUTTON', id: 'employee-73979', getAttribute: name => ({ onclick: 'editEntry()' })[name] || '' }) } },
+    { name: 'pointerover', startTime: 30, processingStart: 40, processingEnd: 45, duration: 70 }
+  ] });
+  const longFrameObserver = observers.find(item => item.options?.type === 'long-animation-frame');
+  assert.ok(longFrameObserver, 'Long Animation Frame observer must be installed when supported.');
+  longFrameObserver.callback({ getEntries: () => [{
+    duration: 240, blockingDuration: 182, renderStart: 120, styleAndLayoutStart: 210,
+    scripts: [{
+      duration: 175, invokerType: 'event-listener', invoker: 'click',
+      sourceURL: 'https://salarypro.example/assets/index.js?secret=do-not-export',
+      sourceFunctionName: 'renderCore', sourceCharPosition: 1234
+    }]
+  }] });
+  longFrameObserver.callback({ getEntries: () => Array.from({ length: 30 }, (_, i) => ({
+    duration: 50 + i, blockingDuration: 0, renderStart: 300 + i, styleAndLayoutStart: 301 + i, scripts: []
+  })) });
   shiftObserver.callback({ getEntries: () => [{ value: 0.12, hadRecentInput: false }, { value: 0.50, hadRecentInput: true }] });
   paintObserver.callback({ getEntries: () => [{ name: 'first-contentful-paint', startTime: 61 }] });
   listeners.load();
   listeners['document:DOMContentLoaded']();
   listeners['salarypro:state-ready']();
+  while (scheduledTimers.length) scheduledTimers.shift()();
 
   const report = perf.getReport();
   const byName = name => report.operations.find(item => item.name === name);
@@ -87,12 +118,50 @@ assert.equal(target.render(), 'rendered');
   assert.equal(byName('function.fail').errorCount, 1);
   assert.equal(byName('function.reject').errorCount, 1);
   assert.equal(byName('browser.long_task').count, 1);
-  assert.equal(byName('browser.event.click').count, 1);
+  assert.equal(byName('browser.interaction.duration').count, 2);
+  assert.equal(byName('browser.interaction.duration').averageMs, 135);
+  assert.equal(byName('browser.interaction.input_delay').averageMs, 45);
+  assert.equal(byName('browser.interaction.processing').averageMs, 15);
+  assert.equal(byName('browser.interaction.presentation_delay').averageMs, 75);
+  assert.equal(byName('browser.event.click'), undefined);
+  assert.equal(byName('browser.long_animation_frame').maxMs, 240);
+  assert.equal(byName('stage.test.stage').averageMs, 35);
+  assert.equal(byName('stage.test.stage_failure').errorCount, 1);
+  assert.equal(report.interactionSamples.length, 2);
+  assert.equal(report.interactionSamples[0].name, 'pointerdown');
+  assert.equal(report.interactionSamples[0].startTimeMs, 10);
+  assert.equal(report.interactionSamples[0].targetTag, 'BUTTON');
+  assert.equal(report.interactionSamples[0].targetId, 'open-settings');
+  assert.equal(report.interactionSamples[0].targetAction, 'open-settings');
+  assert.equal(report.interactionSamples[0].targetHandler, 'openSettingsPage');
+  assert.equal(report.interactionSamples[1].targetId, '', 'Long/dynamic record IDs must not be exported as UI identifiers.');
+  assert.equal(report.longAnimationFrames.length, 31, 'Long Animation Frame detail must retain the matching recent 48-sample window.');
+  assert.equal(report.longAnimationFrames[0].scripts[0].functionName, 'renderCore');
+  assert.ok(!JSON.stringify(report).includes('do-not-export'));
+  assert.equal(report.capabilities.eventTiming, true);
+  assert.equal(report.capabilities.longAnimationFrames, true);
+  assert.equal(diagnosticWarnings.length, 0, 'Observed browser timing events and short failures must not create warning spam.');
+  assert.ok(source.includes("observe('long-animation-frame'"), 'Long Animation Frame attribution must be captured when supported.');
+  assert.ok(source.includes("browser.interaction.duration"), 'Event Timing must be aggregated by interaction rather than raw pointer events.');
+  assert.ok(source.includes("status!=='observed'"), 'Observed timing samples must not flood Developer Diagnostics with warnings.');
+  assert.ok(html.includes("measureFirebaseImport('app_sdk_import'"), 'Firebase core SDK import must be measured separately.');
+  assert.ok(html.includes("measureFirebaseImport('auth_sdk_import'"), 'Firebase Auth SDK import must be measured separately.');
+  assert.ok(html.includes("measureFirebaseImport('firestore_sdk_import'"), 'Firestore SDK import must be measured separately.');
+  assert.ok(html.includes("measureFirebaseImport('functions_sdk_import'"), 'Functions SDK import must be measured separately.');
+  assert.ok(html.includes("measureFirebaseImport('ai_sdk_import'"), 'Firebase AI SDK import must be measured separately.');
+  assert.ok(html.includes("measureFirebaseImport('app_check_sdk_import'"), 'App Check SDK import must be measured separately.');
+  assert.ok(html.includes("'stage.firebase.app_check_initialization'"), 'Native/web App Check initialization must be timed.');
+  assert.ok(html.includes("'stage.firebase.auth_firestore_init'"), 'Auth and Firestore initialization must be timed.');
+  assert.ok(html.includes("'stage.firebase.auth_state_restore'"), 'Firebase auth-state restoration must be timed.');
+  assert.ok(html.includes("'stage.sally.runtime_import'"), 'Sally E5 runtime import must be timed separately.');
+  assert.ok(html.includes("'stage.sally.model_prepare'"), 'Sally E5 model preparation must be timed separately.');
+  assert.ok(html.includes("'sallyRunE5DemoSearch'"), 'The Sally E5 search operation must be instrumented.');
   assert.equal(report.layoutShiftScore, 0.12);
   assert.equal(report.lifecycle['paint.first-contentful-paintMs'], 61);
   assert.equal(report.lifecycle['navigation.loadEventMs'], 190);
   assert.equal(report.lifecycle['app.testReadyMs'], 222);
   assert.ok(report.memory.usedJSHeapSizeMB > 11);
+  assert.equal(report.capabilities.memory, true, 'Memory capability must agree with the included heap snapshot.');
   assert.equal(byName('test.bounded_samples').recentSampleCount, 48);
   assert.equal(report.privacy.userContentCaptured, false);
   assert.equal(report.privacy.salaryOrAttendanceDataCaptured, false);
@@ -100,6 +169,7 @@ assert.equal(target.render(), 'rendered');
   const encoded = JSON.stringify(report);
   assert.ok(!encoded.includes('expected test error'));
   assert.ok(!encoded.includes('expected async test error'));
+  assert.ok(!encoded.includes('do-not-export'));
 
   perf.setEnabled(false);
   perf.record('test.disabled', 999);
@@ -131,6 +201,6 @@ assert.equal(target.render(), 'rendered');
 
   console.log('PASS Salary Pro performance baseline captures bounded, privacy-safe metrics.');
   console.log('PASS sync/async success and failures are timed without changing return values.');
-  console.log('PASS Long Tasks, Event Timing, CLS, Paint, Navigation and optional memory are reported.');
+  console.log('PASS Long Tasks, interaction-aggregated Event Timing, Long Animation Frames, CLS, Paint, Navigation and optional memory are reported.');
   console.log('PASS app startup, screen rendering, calculation and Sally entry points are instrumented.');
 })().catch(error => { console.error(error); process.exitCode = 1; });
