@@ -15,6 +15,7 @@ const cloudFunctions = fs.readFileSync(path.join(root, 'functions/index.js'), 'u
 const schedule = JSON.parse(fs.readFileSync(path.join(root, 'www/data/treasury-salary-dates-2027.json'), 'utf8'));
 const schedule2026 = JSON.parse(fs.readFileSync(path.join(root, 'www/data/treasury-salary-dates-2026.json'), 'utf8'));
 const serviceWorker = fs.readFileSync(path.join(root, 'www/sw.js'), 'utf8');
+const lazyLoader = fs.readFileSync(path.join(root, 'www/salary-pro-lazy-loader.js'), 'utf8');
 const rules = fs.readFileSync(path.join(root, 'firestore.rules'), 'utf8');
 const nativePatch = fs.readFileSync(path.join(root, 'scripts/patch-android-bank-notifications.py'), 'utf8');
 const adminServiceWorker = fs.readFileSync(path.join(root, 'admin/sw.js'), 'utf8');
@@ -52,7 +53,7 @@ assert.ok(tracker.includes("The Salary Live Firestore rules must be deployed"), 
 
 assert.ok(html.includes('id="salaryLive"'), 'Salary Live page must exist.');
 assert.ok(html.includes("onclick=\"tab('salaryLive')\""), 'Salary Live page must be reachable from More.');
-assert.ok(html.includes('src="./salary-live-tracker.js"'), 'Salary Live module must be loaded.');
+assert.ok(!html.includes('src="./salary-live-tracker.js"') && lazyLoader.includes("salaryLiveTracker:'./salary-live-tracker.js'") && lazyLoader.includes("if(id==='salaryLive')return load('salaryLive')"), 'Salary Live module must be available through first-use lazy loading.');
 assert.ok(!html.includes('salaryLiveAdminPanel'), 'Employee app must not contain the Admin payroll publishing panel.');
 assert.ok(!html.includes('salaryLivePublishAdmin'), 'Employee app must not expose an Admin publish control.');
 assert.ok(!tracker.includes('publishAdminStatus'), 'Employee app must not contain payroll publishing logic.');
