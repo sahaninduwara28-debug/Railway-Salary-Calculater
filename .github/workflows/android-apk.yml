@@ -1,6 +1,6 @@
 name: Build Android APK
 # V3.6.49: use the railway-front small icon for local and Firebase notifications.
-# Phase 2A: retain full Sally E5 model checks and run interaction/Firebase/Sally performance diagnostics.
+# Phase 2A: retain full Sally E5 model checks and run interaction/Firebase/Sally diagnostics, including safe clicked-control attribution.
 # V3.6.40 r1: expose privacy-safe Sally model timing, phases and Stop/cancel diagnostics.
 # V3.6.35: revalidate Sally compact chat and cancellable App Check startup.
 # V3.6.15: test local reminder and FCM update channels independently.
