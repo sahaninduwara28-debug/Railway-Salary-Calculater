@@ -77,7 +77,7 @@ for (const asset of [
  './data/railway-reference-v1.2.3.part4.b64',
  './data/railway-research-reference-core.js.gz.b64'
 ]) assert.ok(sw.includes(asset), 'Missing offline shell asset '+asset);
-assert.ok(index.includes('salaryProRailwayResearch') || integration.includes('installResearchReference'));
+assert.ok(index.includes('SalaryProLazyModules') && index.includes("load('sally')"), 'Sally must request its read-only Railway research bridge through the lazy loader.');
 assert.ok(core.includes('handleSallyQuery'));
 assert.ok(core.includes('renderPaysheetReference'));
 assert.ok(core.includes('Schedule II scale values are not take-home pay'));
