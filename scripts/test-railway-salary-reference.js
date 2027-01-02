@@ -14,6 +14,7 @@ const data = JSON.parse(zlib.gunzipSync(Buffer.from(encoded, 'base64')).toString
 const moduleSource = fs.readFileSync(path.join(root, 'www/railway-salary-reference.js'), 'utf8');
 const html = fs.readFileSync(path.join(root, 'www/index.html'), 'utf8');
 const sw = fs.readFileSync(path.join(root, 'www/sw.js'), 'utf8');
+const lazy = fs.readFileSync(path.join(root, 'www/salary-pro-lazy-loader.js'), 'utf8');
 
 assert.equal(data.version, '1.2.3');
 assert.equal(data.salary_scales_2025.length, 20);
@@ -77,7 +78,8 @@ assert.match(moduleSource, /candidate comparator/i);
 assert.match(html, /railwaySalaryTools/);
 assert.match(html, /Salary Scale Finder/);
 assert.match(html, /Paysheet Audit/);
-assert.match(html, /railway-salary-reference\.js/);
+assert.ok(!html.includes('<script src="./railway-salary-reference.js"></script>'), 'Salary Reference must not execute during startup.');
+assert.ok(html.includes("SalaryProLazyModules.open('railwaySalaryReference'") && lazy.includes("railwaySalaryReference:'./railway-salary-reference.js'"), 'Salary Reference must be loaded via its first-use lazy route.');
 assert.match(sw, /railway-salary-reference\.js/);
 assert.match(sw, /railway-reference-v1\.2\.3\.part4\.b64/);
 console.log('PASS: canonical salary-scale data and mapping safety checks');
