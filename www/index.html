@@ -2412,7 +2412,7 @@ body.light #liveDate.date-time-date{color:#087f9e;text-shadow:none}
     <button type="button" class="more-link-card" onclick="tab('profile')"><span class="more-link-icon">♙</span><span><b>My Profile</b><small>Employee and personal details</small></span><span class="more-chevron">›</span></button>
     <button type="button" class="more-link-card" onclick="tab('syncCenter')"><span class="more-link-icon">☁</span><span><b>Sync Center</b><small>Cloud consent, account and backup</small></span><span class="more-chevron">›</span></button>
     <button type="button" class="more-link-card" onclick="tab('railwayOTAdvisor')"><span class="more-link-icon">⏱</span><span><b>OT & Holiday Pay Advisor</b><small>Official overtime and holiday-work guidance</small></span><span class="more-chevron">›</span></button>
-    <button type="button" class="more-link-card" onclick="SalaryProRailwaySalaryTools.open()"><span class="more-link-icon">💰</span><span><b>Railway Salary Reference</b><small>Salary Scale Finder & Paysheet Audit</small></span><span class="more-chevron">›</span></button>
+    <button type="button" class="more-link-card" onclick="SalaryProLazyModules.open('railwaySalaryReference',()=>window.SalaryProRailwaySalaryTools?.open?.()).catch(error=>alert('Railway Salary Reference is not available right now: '+error.message))"><span class="more-link-icon">💰</span><span><b>Railway Salary Reference</b><small>Salary Scale Finder & Paysheet Audit</small></span><span class="more-chevron">›</span></button>
     <button type="button" class="more-link-card" onclick="tab('salaryLive')"><span class="more-link-icon">💳</span><span><b>Salary Live Tracker</b><small>Salary dates, bank alerts and confirmations</small></span><span class="more-chevron">›</span></button>
     <button type="button" class="more-link-card" onclick="tab('dutyRoster')"><span class="more-link-icon">◷</span><span><b>Duty Roster Lab</b><small>Record duties and review roster hours</small></span><span class="more-chevron">›</span></button>
     <button type="button" class="more-link-card" onclick="tab('about')"><span class="more-link-icon">ⓘ</span><span><b>About & Legal</b><small>App information and privacy documents</small></span><span class="more-chevron">›</span></button>
@@ -2936,6 +2936,7 @@ body.light .paysheet-view-item{background:rgba(35,70,115,.035)}
 <script src="./sally-onnx-runtime.js"></script>
 <script src="./salary-pro-smart-render.js"></script>
 <script src="./salary-pro-performance.js"></script>
+<script src="./salary-pro-lazy-loader.js"></script>
 <script>
 /* ===== Developer diagnostics: local-only, bounded and privacy-filtered ===== */
 (function installSalaryProDiagnostics(){
@@ -3699,6 +3700,11 @@ function tab(id,btn){
   renderActiveTab(id);
  }
  window.SalaryProPerformance?.record?.('navigation.view_update',salaryProNow()-viewRenderStartedAt,'observed');
+ const optionalFeatureLoad=window.SalaryProLazyModules?.onView?.(id);
+ optionalFeatureLoad?.catch?.(error=>{
+  console.warn('Optional Salary Pro feature could not be loaded:',id,error);
+  window.SalaryProDiagnostics?.record?.('warn','lazy.feature.load_failed',{feature:String(id||'').slice(0,48),errorName:error?.name||'Error'});
+ });
  if(id==='dashboard'&&salaryProThemeChartPending){
   salaryProNextFrame(refreshPendingThemeChart);
  }
@@ -3968,9 +3974,10 @@ function beginProfileStartupAuthWait(){
  return true;
 }
 function enforceProfile(){const g=document.getElementById('profileGate');if(!g)return;if(profileStartupAuthWait){g.classList.add('hidden');return}if(profileComplete()){g.classList.add('hidden');return}if(premiumOnboardingActive&&premiumOnboardingStep!==6){g.classList.add('hidden');return}if(g.classList.contains('hidden'))fillGate();g.classList.remove('hidden')}
-function fillGate(){const p=state.profile||{};window.SalaryProRailwayProfile?.hydrateFromCurrentState?.('g');const v=(id,x)=>document.getElementById(id).value=x;v('g_name',p.name||(user&&user.displayName)||'');v('g_nic',p.nic||'');v('g_dob',p.dob||'');v('g_gender',p.gender||'');v('g_phone',p.phone||'');v('g_emp',p.employeeId||'');v('g_email',(user&&user.email)||p.email||'');document.getElementById('gErr').textContent='';pendingPhoto=null;const photoStatus=document.getElementById('gPhotoStatus');if(photoStatus){const photoReady=!!(p.photo||googleProfilePhotoUrl(user));photoStatus.textContent=photoReady?'Photo ready / ඡායාරූපය සූදානම්':'Required · Add a profile photo to continue.';photoStatus.className=photoReady?'photo-ready':'';}bindProfileNICAutofill('g_nic','g_dob','g_gender','gNicStatus');applyProfileNICAutofill('g_nic','g_dob','g_gender','gNicStatus',false);avatarInto(document.getElementById('gAvatar'),p)}
+function fillGate(){window.SalaryProLazyModules?.load('profile').catch(error=>console.warn('Railway profile options are not ready yet:',error));const p=state.profile||{};window.SalaryProRailwayProfile?.hydrateFromCurrentState?.('g');const v=(id,x)=>document.getElementById(id).value=x;v('g_name',p.name||(user&&user.displayName)||'');v('g_nic',p.nic||'');v('g_dob',p.dob||'');v('g_gender',p.gender||'');v('g_phone',p.phone||'');v('g_emp',p.employeeId||'');v('g_email',(user&&user.email)||p.email||'');document.getElementById('gErr').textContent='';pendingPhoto=null;const photoStatus=document.getElementById('gPhotoStatus');if(photoStatus){const photoReady=!!(p.photo||googleProfilePhotoUrl(user));photoStatus.textContent=photoReady?'Photo ready / ඡායාරූපය සූදානම්':'Required · Add a profile photo to continue.';photoStatus.className=photoReady?'photo-ready':'';}bindProfileNICAutofill('g_nic','g_dob','g_gender','gNicStatus');applyProfileNICAutofill('g_nic','g_dob','g_gender','gNicStatus',false);avatarInto(document.getElementById('gAvatar'),p)}
 async function saveGate(){
  if(profileSaveBusy)return;
+ try{await window.SalaryProLazyModules?.load('profile');await window.SalaryProRailwayProfile?.readyPromise;}catch(error){console.warn('Railway profile reference unavailable; saved core profile fields remain available:',error);}
  const errorEl=document.getElementById('gErr');
  const saveButton=document.querySelector('#profileGate button[onclick="saveGate()"]');
  const g=id=>(document.getElementById(id)?.value||'').trim();
@@ -4033,9 +4040,10 @@ async function removePhoto(){
  if(!await persistAndConfirm()){state.profile=previous;return alert('The photo could not be removed from secure storage. Please try again.');}
  renderProfile();
 }
-function loadProfile(){let p=state.profile||{};window.SalaryProRailwayProfile?.hydrateFromCurrentState?.('p');['name','nic','dob','gender','phone','employeeId','workplace','designation','address','email'].forEach(k=>{let el=document.getElementById('p_'+k);if(el)el.value=p[k]||''});const pe=document.getElementById('p_email');if(pe){pe.value=(user&&user.email)||p.email||'';pe.readOnly=true}bindProfileNICAutofill('p_nic','p_dob','p_gender','pNicStatus');applyProfileNICAutofill('p_nic','p_dob','p_gender','pNicStatus',false);renderProfile()}
+function loadProfile(){window.SalaryProLazyModules?.load('profile').catch(error=>console.warn('Railway profile options are not ready yet:',error));let p=state.profile||{};window.SalaryProRailwayProfile?.hydrateFromCurrentState?.('p');['name','nic','dob','gender','phone','employeeId','workplace','designation','address','email'].forEach(k=>{let el=document.getElementById('p_'+k);if(el)el.value=p[k]||''});const pe=document.getElementById('p_email');if(pe){pe.value=(user&&user.email)||p.email||'';pe.readOnly=true}bindProfileNICAutofill('p_nic','p_dob','p_gender','pNicStatus');applyProfileNICAutofill('p_nic','p_dob','p_gender','pNicStatus',false);renderProfile()}
 async function saveProfile(){
  if(profileSaveBusy)return;
+ try{await window.SalaryProLazyModules?.load('profile');await window.SalaryProRailwayProfile?.readyPromise;}catch(error){console.warn('Railway profile reference unavailable; saved core profile fields remain available:',error);}
  const rawProfileNic=document.getElementById('p_nic')?.value||'';
  if(/\s/.test(rawProfileNic))return alert('NIC අංකයේ හිස්තැන් තිබිය නොහැකියි. / NIC number cannot contain spaces.');
  let p={...(state.profile||{})};
@@ -8833,4 +8841,4 @@ window.SalaryProPerformance?.recordLifecycle?.('app.mainScriptReadyMs',(window.p
 initSally();
 startApp();
 renderAppPreferences();
-</script><script src="./lab01-duty-roster-engine.js"></script><script src="./lab01-duty-roster-app.js"></script><script src="./sally-auto-learning.js"></script><script src="./railway-profile-integration.js"></script><script src="./railway-salary-reference.js"></script><script src="./railway-ot-holiday-engine.js"></script><script src="./railway-ot-holiday-advisor.js"></script><script src="./railway-roadmap-pages.js"></script><script src="./railway-holiday-calendar.js"></script><script src="./railway-roadmap-engine.js"></script><script src="./railway-roadmap-app.js"></script><script src="./app-navigation.js"></script><script src="./salary-live-tracker.js"></script></body></html>
+</script><script src="./lab01-duty-roster-engine.js"></script><script src="./lab01-duty-roster-app.js"></script><script src="./sally-auto-learning.js"></script><script src="./railway-ot-holiday-engine.js"></script><script src="./railway-ot-holiday-advisor.js"></script><script src="./railway-roadmap-engine.js"></script><script src="./railway-roadmap-app.js"></script><script src="./app-navigation.js"></script><script src="./salary-live-tracker.js"></script></body></html>
