@@ -5202,6 +5202,7 @@ async function loadFirebaseInternal(){
   try{auth=isNativeCapacitor()?authMod.initializeAuth(fbApp,{persistence:authMod.indexedDBLocalPersistence}):authMod.getAuth(fbApp)}catch(initErr){auth=authMod.getAuth(fbApp)}await authMod.setPersistence(auth,isNativeCapacitor()?authMod.indexedDBLocalPersistence:authMod.browserLocalPersistence);db=dbMod.getFirestore(fbApp);
   window.SalaryProPerformance?.record?.('stage.firebase.auth_firestore_init',(window.performance?.now?.()??Date.now())-authFirestoreStartedAt,'observed');
   window._fbAuth=auth;window._fbDb=db;window._authMod=authMod;window._dbMod=dbMod;window._fnMod=fnMod;functions=fnMod.getFunctions(fbApp);window._functions=functions;window._sallyGeminiModel=null;window._sallyGeminiFallbackModel=null;
+  fbAppCheckInitializationPromise=new Promise(resolve=>{releaseAppCheckInitialization=resolve;});
   if(fbAuthListener!==auth){fbAuthListener=auth;authMod.onAuthStateChanged(auth,async u=>{
    const authStateRestoreStartedAt=(window.performance?.now?.()??Date.now());
    const initialAuthState=!authStateInitialized;
@@ -5240,7 +5241,6 @@ async function loadFirebaseInternal(){
    if(ab)ab.textContent=u?('Google: '+(user.displayName||user.email||'Signed in')):'Google Login';
    if(cs)cs.textContent=u?'Cloud: signed in as '+(user.email||user.uid):'Cloud: configured, signed out';
   })}
-  fbAppCheckInitializationPromise=new Promise(resolve=>{releaseAppCheckInitialization=resolve;});
   const appCheckInitializationStartedAt=(window.performance?.now?.()??Date.now());
   if(!fbAppCheckReady&&appCheckMod){try{
    if(isNativeCapacitor()){
