@@ -30,7 +30,8 @@ const payoutHelpersSource = extractBetween('function monthWithOffset(m,offset)',
 
 function makeCalculator(entries, settings) {
   const context = {
-    state: { entries: entries || [], settings: settings || {} },
+    window: {},
+    state: { entries: entries || [], settings: settings || {}, history: [] },
     entriesFor: (m) => (entries || []).filter((entry) => entry.date.slice(0, 7) === m),
     month: () => '2026-01',
     persistAndConfirm: async () => true,
