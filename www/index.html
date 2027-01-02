@@ -2920,6 +2920,7 @@ body.light .paysheet-view-item{background:rgba(35,70,115,.035)}
 <script src="./vault.js"></script>
 <script src="./i18n.js"></script>
 <script src="./sally-onnx-runtime.js"></script>
+<script src="./salary-pro-performance.js"></script>
 <script>
 /* ===== Developer diagnostics: local-only, bounded and privacy-filtered ===== */
 (function installSalaryProDiagnostics(){
@@ -8574,6 +8575,8 @@ function clearDeveloperDiagnostics(){
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&developerDiagnosticsUnlocked)lockDeveloperDiagnostics();});
 
+window.SalaryProPerformance?.instrument?.(window,['calc','render','renderCore','renderSmartInsights','renderPaysheets','renderHistory','renderChart','renderAttendanceCalendar','renderOTLedger','tab','buildSettings','completeAppStartup','startApp','initSally','loadFirebase','sallyPrepareE5ModelRun','sallyFindRelevantOfflineKnowledge','autoCalendarSync','renderAppPreferences']);
+window.SalaryProPerformance?.recordLifecycle?.('app.mainScriptReadyMs',performance.now());
 initSally();
 startApp();
 renderAppPreferences();
