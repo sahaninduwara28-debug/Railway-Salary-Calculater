@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'salary-pro-v3-6-shell-65-build-1423-phase2-diagnostics';
+const CACHE_NAME = 'salary-pro-v3-6-shell-66-build-1423-phase2b-target-diagnostics';
 const NAVIGATION_TIMEOUT_MS = 5000;
 
 const APP_SHELL = [
