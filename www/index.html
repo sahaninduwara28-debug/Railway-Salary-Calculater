@@ -5130,7 +5130,7 @@ async function importCalendarMonths(months,silent=false,options={}){
   const newIds=new Set(importEntries.map(x=>x.id)),oldIds=new Set(oldImported.map(x=>x.id));
   const updatedEntries=importEntries.filter(x=>oldIds.has(x.id)).length,newEntries=importEntries.length-updatedEntries;
   const removedStale=oldImported.filter(x=>!newIds.has(x.id)&&!otOnlySet.has(String(x.date||'').slice(0,7))).length;
-  const preview=['Historical Google Calendar preview',selectedMonths.join(', '),'Events found: '+parsed.eventsFound,'Supported events: '+parsed.supportedEvents,'Entries to add: '+newEntries,'Existing imported entries to refresh: '+updatedEntries,'Unsupported / skipped events: '+parsed.skippedEvents,'Old imported entries no longer returned by Google: '+removedStale,'','Manual entries, non-OT records in OT-history months, and entries in unselected months will be kept.','Import these Calendar entries now?'].join('\\n');
+  const preview=['Historical Google Calendar preview',selectedMonths.join(', '),'Events found: '+parsed.eventsFound,'Supported events: '+parsed.supportedEvents,'Entries to add: '+newEntries,'Existing imported entries to refresh: '+updatedEntries,'Unsupported / skipped events: '+parsed.skippedEvents,'Old imported entries no longer returned by Google: '+removedStale,'','Manual entries, non-OT records in OT-history months, and entries in unselected months will be kept.','Import these Calendar entries now?'].join('\n');
   if(!silent&&typeof confirm==='function'&&!confirm(preview)){
    setStatus(calendarUiText('Historical import cancelled. No records were changed.','පැරණි දත්ත ආයාත කිරීම අවලංගු කළා. සටහන් වෙනස් කළේ නැහැ.'));
    return {success:false,cancelled:true};
