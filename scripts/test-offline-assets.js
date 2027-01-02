@@ -38,6 +38,7 @@ assert.ok(sw.includes('const cached = await cache.match(request);'), 'Static she
 
 assert.ok(sw.includes("'./sally-auto-learning.js'"), 'The employee Sally learning module must be cached for offline launch.');
 assert.ok(sw.includes("'./salary-pro-performance.js'"), 'The performance baseline module must be cached for offline launch.');
+assert.ok(sw.includes("'./salary-pro-lazy-loader.js'"), 'The first-use lazy module loader must be cached for offline feature access.');
 assert.ok(html.includes('src="./sally-auto-learning.js"'), 'The Sally learning module must still be loaded by the employee app.');
 assert.ok(sw.includes("const CACHE_NAME = 'salary-pro-v3-6-shell-71-build-1529-phase2f-lazy-startup'"), 'The app-shell cache key must be advanced when shell assets change.');
 assert.ok(sw.includes('const NAVIGATION_TIMEOUT_MS = 5000;'), 'Navigation must have a bounded five-second network wait.');
