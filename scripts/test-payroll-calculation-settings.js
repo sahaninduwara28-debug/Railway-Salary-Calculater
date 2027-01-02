@@ -29,6 +29,7 @@ const normalizeState = normalizerContext.__normalizeState;
 function makeCalculator(entries, settings, payrollInputs) {
   const context = {
     window: {},
+    validTimeString: v => typeof v === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(v),
     state: { entries: entries || [], settings: settings || {}, payrollInputs: payrollInputs || {} },
     entriesFor: (m) => (entries || []).filter((entry) => entry.date.slice(0, 7) === m),
     month: () => '2026-01'
