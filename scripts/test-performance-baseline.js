@@ -127,7 +127,7 @@ assert.equal(target.render(), 'rendered');
   assert.ok(!JSON.stringify(report).includes('do-not-export'));
   assert.equal(report.capabilities.eventTiming, true);
   assert.equal(report.capabilities.longAnimationFrames, true);
-  assert.equal(diagnosticWarnings.length, 2, 'Only the explicit synchronous/async function errors should be logged; observed browser timing events must not create warning spam.');
+  assert.equal(diagnosticWarnings.length, 0, 'Observed browser timing events and short failures must not create warning spam.');
   assert.equal(report.layoutShiftScore, 0.12);
   assert.equal(report.lifecycle['paint.first-contentful-paintMs'], 61);
   assert.equal(report.lifecycle['navigation.loadEventMs'], 190);
