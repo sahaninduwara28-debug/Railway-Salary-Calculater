@@ -55,8 +55,14 @@ assert.ok(salaryScales.some(x => x.code === 'MT 2 - 2025' || x.salary_code === '
 
 assert.ok(loader.includes('DecompressionStream'));
 assert.ok(loader.includes('railway_reference.loader.failed'));
+assert.ok(loader.includes('SalaryProRailwayResearchLoader'));
+assert.ok(loader.includes('function load()'));
+assert.ok(!loader.includes('  start().catch('), 'Compressed Research core must not load during script startup.');
 assert.ok(bridge.includes('handleSallyQuery'));
-assert.ok(integration.includes('installResearchReference'));
+assert.ok(bridge.includes('SalaryProRailwayResearchLoader'));
+assert.ok(bridge.includes('looksLikeRailwayResearchQuestion'));
+assert.ok(!integration.includes('installResearchReference'), 'Profile bootstrap must not eagerly load the Research core.');
+assert.ok(integration.includes('readyPromise'), 'Lazy Profile integration must expose its readiness promise.');
 assert.match(integration,/buildProfileDataFromCanonical/);
 assert.match(integration,/master\.designations\.length===94/);
 assert.match(integration,/salaryMappingStatus/);
