@@ -16,16 +16,20 @@ function extract(startMarker, endMarker) {
   return html.slice(start, end);
 }
 
-const normalizerSource = extract('const DEFAULT_PAY_ITEMS=', "let startupDataError='';") + '\nglobalThis.__normalizeState = normalizeState;';
+const automaticOTSource = extract('/* AUTO_OT_TIME_ENGINE_START */', '/* AUTO_OT_TIME_ENGINE_END */');
+const timeValidatorSource = "function validTimeString(v){return typeof v==='string'&&/^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(v)}";
+const normalizerSource = timeValidatorSource + '\n' + automaticOTSource + '\n' + extract('const DEFAULT_PAY_ITEMS=', "let startupDataError='';") + '\nglobalThis.__normalizeState = normalizeState;';
 const calculatorSource = extract('function annualLeaveUsage(m)', 'function render(){');
 const snapshotSource = extract('async function saveMonth(){', 'function payoutMonthFor(m)');
-const normalizerContext = {};
+const normalizerContext = { window: {} };
 vm.createContext(normalizerContext);
 vm.runInContext(normalizerSource, normalizerContext);
 const normalizeState = normalizerContext.__normalizeState;
 
 function makeCalculator(entries, settings, payrollInputs) {
   const context = {
+    window: {},
+    validTimeString: v => typeof v === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(v),
     state: { entries: entries || [], settings: settings || {}, payrollInputs: payrollInputs || {} },
     entriesFor: (m) => (entries || []).filter((entry) => entry.date.slice(0, 7) === m),
     month: () => '2026-01'
@@ -78,6 +82,58 @@ test('new OT entries are calculated with separate 1.25/1.0 and 1.5 rates while u
   close(result.gross, 102750, 'gross includes all OT categories');
 });
 
+test('older automatic OT records without a saved divisor retain the historic default 240', () => {
+  const entries = [
+    { id: 'old-auto', date: '2026-01-06', type: 'ot', hours: 14.5, otCategory: 'auto', startTime: '16:30', endTime: '07:00', otBasicSalary: 100000, rateMode: 'basic240' }
+  ];
+  const c = makeCalculator(entries, { basic: 150000, otDivisor: 200, otDelay: 0, epfPct: 0, advance: 0, tiers: '' });
+  close(c.calc('2026-01').otPay, (5.5 * (100000 / 240) * 1.25) + (9 * (100000 / 240) * 1.5), 'legacy automatic OT stays on divisor 240');
+});
+
+test('new OT category entries use Basic Salary / 240 and saved OT-month Basic Salary', () => {
+  const entries = [
+    { id: 'auto', date: '2026-01-06', type: 'ot', hours: 14.5, otCategory: 'auto', startTime: '16:30', endTime: '07:00', otBasicSalary: 96000, rateMode: 'basic240' },
+    { id: 'manual125', date: '2026-01-10', type: 'ot', hours: 1, otCategory: 'ot125', otBasicSalary: 120000, rateMode: 'basic240' },
+    { id: 'manual150', date: '2026-01-11', type: 'ot', hours: 1, otCategory: 'ot150', otBasicSalary: 120000, rateMode: 'basic240' }
+  ];
+  const c = makeCalculator(entries, { basic: 150000, otRate: 150, ot125Rate: 150, ot150Rate: 150, otDelay: 0, epfPct: 0, advance: 0, tiers: '' });
+  const result = c.calc('2026-01');
+  close(result.ot125Hours, 6.5, '1.25x hours from automatic and manual Basic/240 entries');
+  close(result.ot150Hours, 10, '1.50x hours from automatic and manual Basic/240 entries');
+  close(result.ot125Pay, 3375, 'automatic 1.25x uses its saved 96,000 Basic Salary; manual 1.25x uses 120,000');
+  close(result.ot150Pay, 6150, 'automatic 1.50x uses its saved 96,000 Basic Salary; manual 1.50x uses 120,000');
+  close(result.otPay, 9525, 'combined Basic/240 OT amount');
+  close(result.ot, 16.5, 'total OT hours across automatic and Basic/240 entries');
+});
+
+test('OT payments use the saved configurable divisor per OT record, not editable hourly rates', () => {
+  const entries = [
+    { id: 'auto-200', date: '2026-01-06', type: 'ot', hours: 14.5, otCategory: 'auto', startTime: '16:30', endTime: '07:00', otBasicSalary: 100000, otDivisor: 200, rateMode: 'basic240' },
+    { id: 'manual-125-100', date: '2026-01-10', type: 'ot', hours: 2, otCategory: 'ot125', otBasicSalary: 100000, otDivisor: 100, rateMode: 'basic240' },
+    { id: 'manual-150-100', date: '2026-01-11', type: 'ot', hours: 1, otCategory: 'ot150', otBasicSalary: 100000, otDivisor: 100, rateMode: 'basic240' }
+  ];
+  const c = makeCalculator(entries, { basic: 200000, otDivisor: 240, otRate: 1, ot125Rate: 2, ot150Rate: 3, otDelay: 0, epfPct: 0, advance: 0, tiers: '' });
+  const result = c.calc('2026-01');
+  close(result.ot125Hours, 7.5, 'combined automatic and manual 1.25x hours');
+  close(result.ot150Hours, 10, 'combined automatic and manual 1.50x hours');
+  close(result.ot125Pay, 5937.5, 'uses each entry stored divisor for 1.25x');
+  close(result.ot150Pay, 8250, 'uses each entry stored divisor for 1.50x');
+  close(result.otPay, 14187.5, 'hourly-rate settings do not override formula-derived rates');
+});
+
+test('backup normalization validates and retains automatic OT time and salary basis', () => {
+  const result = normalizeState({
+    entries: [{ id: 'auto-backup', date: '2026-12-01', type: 'ot', hours: 1, otCategory: 'auto', startTime: '16:30', endTime: '07:00', otBasicSalary: 100000 }],
+    settings: { basic: 150000 }
+  });
+  assert.equal(result.entries[0].otCategory, 'auto');
+  assert.equal(result.entries[0].hours, 14.5);
+  assert.equal(result.entries[0].otBasicSalary, 100000);
+  assert.equal(result.entries[0].rateMode, 'basic240');
+  const legacyAuto = normalizeState({ entries: [{ id: 'old-auto', date: '2026-12-01', type: 'ot', hours: 1, otCategory: 'auto', startTime: '16:30', endTime: '07:00', otBasicSalary: 100000 }], settings: { basic: 150000, otDivisor: 200 } });
+  assert.equal(legacyAuto.entries[0].otDivisor, 240);
+});
+
 test('fixed, percentage and manual earning and deduction items flow into gross and net pay', () => {
   const settings = {
     basic: 50000, cola: 0, inc: 0, otRate: 150, bataRate: 0, epfPct: 8,
@@ -128,6 +184,24 @@ test('old backups default to legacy OT, inherit old custom OT rates and receive 
   assert.deepEqual(Object.keys(result.payrollInputs), []);
 });
 
+test('earned-month salary snapshots supply the Basic Salary and divisor for new OT records', () => {
+  const c = makeCalculator([], { basic: 200000, otDivisor: 200 });
+  c.state.history = [{ month: '2026-01', settings: { basic: 100000, otDivisor: 250 }, entries: [] }];
+  assert.equal(c.basicSalaryForOTMonth('2026-01-03'), 100000);
+  assert.equal(c.otDivisorForOTMonth('2026-01-03'), 250);
+  assert.equal(c.basicSalaryForOTMonth('2026-02-03'), 200000);
+  assert.equal(c.otDivisorForOTMonth('2026-02-03'), 200);
+});
+
+test('OT divisor defaults to 240 and preserves a valid custom divisor', () => {
+  const defaulted = normalizeState({ entries: [], settings: { basic: 100000 } });
+  assert.equal(defaulted.settings.otDivisor, 240);
+  const custom = normalizeState({ entries: [], settings: { basic: 100000, otDivisor: 200 } });
+  assert.equal(custom.settings.otDivisor, 200);
+  const invalid = normalizeState({ entries: [], settings: { basic: 100000, otDivisor: 0 } });
+  assert.equal(invalid.settings.otDivisor, 240);
+});
+
 test('monthly payroll amounts and custom settings survive backup normalization safely', () => {
   const result = normalizeState({
     entries: [],
@@ -153,7 +227,7 @@ test('monthly payroll inputs are copied into immutable salary snapshots', () => 
   const context = {
     state: {
       history: [],
-      settings: { basic: 50000 },
+      settings: { basic: 50000, otDivisor: 200 },
       entries: [],
       payrollInputs: { '2026-01': { travelling: 1050, stamp: 25 } }
     },
@@ -168,12 +242,14 @@ test('monthly payroll inputs are copied into immutable salary snapshots', () => 
   vm.runInContext(snapshotSource + '\nsaveMonth();', context);
   const snapshot = context.state.history[0];
   assert.equal(snapshot.immutable, true);
+  assert.equal(snapshot.settings.otDivisor, 200);
   assert.equal(snapshot.payrollInputs.travelling, 1050);
   assert.equal(snapshot.payrollInputs.stamp, 25);
 });
 
-test('settings UI exposes both OT categories, configurable line items and month-specific manual inputs', () => {
-  assert.match(html, /id="otCategoryBox"/);
+test('settings UI exposes internal OT category calculation, configurable line items and month-specific manual inputs', () => {
+  assert.match(html, /id="entryOTCategory" type="hidden" value="auto"/);
+  assert.doesNotMatch(html, /<select[^>]*id="entryOTCategory"/);
   assert.match(html, /OT 1\.25 \/ 1\.0/);
   assert.match(html, /OT 1\.5/);
   assert.match(html, /id="payrollEarningItems"/);
@@ -181,5 +257,25 @@ test('settings UI exposes both OT categories, configurable line items and month-
   assert.match(html, /id="payrollInputMonth"/);
   assert.match(html, /Manual each month/);
 });
+
+test('OT entry UI defaults to automatic time-based rates and shows start/end time inputs', () => {
+  assert.match(html, /id="entryOTCategory" type="hidden" value="auto"/);
+  assert.doesNotMatch(html, /<select[^>]*id="entryOTCategory"/);
+  assert.match(html, /id="otStartTime"/);
+  assert.match(html, /id="otEndTime"/);
+  assert.match(html, /Calculated OT hourly rates/);
+})
+ 
+test('settings allow changing the OT divisor but do not expose editable OT hourly rates', () => {
+  const builderStart = html.indexOf('function buildSettings(){');
+  const builderEnd = html.indexOf('function renderPayrollItemSettings(){', builderStart);
+  assert.ok(builderStart >= 0 && builderEnd > builderStart);
+  const builder = html.slice(builderStart, builderEnd);
+  assert.match(builder, /otDivisor/);
+  assert.doesNotMatch(builder, /\['otRate'/);
+  assert.doesNotMatch(builder, /\['ot125Rate'/);
+  assert.doesNotMatch(builder, /\['ot150Rate'/);
+  assert.match(builder, /Calculated OT hourly rates/);
+});;
 
 process.stdout.write('\n' + passed + ' configurable payroll settings regression tests passed.\n');

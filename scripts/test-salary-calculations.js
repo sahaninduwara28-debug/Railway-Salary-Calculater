@@ -30,7 +30,9 @@ const payoutHelpersSource = extractBetween('function monthWithOffset(m,offset)',
 
 function makeCalculator(entries, settings) {
   const context = {
-    state: { entries: entries || [], settings: settings || {} },
+    window: {},
+    validTimeString: v => typeof v === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(v),
+    state: { entries: entries || [], settings: settings || {}, history: [] },
     entriesFor: (m) => (entries || []).filter((entry) => entry.date.slice(0, 7) === m),
     month: () => '2026-01',
     persistAndConfirm: async () => true,
@@ -231,6 +233,7 @@ test('Dashboard OT payout forecast counts each source month once, not once per O
     { date: '2027-02-02', type: 'ot', hours: 4 },
   ];
   const context = {
+    window: {},
     state: { entries, history: [], otLedger: {}, settings: { otDelay: 0, otRate: 100 } },
     month: () => '2027-01',
     validMonthString: value => /^\d{4}-(0[1-9]|1[0-2])$/.test(value),
@@ -250,6 +253,7 @@ test('Dashboard OT payout forecast excludes paid source months and already-due p
     { date: '2026-12-04', type: 'ot', hours: 2 },
   ];
   const context = {
+    window: {},
     state: { entries, history: [], otLedger: { '2026-11': { paid: true } }, settings: { otDelay: 2, otRate: 250 } },
     month: () => '2027-01',
     validMonthString: value => /^\d{4}-(0[1-9]|1[0-2])$/.test(value),
