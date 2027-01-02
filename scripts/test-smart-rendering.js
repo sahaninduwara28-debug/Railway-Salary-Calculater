@@ -82,7 +82,7 @@ for(const fn of ['calc','renderCore','renderSmartInsights','renderChart','render
  assert.ok(html.includes('function '+fn+'(')||html.includes('async function '+fn+'('),'Existing rendering function must remain: '+fn);
 assert.ok(html.includes("'renderActiveTab'"),'Active-view rendering duration must be included in performance diagnostics.');
 assert.ok(sw.includes("'./salary-pro-smart-render.js'"),'Smart Rendering engine must be cached in the offline shell.');
-assert.match(sw,/salary-pro-v3-6-shell-68-build-1510-phase2c-performance/,'The service worker shell cache must be versioned for the new engine.');
+assert.match(sw,/salary-pro-v3-6-shell-69-build-1515-phase2d-incremental-language/,'The service worker shell cache must be versioned for the new engine.');
 const phase2bHeadCondition="github.head_ref == 'perf/build-1480-phase2b-smart-rendering'";
 const requiredE5Steps=[
  'Download and verify pinned Sally E5 assets for the offline Android APK',
