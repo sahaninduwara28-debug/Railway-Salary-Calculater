@@ -47,8 +47,10 @@ assert.ok(chart.includes("const dataKey=hist.map(item=>item[0]+':'+Number(item[1
 const themeStart=html.indexOf('function toggleTheme(){');
 const themeEnd=html.indexOf('\n}',themeStart);
 const theme=html.slice(themeStart,themeEnd);
-assert.ok(theme.includes("markDirty?.('dashboard')")&&theme.includes("renderActiveTab('dashboard')"),
-  'Theme changes must invalidate and redraw the dashboard chart when the dashboard is active.');
+assert.ok(theme.includes("salaryProThemeChartPending=true")&&theme.includes('refreshPendingThemeChart()')&&theme.includes("theme.chart_refresh"),
+  'Theme changes must schedule a targeted dashboard chart refresh without rebuilding all dashboard panels.');
+assert.ok(!theme.includes("markDirty?.('dashboard')")&&!theme.includes("renderActiveTab('dashboard')"),
+  'Theme changes must not force a full dashboard render.');
 
 assert.equal(pkg.scripts['test:phase2c-performance'],'node scripts/test-phase2c-performance.js');
 assert.ok(perf.includes("observe('longtask'"),'Long Task attribution observer must remain installed.');
