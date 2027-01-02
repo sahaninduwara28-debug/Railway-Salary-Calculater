@@ -163,7 +163,7 @@
 
     // N.I.PAY may be unreadable while "PAID: amount" is clear. Take the first
     // amount after PAID, not the trailing C/R balance.
-    if (result.net === null) result.net = findFirstAmountAfterLabel(/\\bpaid\\b\\s*[:=]?/i);
+    if (result.net === null) result.net = findFirstAmountAfterLabel(/\bpaid\b\s*[:=]?/i);
 
     // Gross minus Net can provide a cross-check estimate for deductions.
     // Preserve any OCR-read deduction value; a disagreement must be reviewed.
