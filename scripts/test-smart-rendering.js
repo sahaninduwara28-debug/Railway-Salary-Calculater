@@ -56,8 +56,8 @@ assert.ok(languageToggleStart>=0&&languageToggleEnd>languageToggleStart,'Languag
 const languageToggle=html.slice(languageToggleStart,languageToggleEnd);
 assert.ok(languageToggle.includes('applyLanguage();')&&!languageToggle.includes('invalidateAll')&&!languageToggle.includes('renderActiveTab('),
   'Changing language must translate visible content without rebuilding forms that may contain unsaved edits.');
-assert.ok(html.includes("renderPaysheets();\n   if(lang==='si')applyLanguage();")&&html.includes("buildSettings();\n   if(lang==='si')applyLanguage();"),
-  'Lazy Paysheet and Settings views must translate newly generated content when first rendered in Sinhala.');
+assert.ok(html.includes("renderPaysheets();\n   if(lang==='si')applyLanguage(document.getElementById('paysheet'));")&&html.includes("buildSettings();\n   if(lang==='si')applyLanguage(document.getElementById('settings'));"),
+  'Lazy Paysheet and Settings views must translate only their generated content when first rendered in Sinhala.');
 assert.ok(html.includes('renderActiveTab(window.SalaryProSmartRender?.getActiveTab?.())'),
   'Only the active dirty view may refresh after a data change.');
 assert.ok(html.includes("engine.markRendered(id)"),'A successful view render must clear its dirty flag.');
