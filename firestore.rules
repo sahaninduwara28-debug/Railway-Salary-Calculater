@@ -49,6 +49,37 @@ service cloud.firestore {
         && summary.history is int && summary.history >= 0 && summary.history <= 1000000;
     }
 
+    // Whitelist every encrypted-envelope layer so a valid ciphertext cannot
+    // carry unencrypted payroll fields alongside it.
+    function validEncryptedBackupShape(backup) {
+      return backup is map
+        && backup.keys().hasOnly([
+          'format', 'algorithm', 'kdf', 'salt', 'wrapIv', 'wrappedKey',
+          'kdfIterations', 'dataIv', 'ciphertext', 'recovery', 'updatedAt'
+        ])
+        && backup.keys().hasAll([
+          'format', 'algorithm', 'kdf', 'salt', 'wrapIv', 'wrappedKey',
+          'kdfIterations', 'dataIv', 'ciphertext', 'recovery', 'updatedAt'
+        ])
+        && backup.format == 'salarypro-vault-v1'
+        && backup.algorithm == 'AES-256-GCM'
+        && backup.kdf == 'PBKDF2-SHA256'
+        && backup.salt is string && backup.salt.size() > 0 && backup.salt.size() <= 128
+        && backup.wrapIv is string && backup.wrapIv.size() > 0 && backup.wrapIv.size() <= 128
+        && backup.wrappedKey is string && backup.wrappedKey.size() > 0 && backup.wrappedKey.size() <= 4096
+        && backup.kdfIterations is int && backup.kdfIterations >= 100000 && backup.kdfIterations <= 1000000
+        && backup.dataIv is string && backup.dataIv.size() > 0 && backup.dataIv.size() <= 128
+        && backup.ciphertext is string && backup.ciphertext.size() > 0 && backup.ciphertext.size() <= 1040000
+        && backup.recovery is map
+        && backup.recovery.keys().hasOnly(['algorithm', 'wrappedKey'])
+        && backup.recovery.keys().hasAll(['algorithm', 'wrappedKey'])
+        && backup.recovery.algorithm == 'RSA-OAEP-SHA256'
+        && backup.recovery.wrappedKey is string
+        && backup.recovery.wrappedKey.size() > 0
+        && backup.recovery.wrappedKey.size() <= 4096
+        && backup.updatedAt is string && backup.updatedAt.size() > 0 && backup.updatedAt.size() <= 64;
+    }
+
     function validUserBackupShape() {
       let data = request.resource.data;
       let hasPlainState = 'state' in data;
@@ -69,9 +100,7 @@ service cloud.firestore {
         && (!('adminSummary' in data) || validAdminSummary(data.adminSummary))
         && (
           (hasPlainState && data.state is map && !hasEncryptedBackup && !('dataEncrypted' in data))
-          || (!hasPlainState && hasEncryptedBackup && data.encryptedBackup is map
-            && data.encryptedBackup.format == 'salarypro-vault-v1'
-            && data.encryptedBackup.algorithm == 'AES-256-GCM'
+          || (!hasPlainState && hasEncryptedBackup && validEncryptedBackupShape(data.encryptedBackup)
             && data.dataEncrypted == true)
         );
     }

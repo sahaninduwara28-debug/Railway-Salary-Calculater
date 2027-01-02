@@ -49,6 +49,27 @@ function validConsent(uid) {
   };
 }
 
+function validEncryptedEnvelope(extra = {}, recoveryExtra = {}) {
+  return {
+    format: 'salarypro-vault-v1',
+    algorithm: 'AES-256-GCM',
+    kdf: 'PBKDF2-SHA256',
+    salt: 'synthetic-salt',
+    wrapIv: 'synthetic-wrap-iv',
+    wrappedKey: 'synthetic-wrapped-key',
+    kdfIterations: 310000,
+    dataIv: 'synthetic-data-iv',
+    ciphertext: 'synthetic-ciphertext',
+    recovery: {
+      algorithm: 'RSA-OAEP-SHA256',
+      wrappedKey: 'synthetic-recovery-wrapped-key',
+      ...recoveryExtra
+    },
+    updatedAt: '2026-12-16T00:00:00.000Z',
+    ...extra
+  };
+}
+
 function validUserBackup(uid, extra = {}) {
   return {
     state: { entries: [], paysheets: [], history: [] },
@@ -163,19 +184,28 @@ async function main() {
     () => {
       const data = validUserBackup('alice-encrypted');
       delete data.state;
-      data.encryptedBackup = {
-        format: 'salarypro-vault-v1',
-        algorithm: 'AES-256-GCM',
-        kdf: 'PBKDF2-SHA256',
-        salt: 'synthetic',
-        wrapIv: 'synthetic',
-        wrappedKey: 'synthetic',
-        dataIv: 'synthetic',
-        ciphertext: 'synthetic'
-      };
+      data.encryptedBackup = validEncryptedEnvelope();
       data.dataEncrypted = true;
       return setDoc(doc(encryptedOwner, 'users', 'alice-encrypted'), data);
     }));
+  const injectedEnvelopeOwner = environment.authenticatedContext('alice-injected-envelope').firestore();
+  await check('an encrypted envelope cannot carry additional plaintext fields', 'deny',
+    () => {
+      const data = validUserBackup('alice-injected-envelope');
+      delete data.state;
+      data.dataEncrypted = true;
+      data.encryptedBackup = validEncryptedEnvelope({ payrollSnapshot: { netPay: 123456 } });
+      return setDoc(doc(injectedEnvelopeOwner, 'users', 'alice-injected-envelope'), data);
+    });
+  const injectedRecoveryOwner = environment.authenticatedContext('alice-injected-recovery').firestore();
+  await check('an encrypted recovery wrapper cannot carry additional metadata fields', 'deny',
+    () => {
+      const data = validUserBackup('alice-injected-recovery');
+      delete data.state;
+      data.dataEncrypted = true;
+      data.encryptedBackup = validEncryptedEnvelope({}, { debugMetadata: { nic: 'synthetic' } });
+      return setDoc(doc(injectedRecoveryOwner, 'users', 'alice-injected-recovery'), data);
+    });
   await check('a user can delete their own cloud backup', 'allow',
     () => deleteDoc(doc(alice, 'users', 'alice')));
   await check('a user cannot delete another account backup', 'deny',
