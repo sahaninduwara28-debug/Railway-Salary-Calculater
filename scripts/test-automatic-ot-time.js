@@ -47,6 +47,7 @@ const customDivisor = engine.calculate({
   divisor: 200
 });
 assert.equal(customDivisor.divisor, 200);
+assert.equal(engine.calculate({date:'2026-12-01',startTime:'16:30',endTime:'07:00',basicSalary:basic}).divisor, 240);
 assert.ok(Math.abs(customDivisor.baseHourlyRate - basic / 200) < 1e-10);
 assert.ok(Math.abs(customDivisor.ot125Rate - (basic / 200) * 1.25) < 1e-10);
 assert.ok(Math.abs(customDivisor.ot150Rate - (basic / 200) * 1.5) < 1e-10);
