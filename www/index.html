@@ -3304,7 +3304,7 @@ function basicSalaryForOTMonth(date){const key=String(date||'').slice(0,7),snaps
 /* AUTO_OT_TIME_ENGINE_START */
 function calculateAutomaticOT(input){
  const value=input||{},date=String(value.date||''),startTime=String(value.startTime||''),endTime=String(value.endTime||'');
- if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))throw new Error('Select a valid OT date.');
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date))throw new Error('Select a valid OT date.');
  if(!validTimeString(startTime)||!validTimeString(endTime))throw new Error('Enter valid OT start and end times.');
  const [year,monthNo,dayNo]=date.split('-').map(Number),dateCheck=new Date(Date.UTC(year,monthNo-1,dayNo));
  if(dateCheck.getUTCFullYear()!==year||dateCheck.getUTCMonth()!==monthNo-1||dateCheck.getUTCDate()!==dayNo)throw new Error('Select a valid OT date.');
