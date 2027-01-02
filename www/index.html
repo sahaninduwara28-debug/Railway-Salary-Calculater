@@ -2334,6 +2334,8 @@ body.light #liveDate.date-time-date{color:#087f9e;text-shadow:none}
         <div class="grid grid-cols-2 gap-2">
           <button class="btn primary" type="button" onclick="exportDeveloperDiagnostics()">Download ChatGPT JSON</button>
           <button class="btn" type="button" onclick="copyDeveloperDiagnostics()">Copy JSON</button>
+          <button class="btn primary" type="button" onclick="exportPerformanceBaseline()">Download Performance JSON</button>
+          <button class="btn" type="button" onclick="copyPerformanceBaseline()">Copy Performance JSON</button>
           <button class="btn" type="button" onclick="refreshDeveloperDiagnostics()">Refresh log</button>
           <button class="btn" type="button" onclick="clearDeveloperDiagnostics()">Clear log</button>
         </div>
@@ -8553,6 +8555,37 @@ async function exportDeveloperDiagnostics(){
  }catch(error){
   window.SalaryProDiagnostics?.record?.('error','developer_diagnostics.export.failed',{destination:nativeAndroid?'android_downloads':'browser_download',errorName:error?.name||'Error'});
   alert('Could not save the diagnostic JSON. '+(error?.message||'Please try again. You can still use Copy JSON.'));
+ }
+}
+function getPerformanceBaselineJson(){
+ const report=window.SalaryProPerformance?.getReport?.();
+ if(!report)throw new Error('Performance baseline monitor is unavailable in this build.');
+ return JSON.stringify(report,null,2);
+}
+function exportPerformanceBaseline(){
+ if(!requireDeveloperDiagnostics())return;
+ try{
+  const data=getPerformanceBaselineJson(),stamp=new Date().toISOString().replace(/[:.]/g,'-');
+  const fileName='salary-pro-performance-baseline-'+stamp+'.json';
+  downloadBlob(new Blob([data],{type:'application/json;charset=utf-8'}),fileName);
+  window.SalaryProDiagnostics?.record('info','performance.baseline.exported',{format:'json',bytes:data.length});
+ }catch(error){
+  alert('Could not export the performance baseline. '+(error?.message||'Please try again.'));
+ }
+}
+async function copyPerformanceBaseline(){
+ if(!requireDeveloperDiagnostics())return;
+ try{
+  const data=getPerformanceBaselineJson();
+  if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(data);
+  else{
+   const area=document.createElement('textarea');area.value=data;area.style.position='fixed';area.style.opacity='0';document.body.appendChild(area);area.select();
+   if(!document.execCommand('copy'))throw new Error('Clipboard permission is unavailable.');
+   area.remove();
+  }
+  alert('Performance baseline JSON copied. You can paste it into your ChatGPT message.');
+ }catch(error){
+  alert('Could not copy the performance baseline. Use Download Performance JSON instead. '+(error?.message||''));
  }
 }
 async function copyDeveloperDiagnostics(){
