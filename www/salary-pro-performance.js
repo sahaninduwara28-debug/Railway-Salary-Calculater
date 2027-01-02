@@ -295,7 +295,7 @@
  }
  function setEnabled(value){enabled=value===true;return enabled}
  const api=Object.freeze({
-  version:'1.2.0',instrument,record,recordValue,measureAsync,measureSync,recordLifecycle,
+  version:'1.3.0',instrument,record,recordValue,measureAsync,measureSync,recordLifecycle,
   getReport,clear,setEnabled,isEnabled:()=>enabled
  });
  root.SalaryProPerformance=api;
