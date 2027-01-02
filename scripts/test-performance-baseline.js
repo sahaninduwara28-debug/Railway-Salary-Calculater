@@ -158,7 +158,7 @@ assert.equal(target.render(), 'rendered');
   assert.ok(html.includes("measureFirebaseImport('auth_sdk_import'"), 'Firebase Auth SDK import must be measured separately.');
   assert.ok(html.includes("measureFirebaseImport('firestore_sdk_import'"), 'Firestore SDK import must be measured separately.');
   assert.ok(html.includes("measureFirebaseImport('functions_sdk_import'"), 'Functions SDK import must be measured separately.');
-  assert.ok(html.includes("measureFirebaseImport('ai_sdk_import'"), 'Firebase AI SDK import must be measured separately.');
+  assert.ok(html.includes("measure('firebase.ai_sdk_import',importAI)"), 'Firebase AI SDK import must be measured separately.');
   assert.ok(html.includes("measureFirebaseImport('app_check_sdk_import'"), 'App Check SDK import must be measured separately.');
   assert.ok(html.includes("'stage.firebase.app_check_initialization'"), 'Native/web App Check initialization must be timed.');
   assert.ok(html.includes("'stage.firebase.auth_firestore_init'"), 'Auth and Firestore initialization must be timed.');
