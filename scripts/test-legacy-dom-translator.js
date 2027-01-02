@@ -222,7 +222,7 @@ function main() {
   window.observers[0].callback([{
     type: 'childList', target: dashboard, removedNodes: [dashboardText], addedNodes: []
   }]);
-  assert.equal(engine.getStats().indexedText, 2,
+  assert.equal(engine.getStats().indexedText, 1,
     'A removed legacy text node must be removed from the incremental index.');
   const statsAfterRemoval = engine.apply('si');
   assert.equal(statsAfterRemoval.pruned, 0);
